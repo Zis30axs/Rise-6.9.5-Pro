@@ -1,28 +1,30 @@
+import {parsePeekDraft} from './phone/peek-draft';
+import {continueNpcPeekPages} from '../runtime/npc-peek-pages';
+import {demoPeekPages} from './phone/demo-peek';
+import {parseNetworkDrafts} from '../runtime/network-feed';
+import {networkPhotoLabels} from '../runtime/network-media';
 import { bandInvitationForMessage, applyBandReply } from '../runtime/livehouse';
 import { activeProtagonist, gameMinute, protagonistNames } from '../runtime/protagonist-world';
 import { createProtagonistSwitchController } from './protagonist-switch';
 import { createWorldPhoneApi } from './world-phone';
-import { applyNpcPhoneReply, npcReplySource } from '../runtime/npc-phone';
+import { applyNpcPhoneReply, groupUnread, npcReplySource } from '../runtime/npc-phone';
 import { applyPhoneReply } from '../runtime/protagonist-world';
 import { applySocialInvitationReply } from '../runtime/natural-interactions';
 import { appendPhoneReplyScene } from '../runtime/phone-scene';
-import { createApp, reactive, toRaw, type App as VueApp } from 'vue';
+import { createApp, reactive, watch, toRaw, type App as VueApp } from 'vue';
 import App from './App.vue';
 import css from './shell.css?inline';
 import { acknowledgePhoneRead, commitStoryTurn, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
 import { editStoryEntry as editSavedStoryEntry } from '../runtime/story-editor';
 import type { Bridge, ShellActions, ShellModel, WorldAction, WorldState } from './types';
-import type { PhoneLease, PhonePanelHost, PhoneRuntime } from './phone-runtime';
-import { spatialPhoneLease } from './phone-spatial';
-import { waitForPhoneScreen } from './phone-screen';
+import { unreadByContact } from './phone/inbox';
+import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
-import { createStoryPhoneLink, type StoryPhoneLink } from './story-phone';
 import { validateContactProfileDraft } from '../runtime/characters';
 import { hasInteractionEffect, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
 import { stageAutonomousSms, applyAutonomousSms } from '../runtime/autonomous-sms';
-import { contactRelationNote, affinityContactLine } from '../runtime/affinity-tiers';
 import { dismissMargoCafeOffer, getMargoCafeOffer, stageMargoCafeOffer, type MargoCafeOffer } from '../runtime/margo-cafe';
 
 export interface ShellHandle {
@@ -31,15 +33,12 @@ export interface ShellHandle {
   actions: ShellActions;
 }
 
-type PhoneWindow = Window & { STiPhoniePanelHost?: PhonePanelHost };
-
 /** The native chat DOM is covered, never removed or replaced. */
 export function mountShell(
   hostWindow: Window,
   ownerWindow: Window,
   bridge: Bridge,
   onExit: (reason: string) => void,
-  phoneRuntime?: PhoneRuntime,
 ): ShellHandle {
   const doc = hostWindow.document;
   const session = bridge.session();
@@ -64,12 +63,7 @@ export function mountShell(
   shadow.append(style, mount);
 
 
-  const phoneApi = () => {
-    if (phoneRuntime) return phoneRuntime.available();
-    const api = (hostWindow as PhoneWindow).STiPhoniePanelHost;
-    return typeof api?.mount === 'function' ? api : null;
-  };
-  const model = reactive<ShellModel>({ mode: bridge.kind, memoryScope: session, state, busy: false, interaction: null, notice: '', connection: bridge.label, externalPhoneAvailable: !!phoneApi(), externalPhoneOpen: false, phoneStatus: phoneApi() ? 'ready' : 'idle', phoneError: '', phoneSource: phoneRuntime?.source() ?? (phoneApi() ? 'extension' : 'none'), phoneLinkStatus: 'idle', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [], notebookRevision: 0 });
+  const model = reactive<ShellModel>({ mode: bridge.kind, memoryScope: session, state, busy: false, interaction: null, notice: '', connection: bridge.label, externalPhoneAvailable: true, externalPhoneOpen: false, phoneStatus: 'ready', phoneError: '', phoneSource: 'native', phoneLinkStatus: 'ready', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [], notebookRevision: 0 });
   let app: VueApp | undefined;
   let dead = false;
   let epoch = 0;
@@ -83,16 +77,10 @@ export function mountShell(
   let smsResult: { id: string; text: string | null } | undefined;
   let observer: MutationObserver | undefined;
   let appliedOverflowPriority: string | undefined;
-  let phoneLease: PhoneLease | undefined;
   let phoneAnchor: HTMLElement | undefined;
-  let loadingPhoneAnchor: HTMLElement | undefined;
-  let mountedPhoneApi: PhonePanelHost | undefined;
   let phoneSequence = 0;
   let phoneCommandId = 0;
-  let phoneOpening: Promise<void> | undefined;
-  let screenWait: AbortController | undefined;
   let dismissOverlay: (() => boolean) | undefined;
-  let storyPhone: StoryPhoneLink | undefined;
   let profileRequest: number | undefined;
   const storyIdPrefix = `story-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   let storySequence = 0;
@@ -118,9 +106,8 @@ export function mountShell(
     const cleanups = [
       () => protagonistSwitch.release(),
       () => cancelInteraction(),
+      () => stopBadges(),
       () => closePhone(),
-      () => storyPhone?.dispose(),
-      () => { if (phoneGlobal.__unreadCityWorldPhone === worldPhone) delete phoneGlobal.__unreadCityWorldPhone; },
       () => { dismissOverlay = undefined; },
       () => stopSession?.(),
       () => bridge.cancel(),
@@ -161,9 +148,10 @@ export function mountShell(
   /** Never compete with the main generation. A persisted reservation survives busy turns. */
   async function tickAutonomousSms() {
     if (smsWorking || dead || doc.hidden || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
+    // No queued SMS: the idle timer must not parse/copy four protagonists and their history.
+    if (!model.state.autonomousSms?.pending) { smsResult = undefined; return; }
     const initial = snapshot();
-    const task = initial.autonomousSms?.pending;
-    if (!task) { smsResult = undefined; return; }
+    const task = initial.autonomousSms!.pending!;
     if (task.at !== gameMinute(initial) || task.owner !== activeProtagonist(initial)) {
       smsResult = undefined;
       try {
@@ -202,7 +190,6 @@ export function mountShell(
       model.state = next;
       smsResult = undefined;
       worldPhone.notify();
-      if (storyPhone) void storyPhone.sync().catch(() => {});
     } catch {
       // No inbox, notification or canonical thread is published before the write.
       // Keep the decision cached until a later tick can save it successfully.
@@ -243,7 +230,6 @@ export function mountShell(
     model.interaction = null; model.busy = false; model.notice = '';
     pending.resolve(true);
     worldPhone.notify();
-    if (storyPhone) void storyPhone.sync().catch(() => {});
   }
   async function resolveInteraction(accept: boolean) {
     const pending = pendingInteraction;
@@ -356,114 +342,14 @@ export function mountShell(
       profileRequest = undefined; epoch++; model.busy = false;
       try { bridge.cancel(); } catch { /* Closing the form discards a late introduction. */ }
     }
-    screenWait?.abort();
-    screenWait = undefined;
-    phoneOpening = undefined;
-    const lease = phoneLease;
-    phoneLease = undefined; phoneAnchor = undefined; mountedPhoneApi = undefined;
-    loadingPhoneAnchor = undefined;
+    phoneAnchor = undefined;
+    phoneSequence++; model.externalPhoneOpen = false; model.phoneRoute = undefined;
     worldPhone.clearStockShortcut();
-    phoneSequence++;
-    model.externalPhoneOpen = false;
-    if (model.phoneStatus === 'loading') model.phoneStatus = 'idle';
-    host.removeAttribute('aria-owns');
-    try { lease?.release(); }
-    catch (error) { console.error('[UnreadCity] phone cleanup', error); }
+    worldPhone.endInspection();
   }
-  async function acquirePhone(api: PhonePanelHost, anchor: HTMLElement, sequence: number) {
-    if (dead || sequence !== phoneSequence || !anchor.isConnected || bridge.session() !== session) return;
-    let acquired: PhoneLease | undefined;
-    phoneAnchor = anchor;
-    try {
-      acquired = api.mount(anchor, { onClose() {
-        if (dead || sequence !== phoneSequence) return;
-        closePhone();
-        shadow.querySelector<HTMLElement>('button[aria-label="手机"]')?.focus({ preventScroll: true });
-      } });
-      if (dead || sequence !== phoneSequence) { acquired?.release(); return; }
-      if (!acquired || typeof acquired.release !== 'function' || typeof acquired.sync !== 'function' || typeof acquired.focus !== 'function') {
-        throw new Error('手机连接未完成，请重试。');
-      }
-      acquired = spatialPhoneLease(acquired, hostWindow, anchor, activeProtagonist(model.state));
-      phoneLease = acquired; phoneAnchor = anchor; mountedPhoneApi = api;
-      if (phoneRuntime?.source() === 'embedded') {
-        const frame = doc.querySelector<HTMLIFrameElement>('#sttts-panel > iframe');
-        if (!frame) throw new Error('手机桌面未加载，请重试。');
-        screenWait = new AbortController();
-        await waitForPhoneScreen(frame, screenWait.signal);
-        if (dead || sequence !== phoneSequence) return;
-        screenWait = undefined;
-      }
-      loadingPhoneAnchor = undefined;
-      model.externalPhoneAvailable = true; model.externalPhoneOpen = true;
-      model.phoneStatus = 'ready'; model.phoneError = ''; model.notice = '';
-      model.phoneSource = phoneRuntime?.source() ?? 'extension';
-      host.setAttribute('aria-owns', 'sttts-panel');
-      acquired.focus();
-      api.openStock?.();
-    } catch (error) {
-      if (dead || sequence !== phoneSequence) return;
-      if (acquired && acquired !== phoneLease) {
-        try { acquired.release?.(); } catch { /* Keep recovery independent. */ }
-      }
-      closePhone(); model.phoneStatus = 'error'; model.phoneError = message(error); model.notice = message(error);
-    }
+  function requireOpen() {
+    if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist || doc.hidden || !model.externalPhoneOpen) throw Error('请在当前手机中操作。');
   }
-  function bindStoryPhone(alreadySaved = false) {
-    storyPhone?.dispose(); storyPhone = undefined;
-    model.phoneUnread = 0; model.phoneContactUnread = [];
-    if (bridge.kind === 'tavern' && phoneRuntime) {
-      const deviceOwner = activeProtagonist(model.state);
-      storyPhone = createStoryPhoneLink({
-        hostWindow, session: session!, ensurePhone: () => phoneRuntime.ensure(),
-        isCurrent: () => !dead && bridge.session() === session && activeProtagonist(model.state) === deviceOwner,
-        state: snapshot,
-        async saveContact(raw) {
-          if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist || doc.hidden || !model.externalPhoneOpen) throw new Error('请在手机人物编辑页中保存，或等当前行动结束后重试。');
-          const draft = validateContactProfileDraft(raw);
-          const id = draft.id ?? draft.sourcePersonId ?? `person-${storyId()}`;
-          const next = reduceState(snapshot(), { ...draft, id, type: 'save_contact' });
-          bridge.save(next); model.state = next; model.notice = '';
-          const contact = next.contacts.find(contact => contact.id === id)!;
-          return { id: contact.id, name: contact.name, description: `${contact.tag}\n${contact.summary}\n${contact.status}\n${affinityContactLine(contact.affinity, contactRelationNote(contact))}`,
-            summary: contact.summary, portraitId: contact.portraitId, sourcePersonId: contact.sourcePersonId, isMain: contact.isMain };
-        },
-        async generateIntroduction(raw) {
-          if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist || doc.hidden || !model.externalPhoneOpen) throw new Error('请在手机人物编辑页中确认生成简介，或等当前行动结束后重试。');
-          const draft = validateContactProfileDraft(raw);
-          const request = ++epoch;
-          const sequence = phoneSequence;
-          profileRequest = request; model.busy = true; model.notice = '';
-          try {
-            const reply = await bridge.generate('请根据此人的既有出场记录生成简短人物介绍。', snapshot(), { kind: 'contact_introduction',
-              contact: { ...draft, sourcePersonId: draft.sourcePersonId ?? null } });
-            if (!stillCurrent(request) || sequence !== phoneSequence || !model.externalPhoneOpen) throw new Error('人物编辑已关闭，简介未写入。');
-            if (reply.text.length > 500 || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length) throw new Error('人物简介包含无效内容，请重试。');
-            return reply.text;
-          } finally {
-            if (profileRequest === request) profileRequest = undefined;
-            if (stillCurrent(request)) model.busy = false;
-          }
-        },
-        accept(receipt) {
-          const known = new Set(model.state.contacts.map(contact => contact.id));
-          model.phoneUnread = receipt.unreadTotal;
-          model.phoneContactUnread = receipt.contacts.filter(contact => known.has(contact.npcId)).map(({ npcId, unread }) => ({ npcId, unread }));
-          if (model.state.phone.some(item => !item.read && receipt.receipts.includes(item.id))) {
-            const acknowledged = model.state.phone.filter(item => receipt.receipts.includes(item.id)).map(item => item.id);
-            const next = acknowledgePhoneRead(snapshot(), acknowledged);
-            bridge.save(next); model.state = next;
-          }
-        },
-        status(status, error = '') { model.phoneLinkStatus = status; model.phoneLinkError = error; },
-      });
-      // Materialize a new world's initial messages before the phone sees them.
-      // A failed save leaves its outbox untouched and offers an explicit retry.
-      if (alreadySaved) void storyPhone.sync().catch(() => {});
-      else actions.retryPhoneSync();
-    }
-  }
-
   /** A bounded turn: one DM reply or at most three saved group decisions. */
   let activePhoneReply: string | null = null;
   let phoneSceneJumpToken = 0;
@@ -507,7 +393,6 @@ export function mountShell(
         bridge.save(next);
         model.state=next;
         worldPhone.notify();
-        if (storyPhone) void storyPhone.sync().catch(()=>{});
       }
     } catch(error) {
       if(stillCurrent(request)) model.notice=`短信回复请求失败，原短信已保存；可在手机中手动重试：${message(error)}`;
@@ -520,7 +405,8 @@ export function mountShell(
 
   const worldPhone = createWorldPhoneApi({
     session, current: () => !dead && bridge.session() === session,
-    busy: () => model.busy || !!model.switchingProtagonist || doc.hidden, state: snapshot,
+    // Projections only read committed state. Mutating commands still parse, reduce and save before publication.
+    busy: () => model.busy || !!model.switchingProtagonist || doc.hidden, state: () => toRaw(model.state),
     presentation: () => phoneAnchor?.dataset.phonePresentation==='scene'?'scene':'novel',
     requestReply: requestPhoneReply,
     openStory(id, viewpoint) { model.phoneSceneJump = { id, viewpoint, token: ++phoneSceneJumpToken }; },
@@ -528,12 +414,13 @@ export function mountShell(
       if (model.switchingProtagonist) throw new Error('正在切换主角，请稍候。');
       const next = saveWithSms(reduceState(snapshot(), action));
       worldPhone.notify();
-      if (storyPhone) void storyPhone.sync().catch(() => {});
       return next;
     },
   });
-  const phoneGlobal = hostWindow as Window & { __unreadCityWorldPhone?: typeof worldPhone };
-  phoneGlobal.__unreadCityWorldPhone = worldPhone;
+  const stopBadges = watch(() => model.state, s => {
+    model.phoneContactUnread = unreadByContact(s.phone, groupUnread(s));
+    model.phoneUnread = model.phoneContactUnread.reduce((n, row) => n + row.unread, 0);
+  }, {immediate:true, flush:'sync'});
 
   const protagonistSwitch = createProtagonistSwitchController({
     state: snapshot,
@@ -555,7 +442,7 @@ export function mountShell(
         next = saveWithSms(next);
       } catch (error) { model.notice = message(error); return false; }
       model.notice = `已切换到${protagonistNames[target]}，可在状态页回顾这段时间的日常。`;
-      try { worldPhone.notify(); bindStoryPhone(true); }
+      try { worldPhone.notify(); }
       catch (error) { model.phoneLinkStatus = 'error'; model.phoneLinkError = message(error); }
       return true;
     },
@@ -588,7 +475,6 @@ export function mountShell(
         }
         worldPhone.notify();
         model.notice = '';
-        if (storyPhone && action.type !== 'walk' && action.type !== 'interior_walk' && action.type !== 'encounter') void storyPhone.sync().catch(() => {});
       } catch (error) { model.notice = message(error); }
     },
     async send(text, mode = 'story') {
@@ -612,7 +498,6 @@ export function mountShell(
         const next = commitStoryTurn(snapshot(), trimmed, safeReply, ids);
         saveWithSms(next);
         worldPhone.notify();
-        if (storyPhone) void storyPhone.sync().catch(() => {});
         if (mode === 'story' && reply.notebookPages?.length) {
           try {
             await writeNotebook(session, reply.notebookPages.map((draft, i) =>
@@ -653,66 +538,81 @@ export function mountShell(
     },
     exit: () => dispose(),
     switchChat: () => dispose('已退出沉浸模式，请在酒馆原生界面选择聊天，再点“进入未读之城”。'),
+    phoneApi: worldPhone,
+    async draftPeekPages(npcId,keep=true) {
+      requireOpen();
+      const view=worldPhone.read(), peek=worldPhone.peek(), person=peek.people.find(p=>p.id===npcId);
+      if (!person) throw Error('找不到这部手机了。');
+      const previous=keep?peek.pages.find(p=>p.npcId===npcId)?.pages:undefined;
+      if (bridge.kind==='demo') return continueNpcPeekPages(demoPeekPages(npcId,previous),previous);
+      if (!bridge.generatePhoneText) throw Error('暂时无法查看新的记录。');
+      const request=++epoch,seq=phoneSequence;profileRequest=request;model.busy=true;
+      try {
+        const raw=await bridge.generatePhoneText('写一部虚构人物手机中的日常记录。提供 previous 时接着上次的内容，没有时独立写一份。不替任何人执行行动。只返回 JSON 对象 {chats:[{peer,lines:[{from,text}]}],notes:[],searches:[],cart:[],photos:[]}。chats 是与其他普通人物的私聊，不能包含四位主角（包括别名），from 只能是 owner 或 peer。最多两段对话，每段两三条短句；备忘录、搜索词、尚未下单的购物车每类零到三条短文本，photos 只从给定场景键选零到两张。不要编造主角短信、购买或位置；不必填满每一栏。',JSON.stringify({name:person.name,about:person.about,date:view.calendarDate.iso,previous,photos:networkPhotoLabels,excluded:Object.values(protagonistNames)}));
+        if (!stillCurrent(request)||seq!==phoneSequence||doc.hidden||!model.externalPhoneOpen||worldPhone.read().binding!==view.binding||(model.state.protagonists?.revision??0)!==view.revision) throw Error('手机状态已改变，请重新查看。');
+        let rows:unknown;try {rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));} catch {throw Error('未能读出这部手机的记录，请重试。');}
+        return continueNpcPeekPages(rows,previous);
+      } finally {if(profileRequest===request)profileRequest=undefined;if(stillCurrent(request))model.busy=false;}
+    },
+    async draftPeekChat(npcId) {
+      requireOpen();
+      const view = worldPhone.read(), c = view.npcPhone.contacts.find(row=>row.id===npcId);
+      if (!c || !worldPhone.peek().people.some(p=>p.contact && p.id===npcId)) throw Error('尚未和这位联系人交换号码。');
+      const history = peekHistory(view,c.id).slice(-20);
+      if (bridge.kind==='demo') {
+        const alternate=history.at(-1)?.text==='好，晚点聊。';
+        return [{speaker:'protagonist',text:alternate?'刚才的照片收到了吗？':'现在方便说话吗？'},{speaker:'npc',text:alternate?'收到了，光线真好。':'好，晚点聊。'}];
+      }
+      if (!bridge.generatePhoneText) throw Error('暂时无法续写对话。');
+      const context = { protagonist:view.name, contact:c.name, profile:snapshot().contacts.find(p=>p.id===c.contactId)?.summary,
+        thread:history.map(({speaker,text})=>({speaker,text})), recentLife:view.peekContext };
+      const seq=phoneSequence, request=++epoch; profileRequest=request; model.busy=true;
+      try {
+        const raw=await bridge.generatePhoneText('为这两位游戏人物写一至三轮新的日常短信。每轮主角先说、联系人后答。私下经历不等于对方知情；不能重放旧短信、替玩家作重大决定或声称发生交易、旅行和邀约。只返回 JSON 数组，每项只有 speaker（protagonist 或 npc）和 text（不超过 180 字）。',JSON.stringify(context));
+        if (!stillCurrent(request) || seq!==phoneSequence || doc.hidden || !model.externalPhoneOpen || (model.state.protagonists?.revision??0)!==view.revision) throw Error('手机状态已改变，请重新查看。');
+        return parsePeekDraft(raw, history);
+      } finally { if(profileRequest===request)profileRequest=undefined; if(stillCurrent(request))model.busy=false; }
+    },
+    async refreshNetwork(parentId) {
+      requireOpen(); if(!bridge.generatePhoneText)throw Error('当前没有可用的动态服务。');
+      const publicView=worldPhone.network(), before=model.state, owner=activeProtagonist(before), revision=before.protagonists?.revision??0;
+      const posts=before.protagonists?.internet?.posts??[], parent=parentId?posts.find(p=>p.id===parentId&&p.parent===null):null;
+      if(parentId&&!parent)throw Error('原动态不存在。');
+      const request=++epoch, seq=phoneSequence; profileRequest=request; model.busy=true;
+      try {const raw=await bridge.generatePhoneText('你在虚构的 Xitter 上写公开动态。只返回 JSON 数组，0–4 条，每条 {author,text,fact}，主帖可选 photo：只从 photos 中选一张与文字相符的公开风景，填键名，不合适就省略；不可提交网址、图片数据或推断人物真实位置。合适时可在正文带 #校园话题#。爱音、灯可以按各自的公开简介发图文，也要保留其他人物和随机路人的日常，不固定发帖人或条数。评论不带配图。author 用已有公开账号 ID 或新路人昵称。不能代当前主角发言，不得激活休眠账号。机构和乐队必须引用提供的公开事实 ID，其他 fact 可为 null；没有新动态可返回 []。若给定原帖，仅写对原帖的评论，不编造私信、秘密或尚未发生的新闻。',JSON.stringify({accounts:publicView.accounts.filter(a=>!a.dormant&&a.id!==publicView.ownerId).map(({id,nickname,username,bio})=>({id,nickname,username,bio})),facts:publicView.publicFacts,...(!parent?{photos:networkPhotoLabels}:{}),original:parent?{author:parent.author,text:parent.text,...(parent.photo?{caption:networkPhotoLabels[parent.photo]}:{})}:null,recent:posts.filter(p=>parent?p.parent===parent.id:p.parent===null).slice(-12).map(({author,text})=>({author,text})),mode:parent?'评论':'动态'}));
+        if(!stillCurrent(request)||seq!==phoneSequence||!model.externalPhoneOpen||doc.hidden)return;
+        const items=parseNetworkDrafts(JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'')));
+        if(!items.length)return;
+        if((model.state.protagonists?.revision??0)!==revision)throw Error('动态已更新，请重新刷新。');
+        const next=reduceState(snapshot(),{type:'phone_app',owner,requestId:storyId(),command:{type:'network_update',items,parent:parentId??null}});bridge.save(next);model.state=next;
+      }finally{if(profileRequest===request)profileRequest=undefined;if(stillCurrent(request))model.busy=false;}
+    },
     openPhone(anchor) {
-      if (dead || model.switchingProtagonist) return;
-      const api = phoneApi();
-      if (!api && !phoneRuntime) {
-        model.externalPhoneAvailable = false;
-        model.phoneStatus = 'error'; model.phoneError = '小手机尚未连接，请重新进入后重试。';
-        model.notice = model.phoneError;
-        return;
-      }
-      if (!anchor?.isConnected || anchor.ownerDocument !== doc || !shadow.contains(anchor)) {
-        model.notice = '手机区域尚未准备好，请重新打开手机面板。';
-        return;
-      }
-      if (phoneLease && phoneAnchor === anchor && mountedPhoneApi === api) {
-        try { phoneLease.sync(); } catch (error) { closePhone(); model.notice = message(error); }
-        return;
-      }
-      if (loadingPhoneAnchor === anchor && model.phoneStatus === 'loading') return;
-      closePhone();
-      const sequence = ++phoneSequence;
-      loadingPhoneAnchor = anchor;
-      model.phoneStatus = 'loading'; model.phoneError = ''; model.notice = '';
-      const opening = api ? acquirePhone(api, anchor, sequence)
-        : phoneRuntime!.ensure().then(loaded => acquirePhone(loaded, anchor, sequence));
-      phoneOpening = opening.catch(error => {
-        if (dead || sequence !== phoneSequence) return;
-        loadingPhoneAnchor = undefined;
-        model.phoneStatus = 'error'; model.phoneError = message(error);
-      });
+      if (dead || model.switchingProtagonist || !anchor?.isConnected || !shadow.contains(anchor)) return;
+      phoneAnchor = anchor; model.externalPhoneOpen = true;
     },
     closePhone,
-    openPhoneStock(code) {
-      if (dead || model.switchingProtagonist || (!phoneLease && !loadingPhoneAnchor)) return;
-      if (mountedPhoneApi && !mountedPhoneApi.openStock) {
-        model.notice = '当前手机版本没有东都证券，请使用内置手机。';
-        return;
-      }
-      worldPhone.queueStockShortcut(code);
-      mountedPhoneApi?.openStock?.();
+    openPhoneStock(code) { if (model.externalPhoneOpen) model.phoneRoute={page:'stock',target:code,sequence:++phoneSequence}; },
+    async openPhoneContact(npcId) { if (model.externalPhoneOpen) model.phoneRoute={page:'messages',target:npcId,sequence:++phoneSequence}; },
+    async openPhoneContactEditor(sourcePersonId) { if (model.externalPhoneOpen) model.phoneRoute={page:'editor',target:sourcePersonId ?? '',sequence:++phoneSequence}; },
+    readHandsetThread(binding, contactId, ids) {
+      if(dead || doc.hidden || !model.externalPhoneOpen || model.switchingProtagonist || bridge.session()!==session || binding!==JSON.stringify([session,activeProtagonist(model.state)])) return;
+      const saved=snapshot(), requested=new Set(ids);
+      const candidates=contactId.startsWith('group:') ? groupUnread(saved) : saved.phone.filter(m=>!m.read);
+      const receipts=candidates.filter(m=>m.npcId===contactId && requested.has(m.id)).map(m=>m.id).slice(0,200);
+      if(receipts.length){ const next=acknowledgePhoneRead(saved,receipts); bridge.save(next); model.state=next; }
     },
-    async openPhoneContact(npcId) {
-      if (!storyPhone || dead || model.switchingProtagonist) return;
-      const sequence = phoneSequence;
-      try {
-        await phoneOpening;
-        if (dead || sequence !== phoneSequence || !model.externalPhoneOpen) return;
-        await storyPhone.openContact(npcId, () => !dead && sequence === phoneSequence && model.externalPhoneOpen);
-      }
-      catch (error) { if (!dead && sequence === phoneSequence) model.notice = message(error); }
+    savePhoneContact(raw) {
+      requireOpen(); const draft=validateContactProfileDraft(raw);
+      const id=draft.id ?? draft.sourcePersonId ?? `person-${storyId()}`;
+      const next=reduceState(snapshot(),{...draft,id,type:'save_contact'}); bridge.save(next); model.state=next;
     },
-    async openPhoneContactEditor(sourcePersonId) {
-      if (!storyPhone || dead || model.busy || model.switchingProtagonist) return;
-      const sequence = phoneSequence;
-      try {
-        await phoneOpening;
-        if (dead || sequence !== phoneSequence || !model.externalPhoneOpen) return;
-        const existing = sourcePersonId ? model.state.contacts.find(contact => contact.id === sourcePersonId || contact.sourcePersonId === sourcePersonId) : undefined;
-        await storyPhone.openContactEditor(existing ? { npcId: existing.id } : sourcePersonId ? { sourcePersonId } : {},
-          () => !dead && sequence === phoneSequence && model.externalPhoneOpen);
-      } catch (error) { if (!dead && sequence === phoneSequence) model.notice = message(error); }
+    async generatePhoneIntro(raw) {
+      requireOpen(); const draft=validateContactProfileDraft(raw), sequence=phoneSequence, request=++epoch; profileRequest=request; model.busy=true;
+      try { const reply=await bridge.generate('请根据已有出场记录写一段人物介绍。', snapshot(), {kind:'contact_introduction',contact:{...draft,sourcePersonId:draft.sourcePersonId??null}});
+        if (!stillCurrent(request)||phoneSequence!==sequence||!model.externalPhoneOpen) throw Error('手机已关闭，介绍未保存。');
+        return reply.text;
+      } finally { if(profileRequest===request) profileRequest=undefined; if(stillCurrent(request)) model.busy=false; }
     },
     performPhoneCommand(owner, command) {
       if (dead || doc.hidden || model.busy || model.switchingProtagonist) {
@@ -724,7 +624,6 @@ export function mountShell(
         saveWithSms(next);
         worldPhone.notify();
         model.notice = '';
-        if (storyPhone) void storyPhone.sync().catch(() => {});
         return { ok: true };
       } catch (error) {
         const err = message(error);
@@ -745,13 +644,7 @@ export function mountShell(
         return false;
       }
     },
-    retryPhoneSync() {
-      if (dead || !storyPhone || model.switchingProtagonist) return;
-      try {
-        bridge.save(snapshot());
-        void storyPhone.sync().catch(() => {});
-      } catch (error) { model.phoneLinkStatus = 'error'; model.phoneLinkError = message(error); }
-    },
+    retryPhoneSync() { /* World saves are already the inbox. */ },
     async composeNotebookPage(options) {
       if (dead || doc.hidden || model.busy || model.switchingProtagonist || pendingInteraction || smsWorking || activePhoneReply || bridge.session() !== session) {
         model.notice = '当前正在处理其他剧情或操作，请稍后再代写这一页。';
@@ -784,17 +677,16 @@ export function mountShell(
   function keydown(event: KeyboardEvent) {
     if (event.key === 'Escape' && !event.isComposing) {
       event.preventDefault(); event.stopPropagation();
-      if (phoneLease) actions.closePhone();
+      if (model.externalPhoneOpen) {
+        const back = new CustomEvent('handset-back', {cancelable:true});
+        if (phoneAnchor?.dispatchEvent(back)) actions.closePhone();
+      }
       else if (pendingInteraction) cancelInteraction();
       else if (!dismissOverlay?.()) dispose();
       return;
     }
     if (event.key !== 'Tab') return;
     const focusables = [...shadow.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(el => el.getClientRects().length && !el.closest('[inert]'));
-    if (phoneLease) {
-      const frame = doc.querySelector<HTMLIFrameElement>('#sttts-panel iframe');
-      if (frame) focusables.push(frame);
-    }
     const first = focusables[0]; const last = focusables.at(-1);
     const focused = shadow.activeElement ?? doc.activeElement;
     if (event.shiftKey && (focused === first || !focusables.includes(focused as HTMLElement))) {
@@ -807,7 +699,6 @@ export function mountShell(
     if (dead) return;
     const target = event.target as Node | null;
     if (target === host || host.contains(target)) return;
-    if (phoneLease && doc.getElementById('sttts-panel')?.contains(target)) return;
     shadow.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
   }
   function pagehide() { dispose('角色脚本已关闭，已恢复原生界面。'); }
@@ -824,10 +715,6 @@ export function mountShell(
     ownerWindow.addEventListener('pagehide', pagehide);
     stopSession = bridge.onSessionChange(() => dispose('聊天已切换，已恢复原生界面。'));
     const integrity = () => {
-      const api = phoneApi();
-      model.externalPhoneAvailable = !!api;
-      model.phoneSource = phoneRuntime?.source() ?? (api ? 'extension' : 'none');
-      if (phoneLease && (mountedPhoneApi !== api || !phoneAnchor?.isConnected)) closePhone();
       if (!host.isConnected || (ownerFrame && !ownerFrame.isConnected)) {
         dispose('界面或角色脚本已卸载，已恢复酒馆。');
       } else if (bridge.session() !== session) dispose('聊天已切换，已恢复原生界面。');
@@ -839,7 +726,7 @@ export function mountShell(
     smsTimer = hostWindow.setInterval(() => { void tickAutonomousSms(); }, 1200);
     app.mount(mount);
     if (dead) throw new Error('界面启动失败，已恢复原生界面。');
-    bindStoryPhone();
+
     // Pending SMS remain stored until the player explicitly requests a reply.
     shadow.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
     return { dispose, model, actions };

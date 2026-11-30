@@ -72,7 +72,7 @@ import {
 import ScrapbookItemView from './ScrapbookItemView.vue';
 import ScrapbookCharmView from './ScrapbookCharmView.vue';
 
-const props = defineProps<{ model: ShellModel; actions?: ShellActions; expanded?: boolean }>();
+const props = defineProps<{ model: ShellModel; actions?: ShellActions; expanded?: boolean; embedded?: boolean }>();
 const emit = defineEmits<{ 'toggle-expand': [] }>();
 
 const scope = computed(() => props.model.memoryScope || (props.model.mode === 'demo' ? 'demo:notebook' : ''));
@@ -92,7 +92,7 @@ const statusText = ref('');
 const activeSide = ref<'cover' | 'left' | 'right'>('left');
 const selectedItemId = ref('');
 const activeTab = ref<'write' | 'stickers' | 'world' | 'inspect'>('write');
-const deskMood = ref<'day' | 'lamp' | 'night'>('day');
+const deskMood = ref<'day' | 'lamp' | 'night'>('lamp');
 const pose = ref<BookPose>(flatEditPose());
 const viewLocked = ref(false);
 const workshopCollapsed = ref(false);
@@ -966,7 +966,7 @@ async function uploadBackup(event: Event) {
 </script>
 
 <template>
-  <section class="uc-notebook" data-notebook>
+  <section class="uc-notebook" :class="{ 'is-embedded': embedded, 'is-expanded': expanded }" data-notebook>
     <!-- Header: Character Book Switcher & Actions -->
     <header class="nb-shell-header">
       <div class="nb-person-strip" aria-label="人物手账列表">
@@ -1008,11 +1008,11 @@ async function uploadBackup(event: Event) {
         <button type="button" class="nb-pill-btn" :class="{ 'soft-active': workshopCollapsed }" data-notebook-toggle-workshop @click="workshopCollapsed = !workshopCollapsed">
           {{ workshopCollapsed ? '展开工坊' : '收起工坊' }}
         </button>
-        <button type="button" class="nb-pill-btn" :class="{ 'soft-active': expanded }" data-notebook-expand @click="emit('toggle-expand')">
-          {{ expanded ? '还原窗口' : '全屏放大' }}
+        <button type="button" class="nb-pill-btn nb-expand-btn" :class="{ 'soft-active': expanded }" data-notebook-expand @click="emit('toggle-expand')">
+          {{ expanded ? (embedded ? '还原右栏' : '还原窗口') : (embedded ? '宽屏展开' : '全屏放大') }}
         </button>
         <button type="button" class="nb-pill-btn" :disabled="!scope || saving" data-notebook-export @click="downloadBackup">导出</button>
-        <label class="nb-pill-btn" style="display:inline-flex;align-items:center">
+        <label class="nb-pill-btn nb-import-btn">
           导入<input type="file" accept=".json,application/json" :disabled="!scope || saving" data-notebook-import @change="uploadBackup" />
         </label>
         <span class="nb-save-pill" :class="{ 'is-dirty': dirty }" data-scrapbook-save-state>
@@ -1503,7 +1503,7 @@ async function uploadBackup(event: Event) {
           <template v-if="activeTab === 'write'">
             <section class="nb-group-box nb-compose-card">
               <h3>角色代写与贴画本页</h3>
-              <p style="font-size:11px;color:#546153">
+              <p class="nb-helper-text">
                 写完后正文、标题、天气心情与贴纸均可直接修改或拖动。
               </p>
               <div class="nb-chip-grid">
@@ -1738,7 +1738,7 @@ async function uploadBackup(event: Event) {
           <template v-else-if="activeTab === 'world'">
             <section class="nb-group-box">
               <h3>当前世界实况同步</h3>
-              <p style="font-size:11.5px;color:#554c42">{{ worldHeader.statusSummary }}</p>
+              <p class="nb-helper-text">{{ worldHeader.statusSummary }}</p>
               <div class="nb-chip-grid">
                 <button type="button" class="nb-pill-btn" @click="syncHeaderFromWorld('left')">填充左页日期与天气</button>
                 <button type="button" class="nb-pill-btn" @click="syncHeaderFromWorld('right')">填充右页日期与天气</button>
@@ -1747,7 +1747,7 @@ async function uploadBackup(event: Event) {
 
             <section class="nb-group-box">
               <h3>生活账单与消费小票</h3>
-              <p v-if="!worldMemories.receipts.length" style="font-size:11px;color:#726659">近期暂无可贴入的新消费凭条。</p>
+              <p v-if="!worldMemories.receipts.length" class="nb-helper-muted">近期暂无可贴入的新消费凭条。</p>
               <article v-for="art in worldMemories.receipts" :key="art.sourceRef.id" class="nb-world-item-card">
                 <header><strong>{{ art.label }}</strong><small>{{ art.badge }}</small></header>
                 <span>{{ art.caption }}</span>
@@ -1757,7 +1757,7 @@ async function uploadBackup(event: Event) {
 
             <section class="nb-group-box">
               <h3>手机短信剪报</h3>
-              <p v-if="!worldMemories.messages.length" style="font-size:11px;color:#726659">暂无可剪贴的近期对话。</p>
+              <p v-if="!worldMemories.messages.length" class="nb-helper-muted">暂无可剪贴的近期对话。</p>
               <article v-for="art in worldMemories.messages" :key="art.sourceRef.id" class="nb-world-item-card">
                 <header><strong>{{ art.label }}</strong><small>{{ art.badge }}</small></header>
                 <span>{{ art.caption }}</span>
@@ -1779,7 +1779,7 @@ async function uploadBackup(event: Event) {
           <template v-else>
             <section v-if="selectedItem" class="nb-group-box" data-scrapbook-inspector>
               <h3>已选中元素（可直接在书页拖拽移动）</h3>
-              <label style="font-size:11px;color:#62564a">自定义手写附注 / 文案</label>
+              <label class="nb-field-label">自定义手写附注 / 文案</label>
               <input
                 type="text"
                 class="nb-field-input"
@@ -1836,7 +1836,7 @@ async function uploadBackup(event: Event) {
             </section>
             <section v-else class="nb-group-box">
               <h3>尚未选中页面素材</h3>
-              <p style="font-size:11.5px;color:#665a4e">
+              <p class="nb-helper-text">
                 在手账页面上点击任意贴纸、胶带、干花、凭条或卡片，或去“贴纸扩展”/“世界取材”贴一张进来。
               </p>
             </section>

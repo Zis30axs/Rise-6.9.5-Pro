@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/frontend/App.vue', () => ({ default: { template: '<div>受控界面</div>' } }));
-vi.mock('../src/frontend/story-phone', () => ({ createStoryPhoneLink: vi.fn() }));
 import { mountShell } from '../src/frontend/lifecycle';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
@@ -26,12 +25,13 @@ function shell(initial: WorldState = reserved()) {
     saved = parseState(state);
   });
   const cancel = vi.fn();
+  const phoneText=vi.fn<NonNullable<Bridge['generatePhoneText']>>(async()=>'[]');
   const bridge: Bridge = {
     kind: 'tavern', label: '受控本地测试', session: () => session, load: () => parseState(saved), save,
-    generate, cancel, onSessionChange: () => () => {}, dispose: () => {},
+    generate, generatePhoneText:phoneText, cancel, onSessionChange: () => () => {}, dispose: () => {},
   };
   const handle = mountShell(window, window, bridge, () => {}); handles.push(handle);
-  return { handle, generate, save, cancel, state: () => saved, failSave: (value: boolean) => { failSave = value; },
+  return { handle, generate, phoneText, save, cancel, state: () => saved, failSave: (value: boolean) => { failSave = value; },
     changeSession: () => { session = 'two'; } };
 }
 const tick = () => vi.advanceTimersByTimeAsync(1200);
@@ -56,6 +56,17 @@ describe('automatic SMS lifecycle transactions', () => {
     await tick(); expect(reloaded.generate).not.toHaveBeenCalled();
   });
 
+  it('preserves unread until a visible bound conversation can actually save, including reopen and retry',async()=>{
+    const x=shell();await tick();const {handle}=x, message=x.state().phone.at(-1)!, binding=handle.actions.phoneApi!.read().binding;
+    const read=(b=binding,c=message.npcId)=>handle.actions.readHandsetThread!(b,c,[message.id]);
+    expect(handle.model.externalPhoneOpen).toBe(false);read();expect(handle.model.phoneUnread).toBe(1);
+    const anchor=document.createElement('div');document.querySelector('[data-unread-city-root]')!.shadowRoot!.append(anchor);
+    handle.actions.openPhone(anchor);read('old-chat');read(binding,'other-contact');expect(x.state().phone.at(-1)?.read).toBe(false);
+    x.failSave(true);expect(()=>read()).toThrow('受控保存失败');expect(handle.model.phoneUnread).toBe(1);
+    x.failSave(false);read();expect(handle.model.phoneUnread).toBe(0);expect(x.state().phone.at(-1)?.read).toBe(true);
+    const writes=x.save.mock.calls.length;handle.actions.closePhone();handle.actions.openPhone(anchor);read();expect(x.save).toHaveBeenCalledTimes(writes);expect(x.generate).toHaveBeenCalledTimes(1);
+  });
+
   it('retains one complete result through failed writes and retries persistence without another model call', async () => {
     const x = shell(), original = parseState(x.state()); x.failSave(true);
     await tick(); await tick();
@@ -69,6 +80,19 @@ describe('automatic SMS lifecycle transactions', () => {
     expect(x.state().protagonists!.npcPhone!.messages.filter(row => row.id === id)).toHaveLength(1);
     expect(x.state().protagonists!.devices.emma.notifications.filter(row => row.id === `message:${id}`)).toHaveLength(1);
     expect(x.state().autonomousSms!.pending).toBeNull();
+  });
+
+  it('sends only public input on an explicit Xitter refresh; silence and late results never write',async()=>{
+    const initial=enableProtagonists(createInitialState());initial.story.push({id:'secret-story',role:'user',text:'PRIVATE-STORY-41'});
+    initial.phone.push({id:'private-msg',npcId:initial.contacts[0].id,text:'PRIVATE-SMS-41',read:false,at:'第 1 天 17:20'});
+    const x=shell(initial),anchor=document.createElement('div');document.querySelector('[data-unread-city-root]')!.shadowRoot!.append(anchor);
+    x.handle.actions.openPhone(anchor);expect(x.phoneText).not.toHaveBeenCalled();const writes=x.save.mock.calls.length;
+    await x.handle.actions.refreshNetwork!();expect(x.phoneText).toHaveBeenCalledTimes(1);
+    expect(x.phoneText.mock.calls[0].join(' ')).not.toMatch(/PRIVATE-(?:STORY|SMS)-41/);expect(x.save).toHaveBeenCalledTimes(writes);
+    let finish!:(v:string)=>void;x.phoneText.mockImplementationOnce(()=>new Promise(done=>{finish=done;}));
+    const pending=x.handle.actions.refreshNetwork!();x.handle.actions.closePhone();x.handle.actions.openPhone(anchor);
+    finish(JSON.stringify([{author:'纸飞机',text:'不应存入重新打开的手机。',fact:null}]));await pending;
+    expect(x.state().protagonists?.internet?.posts??[]).toEqual([]);expect(x.save).toHaveBeenCalledTimes(writes);expect(x.generate).not.toHaveBeenCalled();
   });
 
   it('settles failed or malformed background generation silently without repeated calls', async () => {
@@ -145,7 +169,7 @@ describe('automatic SMS lifecycle transactions', () => {
 
   it('keeps ordinary NPC replies manual through shell polling', async () => {
     const initial = reserved(); initial.autonomousSms!.pending = null;
-    const x = shell(initial), api = (window as any).__unreadCityWorldPhone;
+    const x = shell(initial), api = x.handle.actions.phoneApi!;
     const view = api.read();
     await api.act({ binding: view.binding, revision: view.revision, requestId: 'manual-only', owner: 'emma',
       command: { type: 'send_npc_message', npcId: 'majo-yuki', text: '晚点聊吗？' } });
@@ -160,7 +184,7 @@ describe('automatic SMS lifecycle transactions', () => {
 
 
   it('retires an unsent reservation when the player manually contacts the same NPC', async () => {
-    const x = shell(), task = x.state().autonomousSms!.pending!, api = (window as any).__unreadCityWorldPhone;
+    const x = shell(), task = x.state().autonomousSms!.pending!, api = x.handle.actions.phoneApi!;
     expect(task.kind).toBe('npc');
     const view = api.read();
     await api.act({ binding: view.binding, revision: view.revision, requestId: 'preempt-reservation', owner: 'emma',

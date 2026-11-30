@@ -23,7 +23,11 @@
 .store-products { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .store-product { display:flex; flex-direction:column; min-width:0; padding:16px 14px 10px; border:1px solid #b9c5a62e; border-radius:11px; background:#ced7b808; }
 .store-product-image { display:block; object-fit:contain; object-position:center; min-width:0; pointer-events:none; user-select:none; }
-.store-shelf-image { width:100%; height:132px; margin:12px auto 0; }
+.convenience-store .store-inspect { display:flex; flex-direction:column; align-items:center; width:100%; padding:4px; border:1px solid transparent; border-radius:8px; background:transparent; color:#c6d4af; font-size:11px; }
+.store-inspect:hover, .store-inspect[aria-expanded=true] { border-color:#d8c49855; background:#d7c39a0b; }
+.store-shelf-image { width:100%; height:84px; }
+[data-convenience-store] .store-products { align-items:start; margin-bottom:16px; }
+[data-convenience-store] .store-buy { margin-top:8px; }
 .inventory-product-image { flex:0 0 64px; width:64px; height:76px; }
 .inventory-item-title { flex:1; min-width:0; }
 .store-brand { font-size:11px; color:#b8c2aa; overflow-wrap:anywhere; }
@@ -39,14 +43,11 @@
 .store-product .store-owned { color:#abb9a0; font-size:11px; margin-top:auto; padding:10px 0; }
 .convenience-store .store-buy { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px 9px; width:100%; padding:10px 12px; border:1px solid #ead4a5; border-radius:7px; background:#d7c39a; color:#263b30; text-align:left; }
 .store-buy strong { font-weight:600; font-variant-numeric:tabular-nums; }
-.uc-shell .convenience-store .store-pack { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;width:100%;margin-top:8px;padding:8px 11px;border:1px solid #d9c29870;border-radius:7px;color:#e6d3af;background:#d7c39a0b;text-align:left;font-size:12px; }
-.store-pack small { display:block;color:#b5bea9;font-size:10px; }
-.store-pack strong { white-space:nowrap;font-size:12px; }
+.store-item-details { margin-top:10px; padding-top:10px; border-top:1px solid #bec7a92b; overflow-wrap:anywhere; }
+.store-item-details .store-owned { padding-bottom:0; }
 .store-product-placeholder { display:flex;align-items:center;justify-content:center;color:#d8c095;background:#d7c39a0a;border-radius:8px; }
 .store-product-placeholder svg { display:block;max-height:90%;width:75%; }
-.store-product .store-blocked, .store-product .store-purchase-hint { font-size:10px; margin-top:8px; min-height:18px; color:#b1bea6; overflow-wrap:anywhere; }
-.store-product .store-blocked { color:#e0b79c; }
-.convenience-store .store-note { font-size:10px; color:#aebba4; margin:15px 0 22px; }
+.store-product .store-blocked { font-size:11px; margin-top:8px; color:#e0b79c; overflow-wrap:anywhere; }
 .store-current-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:0; margin:0 0 20px; }
 .store-current-stats > div { min-width:0; padding:10px; border-radius:7px; background:#c4d3b30b; }
 .store-current-stats dt { color:#aebba4; font-size:10px; }
@@ -78,7 +79,13 @@
   .convenience-store .store-heading h2 { font-size:24px; }
   .store-wallet strong { font-size:22px; }
   .store-product { padding:15px 14px 10px; }
-  .store-shelf-image { height:116px; margin-top:10px; }
+  [data-convenience-store] .store-product { display:grid; grid-template-columns:68px minmax(0,1fr); column-gap:12px; align-items:center; padding:10px; }
+  [data-convenience-store] .store-inspect { grid-column:1; grid-row:1 / 3; }
+  .store-shelf-image { height:54px; }
+  [data-convenience-store] .store-product-summary, [data-convenience-store] .store-buy { grid-column:2; }
+  [data-convenience-store] .store-product h3 { margin:0; }
+  [data-convenience-store] .store-product-price strong { font-size:18px; }
+  .store-item-details, [data-convenience-store] .store-blocked { grid-column:1 / -1; }
   .inventory-product-image { flex-basis:56px; width:56px; height:68px; }
   .convenience-store .store-product h3 { margin:8px 0; }
   .store-shelf-heading { gap:12px; }

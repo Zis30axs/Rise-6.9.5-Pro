@@ -1,3 +1,7 @@
+@import './phone-spatial.css';
+@import './phone/handset.css';
+@import './phone/peek.css';
+@import './phone/network.css';
 @import './livehouse.css';
 @import './panels.css';
 @import './social-skills.css';
@@ -66,7 +70,9 @@
 }
 @media (min-width:761px) {
   .uc-shell[data-reading-mode=expanded] { --col:min(720px, 58%); }
+  .uc-shell.is-notebook-docked { --col:clamp(520px, 50vw, 740px); }
   .uc-shell.is-wide-panel { --col:min(860px, calc(100% - var(--rail) - 32px)); }
+  .floating-window { transition:width .26s ease; }
 }
 
 .uc-shell *, .uc-shell *::before, .uc-shell *::after { box-sizing:border-box; }
@@ -381,7 +387,8 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
   box-shadow:-20px 0 60px rgba(0,0,0,.45); overflow:hidden;
 }
 .floating-window.notebook-expanded {
-  width:calc(100% - var(--rail) - 20px);
+  width:calc(100% - var(--rail));
+  border-left-color:transparent;
 }
 .floating-window.map-window {
   left:0; right:var(--rail); width:auto; border-left:0; box-shadow:none;

@@ -1,0 +1,43 @@
+import type { WorldState } from '../types';
+import { mergeInbox } from './phone-history';
+import { activeProtagonist, otherProtagonists, protagonistNames } from '../../runtime/protagonist-world';
+import { npcPhoneView } from '../../runtime/npc-phone';
+import { smsReadReceipt } from '../../runtime/phone-sms';
+import { gameMinute, personState } from '../../runtime/protagonist-world';
+import { phoneSceneId } from '../../runtime/phone-scene';
+import type { PhoneCommand } from '../../runtime/protagonist-world';
+
+export function unreadByContact(phone: WorldState['phone'], groups: readonly { npcId: string }[] = []) {
+  const counts = new Map<string, number>();
+  for (const m of phone) if (!m.read) counts.set(m.npcId, (counts.get(m.npcId) ?? 0) + 1);
+  for (const m of groups) counts.set(m.npcId, (counts.get(m.npcId) ?? 0) + 1);
+  return [...counts].map(([npcId, unread]) => ({ npcId, unread }));
+}
+export interface HandsetThread { id: string; name: string; contactId: string; send?: (text: string) => PhoneCommand }
+export interface HandsetBubble { id: string; text: string; outgoing: boolean; speaker: string; at: number; receipt?: string; reply?: boolean; scene?: string }
+export function phoneThreads(s: WorldState): HandsetThread[] {
+  const me = activeProtagonist(s), social = npcPhoneView(s, me);
+  const threads: HandsetThread[] = [
+    ...otherProtagonists(me).map(to => ({ id:'pro:'+to, contactId:'protagonist-'+to, name:protagonistNames[to], send:(text:string):PhoneCommand=>({type:'send_message',to,text}) })),
+    ...social.contacts.map(c => ({id:'npc:'+c.id, contactId:c.contactId, name:c.name, send:(text:string):PhoneCommand=>({type:'send_npc_message',npcId:c.id,text})})),
+    ...social.groups.map(g => ({id:'group:'+g.id, contactId:'group:'+g.id, name:g.name, send:(text:string):PhoneCommand=>({type:'send_group_message',groupId:g.id,text})})),
+  ];
+  const known = new Set(threads.map(t=>t.contactId));
+  for (const c of s.contacts) if (!known.has(c.id)) { threads.push({id:'inbox:'+c.id,contactId:c.id,name:c.name}); known.add(c.id); }
+  for (const m of s.phone) if (!known.has(m.npcId)) { threads.push({id:'inbox:'+m.npcId,contactId:m.npcId,name:'历史会话'}); known.add(m.npcId); }
+  return threads;
+}
+export function threadBubbles(s: WorldState, thread: HandsetThread): HandsetBubble[] {
+  const me=activeProtagonist(s), now=gameMinute(s), rows=new Map<string, HandsetBubble>();
+  const add=(b:HandsetBubble, replyTo?:string|null)=>{ const scene=replyTo && !b.outgoing ? phoneSceneId(b.id) : null;
+    if(scene && s.story.some(r=>r.id===scene && r.role==='assistant')) b.scene=scene; rows.set(b.id,b); };
+  const all=s.protagonists?.conversations ?? [];
+  for(const m of all) if((m.from===me && thread.id==='pro:'+m.to)||(m.to===me && thread.id==='pro:'+m.from)) {
+    const answered=all.some(r=>r.replyTo===m.id), outgoing=m.from===me;
+    add({id:m.id,text:m.text,outgoing,at:m.at,speaker:protagonistNames[m.from],reply:outgoing && m.expectsReply && !answered,receipt:smsReadReceipt(m.at,now,answered,personState(s,m.to).phone.some(r=>r.id===m.id&&r.read))},m.replyTo);
+  }
+  for(const m of npcPhoneView(s,me).messages) if(thread.id===m.channel+':'+m.targetId) {
+    const outgoing=m.direction==='outgoing'; add({id:m.id,text:m.text,outgoing,at:m.at,speaker:m.speakerName,reply:outgoing && m.status==='pending',receipt:smsReadReceipt(m.at,now,m.status==='answered')},m.replyTo);
+  }
+  return mergeInbox(rows,s.phone.filter(m=>m.npcId===thread.contactId),(m,at)=>({id:m.id,text:m.text,outgoing:false,speaker:thread.name,at}));
+}

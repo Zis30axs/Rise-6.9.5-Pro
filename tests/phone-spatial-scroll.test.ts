@@ -7,7 +7,7 @@ import type { PhoneLease } from '../src/frontend/phone-runtime';
 // Assert the real CSS rules here, while Playwright checks computed style and native touch scrolling.
 const caseCss = readFileSync('src/frontend/phone-spatial.css', 'utf8');
 const normalFaceCss = caseCss.match(/\.uc-phone-front,\.uc-phone-back\s*\{([^}]*)\}/)?.[1] ?? '';
-const rearFaceCss = caseCss.match(/#sttts-panel\[data-uc-spatial-phone\]\[data-phone-back-facing=true\] \.uc-phone-back\s*\{([^}]*)\}/)?.[1] ?? '';
+const rearFaceCss = caseCss.match(/\.phone-slot\[data-uc-spatial-phone\]\[data-phone-back-facing=true\] \.uc-phone-back\s*\{([^}]*)\}/)?.[1] ?? '';
 let running: PhoneLease | undefined;
 beforeEach(() => {
   vi.useFakeTimers();
@@ -26,13 +26,13 @@ function setup() {
     width: 390, height: 844, left: 0, top: 0, right: 390, bottom: 844,
     x: 0, y: 0, toJSON() {},
   });
-  const panel = document.createElement('div'); panel.id = 'sttts-panel'; document.body.append(panel);
-  const frame = document.createElement('iframe'); panel.append(frame);
+  const panel = anchor; panel.className = 'phone-slot';
+  const frame = document.createElement('section'); frame.dataset.handsetScreen=''; panel.append(frame);
   const source = {release: vi.fn(), focus: vi.fn(), sync: vi.fn()};
   running = spatialPhoneLease(source, window, anchor, 'emma');
-  return {anchor, panel, frame, doc: frame.contentDocument!, source};
+  return {anchor, panel, frame, doc: frame, source};
 }
-function touch(doc: Document, kind: string, coords: [number, number][]) {
+function touch(doc: EventTarget, kind: string, coords: [number, number][]) {
   const event = new Event(kind, {bubbles: true, cancelable: true});
   Object.defineProperty(event, 'touches', {
     value: coords.map(([screenX, screenY], identifier) => ({identifier, screenX, screenY})),
@@ -75,6 +75,11 @@ describe('3D phone native swipe hit testing', () => {
     expect(panel.dataset.phoneBackFacing).toBe('false');
     expect(normalFaceCss).toMatch(/pointer-events\s*:\s*none/);
     expect(frame.inert).toBe(false);
+  });
+  it('leaves stage pinch and drag with the app, not the phone case', () => {
+    const {frame}=setup(), stage=document.createElement('div');stage.dataset.phoneGestureIgnore='';frame.append(stage);
+    expect(touch(stage,'touchstart',[[80,120],[120,140]]).defaultPrevented).toBe(false);
+    expect(touch(stage,'touchmove',[[60,100],[140,160]]).defaultPrevented).toBe(false);
   });
   it('keeps long-hold rotation and pinch while cleaning up its data attribute', () => {
     const {panel, doc} = setup();

@@ -6,8 +6,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) 
   test(`饭菜使用后可关闭提示，地点用餐回执自动收起 ${size.width}×${size.height}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
-    await page.goto('/');
-    await page.addScriptTag({ type: 'module', url: '/tests/e2e/meal-receipts-fixture.ts' });
+    await page.goto('/tests/e2e/meal-receipts.html');
     const savedState = () => page.evaluate(() => (window as unknown as { readMealState(): WorldState }).readMealState());
     const dish = 'dish-egg-fried-rice-normal';
     const reject = page.locator('[data-interaction-reject]');

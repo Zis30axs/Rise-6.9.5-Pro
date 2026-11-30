@@ -1,11 +1,5 @@
-import { expect, test, type FrameLocator, type Page } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { AgentSession, type PendingView, type Summary } from './session';
-
-test.beforeAll(() => {
-  const result = spawnSync('node', ['agent-edition/prepare-phone.mjs'], { stdio: 'inherit' });
-  if (result.status !== 0) throw new Error('内置手机未能按记录中的源码构建');
-});
 
 const travelCafe = [
   '<story>傍晚的街边还亮着。长崎素世推开玛格咖啡馆的门，柜台后有咖啡的气味。',
@@ -73,26 +67,24 @@ async function becomeEmma(page: Page, agent: AgentSession) {
   expect((await agent.summary()).protagonist).toBe('emma');
 }
 
-async function phoneFrame(page: Page) {
-  const slot = page.locator('[data-unread-city-phone-slot]');
-  if (!(await slot.isVisible())) await page.getByRole('button', { name: '手机', exact: true }).click();
-  await expect(slot).toBeVisible();
-  await expect.poll(async () => slot.getAttribute('data-phone-status'), { timeout: 45_000 }).toBe('ready');
-  const frame = page.frameLocator('#sttts-panel iframe');
-  await expect(frame.locator('[data-app="appie"]')).toBeVisible({ timeout: 20_000 });
-  return frame;
+async function openHandset(page: Page) {
+  const screen = page.locator('[data-handset-screen]');
+  if (!(await screen.isVisible())) await page.locator('.phone-launcher').click();
+  await expect(screen).toBeVisible();
+  const unlock = screen.getByRole('button', { name: '解锁', exact: true });
+  if (await unlock.isVisible()) await unlock.click();
+  return screen;
 }
 
-async function openPhoneApp(frame: FrameLocator, id: string) {
-  await frame.locator(`.app-icon[data-app="${id}"]`).evaluate((button: HTMLButtonElement) => button.click());
-  await expect(frame.locator('.screen')).toHaveAttribute('data-view', 'app', { timeout: 10_000 });
+async function openPhoneApp(screen: Locator, id: string) {
+  await screen.locator(`[data-open-app="${id}"]`).click();
+  await expect(screen).toHaveAttribute('data-app', id);
 }
 
 test('手机里的短信、钱包、好友申请和人物简介', async ({ page }) => {
   test.setTimeout(240_000);
   const agent = await AgentSession.open(page, 'phone-gap');
   try {
-    expect(agent.phoneModule).not.toBe('stub');
     await chooseMajor(page, 'computer-science');
     const arrived = await agent.play('我去玛格咖啡馆。', travelCafe);
     expect(arrived.after.locationId).toBe('margo-cafe-room');
@@ -110,34 +102,36 @@ test('手机里的短信、钱包、好友申请和人物简介', async ({ page 
       await page.locator('[data-window="location"] button[aria-label^="关闭"]').click();
     }
     await page.locator('[data-encounter-contact]').click();
-    const frame = await phoneFrame(page);
-    const introButton = frame.getByRole('button', { name: '允许 LLM 生成简介' });
+    const frame = await openHandset(page);
+    const introButton = frame.getByRole('button', { name: '写一段介绍' });
     await expect(introButton).toBeVisible({ timeout: 20_000 });
     await introButton.click();
     const intro = await agent.answerPending(introReply);
     expect(intro.after.storyCount).toBe(met.after.storyCount);
-    await expect(frame.locator('[data-field="contact-persona"]')).toHaveValue(/宝生玛格经营街边咖啡馆/);
+    await expect(frame.getByLabel('介绍', {exact:true})).toHaveValue(/宝生玛格经营街边咖啡馆/);
     await agent.shot('05-introduction.jpg');
-    await frame.locator('.app-nav [data-system="home"]').click();
+    await frame.getByRole('button',{name:'回到手机桌面'}).click();
 
     await openPhoneApp(frame, 'worldmessages');
     await expect(frame.getByText('要不要交换联系方式，加个好友？')).toBeVisible();
-    await frame.locator('[data-action="accept-contact"]').click();
+    await frame.locator('article').filter({hasText:'要不要交换联系方式，加个好友？'}).getByRole('button',{name:'接受',exact:true}).click();
     await expect.poll(async () => {
       const state = await agent.readState() as { contacts?: { id: string; sourcePersonId?: string | null }[] };
       return state.contacts?.some(row => row.id === 'majo-margo' || row.sourcePersonId === 'majo-margo') ?? false;
     }).toBe(true);
-    await frame.locator('[data-action="open-thread"][data-recipient="npc:majo-margo"]').click();
-    await frame.locator('[data-field="draft"]').fill('玛格，我是素世，已经加上了。');
-    await frame.locator('[data-action="send"]').evaluate((button: HTMLButtonElement) => button.click());
-    await frame.getByRole('button', { name: '让对方回复' }).evaluate((button: HTMLButtonElement) => button.click());
+    await frame.locator('[data-thread="npc:majo-margo"]').click();
+    await frame.getByLabel('消息',{exact:true}).fill('玛格，我是素世，已经加上了。');
+    await frame.getByRole('button',{name:'发送',exact:true}).click();
+    await frame.getByRole('button', { name: '让对方回复' }).click();
     const reply = await agent.answerPending(npcReply);
     expect(reply.pending.kind === 'npc_phone_reply' || reply.pending.userInput.includes('NPC短信上下文')).toBe(true);
-    await expect(frame.locator('.chat-bubble').filter({ hasText: '晚点再聊' })).toBeVisible();
-    await frame.locator('.app-nav [data-system="home"]').click();
+    await expect(frame.locator('.hs-bubble').filter({ hasText: '晚点再聊' })).toBeVisible();
+    await frame.getByRole('button',{name:'回到手机桌面'}).click();
     await openPhoneApp(frame, 'appie');
     const balance = (await agent.summary()).balance;
-    await expect(frame.locator('.wallet-card strong')).toContainText(String(Math.trunc(balance)));
+    await expect(frame.locator('.hs-bank')).toHaveCount(3);
+    const balances = await frame.locator('.hs-bank strong').allTextContents();
+    expect(balances.reduce((sum, line) => sum + Math.round(Number(line.replace('¥','')) * 100), 0)).toBe(Math.round(balance * 100));
     await agent.shot('06-wallet.jpg');
     agent.writeRecord('phone-contacts.json', { summary: await agent.summary() });
   } catch (error) {

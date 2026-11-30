@@ -119,15 +119,13 @@ describe('classic fictional messenger presentation', () => {
   it('includes the actual app lifecycle with manual-only reply and time notifications', () => {
     const life=readFileSync('src/frontend/lifecycle.ts','utf8');
     const api=readFileSync('src/frontend/world-phone.ts','utf8');
-    const app=readFileSync('integration/dual-protagonists/phone-apps.js','utf8');
-    const build=readFileSync('scripts/build_embedded_phone.mjs','utf8');
+    const app=readFileSync('src/frontend/phone/Messages.vue','utf8');
     expect(life).not.toContain('onOutgoingMessage(messageId)');
     expect(life).not.toContain('if (pendingReply && !doc.hidden)');
     expect(api).toContain('async waitForRead(');
     expect(api).not.toContain('options.onOutgoingMessage?.(');
-    expect(app).toContain("case 'request-reply'");
-    expect(app).toContain("case 'wait-read'");
-    expect(app).toContain("renderWorldMessenger(");
-    expect(build).toContain('UNREAD_CITY_PHONE_CHAT');
+    expect(app).toContain('api.retryReply(');
+    expect(app).toContain('api.waitForRead(');
+    expect(app).toContain('class="hs-conversation"');
   });
 });

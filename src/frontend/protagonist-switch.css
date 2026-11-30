@@ -1,6 +1,8 @@
 .protagonist-switch-overlay { position:absolute; inset:0; z-index:90; overflow:hidden; pointer-events:none; }
 .protagonist-switch-map { position:absolute; inset:0; overflow:hidden; background:#aebfa5; will-change:opacity; }
 .protagonist-switch-map > .cms-geometry { display:block; width:100%; height:100%; }
+.switch-flat-map, .switch-flat-map > svg { position:absolute; inset:0; width:100%; height:100%; }
+.switch-flat-map > svg { background:#344c61; }
 .protagonist-switch-map::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at center,transparent 30%,#102b2266); box-shadow:inset 0 0 90px #0b201944; }
 .protagonist-switch-overlay.is-night .protagonist-switch-map { filter:brightness(.65) saturate(.8); }
 .protagonist-switch-reticle { position:absolute; left:50%; top:50%; width:60px; height:60px; transform:translate(-50%,-50%); z-index:2; }

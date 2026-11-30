@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createApp, nextTick, type App } from 'vue';
 import SocialSkills from '../src/frontend/SocialSkills.vue';
+import { SOCIAL_SKILL_DETAILS } from '../src/runtime/social-skills';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import type { WorldState } from '../src/frontend/types';
@@ -180,5 +183,52 @@ describe('能力面板UI（星盘雷达图、交互推演台与专业实务隔�
     await nextTick();
     expect(host.textContent).toContain('擅长声部：键盘（96）');
     expect(host.textContent).not.toContain('法庭见闻积累');
+  });
+
+  it('能力面板文案自然无工程说明，且采用与我-身心一致的暖暗容器响应样式', async () => {
+    const state = world();
+    state.academics = {
+      majorId: 'computer-science',
+      subjects: [
+        { subjectId: 'cs-programming', points: 60 },
+        { subjectId: 'cs-algorithms', points: 40 },
+        { subjectId: 'cs-networks', points: 20 },
+      ],
+      lastGain: null,
+    };
+    const { host } = mountSkills(state);
+    await nextTick();
+
+    const forbidden = /LLM|MVU|world_actions|Agent|提示词|工程协议|演示内容|不调用模型|不触发正文|手动触发|按游戏分钟模拟/;
+    const navButtons = host.querySelectorAll<HTMLButtonElement>('.uc-abilities-nav button');
+    expect(navButtons.length).toBe(3);
+
+    for (let i = 0; i < navButtons.length; i++) {
+      navButtons[i]!.click();
+      await nextTick();
+      expect(host.textContent ?? '').not.toMatch(forbidden);
+    }
+
+    // 切回第一页检查自然推演台文案
+    navButtons[0]!.click();
+    await nextTick();
+    expect(host.textContent).toContain('心性推演');
+    expect(host.textContent).toContain('心态偏离程度');
+    expect(host.textContent).toContain('行动参考（点击带入输入栏）');
+
+    // 技能主题色采用暖暗系协调色，避免高饱和霓虹色回退
+    const colors = Object.values(SOCIAL_SKILL_DETAILS).map(item => item.themeColor.toLowerCase());
+    expect(colors).not.toContain('#38bdf8');
+    expect(colors).not.toContain('#f43f5e');
+    expect(colors).not.toContain('#10b981');
+    expect(colors).not.toContain('#6366f1');
+
+    // CSS 使用容器查询适配窄书栏与移动端，且与 .uc-me-view 齐平衔接
+    const css = readFileSync(resolve(process.cwd(), 'src/frontend/social-skills.css'), 'utf8');
+    expect(css).toContain('container-type: inline-size');
+    expect(css).toContain('.uc-me-view .uc-skills');
+    expect(css).toContain('@container (min-width: 600px)');
+    expect(css).toContain('@container (max-width: 330px)');
+    expect(css).toContain('flex: 1 1 auto');
   });
 });

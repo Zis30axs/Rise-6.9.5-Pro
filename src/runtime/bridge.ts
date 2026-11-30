@@ -30,7 +30,7 @@ import { pauseMemoryWork } from './long-term-memory/scheduler';
 import { PROMPT_CONTEXT_LIMITS, promptTopicHints, selectPromptJournal, selectPromptPhone, selectPromptStory } from './prompt-pruning';
 import type { Bridge, GeneratedStory, StoryGenerationOptions, WorldState } from '../frontend/types';
 import { isParisLocation, parisLocalClock } from './paris';
-import { createInitialState, locations, novelDestinations, parseState, STATE_LIMITS } from './model';
+import { createNewGameState, locations, novelDestinations, parseState, STATE_LIMITS } from './model';
 import { worldSceneContext } from './world-presence';
 import { parseGeneratedStory, STORY_ACTION_LIMITS } from './story-protocol';
 import { loadStoryApiSettings, requestStoryFromCustomApi } from './story-api';
@@ -154,13 +154,13 @@ const STORY_PROTOCOL_PARTS = [
   COURT_PROMPT_RULES.observation,
   '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店买日用品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用；不得重复收费、增加学习点。',
   '装备格式：{"type":"equip","itemId":"stationery-r27et1","slot":"permanent-1"}将背包中的文具放入常驻道具栏；另一个常驻道具栏为 permanent-2，特殊道具栏为 special；slot=null 表示卸下。同栏新道具替换旧道具，旧道具留背包；只可装备自身持有、分类匹配的道具。R-27ET1 是导弹造型的学习用笔，500 日元一支；装备后本专业及跨专业学习点 +25%（按半点取整），多支不叠加。学习的精确结果由程序结算。',
-  '带走食物使用{"type":"takeaway","serviceId":"食饮服务ID","quantity":1}在对应店铺打包，生成takeaway-加服务ID的背包物品；或{"type":"pack","itemId":"便利店食品ID","quantity":1}包装货架食品。每份另加40日元，quantity为整数1–20，只收款入包，不立即享用、不计算堂食时间，仍检查营业。普通buy仍可购买便利店原包装商品。',
+  `便利店货架商品即使说“打包带走”也只用一次 buy，按货架价直接入背包，没有包装费；仅查看商品不执行行动。只有现制餐饮服务外带才用 {"type":"takeaway","serviceId":"食饮服务ID","quantity":1}，每份另收 ${PACKAGING_FEE} 日元，quantity 为整数1–20；检查营业，只收款入包，不立即享用或计算堂食时间。`,
   '【自由文本社交入口】玩家直接说“交换联系方式”“加好友”“发短信”或“邀请谁一起去哪里”，与点击社交或手机按钮完全等效，无需先建档、打开联系人编辑器或指定固定菜单。已有联系人可使用 {"type":"send_sms","targetId":"contacts精确ID","text":"玩家真想发送的话"}，这条短信将真实进入相应角色的手机，不要同时重复写入 phone_messages。尚未交换联系方式而恰好在近距离面对面的人物，若对方本轮明确表示愿意交换号码，使用 {"type":"exchange_contact","npcId":"附近人物的稳定ID","consentQuote":"对方本轮逐字同意的话"}，会自动建立真实联系人，不要求预先经过建档或联系人申请流程；拒绝、含糊不清、人物不在场都不能添加。NPC原有主动好友申请和群聊确认流程继续可用。只交换联系方式不等于默认同意约会、加入乐队或进入群聊。',
   '【统一邀约】玩家可以当面或通过短信邀请，提交 {"type":"social_invite","targetId":"目标稳定ID或联系人ID","source":"meeting","locationId":"cafe","day":2,"time":"18:30","message":"下午去咖啡馆坐坐吗？","outcome":"accepted","responseQuote":"对方本轮明确同意的原话"}；此例中的日期地点是格式示例，应根据当前存档实际计划填写。当面来源 meeting 必须现实在场，只有对方确实说出回应时 outcome 才可为 accepted 或 declined 且须提供 responseQuote；否则 pending 且省略 responseQuote。短信来源 source="sms"，只能给已有联系人，必须 outcome="pending" 且省略 responseQuote，程序真实发送邀请短信并保留等待状态，对方以后通过短信回复独立作决定。手机窗口和剧情自由输入共用真实联系人、时间、地点与回执，不因未打开面板而失效。对于尚未确定时间地点的邀约先自然商量，不凭空生成已确认行程。',
   '【NPC私有赴约专线·最高优先级】双方同意当面邀约时，尽可能在 social_invite 同轮附上 agenda：{"rationale":"NPC自主安排的真实动机","steps":[{"kind":"prepare","day":2,"time":"17:30","detail":"换衣服或整理随身物品"},{"kind":"depart","day":2,"time":"18:00","detail":"出发赴约"},{"kind":"arrive","day":2,"time":"18:45","detail":"实际计划到场"},{"kind":"leave","day":2,"time":"20:00","detail":"决定离开"}]}。日期必须使用本存档的游戏日；day、time 为各步骤的真实计划时间，严格递增且未来可执行。以上不是必须打扮或准时的脚本！由人物性格、近期经历、行程、真实路途决定步骤和时刻；出发到场至少需要现实合理的旅行时长。约定 19:30 并不代表角色一定在 19:30 到场；可以计划 19:45。prepare可写准备礼物的念头，但没有库存和付款动作就不能宣称已购买。NPC可以取消、迟到或爽约，但必须有连续的心理与新事件依据。NPC 的计划不是当前主角的知识。没有清晰确认就不能创建日程。',
   '【计划变更】如果社会邀约被正式接受但旧存档没有 agenda，可以输出 {"type":"social_agenda","invitationId":"已保存邀约ID","decision":"plan","triggerId":"该邀约ID","reason":"规划依据","agenda":{"rationale":"计划理由","steps":[...]}}。已经规划的邀约，只在本轮真正发生的新事件或同一人物先前明确保留的决策节点触发时才能修改未执行步骤：{"type":"social_agenda","invitationId":"已保存邀约ID","decision":"revise","triggerId":"current","reason":"本轮实际新事件及人物心理延续","agenda":{"rationale":"计划理由","steps":[...]}}。取消或故意不去把 decision 改为 cancel/no_show，省略 agenda。triggerId="current" 指向本轮已保存的真实剧情，不得以重复读日程、刷新页面、制造灾祸、虚构短信等作为变更依据。同一个触发只可消费一次；已发生的出发、到场、消费和短信不可重写。改期须另一方真实确认，不能通过单方更改私人计划冒充双方重新达成约定。',
   '【静默日程与小说】socialAgendas 是同一世界的私人邀约专线，包含完整计划、实际已执行步骤、未叙述事件。当前主 LLM 始终可读取这些权威信息；角色只能知道本人亲历、公开承诺、已读取的真实短信与实际观察。若本轮 socialAgendas 中有与当前主角相关、unreported 包含 due 的约定到期事件，必须在本次 story 中以自然、简短、符合当前人物亲历和知情的方式承接：在场时可以描写迟到、等待、怀疑爽约；不在场时可以写想起已错过约定或看到真实收到的通知，不能凭空让角色知道对方秘密。若当下确实没有合理知觉则只保持全知的事件事实，绝不制造读取手机或到场的动作。只有真正收到短信才写 phone_messages，不要凭未发送的计划伪造消息。所有静默步骤由游戏时钟执行，模型不可在正文重复结算。到点不自动请求模型，玩家选择下次正常生成才接续未叙述事实；若本轮动作跨越未来日程节点，可以自然预感或想起约定，但不能提前写成已完成的行程。',
-  '【通用消费】玩家明确花钱办理未单独建模的生活事务（例如给虚构手游充值、捐款、打赏、支付临时杂费），直接使用现有 activity 的 effects.balance 负数，label 交代实际付款和结果、minutes 写真实所需时间（最少1分钟），其他effects按实际情况填写或为0。程序通过统一余额和 Appie Pay 流水扣款、记录活动，不为每一种花钱方式创建独立 action 或专属消费系统。只有真实成交才扣款，问价、打算买、尚未确认金额时不结算；不得虚构玩家未同意的价格、绕过余额检查。已有 buy/service/pack/transfer、法院费用等专属结算仍必须使用原规则，不能借 activity 重复收费或规避商品库存、营业时间、双方转账。消费所得游戏虚拟内容可以按剧情叙述和现有日志保存，但不得冒充已被独立数值系统验证的库存、外部账户或第三方服务权益。',
+  '【通用消费】玩家明确花钱办理未单独建模的生活事务（例如给虚构手游充值、捐款、打赏、支付临时杂费），直接使用现有 activity 的 effects.balance 负数，label 交代实际付款和结果、minutes 写真实所需时间（最少1分钟），其他effects按实际情况填写或为0。程序通过统一余额和 Appie Pay 流水扣款、记录活动，不为每一种花钱方式创建独立 action 或专属消费系统。只有真实成交才扣款，问价、打算买、尚未确认金额时不结算；不得虚构玩家未同意的价格、绕过余额检查。已有 buy/service/takeaway/transfer、法院费用等专属结算仍必须使用原规则，不能借 activity 重复收费或规避商品库存、营业时间、双方转账。消费所得游戏虚拟内容可以按剧情叙述和现有日志保存，但不得冒充已被独立数值系统验证的库存、外部账户或第三方服务权益。',
   STORY_ITEM_INSTRUCTION,
   '玩家赠送背包物品时使用{"type":"gift","itemId":"持有物品ID","quantity":1,"npcId":"联系人ID","affinityDelta":3,"reason":"本轮赠送依据"}；quantity为整数1–20，按实际使用单位扣库存，affinityDelta为整数0–20。结合物品和对方反应决定收益，不必每次固定加分；不得重复另用relationship为同一礼物加分。赠送不增加玩家饱腹或精力，不向不存在的联系人转移物品。',
   '室内与学习格式：{"type":"interact","interactionId":"物件ID"}在对应房间自动靠近并执行既有互动；学习用{"type":"study","subjectId":"学科ID","minutes":45}，支持整数15–240分钟。先travel到教室、自习室或书店再学习；教室限本专业，书店遵守营业时间。未选择专业时须先由玩家确认专业；除祥子与素世外，其他主角必须选修音乐专业才能预约开办 Livehouse 和创建乐队。',
@@ -178,7 +178,7 @@ const STORY_PROTOCOL_PARTS = [
   'travel沿用纯小说路线：基础精力消耗为原路线的0.1倍，再由出发时健康、饱腹和压力调整。精力不足不会阻止场景切换，只扣到0；学习、整理等耗能交互仍受资源限制。父地点与对应房间进出不重复计算长途旅行。',
   'venue提供当前地点营业时间和确定的营业状态，locationServices提供此地实际支持的菜单、活动、费用、时长及blockedReason。营业与否以这些数据为准，不再用灯光猜测或说不清是否营业；打烊时自然说明营业时间，临近关门无法完成的服务也不接受。serviceAlternatives是有同类服务的其他地点此刻状态，可提示由地图前往，但不承诺到达时仍营业。未配置服务的地点不杜撰店铺、商品或可用操作。唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。到达门外仍可观察，不因闭店禁止旅行。',
   '玩家要求点咖啡、吃饭或运动时，直接选择当前地点相符的service；不要把咖啡馆需求统一赶到便利店。当前已打烊或服务不可用则说明原因和可行去处，除非玩家表达出行意图，不自动带去另一家店。服务描述为门前窗口或露台取用时，不写成已进入未实现的店内。',
-  'store.available仅表示便利店货架可购买，不能据此否认其他地点的locationServices。inventory是实际持有物品，持有食物可从常驻背包使用；service不生成库存，takeaway才打包入背包。商品品牌、品质、菜单与价格以目录为准，不自行增加商品、折扣、赠品或库存。书店阅读须遵守venue营业时间和本轮学习时长。',
+  'store.available仅表示便利店货架可购买，不能据此否认其他地点的locationServices。inventory是实际持有物品，持有食物可从常驻背包使用。便利店 buy 直接入包；餐饮服务的 service 是堂食，不生成库存，takeaway 是外带。商品品牌、品质、菜单与价格以目录为准，不自行增加商品、折扣、赠品或库存。书店阅读须遵守venue营业时间和本轮学习时长。',
   'player.energy是行动精力，foodEnergy是游戏中的食物能量储备（kcal），satiety是饱腹，stress越高压力越大，health越低健康状况越差。食物能量与饱腹随游戏中已结算的时间消耗；普通对话不推进。香烟的短时提神和减压伴随健康下降，不把高价品牌写成无害，也不把游戏数值解释为现实疗效。',
   '当健康过低、过度疲劳、空腹饥饿或严重压力时，角色可能处于感冒、胃痛、重度疲劳或神经衰弱等不适状态（详见illnesses字段）。生病时行动消耗加剧、休息质量受损且无法从事重体力搬运兼职。可在便利店购买对应非处方药、前往校医室或向街区全科诊所的风堇医生问诊、或按时休息与补充饮食逐渐恢复；叙事中应自然流露身体不适与疗愈过程，避免违背角色的虚弱状态。风堇医生有着浑然天成如母亲般的包容与温柔，对主角格外体贴宠溺，她本人对此早已习惯甚至乐在其中。主角在疲惫烦恼时每周可前往全科诊所找风堇医生谈一次心（clinic-counseling），在温柔抚慰中彻底清空压力值并恢复全部精力。',
   '城市交通包括都营巴士与东京Metro联程，玩家作为乘客出行；街道上是普通的民用车辆。',
@@ -376,7 +376,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const variables = table(api.getVariables({ type: 'chat' }));
       assertOwner();
       const state = !Object.prototype.hasOwnProperty.call(variables, 'unread_city')
-        ? createInitialState() : parseState(variables.unread_city);
+        ? createNewGameState() : parseState(variables.unread_city);
       committedSnapshot = structuredClone(state);
       const outbox = readSavedMemoryOutbox(variables, ownerSession,
         state.protagonists?.narrativeTurn ?? 0,
@@ -412,6 +412,15 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       if (disposed) return () => {};
       subscribers.add(callback);
       return () => { subscribers.delete(callback); };
+    },
+    async generatePhoneText(system, input) {
+      assertOwner(); const settings={...loadStoryApiSettings(),preset:''};
+      if(settings.mode==='tavern' && (!api.generateRaw || context().mainApi!=='openai')) throw Error('请先连接支持独立生成的聊天服务。');
+      cancel(); const ticket=epoch, id=`unread-city:${instanceId}:${++requestSequence}`, controller=new AbortController();
+      const aborted=new Promise<never>((_,reject)=>{pending={id,route:settings.mode,reject,abort:()=>controller.abort()};});
+      try { const value=await Promise.race([aborted,settings.mode==='custom' ? requestStoryFromCustomApi(settings,input,system,controller.signal) : api.generateRaw!({generation_id:id,ordered_prompts:[{role:'system',content:system},{role:'user',content:input}],overrides:{chat_history:{with_depth_entries:false,author_note:'',prompts:[]}},should_stream:false,should_silence:true,max_chat_history:0})]);
+        assertOwner();if(ticket!==epoch) throw cancelled();if(typeof value!=='string'||value.length>16000)throw Error('返回内容无效。');return value;
+      } finally {if(pending?.id===id)pending=null;}
     },
     async generate(input: string, state: WorldState, options?: StoryGenerationOptions): Promise<GeneratedStory> {
       assertOwner();
@@ -597,7 +606,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           // effect and opening-hours snapshot. Local, actionable quotes are below.
           services: locationServiceCatalog.filter(service => !service.reveal)
              .map(({ id, label, locationIds }) => ({ id, label, locationIds })),
-          packagingFeePerItem: PACKAGING_FEE,
+          takeawayPackagingFeePerPortion: PACKAGING_FEE,
           // Preserve all purchasable IDs for free-form actions. Full prices and
           // categories are sent only when relevant; don't duplicate store.items.
           ...(storeAvailability.available ? {} : { storeItems: topics.shopping ? minimalStore : storeNameIndex }),

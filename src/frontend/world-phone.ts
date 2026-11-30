@@ -1,5 +1,5 @@
 import { livehousePhoneView } from '../runtime/livehouse';
-import { npcPhoneView } from '../runtime/npc-phone';
+import { npcPeekPeople, npcPhoneView } from '../runtime/npc-phone';
 import type { WorldAction, WorldState } from './types';
 import { smsReadReceipt } from '../runtime/phone-sms';
 import { phoneSceneId, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
@@ -10,9 +10,8 @@ import { resolveWeather, weatherNarrative } from '../runtime/weather';
 import { storeCatalog } from '../runtime/convenience-store';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import { allNetworkAccounts, guestAccount, networkLegacyAliases, networkOwnerId, resolveNetworkAccount } from '../runtime/network-identities';
-import { pendingWorldChronicle } from '../runtime/world-chronicle';
+import { publicFacts } from '../runtime/network-feed';
 import { canTradeStocks, stockAccount, STOCK_CALENDAR_LOCATION, stockName } from '../runtime/stock-world';
-import { buildXitterMarketPublicFacts } from '../runtime/stock-market/intelligence';
 import { TOKYO_DELIVERY_FEE } from '../runtime/tokyo-world';
 
 /** Capability for the embedded phone only. Never exposes the other person's save wholesale. */
@@ -24,7 +23,8 @@ export function createWorldPhoneApi(options: {
   openStory?(id: string, viewpoint: string): void;
 }) {
   const view = (s: WorldState, owner = activeProtagonist(s)) => {
-    const enabled = enableProtagonists(s), p = enabled.protagonists!, active = activeProtagonist(enabled);
+    // Loaded saves already have normalized personal slots. Only synthesize a world for a legacy single-view save.
+    const enabled = s.protagonists?.fourth && s.protagonists.third ? s : enableProtagonists(s), p = enabled.protagonists!, active = activeProtagonist(enabled);
     const person = personState(enabled, owner), d = p.devices[owner];
     const now = gameMinute(enabled);
     const dual = p.conversations ?? [];
@@ -39,7 +39,8 @@ export function createWorldPhoneApi(options: {
     });
     const readByRecipient = (id: string, recipient: ProtagonistId) =>
       personState(enabled, recipient).phone.some(row => row.id === id && row.read);
-    return JSON.parse(JSON.stringify({
+    // Detach only the public projection, never hand out a mutable reference to a committed save.
+    return structuredClone({
       binding: JSON.stringify([options.session, active]), revision: p.revision,
       active, owner, presentation:options.presentation?.()??'novel', name: protagonistNames[owner], now: gameMinute(s), clock: s.clock,
       calendarDate: gameCalendar(s.clock.day), weather: weatherNarrative(resolveWeather(s)), reporting: registrationNotice(s.clock.day),
@@ -70,7 +71,7 @@ export function createWorldPhoneApi(options: {
       destinations: locations.map(({id,name})=>({id,name})),
       other: {id:otherProtagonist(active),name:protagonistNames[otherProtagonist(active)],...phoneAccess(enabled,otherProtagonist(active))},
       others: otherProtagonists(active).map(id => ({id, name: protagonistNames[id], ...phoneAccess(enabled, id)})),
-    }));
+    });
   };
   const listeners=new Set<() => void>();
   let stockShortcut: { owner: ProtagonistId; code: string } | undefined;
@@ -96,9 +97,10 @@ export function createWorldPhoneApi(options: {
       stockShortcut = { owner: activeProtagonist(options.state()), code };
     },
     clearStockShortcut() { stockShortcut = undefined; },
+    endInspection() { inspections.clear(); },
     takeStockShortcut() {
       const pending=stockShortcut; stockShortcut=undefined;
-      return options.current() && pending?.owner===activeProtagonist(options.state()) ? pending.code : null;
+      return pending && options.current() && pending.owner===activeProtagonist(options.state()) ? pending.code : null;
     },
     async scheduleStock(raw: {binding:string;requestId:string;code:string;date:string;time:string;duration:number}) {
       if (!options.current() || options.busy()) throw Error('请等待当前行动结束后再操作手机');
@@ -131,18 +133,18 @@ export function createWorldPhoneApi(options: {
         accounts: allNetworkAccounts(s.protagonists?.internet).map(a => ({...a})),
         legacyAliases: networkLegacyAliases(),
         follows: (s.protagonists?.internet?.follows ?? []).map(pair => [...pair]),
-        publicFacts: [
-          ...buildXitterMarketPublicFacts(s.clock.day, (s.clock.day - 1) * 1440 + s.clock.hour * 60 + s.clock.minute),
-          {id: 'calendar', text: gameCalendar(s.clock.day).iso},
-          {id: 'weather', text: weatherNarrative(resolveWeather(s))},
-          // Reuse the existing publication gates without consuming the story's receipt.
-          ...(pendingWorldChronicle({clock: s.clock})?.events ?? []).map(e => ({id: 'chronicle:' + e.id, text: `${e.availableAtGMT8}：${e.title}。${e.fact}`})),
-        ],
+        publicFacts: publicFacts(s),
       };
     },
     subscribe(callback: () => void) { listeners.add(callback); return () => { listeners.delete(callback); }; },
     notify() { for(const listener of [...listeners]) { try { listener(); } catch { /* A detached phone view cannot stop world state saves. */ } } },
     read() { if(!options.current()) throw Error('剧情手机连接已结束');return view(options.state()); },
+    peek() {
+      if (!options.current()) throw Error('剧情手机连接已结束');
+      const state=options.state(), owner=activeProtagonist(state), people=npcPeekPeople(state);
+      const ids=new Set(people.map(p=>p.id));
+      return structuredClone({people, pages:(state.protagonists?.npcPhone?.peeks??[]).filter(p=>p.owner===owner && ids.has(p.npcId))});
+    },
     readInspected(raw: {binding:string;owner:ProtagonistId}) {
       if (!options.current()) throw Error('剧情手机连接已结束');
       const s = options.state();
@@ -157,9 +159,11 @@ export function createWorldPhoneApi(options: {
       const s=options.state();
       if(!raw||raw.binding!==JSON.stringify([options.session,activeProtagonist(s)])) throw Error('主角或聊天已经切换，请重新打开应用');
       if(raw.revision!==(s.protagonists?.revision??0)&&!s.protagonists?.operations.some(o=>o.id===raw.requestId)) throw Error('手机状态已更新，请刷新后重试');
-      if (raw.command.type === 'inspect') {
+      if (raw.owner !== activeProtagonist(s)) {
+        // Idempotent replays can skip settlement, but must not reveal a newly locked device.
         const access = phoneAccess(s,raw.owner);
-        if (!access.read) throw Error(access.reason);
+        if (raw.command.type === 'inspect' ? !access.read : !access.write) throw Error(access.reason);
+        if (raw.command.type === 'inspect' && s.protagonists?.operations.some(o=>o.id===raw.requestId) && !inspections.has(JSON.stringify([raw.binding,raw.owner]))) throw Error('请重新拿起这台手机');
       }
       // Saving a bubble never sends an LLM request. The player can type multiple
       // consecutive messages before explicitly choosing to request a reply.

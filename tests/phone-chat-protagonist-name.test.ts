@@ -1,54 +1,26 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { createInitialState, reduceState } from '../src/runtime/model';
+import { enableProtagonists, protagonistNames } from '../src/runtime/protagonist-world';
+import { PROTAGONISTS } from '../src/runtime/dual-protagonists';
+import { createWorldPhoneApi } from '../src/frontend/world-phone';
+import { phoneThreads, threadBubbles } from '../src/frontend/phone/inbox';
 
-const builder = readFileSync('scripts/build_embedded_phone.mjs', 'utf8');
-const oldDeclaration = "  const myName = () => profile().name || api.userName?.() || '我';";
-
-function patchedDeclaration(): string {
-  const needle = `code = replaceOnce(code, ${JSON.stringify(oldDeclaration)}, `;
-  const start = builder.indexOf(needle);
-  if (start < 0) throw new Error('Missing embedded chat identity patch');
-  const match = /^("(?:\\.|[^"\\])*")/.exec(builder.slice(start + needle.length));
-  if (!match) throw new Error('Cannot read the injected chat identity declaration');
-  return JSON.parse(match[1]) as string;
-}
-
-describe('embedded phone chat header follows the current protagonist', () => {
-  it('adds a real newline-terminated module import before the upstream chat source', () => {
-    const line = builder.split('\n').find(row => row.includes('code = "import {worldPhoneState}'));
-    expect(line).toBeDefined();
-    const match = line!.match(/code = ("(?:\\.|[^"\\])*") \+ code;/);
-    expect(match).not.toBeNull();
-    expect(JSON.parse(match![1])).toBe("import {worldPhoneState} from 'virtual:unread-city-world-apps';\n");
-  });
-
-  it('reads the world-phone snapshot on each render, including all four protagonist switches', () => {
-    const declaration = patchedDeclaration();
-    expect(declaration).toContain('worldPhoneState(v.root)?.name');
-    const screen = {};
-    let current: { name: string } | null = { name: '长崎素世' };
-    const reads: unknown[] = [];
-    const displayName = new Function('worldPhoneState', 'profile', 'api', 'v',
-      `${declaration}\nreturn myName;`)(
-        (node: unknown) => { reads.push(node); return current; },
-        () => ({ name: 'User' }),
-        { userName: () => 'User' },
-        { root: screen },
-      ) as () => string;
-    for (const name of ['长崎素世', '丰川祥子', '樱羽艾玛', '甘织玲奈子']) {
-      current = { name };
-      expect(displayName()).toBe(name);
+describe('phone identity and private inbox follow the active viewpoint', () => {
+  it('reads each owner from the world, never from the host user profile', () => {
+    let state = enableProtagonists(createInitialState());
+    const api = createWorldPhoneApi({ session:'chat-a', state:()=>state, current:()=>true, busy:()=>false,
+      commit:action=>state=reduceState(state,action) });
+    for (const target of PROTAGONISTS) {
+      if (state.protagonists!.accounts.active !== target) state=reduceState(state,{type:'switch_protagonist',target});
+      expect(api.read()).toMatchObject({owner:target,name:protagonistNames[target],binding:JSON.stringify(['chat-a',target])});
+      expect(phoneThreads(state).some(t=>t.id==='pro:'+target)).toBe(false);
     }
-    expect(reads).toEqual([screen, screen, screen, screen]);
-
-    current = null;
-    expect(displayName()).toBe('User'); // Only standalone/disconnected phones use their original profile.
   });
-
-  it('leaves the real phone profile and saved preferences unchanged', () => {
-    const declaration = patchedDeclaration();
-    expect(declaration).not.toContain('save');
-    expect(declaration).not.toContain('profile().name =');
-    expect(declaration).toContain("profile().name || api.userName?.() || '我'");
+  it('preserves the sender identity when the recipient reads the same message',()=>{
+    let s = enableProtagonists(createInitialState());
+    s=reduceState(s,{type:'phone_app',requestId:'greeting',owner:'soyo',command:{type:'send_message',to:'sakiko',text:'待会儿见。'}});
+    s=reduceState(s,{type:'switch_protagonist',target:'sakiko'});
+    const rows=threadBubbles(s,phoneThreads(s).find(t=>t.id==='pro:soyo')!).filter(r=>r.text==='待会儿见。');
+    expect(rows).toHaveLength(1);expect(rows[0]).toMatchObject({speaker:protagonistNames.soyo,outgoing:false});
   });
 });

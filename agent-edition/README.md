@@ -30,7 +30,7 @@ http://127.0.0.1:5191/agent-edition/agent.html?run=local&presentation=novel
 
 `presentation=novel` 会把这次浏览器里的阅读方式记为纯小说。不要在存有正式进度的日常浏览器配置里打开这个页面。
 
-如果私人手机构建产物还不存在，测试会在 `src/frontend/generated/` 放一个仅用于启动的占位模块。已有正式构建时不会覆盖。占位模块不能代替真实手机应用。
+游戏手机使用 `src/frontend/phone/` 的实际 Vue 界面，不生成占位模块。
 
 ## 一轮怎么跑
 
@@ -98,6 +98,6 @@ await window.__unreadCityAgent.newGame();
 
 `agent-edition/emma-play.spec.ts` 会选择素世的专业、切换到艾玛、为艾玛选择法学，然后连续处理拒绝的错误回复、睡眠跨日、前往律师事务所、职业登记、今日委托、与橘雪莉交谈、手机消息、地图、自习和学习、便利店购买并食用。运行记录写到 `agent-edition/records/emma-play.json`。
 
-`agent-edition/gaps.spec.ts` 覆盖手机内部操作、主动短信和自由庭审。手机源码不在本仓库。脚本会按 `integration/embedded-phone-source/manifest.json` 的提交 `24295193aa1adff606edcd4e63c8b07923533f2b` 克隆公开仓库 `Zis30axs/ST-iPhonie`，应用同目录补丁，再构建。产物写到被忽略的 `src/frontend/generated/`。记录在 `records/phone-contacts.json`、`records/autonomous-sms.json` 和 `records/courtroom.json`。
+`agent-edition/gaps.spec.ts` 通过 Shell 内的手机屏幕覆盖手机操作，主动短信与自由庭审仍向游戏的真实接口注入合成回复，不调用外部模型。
 
-如果本地还没有手机产物，`node agent-edition/prepare-phone.mjs` 会先准备源码再构建。已有正式产物时不会覆盖。占位模块不能代替真实手机。不合协议的原文应被整轮拒绝。
+不需要预先准备手机代码。不合协议的原文应被整轮拒绝。

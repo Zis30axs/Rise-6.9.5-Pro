@@ -1,0 +1,20 @@
+<script setup lang="ts">
+import {computed,ref} from 'vue';
+import Stage from './LiveStage.vue';
+const props=defineProps<{hour:number;binding:string}>();
+const channels={
+  kaguya:{name:'辉夜姬 · 月读空间',start:18,end:21,cover:'kaguya-channel-cover',avatar:'kaguya-avatar',on:'kaguya-stream-card',off:'kaguya-offline-card',livePost:'月读空间已接入！今晚一起写新曲吧。',nextPost:'今天在彩叶的房间写新曲，下次舞台见。'},
+  coco:{name:'泽渡可可 · 夜间频道',start:20,end:23,cover:'coco-channel-cover',avatar:'coco-avatar',on:'stream-overlay',off:'offline-card',livePost:'今晚继续闲聊，镜头前营业，镜头后照旧。',nextPost:'今天的直播到这里。谢谢你们来陪我聊天。'},
+} as const;
+const id=ref<keyof typeof channels>('kaguya'),stage=ref(false),channel=computed(()=>channels[id.value]);
+const images=import.meta.glob<string>('../../../assets/majo-cast/twiitch/*.svg',{eager:true,query:'?url',import:'default'});
+const img=(key:string)=>images[`../../../assets/majo-cast/twiitch/${key}.svg`];
+const live=computed(()=>props.hour>=channel.value.start&&props.hour<channel.value.end);
+function change(key:keyof typeof channels){stage.value=false;id.value=key;}
+</script>
+<template><div class="hs-page"><nav class="hs-tools" aria-label="直播频道"><button v-for="(c,key) in channels" :key="key" :aria-pressed="key===id" @click="change(key)">{{c.name}}</button></nav>
+  <img class="channel" :src="img(channel.cover)" :alt="channel.name+'封面'"><h3><img class="hs-avatar" :src="img(channel.avatar)" alt=""> {{channel.name}}</h3>
+  <p>{{live?'直播中':'离线'}} · {{channel.start}}:00–{{channel.end}}:00</p>
+  <Stage v-if="stage&&id==='kaguya'" :live="live" :binding="binding"/><img v-else class="channel" :src="img(live?channel.on:channel.off)" alt="频道画面">
+  <button v-if="id==='kaguya'" @click="stage=!stage">{{stage?'收起舞台':'打开月读舞台'}}</button>
+  <article><strong>最近的频道动态</strong><p>{{live?channel.livePost:channel.nextPost}}</p></article></div></template>

@@ -128,93 +128,23 @@
     }
   ],
   "packaging": {
-    "embedExtensionSourceInPng": true,
+    "embedExtensionSourceInPng": false,
     "copyExtensionSourceIntoCardRepository": false,
     "includePhoneDataOrCredentials": false,
     "automaticPush": false,
-    "distribution": "私人单张 V2 PNG 携带 Shell、世界内容和 ST-iPhonie 白名单生成包，统一作为同一酒馆助手 IIFE；不要求独立手机扩展，助手仍须安装并授权。",
-    "bundledFrontendLibraries": [
-      "Vue 3",
-      "Three.js",
-      "d3-geo"
-    ],
-    "sceneAssets": "本地程序化校园几何与内嵌静态降级图；不从 CDN、地图服务或私人素材目录加载场景。",
-    "mapAssets": "内嵌 atlas-data.json：Natural Earth 10m 世界国家/地区及一级区划，DataV 完整中国外框、34省级、浙江11地级和南海/台湾东侧断续线；10处程序化地标和浅地形无需贴图或CDN，不读取设备定位。来源、归并与限制见 assets/map-sources.md。",
-    "embeddedPhone": {
-      "sourceRepositoryPath": "D:\\.study\\ST-iPhonie",
-      "buildScript": "scripts/build_embedded_phone.mjs",
-      "generatedModule": "src/frontend/generated/embedded-phone.ts",
-      "sourceMaintenance": "手机源码在独立私有仓库维护，生成文件不作为第二份手改源码",
-      "allowlistOnly": true,
-      "privateSettingsOrDataIncluded": false,
-      "defaultSoundPackIncluded": false,
-      "optionalSoundPack": {
-        "files": 304,
-        "approximateMegabytes": 24,
-        "policy": "高级构建可持续设置 UNREAD_CITY_PHONE_INCLUDE_SOUNDS=1；默认构建不含音效包，须核对最终产物。仅先运行一次 --include-sounds 会被后续默认重建覆盖。保留手机手动导入。"
-      },
-      "licenseNote": "上游整体项目未发现许可证声明，仅按本人私用构建，不承诺公开再分发权；保留已识别的第三方许可。",
-      "sourceReference": "assets/embedded-phone-sources.md",
-      "generatedRuntime": "src/frontend/generated/embedded-phone-runtime.txt"
-    }
+    "distribution": "Lite 与 Tauri 卡包含本仓库 Shell 及游戏手机，核心 ZIP 另装。只要求酒馆助手安装并授权。",
+    "phoneSource": "src/frontend/phone/",
+    "buildCommand": "npm run lite:build"
   },
   "phoneIntegrationDecision": {
-    "recordedOn": "2026-10-17",
-    "source": "用户要求 NPC 联系人、剧情消息与前端未读真正联动，继续优先考虑手机操作",
-    "status": "phone-story-link-verified-local-tavern-mobile-hardware-pending",
-    "phone": "ST-iPhonie",
-    "worldRepositoryPath": "D:\\.study\\cc",
-    "phoneRepositoryPath": "D:\\.study\\ST-iPhonie",
-    "scope": [
-      "复用兼容 ST-iPhonie 或在同一助手脚本中启用卡内真实手机，显著常驻入口",
-      "NPC 与真实手机联系人对应",
-      "真实消息与未读状态供 Shell 展示",
-      "世界事件与手机互动通过适配层联动",
-      "相关手机互动反馈到世界叙事"
-    ],
-    "currentImplementation": "Shell 进入后连接真实手机后台，在按头像文件名及 chatId 隔离的剧情空间同步既有 NPC 联系人与已提交剧情收件，事件 ID 去重；真实已读回传世界，前端数字角标和人物快捷会话入口反映当前空间。窗口按需打开，本轮验证单列 phoneStoryLinkCheck。",
-    "fallback": "缺少兼容外部实例时使用内嵌手机；剧情接口缺失或同步失败显示原因与重试，不以演示未读冒充真实快照。",
-    "keyboard": "Shell 父页面 Esc 先关闭工具悬浮窗；无窗口但正文展开时先缩回普通阅读；随后退出 Shell。iframe 内保留手机原有 Esc 返回规则",
-    "suggestedNextSlice": "用户手机 TauriTavern 导入本轮 PNG 验证；手机手动回复推动世界属于后续范围。",
-    "unresolvedDesign": [
-      "手机手动消息如何经明确事件进入世界叙事",
-      "原生聊天楼层与世界 story 的双向同步"
-    ],
-    "memoryReference": "CODEX.md#最新决定剧情与真实手机联动2026-10-17",
-    "targetClient": "TauriTavern on user mobile",
-    "overrides": [
-      "手机必须单独安装",
-      "手机代码不得进入 PNG",
-      "无扩展接口时只显示安装提示"
-    ],
-    "storage": {
-      "namespace": "stTtsDialogue",
-      "partitionKeys": [
-        "card:<character-avatar-filename> (existing data preserved)",
-        "group:<group-id> (existing data preserved)",
-        "story session from SHA-256(JSON.stringify([avatar, chatId]))"
-      ],
-      "partitionedByChatId": true,
-      "migrationOrOverwrite": false,
-      "includedInPng": false,
-      "crossDevice": "通过手机自身导入/导出恢复，角色卡不携带原设备数据",
-      "partitionNote": "只有新的剧情空间按聊天隔离，原 card/group 空间保持原语义；不迁移或覆盖旧手机数据。"
-    },
-    "automaticServices": {
-      "embeddedOnLoadChatChangeOrRender": false,
-      "disabledTriggers": [
-        "自动模型调用",
-        "自动声音",
-        "自动配图",
-        "自动同步"
-      ],
-      "manualFeatures": "用户主动触发的手机发送、设置/API 等保留原流程，未实际调用模型验证",
-      "externalInstancePolicy": "复用兼容独立扩展时不静默改写既有设置"
-    },
-    "nativePromptInterceptor": {
-      "registeredByCardScript": false,
-      "limitation": "内嵌脚本不注册扩展 manifest.generate_interceptor，不能声称原生 prompt 标签剥离与扩展一致"
-    }
+    "recordedOn": "2026-11-29",
+    "status": "source-only-not-built-or-device-tested",
+    "storage": "Tavern-Helper chat variable unread_city; private by protagonist; public network shared in chat",
+    "legacyPhoneSourceRequired": false,
+    "reuseExternalInstance": false,
+    "readOrMigrateLegacyPrivateData": false,
+    "verificationReference": "src/frontend/phone/README.md",
+    "historicalValidationDoesNotApply": true
   },
   "fullscreenPresentationDecision": {
     "recordedOn": "2026-10-17",
@@ -383,7 +313,7 @@
     }
   },
   "validation": {
-    "scope": "automatedChecks/realTavernCheck、fullscreenRedesignCheck和continuousSandboxCheck分别保留历史阶段证据。本次旋转合并全球地图单独记rotatingAtlasCheck。 本次内置手机与常驻入口单独记embeddedPhoneCheck；手机TauriTavern仍待用户真机导入。",
+    "scope": "automatedChecks/realTavernCheck、fullscreenRedesignCheck和continuousSandboxCheck分别保留历史阶段证据。本次旋转合并全球地图单独记rotatingAtlasCheck。 这些记录均属旧版，不代表 2026-11-29 自主手机通过检查或真机验收。",
     "phoneOpenedAndReturnedInRealTavern": true,
     "helperPanelLoadedAndRendererEnabled": true,
     "bridgeApisCheckedAgainstInstalledHelper": true,

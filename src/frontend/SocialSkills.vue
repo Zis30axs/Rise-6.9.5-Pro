@@ -222,14 +222,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '程序设计工作台',
       tag: '代码构建',
       unit: '实训熟练度',
-      color: '#38bdf8',
+      color: '#86ade0',
       desc: '将逻辑拆解为可运行的模块与结构，在编码调试中锻炼严密的工程思维。',
     },
     {
       title: '算法与网络实验',
       tag: '系统推演',
       unit: '架构见识',
-      color: '#818cf8',
+      color: '#b7a2e0',
       desc: '分析数据组织效率与通信协议脉络，沉淀解决复杂问题的技术直觉。',
     },
   ],
@@ -238,14 +238,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '文学采风与手札',
       tag: '文本细读',
       unit: '采风积累',
-      color: '#f472b6',
+      color: '#e3907f',
       desc: '在日常街巷与典籍阅读中捕捉细腻意象，记录人物神态与时代语境。',
     },
     {
       title: '批评与创作实务',
       tag: '修辞构思',
       unit: '文思沉淀',
-      color: '#fb7185',
+      color: '#c9a98e',
       desc: '锤炼字句节奏与叙事层次，将阅读所得转化为有据可依的评论与文章。',
     },
   ],
@@ -254,14 +254,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '数理建模推演',
       tag: '结构推演',
       unit: '推演点数',
-      color: '#60a5fa',
+      color: '#86ade0',
       desc: '运用微积分与线性空间刻画变化规律，从纷繁表象中提炼简洁的数学模型。',
     },
     {
       title: '概率与命题求证',
       tag: '逻辑实证',
       unit: '论证积累',
-      color: '#34d399',
+      color: '#7cc0ae',
       desc: '在不确定性中评估期望与分布，以严密推理检验每一条假设的边界。',
     },
   ],
@@ -270,14 +270,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '都会商业观察',
       tag: '市场脉搏',
       unit: '观察点数',
-      color: '#fbbf24',
+      color: '#e7c584',
       desc: '透过商圈消费、定价策略与个体选择，洞察城市日常生活背后的供需逻辑。',
     },
     {
       title: '经济统计实务',
       tag: '数据解读',
       unit: '分析经验',
-      color: '#f59e0b',
+      color: '#c9a98e',
       desc: '整理抽样指标与宏观趋势，客观辨析数据结论的适用范围与现实局限。',
     },
   ],
@@ -286,14 +286,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '视觉构成工坊',
       tag: '版式色彩',
       unit: '工坊点数',
-      color: '#e879f9',
+      color: '#b7a2e0',
       desc: '推敲字体层级、留白比例与色彩节奏，让画面准确传达情绪与主题。',
     },
     {
       title: '交互原型设计',
       tag: '体验洞察',
       unit: '设计积累',
-      color: '#c084fc',
+      color: '#e3907f',
       desc: '围绕真实使用场景梳理信息路径与反馈细节，打磨自然顺畅的器物与界面。',
     },
   ],
@@ -302,14 +302,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '曲目编排创作',
       tag: '动机和声',
       unit: '创作积累',
-      color: '#38bdf8',
+      color: '#e7c584',
       desc: '将脑海中的短动机发展为完整乐句，在调式与和声织体中寻找独属于自己的声音。',
     },
     {
       title: '声部合奏研习',
       tag: '乐理审听',
       unit: '合奏默契',
-      color: '#a78bfa',
+      color: '#b7a2e0',
       desc: '结合音乐史风格与记谱分析，在多声部配合中校准节拍、呼吸与情绪张力。',
     },
   ],
@@ -318,14 +318,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '心理访谈手记',
       tag: '认知共情',
       unit: '访谈积累',
-      color: '#a78bfa',
+      color: '#b7a2e0',
       desc: '区分客观观察与主观推断，在倾听与记录中理解个体情绪与动机的来龙去脉。',
     },
     {
       title: '社会行为观察',
       tag: '群体互动',
       unit: '观察点数',
-      color: '#34d399',
+      color: '#7cc0ae',
       desc: '留意人际互动中的归因习惯与群体氛围，温和审慎地看待每一次心理变化。',
     },
   ],
@@ -334,14 +334,14 @@ const MAJOR_PRACTICE_CARDS: Record<string, readonly [MajorPracticeSpec, MajorPra
       title: '生态标本观察',
       tag: '自然博物',
       unit: '观察记录',
-      color: '#10b981',
+      color: '#7cc0ae',
       desc: '追踪校园与城市绿地中的植物物候与群落关系，记录生命与环境交织的痕迹。',
     },
     {
       title: '细胞与遗传实验',
       tag: '生命机理',
       unit: '实验点数',
-      color: '#38bdf8',
+      color: '#86ade0',
       desc: '从微观结构与遗传规律出发，严谨比对实验现象与生命活动的内在联系。',
     },
   ],
@@ -470,12 +470,12 @@ const cookingStats = computed(() => {
           >
             <defs>
               <radialGradient id="uc-radar-fill" cx="50%" cy="50%" r="55%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.48" />
-                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.18" />
+                <stop offset="0%" stop-color="#e7c584" stop-opacity="0.34" />
+                <stop offset="100%" stop-color="#7cc0ae" stop-opacity="0.12" />
               </radialGradient>
               <radialGradient id="uc-radar-compare-fill" cx="50%" cy="50%" r="55%">
-                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32" />
-                <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.12" />
+                <stop offset="0%" stop-color="#e3907f" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="#b7a2e0" stop-opacity="0.09" />
               </radialGradient>
             </defs>
 
@@ -533,9 +533,9 @@ const cookingStats = computed(() => {
               <circle
                 :cx="axis.vertex.x"
                 :cy="axis.vertex.y"
-                :r="selectedSkillId === axis.skill.id ? 6 : 4.2"
+                :r="selectedSkillId === axis.skill.id ? 5.6 : 4"
                 :fill="axis.skill.themeColor"
-                stroke="#0f172a"
+                stroke="#12181a"
                 stroke-width="1.8"
               />
               <text
@@ -584,36 +584,8 @@ const cookingStats = computed(() => {
           </div>
         </div>
 
-        <!-- 右侧：今日感悟环形仪表与总览指标 -->
+        <!-- 今日感悟进度与总览指标 -->
         <div class="uc-radar-metrics">
-          <div class="uc-daily-pace" aria-label="今日社交实战心得">
-            <div class="uc-daily-ring-wrap">
-              <svg class="uc-daily-ring-svg" viewBox="0 0 68 68" aria-hidden="true">
-                <circle cx="34" cy="34" r="27" class="uc-ring-bg" />
-                <circle
-                  cx="34"
-                  cy="34"
-                  r="27"
-                  class="uc-ring-fg"
-                  :stroke-dasharray="169.65"
-                  :stroke-dashoffset="169.65 * (1 - Math.min(1, todayEarned / 24))"
-                />
-                <text x="34" y="32" text-anchor="middle" class="uc-ring-val">{{ todayEarned }}</text>
-                <text x="34" y="44" text-anchor="middle" class="uc-ring-max">/ 24 XP</text>
-              </svg>
-              <div class="uc-daily-ring-copy">
-                <div class="uc-pace-info">
-                  <span>今日社交心得积累</span>
-                  <strong>{{ todayEarned }} / 24 点经验</strong>
-                </div>
-                <div class="uc-pace-track" role="progressbar" :aria-valuenow="todayEarned" aria-valuemin="0" aria-valuemax="24">
-                  <span :style="{ width: Math.min(100, (todayEarned / 24) * 100) + '%' }"></span>
-                </div>
-                <small class="uc-pace-hint">与居民自然交流、邀约与真诚表达可积累心性感悟。</small>
-              </div>
-            </div>
-          </div>
-
           <div class="uc-kpi-strip">
             <div class="uc-kpi-box">
               <small>核心特长</small>
@@ -626,6 +598,17 @@ const cookingStats = computed(() => {
               <span>六维总阶 {{ totalSkillLevel }} / 30</span>
             </div>
           </div>
+
+          <div class="uc-daily-pace" aria-label="今日社交实战心得">
+            <div class="uc-pace-info">
+              <span>今日社交心得积累</span>
+              <strong>{{ todayEarned }} / 24 点经验</strong>
+            </div>
+            <div class="uc-pace-track" role="progressbar" :aria-valuenow="todayEarned" aria-valuemin="0" aria-valuemax="24">
+              <span :style="{ width: Math.min(100, (todayEarned / 24) * 100) + '%' }"></span>
+            </div>
+            <small class="uc-pace-hint">与居民自然交流、邀约与真诚表达可积累心性感悟。</small>
+          </div>
         </div>
       </div>
 
@@ -633,12 +616,12 @@ const cookingStats = computed(() => {
       <section class="uc-skill-workbench" data-skill-workbench :aria-label="selectedSkill.label + '心性推演台'">
         <header class="uc-workbench-header">
           <div class="uc-workbench-title">
-            <span class="uc-skill-icon-badge" :style="{ color: selectedSkill.themeColor, borderColor: selectedSkill.themeColor + '55' }">
+            <span class="uc-skill-icon-badge" :style="{ color: selectedSkill.themeColor, borderColor: selectedSkill.themeColor + '44' }">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="selectedSkill.icon" fill="currentColor" /></svg>
             </span>
-            <div>
+            <div class="uc-workbench-copy">
               <div class="uc-workbench-name-row">
-                <h3>{{ selectedSkill.label }} · 心性消耗与行动推演</h3>
+                <h3>{{ selectedSkill.label }} · 心性推演</h3>
                 <span class="uc-skill-stage-badge">{{ selectedSkill.stageTitle }} · Lv.{{ selectedSkill.level }}</span>
               </div>
               <p>{{ selectedSkill.trait }}</p>
@@ -651,13 +634,13 @@ const cookingStats = computed(() => {
               class="uc-crystal-pip"
               :class="{ filled: pip <= selectedSkill.level }"
               :style="pip <= selectedSkill.level ? { color: selectedSkill.themeColor } : undefined"
-            >◆</span>
+            >●</span>
           </div>
         </header>
 
         <!-- 4档心态偏离度交互按钮 -->
         <div class="uc-simulator-controls">
-          <span class="uc-sim-label">选择心态偏离程度（测算当前等级下的真实负担）：</span>
+          <span class="uc-sim-label">心态偏离程度</span>
           <div class="uc-deviation-tabs" role="group" aria-label="心态偏离度档位">
             <button
               v-for="opt in DEVIATION_OPTIONS"
@@ -731,7 +714,7 @@ const cookingStats = computed(() => {
         <!-- 一键填入行动框预设 -->
         <div class="uc-practice-presets">
           <div class="uc-presets-head">
-            <span>填入行动输入框（点击即可带入下方故事输入栏）：</span>
+            <span>行动参考（点击带入输入栏）</span>
             <small v-if="copiedPrompt" class="uc-preset-feedback" data-practice-feedback>已带入行动输入框 ✓</small>
           </div>
           <div class="uc-preset-chips">
@@ -750,7 +733,7 @@ const cookingStats = computed(() => {
         </div>
       </section>
 
-      <!-- 六维技能图形卡片网格 -->
+      <!-- 六维技能卡片网格 -->
       <div class="uc-skills-grid">
         <article
           v-for="skill in rows"
@@ -762,10 +745,10 @@ const cookingStats = computed(() => {
         >
           <header class="uc-skill-top">
             <div class="uc-skill-title-line">
-              <span class="uc-skill-icon-badge" :style="{ color: skill.themeColor, borderColor: skill.themeColor + '55' }">
+              <span class="uc-skill-icon-badge" :style="{ color: skill.themeColor, borderColor: skill.themeColor + '44' }">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="skill.icon" fill="currentColor" /></svg>
               </span>
-              <div>
+              <div class="uc-skill-name-col">
                 <div class="uc-skill-name-wrap">
                   <h3>{{ skill.label }}</h3>
                   <span class="uc-skill-stage-badge">{{ skill.stageTitle }}</span>
@@ -777,7 +760,7 @@ const cookingStats = computed(() => {
                     class="uc-crystal-pip"
                     :class="{ filled: pip <= skill.level }"
                     :style="pip <= skill.level ? { color: skill.themeColor } : undefined"
-                  >◆</span>
+                  >●</span>
                 </div>
               </div>
             </div>
@@ -814,13 +797,18 @@ const cookingStats = computed(() => {
             </div>
           </div>
 
-          <!-- 实战效果与偏离减免 -->
-          <div class="uc-skill-effects">
-            <div class="uc-effect-pill" :class="{ active: skill.mitigation > 0 }">
-              <span class="uc-effect-dot"></span>
-              <span v-if="skill.mitigation > 0">偏离负担减免：精力 −{{ skill.mitigation }}，压力 −{{ skill.mitigation }}</span>
-              <span v-else>Lv.3 解锁：性格偏离精力与压力消耗 −1</span>
+          <!-- 实战效果与展开提示 -->
+          <div class="uc-skill-bottom">
+            <div class="uc-skill-effects">
+              <div class="uc-effect-pill" :class="{ active: skill.mitigation > 0 }">
+                <span class="uc-effect-dot"></span>
+                <span v-if="skill.mitigation > 0">偏离负担减免：精力 −{{ skill.mitigation }}，压力 −{{ skill.mitigation }}</span>
+                <span v-else>Lv.3 解锁：性格偏离精力与压力消耗 −1</span>
+              </div>
             </div>
+            <footer class="uc-skill-footer">
+              <span>{{ expandedSkillId === skill.id ? '收起 ▴' : '详情 ▾' }}</span>
+            </footer>
           </div>
 
           <!-- 展开详情区域 -->
@@ -839,10 +827,6 @@ const cookingStats = computed(() => {
               <p v-else>该项能力已臻炉火纯青，无论顺境逆境皆能从容应对。</p>
             </div>
           </div>
-
-          <footer class="uc-skill-footer">
-            <span>{{ expandedSkillId === skill.id ? '收起详情 ▴' : '点击同步至推演台并展开详情 ▾' }}</span>
-          </footer>
         </article>
       </div>
 
@@ -873,7 +857,7 @@ const cookingStats = computed(() => {
               cy="60"
               r="48"
               class="uc-acad-ring-fg"
-              stroke="#38bdf8"
+              stroke="#e7c584"
               :stroke-dasharray="301.59"
               :stroke-dashoffset="301.59 * (1 - Math.min(1, majorSubjects[0].points / 720))"
             />
@@ -883,7 +867,7 @@ const cookingStats = computed(() => {
               cy="60"
               r="36"
               class="uc-acad-ring-fg"
-              stroke="#a78bfa"
+              stroke="#7cc0ae"
               :stroke-dasharray="226.19"
               :stroke-dashoffset="226.19 * (1 - Math.min(1, majorSubjects[1].points / 720))"
             />
@@ -893,7 +877,7 @@ const cookingStats = computed(() => {
               cy="60"
               r="24"
               class="uc-acad-ring-fg"
-              stroke="#34d399"
+              stroke="#86ade0"
               :stroke-dasharray="150.8"
               :stroke-dashoffset="150.8 * (1 - Math.min(1, majorSubjects[2].points / 720))"
             />
@@ -920,18 +904,18 @@ const cookingStats = computed(() => {
               <div class="uc-subject-name-group">
                 <span
                   class="uc-subject-dot"
-                  :style="{ backgroundColor: ['#38bdf8', '#a78bfa', '#34d399'][idx % 3] }"
+                  :style="{ backgroundColor: ['#e7c584', '#7cc0ae', '#86ade0'][idx % 3] }"
                 ></span>
                 <strong>{{ subj.subject.name }}</strong>
                 <span class="uc-subject-stage-pill">{{ subj.stageLabel }}</span>
               </div>
-              <span>{{ subj.points }} 学分点数</span>
+              <span class="uc-subject-pts">{{ subj.points }} 学分点数</span>
             </div>
             <div class="uc-skill-track uc-subject-track" role="progressbar" :aria-valuenow="subj.points" aria-valuemin="0" aria-valuemax="720">
               <span
                 :style="{
                   width: Math.min(100, (subj.points / 720) * 100) + '%',
-                  backgroundColor: ['#38bdf8', '#a78bfa', '#34d399'][idx % 3],
+                  backgroundColor: ['#e7c584', '#7cc0ae', '#86ade0'][idx % 3],
                 }"
               ></span>
             </div>
@@ -967,7 +951,7 @@ const cookingStats = computed(() => {
             <small>见闻点数</small>
           </div>
           <div class="uc-skill-track">
-            <span :style="{ width: Math.min(100, (courtKnowledge / 120) * 100) + '%', backgroundColor: '#38bdf8' }"></span>
+            <span :style="{ width: Math.min(100, (courtKnowledge / 120) * 100) + '%', backgroundColor: '#86ade0' }"></span>
           </div>
           <p>在公开法庭旁听审理过程积累的法理见识与事实辩论经验，可辅助法学学习与诉讼应对。</p>
         </article>
@@ -982,7 +966,7 @@ const cookingStats = computed(() => {
             <small>职业经验 · 已结案 {{ lawProgress.solvedCount }} 件</small>
           </div>
           <div class="uc-skill-track">
-            <span :style="{ width: Math.min(100, (lawProgress.experience / 200) * 100) + '%', backgroundColor: '#f59e0b' }"></span>
+            <span :style="{ width: Math.min(100, (lawProgress.experience / 200) * 100) + '%', backgroundColor: '#e7c584' }"></span>
           </div>
           <p>办理民商事咨询、卷宗审查与庭审支持的实务积累{{ lawProgress.hasActiveCase ? '（当前有在办案件）' : '' }}。</p>
         </article>
@@ -1034,7 +1018,7 @@ const cookingStats = computed(() => {
               <span
                 :style="{
                   width: inst.score + '%',
-                  background: inst.score >= 80 ? 'linear-gradient(90deg, #38bdf8, #a78bfa)' : 'rgba(148, 163, 184, 0.55)',
+                  background: inst.score >= 80 ? 'linear-gradient(90deg, #e7c584, #f4ddb0)' : 'rgba(235, 228, 210, 0.28)',
                 }"
               ></span>
             </div>

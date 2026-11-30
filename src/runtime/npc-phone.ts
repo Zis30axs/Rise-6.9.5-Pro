@@ -1,4 +1,7 @@
 import type { CharacterContact, CharacterPortraitId, GeneratedStory, WorldState } from '../frontend/types';
+import { parseNpcPeekPages, reservedPeekIdentity, type NpcPeekPages } from './npc-peek-pages';
+import { worldSceneRoster } from './world-presence';
+import { inboxMinute } from './game-calendar';
 import { isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
 import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonAnchors } from './scene-context';
@@ -42,6 +45,8 @@ export interface NpcTextMessage {
   direction: 'outgoing' | 'incoming'; speakerId: string;
   responderId: string | null; text: string; at: number; replyTo: string | null;
   status: 'pending' | 'answered' | 'silent';
+  /** Per-recipient group badges. Legacy messages without this field do not acquire new unread counts. */
+  unreadFor?: ProtagonistId[];
   /** Saved bounded group turn; completed decisions survive partial retries. */
   responsePlan?: { id: string; status: 'pending' | 'answered' | 'silent' }[];
 }
@@ -49,9 +54,11 @@ export interface NpcPhoneState {
   version: 1; meetings: Meeting[]; evidence: SpokenEvidence[]; requests: ContactRequest[];
   turns: {id: string; owner: ProtagonistId; proposals: string}[];
   relationships: Relationship[]; groups: PhoneGroup[]; messages: NpcTextMessage[];
+  peeks?: { owner:ProtagonistId; npcId:string; pages:NpcPeekPages }[];
 }
 export type NpcPhoneCommand =
   | { type: 'resolve_contact_request'; id: string; accept: boolean }
+  | { type: 'peek_pages_save'; npcId:string; pages:NpcPeekPages }
   | { type: 'send_npc_message'; npcId: string; text: string }
   | { type: 'send_group_message'; groupId: string; text: string };
 
@@ -86,6 +93,15 @@ function effectiveGroups(social: NpcPhoneState, who: ProtagonistId): PhoneGroup[
   }
   return social.groups;
 }
+function groupRecipients(social: NpcPhoneState, groupId: string, except?: ProtagonistId) {
+  return PROTAGONISTS.filter(who => who !== except && effectiveGroups(social,who).some(g => g.owner === who && g.id === groupId && g.joinedAfter <= social.messages.length));
+}
+export function groupUnread(s: WorldState) {
+  const who = activeProtagonist(s), social = s.protagonists?.npcPhone;
+  if (!social) return [];
+  const joined = new Map(effectiveGroups(social,who).filter(g => g.owner === who).map(g => [g.id,g.joinedAfter]));
+  return social.messages.flatMap((m,i) => m.channel === 'group' && m.unreadFor?.includes(who) && i >= (joined.get(m.targetId) ?? Infinity) ? [{ id:m.id, npcId:'group:'+m.targetId }] : []);
+}
 function safeContact(c: CharacterContact) { return !c.id.startsWith('protagonist-'); }
 export function npcIdForContact(c: CharacterContact): string { return c.sourcePersonId ?? c.id; }
 function contactFor(s: WorldState, who: ProtagonistId, npcId: string) {
@@ -94,6 +110,10 @@ function contactFor(s: WorldState, who: ProtagonistId, npcId: string) {
 
 export function parseNpcPhoneCommand(raw: unknown): NpcPhoneCommand {
   const type = (raw as NpcPhoneCommand)?.type;
+  if (type==='peek_pages_save') {
+    const row=object(raw,['type','npcId','pages']);
+    return {type,npcId:id(row.npcId),pages:parseNpcPeekPages(row.pages)};
+  }
   if (type === 'resolve_contact_request') {
     const row = object(raw, ['type', 'id', 'accept']);
     return { type, id: id(row.id), accept: flag(row.accept) };
@@ -117,7 +137,8 @@ export function validateContactProposals(raw: unknown): ContactProposal[] {
 
 /** New optional 1.12 field: old saves keep all existing profiles/history intact. */
 export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireControlled?: boolean } = {}): NpcPhoneState {
-  const root = object(raw, ['version', 'meetings', 'evidence', 'requests', 'turns', 'relationships', 'groups', 'messages']);
+  const hasPeeks=!!raw && typeof raw==='object' && Object.hasOwn(raw,'peeks');
+  const root = object(raw, ['version', 'meetings', 'evidence', 'requests', 'turns', 'relationships', 'groups', 'messages',...(hasPeeks?['peeks']:[])]);
   if (root.version !== 1) return fail('不支持的联系人版本');
   const meetings = unique(list(root.meetings, 500, item => {
     const r = object(item, ['id', 'owner', 'npcId', 'name', 'portraitId', 'summary', 'at', 'locationId']);
@@ -156,8 +177,11 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     return { id: id(r.id), owner: owner(r.owner), name: text(r.name, 40), memberIds, requestId: id(r.requestId), joinedAt: minute(r.joinedAt), joinedAfter: minute(r.joinedAfter) };
   }), r => r.owner + ':' + r.id);
   const messages = unique(list(root.messages, 10000, item => {
+    const hasUnread = !!item && typeof item === 'object' && Object.hasOwn(item, 'unreadFor');
     const hasPlan = !!item && typeof item === 'object' && Object.hasOwn(item, 'responsePlan');
-    const r = object(item, ['id', 'owner', 'channel', 'targetId', 'direction', 'speakerId', 'responderId', 'text', 'at', 'replyTo', 'status', ...(hasPlan ? ['responsePlan'] : [])]);
+    const r = object(item, ['id', 'owner', 'channel', 'targetId', 'direction', 'speakerId', 'responderId', 'text', 'at', 'replyTo', 'status', ...(hasPlan ? ['responsePlan'] : []), ...(hasUnread ? ['unreadFor'] : [])]);
+    const unreadFor = hasUnread ? unique(list(r.unreadFor,4,owner), p=>p) : undefined;
+    if (unreadFor && (r.channel !== 'group' || r.direction === 'outgoing' && unreadFor.includes(owner(r.owner)))) return fail('群消息接收人无效');
     if (r.channel !== 'npc' && r.channel !== 'group' || r.direction !== 'outgoing' && r.direction !== 'incoming' || !['pending', 'answered', 'silent'].includes(String(r.status))) return fail('会话字段无效');
     const responsePlan = hasPlan ? unique(list(r.responsePlan, 3, item => {
       const p = object(item, ['id', 'status']);
@@ -167,7 +191,7 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     if (responsePlan && (r.channel !== 'group' || r.direction !== 'outgoing')) return fail('群聊发言计划来源无效');
     return { id: id(r.id), owner: owner(r.owner), channel: r.channel as NpcTextMessage['channel'], targetId: id(r.targetId), direction: r.direction as NpcTextMessage['direction'],
       speakerId: id(r.speakerId), responderId: r.responderId === null ? null : id(r.responderId), text: text(r.text), at: minute(r.at),
-      replyTo: r.replyTo === null ? null : id(r.replyTo), status: r.status as NpcTextMessage['status'], ...(responsePlan ? {responsePlan} : {}) };
+      replyTo: r.replyTo === null ? null : id(r.replyTo), status: r.status as NpcTextMessage['status'], ...(unreadFor ? {unreadFor} : {}), ...(responsePlan ? {responsePlan} : {}) };
   }), r => r.id);
   for (const e of evidence) if (!meetings.some(m => m.owner === e.owner && m.npcId === e.npcId)) fail('对白缺少相遇记录');
   for (const r of requests) {
@@ -178,7 +202,8 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     contactFor(s, r.owner, r.npcId)?.id !== r.contactId) fail('关系与联系人不一致');
   for (const g of groups) if (g.joinedAfter > messages.length || g.joinedAt > gameMinute(s) || (!isBuiltinGroup(g) && !requests.some(q => q.id === g.requestId && q.owner === g.owner && q.kind === 'group' && q.status === 'accepted' && residentGroupForNpc(q.npcId)?.id === g.id))) fail('缺少已接受的群邀请');
   const candidateState: NpcPhoneState = { version: 1, meetings, evidence, requests, turns, relationships, groups, messages };
-  for (const m of messages) {
+  for (const [index,m] of messages.entries()) {
+    if (m.unreadFor?.some(who=>!effectiveGroups(candidateState,who).some(g=>g.owner===who && g.id===m.targetId && g.joinedAfter<=index))) return fail('群消息早于收件人入群');
     if (m.channel === 'npc' ? !contactFor(s, m.owner, m.targetId) : !effectiveGroups(candidateState, m.owner).some(g => g.owner === m.owner && g.id === m.targetId)) fail('短信缺少联系人或群成员资格');
     if (m.direction === 'outgoing') {
       if (m.speakerId !== m.owner || m.replyTo !== null ||
@@ -201,6 +226,11 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
   }
   if ([...meetings, ...evidence, ...requests, ...messages].some(row => row.at > gameMinute(s))) fail('记录时间在未来');
   const result: NpcPhoneState = candidateState;
+  if(hasPeeks)result.peeks=unique(list(root.peeks,200,item=>{
+    const r=object(item,['owner','npcId','pages']), npcId=id(r.npcId);
+    if(reservedPeekIdentity(npcId))return fail('不能为主角另存一部手机');
+    return {owner:owner(r.owner),npcId,pages:parseNpcPeekPages(r.pages)};
+  }),p=>p.owner+':'+p.npcId);
   if (options.retireControlled) retireControlledNpcThreads(result);
   return result;
 }
@@ -315,6 +345,15 @@ function hash(value: string): number {
 export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: NpcPhoneCommand, requestId: string): void {
   const command = parseNpcPhoneCommand(raw), social = ensure(s);
   if (who !== activeProtagonist(s)) return fail('请使用当前主角自己的手机');
+  if (command.type === 'peek_pages_save') {
+    const person=npcPeekPeople(s).find(p=>p.id===command.npcId);
+    if(!person)return fail('找不到这部手机了');
+    if(command.pages.chats.some(c=>c.peer===person.name))return fail('不能把机主自己当作另一位联系人');
+    const peeks=(social.peeks ??= []), previous=peeks.find(p=>p.owner===who && p.npcId===person.id);
+    if(previous)previous.pages=command.pages;
+    else {if(peeks.length>=200)return fail('手机记录已满');peeks.push({owner:who,npcId:person.id,pages:command.pages});}
+    return;
+  }
   if (command.type === 'resolve_contact_request') {
     const request = social.requests.find(q => q.id === command.id && q.owner === who);
     if (!request) return fail('申请不存在或不属于这台手机');
@@ -370,7 +409,7 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
   }
   if (social.messages.length >= 10000) return fail('短信记录已满，请先导出存档');
   social.messages.push({ id: 'npc:' + requestId, owner: who, channel, targetId, direction: 'outgoing', speakerId: who,
-    responderId, text: command.text, at: gameMinute(s), replyTo: null, status: responderId ? 'pending' : 'silent', ...(responsePlan ? {responsePlan} : {}) });
+    responderId, text: command.text, at: gameMinute(s), ...(channel==='group'?{unreadFor:groupRecipients(social,targetId,who)}:{}), replyTo: null, status: responderId ? 'pending' : 'silent', ...(responsePlan ? {responsePlan} : {}) });
 }
 
 export function npcReplySource(s: WorldState, messageId: string): NpcTextMessage {
@@ -462,10 +501,10 @@ export function applyNpcPhoneReply(state: WorldState, messageId: string, raw: st
   }
   if (actorId !== source.responderId) return fail('群聊回复顺序不一致');
   if (reply !== null) {
-    if (social.messages.length >= 10000 || s.phone.length >= 200) return fail('短信收件已满');
+    if (social.messages.length >= 10000 || source.channel === 'npc' && s.phone.length >= 200) return fail('短信收件已满');
     social.messages.push({ id: source.id + ':reply' + (source.responsePlan ? ':' + actorId : ''), owner: source.owner, channel: source.channel, targetId: source.targetId,
-      direction: 'incoming', speakerId: actorId, responderId: null, text: reply, at: gameMinute(s), replyTo: source.id, status: 'answered' });
-    // Existing ST-iPhonie story delivery handles DM unread/read receipts.
+      direction: 'incoming', speakerId: actorId, responderId: null, text: reply, at: gameMinute(s), replyTo: source.id, status: 'answered', ...(source.channel==='group'?{unreadFor:groupRecipients(social,source.targetId)}:{}) });
+    // DMs use the personal inbox. Group history is shared; read status is not.
     if (source.channel === 'npc') s.phone.push({ id: source.id + ':reply', npcId: contactFor(s, source.owner, source.targetId)!.id, text: reply, read: false,
       at: '第 ' + s.clock.day + ' 天 ' + String(s.clock.hour).padStart(2, '0') + ':' + String(s.clock.minute).padStart(2, '0') });
   }
@@ -508,6 +547,7 @@ export function appendPeekChat(s: WorldState, who: ProtagonistId, npcId: string,
   if (who !== activeProtagonist(s)) return fail('只能为当前主角发展手机聊天');
   const contact = contactFor(s, who, npcId);
   if (!contact) return fail('尚未和此人交换联系方式');
+  if(reservedPeekIdentity(npcId)||reservedPeekIdentity(contact.name))return fail('请查看本人的实际设备');
   if (!Array.isArray(turns) || turns.length < 2 || turns.length > 6 || turns.length % 2 !== 0)
     return fail('双方短信必须为一至三轮完整对话');
   for (let i=0;i<turns.length;i++) {
@@ -536,6 +576,27 @@ export function appendPeekChat(s: WorldState, who: ProtagonistId, npcId: string,
       speakerId:npcId,responderId:null,text:received.text,at,replyTo:sentId,status:'answered'});
     s.phone.push({id:replyId,npcId:contact.id,text:received.text,read:false,at:stamp});
   }
+}
+
+/** Only this viewer's contacts, plus their actual ongoing encounter. Viewing is not a contact exchange. */
+export function npcPeekPeople(s:WorldState) {
+  const owner=activeProtagonist(s), social=s.protagonists?.npcPhone, current=s.scene?.encounterId;
+  const targets=new Map<string,{id:string; name:string; about:string; contact:boolean}>(), contactIds=new Map<string,string>();
+  const last=new Map<string,{at:number;order:number}>();let order=0;
+  for(const c of s.contacts){
+    const id=npcIdForContact(c);
+    if(!safeContact(c)||reservedPeekIdentity(id)||reservedPeekIdentity(c.name))continue;
+    targets.set(id,{id,name:c.name,about:c.summary.slice(0,500),contact:true});contactIds.set(c.id,id);
+  }
+  const encounter=current ? worldSceneRoster(s).find(r=>r.person.id===current && r.canTalk && r.distance<=7 && !r.person.protagonistId)?.person : undefined;
+  if(encounter && !targets.has(encounter.id) && !reservedPeekIdentity(encounter.id) && !reservedPeekIdentity(encounter.name)){
+    targets.set(encounter.id,{id:encounter.id,name:'眼前的人',about:encounter.identity,contact:false});
+  }
+  const note=(id:string|undefined,at:number)=>{if(id && targets.has(id) && at>=(last.get(id)?.at??-1))last.set(id,{at,order:++order});};
+  for(const m of s.phone)note(contactIds.get(m.npcId),inboxMinute(m.at));
+  for(const m of social?.messages??[])if(m.owner===owner && m.channel==='npc')note(m.targetId,m.at);
+  return [...targets.values()].sort((a,b)=>Number(b.id===encounter?.id)-Number(a.id===encounter?.id)||
+    (last.get(b.id)?.at??-1)-(last.get(a.id)?.at??-1)||(last.get(b.id)?.order??-1)-(last.get(a.id)?.order??-1));
 }
 
 export function npcPhoneView(s: WorldState, who: ProtagonistId) {

@@ -3,6 +3,8 @@ import { ensurePersonalKeepsake } from './equipment';
 import { parseBandInviteCommand, sendBandInvitation, musicPersonId, performanceMemberIds, type BandInviteCommand } from './livehouse';
 import { appendPeekChat, applyNpcPhoneCommand, parseNpcPhone, parseNpcPhoneCommand, retireControlledNpcThreads, type NpcPhoneCommand, type NpcPhoneState } from './npc-phone';
 import type { StoryAction, WorldState, WorldAction } from '../frontend/types';
+import {appendNetworkPosts, parseNetworkDrafts, postText, type NetworkDraft} from './network-feed';
+import {networkPhoto, type NetworkPhotoId} from './network-media';
 import { changeNetworkFollow, networkOwnerId, parseInternetState, registerNetworkGuests, type InternetState } from './network-identities';
 import { appiePayBalance, applyCardTransaction, EMMA_START_CENTS, FICTIONAL_CARDS, makeDualLedger, PROTAGONISTS, PROTAGONIST_PERSON_IDS, PROTAGONIST_PERSON_ID_LIST, protagonistForPerson, recordPhoneAccess, RENAKO_START_CENTS, type DualProtagonistLedger, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
 import { initialPlayerNeeds, INVENTORY_ITEM_LIMIT, storeCatalog, type StoreItem } from './convenience-store';
@@ -36,12 +38,13 @@ export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'play
 export type PersonalState = Pick<WorldState, typeof personalKeys[number]>;
 export interface CalendarEvent { id: string; title: string; locationId: string; start: number; duration: number; reminded: boolean; stockCode?: string; reviewed?: boolean }
 export interface PhoneNotification { id: string; text: string; at: number; read: boolean }
-export interface PhoneAppearance { wallpaper: 'signature' | 'plain'; theme: 'light' | 'dark' | 'system'; layout: 'daily' | 'focus' }
+export interface PhoneAppearance { wallpaper: 'signature' | 'plain'; theme: 'light' | 'dark' | 'system'; layout: 'daily' | 'focus'; lockOnOpen?: boolean }
 export const defaultPhoneAppearance = (owner: ProtagonistId): PhoneAppearance => ({wallpaper:'signature',theme:owner==='soyo'||owner==='renako'?'light':'dark',layout:'daily'});
 export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
-  const a=exact(raw,['wallpaper','theme','layout']);
+  const hasLock = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'lockOnOpen');
+  const a=exact(raw,['wallpaper','theme','layout',...(hasLock?['lockOnOpen']:[])]);
   if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return fail('手机外观无效');
-  return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout']};
+  return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
 export interface DeviceState { appearance?: PhoneAppearance; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
 export interface ProtagonistTextMessage {
@@ -97,6 +100,9 @@ export interface ProtagonistWorld {
 }
 export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
   | { type: 'network_follow'; accountId: string; following: boolean }
+  | {type:'network_publish'; text:string; parent:string|null; photo?:NetworkPhotoId}
+  | {type:'network_update'; items:NetworkDraft[]; parent:string|null}
+  | {type:'network_like'; id:string; liked:boolean}
   | { type: 'network_register'; nicknames: string[] }
   | { type: 'inspect'; section: 'messages' | 'calendar' | 'orders' | 'wallet' }
   | { type: 'appearance'; appearance: PhoneAppearance }
@@ -586,6 +592,13 @@ function parseCommand(raw: unknown): PhoneCommand {
     return {type,id:identifier(c.id),title:string(c.title,100),locationId:identifier(c.locationId),
       start:integer(c.start,525600000),duration:integer(c.duration,1440,1),...(isStock?{stockCode:identifier(c.stockCode)}:{})};
   }
+  if(type==='network_publish'){
+    const withPhoto=raw!==null && typeof raw==='object' && Object.hasOwn(raw,'photo');
+    const r=exact(raw,['type','text','parent',...(withPhoto?['photo']:[])]),photo=networkPhoto(r.photo);
+    return {type,text:postText(r.text),parent:r.parent===null?null:identifier(r.parent),...(photo?{photo}:{})};
+  }
+  if(type==='network_update'){const r=exact(raw,['type','items','parent']);const items=parseNetworkDrafts(r.items);if(JSON.stringify(raw).length>1950)fail('单次动态内容过长');return {type,items,parent:r.parent===null?null:identifier(r.parent)};}
+  if(type==='network_like'){const r=exact(raw,['type','id','liked']);return {type,id:identifier(r.id),liked:boolean(r.liked)};}
   if (type === 'network_register') {
     const c = exact(raw, ['type', 'nicknames']);
     return {type, nicknames: array(c.nicknames, 120, n => string(n, 30))};
@@ -595,8 +608,8 @@ function parseCommand(raw: unknown): PhoneCommand {
     return {type, accountId: identifier(c.accountId), following: boolean(c.following)};
   }
   if (type === 'band_invite') return parseBandInviteCommand(raw);
-  if (type === 'send_npc_message' || type === 'send_group_message' || type === 'resolve_contact_request') return parseNpcPhoneCommand(raw);
-  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'network_follow' | 'network_register'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
+  if (type === 'send_npc_message' || type === 'send_group_message' || type === 'resolve_contact_request' || type === 'peek_pages_save') return parseNpcPhoneCommand(raw);
+  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
@@ -654,7 +667,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   if(p.operations.length>=2000) fail('手机操作记录已满');
   if (owner!==who && (command.type==='stock_review' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
-  if (['send_npc_message','send_group_message','resolve_contact_request','send_transfer','band_invite','peek_chat_append','network_follow','network_register'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
+  if (['send_npc_message','send_group_message','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
   const access=phoneAccess(s,owner),read=command.type==='inspect';
   if(!(read?access.read:access.write)) fail(access.reason);
   const target=personState(s,owner),device=p.devices[owner];
@@ -663,6 +676,9 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'stock_trade':
     case 'stock_funds': applyStockCommand(s,owner,requestId,command,tx); break;
     case 'stock_review': reviewStockEvent(s,owner,command.id,gameMinute(s)); break;
+    case 'network_publish': p.internet=appendNetworkPosts(s,requestId,networkOwnerId(owner),command.parent,[{author:networkOwnerId(owner),text:command.text,fact:null,photo:command.photo}],true);break;
+    case 'network_update': p.internet=appendNetworkPosts(s,requestId,networkOwnerId(owner),command.parent,command.items,false);break;
+    case 'network_like': {const post=p.internet?.posts?.find(p=>p.id===command.id);if(!post)throw Error('动态不存在。');const me=networkOwnerId(owner);post.likes=post.likes.filter(a=>a!==me);if(command.liked)post.likes.push(me);break;}
     case 'network_follow': p.internet = changeNetworkFollow(p.internet, networkOwnerId(owner), command.accountId, command.following); break;
     case 'network_register': p.internet = registerNetworkGuests(p.internet, command.nicknames); break;
     case 'band_invite': sendBandInvitation(s, command, requestId); break;
@@ -670,6 +686,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'send_npc_message':
     case 'send_group_message':
     case 'resolve_contact_request':
+    case 'peek_pages_save':
       applyNpcPhoneCommand(s, owner, command, requestId); break;
     case 'inspect': {
       const content=command.section==='messages'?target.phone.slice(-8).map(m=>m.text).join('；'):command.section==='calendar'?[...target.schedule.map(e=>`${e.time} ${e.title}`),...device.calendar.map(e=>`${e.start} ${e.title}`)].join('；'):command.section==='orders'?p.orders.filter(o=>o.owner===owner).map(o=>`${o.itemId}：${o.status}`).join('；'):`Appie Pay 余额 ${appiePayBalance(p.accounts,owner)/100} 日元`;

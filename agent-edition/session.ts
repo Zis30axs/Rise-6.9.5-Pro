@@ -1,28 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const stubPath = resolve(root, 'src/frontend/generated/embedded-phone.ts');
 const recordsDir = resolve(root, 'agent-edition/records');
-
-const phoneStub = `// Local stand-in so the development server can boot without the private phone bundle.
-export const embeddedPhoneRuntimeSource = '/* phone bundle not built */\\n';
-export const embeddedPhoneMetadata = { stub: true } as const;
-`;
-
-/** Create the missing generated phone module without replacing a real build. */
-export function ensurePhoneModule() {
-  if (existsSync(stubPath)) {
-    const source = readFileSync(stubPath, 'utf8');
-    if (source.includes('stub: true') && source.includes('phone bundle not built')) return 'stub' as const;
-    return 'existing' as const;
-  }
-  mkdirSync(dirname(stubPath), { recursive: true });
-  writeFileSync(stubPath, phoneStub, 'utf8');
-  return 'stub' as const;
-}
 
 export type Summary = {
   protagonist: string;
@@ -84,14 +66,12 @@ export class AgentSession {
   readonly errors: string[] = [];
   readonly steps: Step[] = [];
   readonly turns: unknown[] = [];
-  phoneModule: 'existing' | 'stub' = 'existing';
 
   constructor(private readonly page: Page) {
     page.on('pageerror', error => this.errors.push(error.message));
   }
 
   static async open(page: Page, run = 'emma-play') {
-    const phoneModule = ensurePhoneModule();
     await page.route('https://**', route => route.abort('blockedbyclient'));
     await page.route('http://**', route => {
       const url = route.request().url();
@@ -99,7 +79,6 @@ export class AgentSession {
       return route.abort('blockedbyclient');
     });
     const session = new AgentSession(page);
-    session.phoneModule = phoneModule;
     await page.goto(`/agent-edition/agent.html?run=${encodeURIComponent(run)}&presentation=novel`);
     await page.locator('[data-unread-city-root]').waitFor({ timeout: 120_000 });
     await expect.poll(async () => (await session.status()).ready, { timeout: 30_000 }).toBe(true);
@@ -282,7 +261,6 @@ export class AgentSession {
     mkdirSync(recordsDir, { recursive: true });
     const file = resolve(recordsDir, name);
     writeFileSync(file, JSON.stringify({
-      phoneModule: this.phoneModule,
       errors: this.errors,
       steps: this.steps,
       turns: this.turns,

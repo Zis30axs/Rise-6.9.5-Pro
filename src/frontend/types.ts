@@ -397,6 +397,8 @@ export interface Bridge {
   save(state: WorldState): void;
   onSessionChange(callback: () => void): () => void;
   generate(text: string, state: WorldState, options?: StoryGenerationOptions): Promise<GeneratedStory>;
+  /** Isolated phone task. No story preset, private history or lore injection. */
+  generatePhoneText?(system: string, input: string): Promise<string>;
   cancel(): void;
   dispose(): void;
 }
@@ -415,7 +417,8 @@ export interface ShellModel {
   externalPhoneOpen: boolean;
   phoneStatus: 'idle' | 'loading' | 'ready' | 'error';
   phoneError: string;
-  phoneSource: 'none' | 'extension' | 'embedded';
+  phoneSource: 'native' | 'none' | 'extension' | 'embedded';
+  phoneRoute?: { page: 'messages' | 'editor' | 'stock'; target: string; sequence: number };
   phoneLinkStatus: 'idle' | 'loading' | 'ready' | 'error';
   phoneLinkError: string;
   phoneUnread: number;
@@ -438,6 +441,13 @@ export interface ShellActions {
   editStoryEntry?(entryId: string, expectedText: string, revisedText: string): boolean;
   exit(): void;
   switchChat(): void;
+  phoneApi?: ReturnType<typeof import('./world-phone').createWorldPhoneApi>;
+  readHandsetThread?(binding: string, contactId: string, visibleIds: string[]): void;
+  savePhoneContact?(draft: ContactProfileDraft): void;
+  generatePhoneIntro?(draft: ContactProfileDraft): Promise<string>;
+  refreshNetwork?(parentId?: string): Promise<void>;
+  draftPeekChat?(npcId: string): Promise<import('./phone/peek-draft').PeekLine[]>;
+  draftPeekPages?(npcId: string, keep?: boolean): Promise<import('../runtime/npc-peek-pages').NpcPeekPages>;
   openPhone(anchor?: HTMLElement): void;
   closePhone(): void;
   openPhoneContact(npcId: string): Promise<void>;

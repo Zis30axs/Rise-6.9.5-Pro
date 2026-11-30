@@ -41,11 +41,6 @@ jobs:
         run: |
           npm ci
           python -m pip install Pillow
-          git init ../ST-iPhonie
-          git -C ../ST-iPhonie remote add origin https://github.com/Zis30axs/ST-iPhonie.git
-          git -C ../ST-iPhonie fetch --depth 1 origin 24295193aa1adff606edcd4e63c8b07923533f2b
-          git -C ../ST-iPhonie checkout --detach FETCH_HEAD
-          git -C ../ST-iPhonie apply "$GITHUB_WORKSPACE/integration/embedded-phone-source/local-changes.patch"
           npm run build
           npx vitest run --maxWorkers=1
       - name: Browser checks

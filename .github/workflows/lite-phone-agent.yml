@@ -27,18 +27,10 @@ jobs:
           python-version: '3.13'
       - run: npm ci
       - run: python -m pip install Pillow
-      - name: Reconstruct the existing local-only embedded phone
-        run: |
-          git init ../ST-iPhonie
-          git -C ../ST-iPhonie remote add origin https://github.com/Zis30axs/ST-iPhonie.git
-          git -C ../ST-iPhonie fetch --depth 1 origin 24295193aa1adff606edcd4e63c8b07923533f2b
-          git -C ../ST-iPhonie checkout --detach FETCH_HEAD
-          git -C ../ST-iPhonie apply --check "$GITHUB_WORKSPACE/integration/embedded-phone-source/local-changes.patch"
-          git -C ../ST-iPhonie apply "$GITHUB_WORKSPACE/integration/embedded-phone-source/local-changes.patch"
       - name: Type-check and build the real phone and card frontend
         run: npm run build
       - name: Phone replies, dual-player state, map and narrative regressions
-        run: npx vitest run tests/phone-reply.test.ts tests/dual-protagonists.test.ts tests/background-life.test.ts tests/phone-appearance.test.ts tests/story-phone.test.ts tests/world-map.test.ts tests/story-protocol.test.ts --maxWorkers=1
+        run: npx vitest run tests/phone-reply-scene.test.ts tests/handset-transactions.test.ts tests/background-life.test.ts tests/phone-settings-integration.test.ts tests/autonomous-sms-lifecycle.test.ts tests/world-map.test.ts tests/story-protocol.test.ts --maxWorkers=1
       - name: Inspect no generated artifacts or release mutation
         run: |
           git status --short

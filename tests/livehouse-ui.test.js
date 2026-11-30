@@ -1,16 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { createApp, reactive, nextTick } from 'vue';
+import { afterEach, describe, it, expect } from 'vitest';
+import { createApp, reactive, nextTick, toRaw } from 'vue';
 import { readFileSync } from 'node:fs';
 import LivehousePanel from '../src/frontend/LivehousePanel.vue';
-import { renderBandPanel, renderWorldMessenger } from '../integration/dual-protagonists/phone-messenger.js';
+import Messages from '../src/frontend/phone/Messages.vue';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
 
-const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const btn=(action,label,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
-const heading=s=>`<h2>${esc(s)}</h2>`;
-const time=n=>`第 ${Math.floor(n/1440)+1} 天 ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 function model() {return reactive({state:enableProtagonists(createInitialState()),busy:false,notice:''});}
 function mount(mode='register',options={}) {
   const target=document.createElement('div');document.body.append(target);
@@ -45,81 +41,65 @@ describe('Live House explicit player forms',()=>{
     expect(x.calls[0].booking).toMatchObject({bandId:'band-a',title:'夜场',start:7*1440+19*60+30,duration:90});expect(x.closes).toHaveLength(1);x.cleanup();
   });
 });
-describe('existing phone Messages band entry',()=>{
-  it.each([['soyo','MyGO!!!!!','千早爱音'],['sakiko','Ave Mujica','丰川祥子']])('shows the existing band and Leader for %s without asking to create it', (owner,bandName,leaderName)=>{
-    const state=reduceState(enableProtagonists(createInitialState()),{type:'switch_protagonist',target:owner});
-    const api=createWorldPhoneApi({session:'established-band-ui',current:()=>true,busy:()=>false,state:()=>state,commit:()=>{throw Error('Read only');}});
-    const root=document.createElement('div');root.innerHTML=renderBandPanel(api.read(),{esc,btn,heading,time});
-    expect(root.textContent).toContain(bandName);
-    expect(root.textContent).toContain('Leader：'+leaderName);
-    expect(root.querySelectorAll('.uc-band-member')).toHaveLength(5);
-    expect(root.textContent).not.toContain('到 Live House 登记乐队后');
-    expect(root.textContent).not.toMatch(/随机能力|固定能力|模型|存档/);
+
+// Mount the production Messages component with a synthetic chat and the real phone transaction.
+// Only the upstream reply is a spy; opening the roster must never call it.
+const disposers = [];
+afterEach(() => { for (const dispose of disposers.splice(0)) dispose(); });
+function inbox(owner='soyo', major=null, prepare=()=>{}, target='') {
+  let saved=reduceState(enableProtagonists(createInitialState()),{type:'switch_protagonist',target:owner});
+  if(major)saved=reduceState(saved,{type:'choose_academics',majorId:major});
+  prepare(saved);
+  const m=reactive({state:saved,memoryScope:'band-test',busy:false,phoneContactUnread:[]});
+  const replies=[],writes=[];
+  const phoneApi=createWorldPhoneApi({session:m.memoryScope,current:()=>true,busy:()=>false,state:()=>toRaw(m.state),
+    commit(action){const next=reduceState(toRaw(m.state),action);writes.push(action);m.state=next;return next;},
+    async requestReply(id){replies.push(id);},
   });
-  it.each(['emma','renako'])('hides all band shortcuts for %s without music eligibility',owner=>{
-    let state=reduceState(enableProtagonists(createInitialState()),{type:'switch_protagonist',target:owner});
-    const api=createWorldPhoneApi({session:'band-eligibility',current:()=>true,busy:()=>false,state:()=>state,commit:()=>{throw Error('Read only');}});
-    for(const major of [null,'computer-science']) {
-      if(major) state=reduceState(state,{type:'choose_academics',majorId:major});
-      const snapshot=api.read();
-      for(const mode of ['list','thread']) {
-        const screen=renderWorldMessenger({data:snapshot,recipient:'protagonist:soyo',mode,drafts:new Map(),pending:null},{esc,btn,heading,time});
-        const root=document.createElement('div');root.innerHTML=screen.html;
-        expect(root.querySelector('[data-action=open-bands]')).toBeNull();
-        expect(root.textContent).not.toContain('我的乐队');
-      }
-    }
+  const root=document.createElement('div');document.body.append(root);
+  const app=createApp(Messages,{model:m,actions:{phoneApi},target,editor:false});app.mount(root);
+  disposers.push(()=>{app.unmount();root.remove();});
+  const button=label=>[...root.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
+  const click=async el=>{expect(el).toBeTruthy();el.click();await new Promise(r=>setTimeout(r,0));await nextTick();};
+  return {m,root,replies,writes,button,click};
+}
+function guest(state){state.contacts.push({id:'guest-drummer',name:'友人',tag:'朋友',summary:'见过面',affinity:20,status:'手机联系',sourcePersonId:null,portraitId:'deepseek',isMain:true});}
+
+describe('native Messages band entry',()=>{
+  it.each([['soyo','MyGO!!!!!','千早爱音'],['sakiko','Ave Mujica','丰川祥子']])('shows the established roster for %s',async(owner,name,leader)=>{
+    const x=inbox(owner);await x.click(x.button('我的乐队'));
+    expect(x.root.textContent).toContain(name);expect(x.root.textContent).toContain('队长：'+leader);
+    const members=x.root.querySelectorAll('details');expect(members).toHaveLength(5);
+    const b=x.m.state.livehouse.bands.find(b=>b.name===name),member=b.members[0],profile=x.m.state.livehouse.profiles.find(p=>p.personId===member.personId);
+    expect(members[0].textContent).toContain('贝斯 '+profile.skills.bass);
+    expect(x.root.textContent).not.toMatch(/固定能力|随机能力|world_actions|模型|存档/);
+    expect(x.writes).toEqual([]);expect(x.replies).toEqual([]);
   });
-  it.each([['soyo','computer-science'],['sakiko','computer-science'],['emma','music'],['renako','music']])('keeps eligible %s band shortcuts for %s', (owner,major)=>{
-    let state=reduceState(enableProtagonists(createInitialState()),{type:'switch_protagonist',target:owner});
-    state=reduceState(state,{type:'choose_academics',majorId:major});
-    const api=createWorldPhoneApi({session:'band-eligibility',current:()=>true,busy:()=>false,state:()=>state,commit:()=>{throw Error('Read only');}});
-    for(const mode of ['list','thread']) {
-      const screen=renderWorldMessenger({data:api.read(),recipient:'',mode,drafts:new Map(),pending:null},{esc,btn,heading,time});
-      const root=document.createElement('div');root.innerHTML=screen.html;
-      expect(root.querySelector('[data-action=open-bands]')).not.toBeNull();
-    }
+  it.each([['soyo','computer-science',true],['sakiko','computer-science',true],['emma',null,false],['renako',null,false],['emma','computer-science',false],['renako','computer-science',false],['emma','music',true],['renako','music',true]])('uses the same eligibility in the list and conversation: %s / %s',async(owner,major,allowed)=>{
+    const x=inbox(owner,major);expect(!!x.button('我的乐队')).toBe(allowed);
+    await x.click(x.root.querySelector('[data-thread]'));expect(!!x.button('我的乐队')).toBe(allowed);expect(x.replies).toEqual([]);
   });
-  const data={binding:'qa-soyo',revision:0,owner:'soyo',active:'soyo',name:'素世',now:1000,conversation:[],messages:[],others:[],npcPhone:{contacts:[],groups:[],requests:[],messages:[]},music:{canManage:true,bands:[],bookings:[],invitations:[],contacts:[]}};
-  it('keeps the original SMS visible without offering a reply to an invalidated invitation',()=>{
-    const invitation={bandId:'mygo',name:'友人',role:'guitar',from:'soyo',status:'cancelled',messageId:'npc:old-invite',reply:null};
-    const view={...data,npcPhone:{...data.npcPhone,contacts:[{id:'guest',name:'友人'}],messages:[{id:'npc:old-invite',channel:'npc',targetId:'guest',direction:'outgoing',replyTo:null,status:'pending',at:1000,text:'邀请你加入 MyGO!!!!!。'}]},music:{...data.music,invitations:[invitation]}};
-    const rendered=renderWorldMessenger({data:view,recipient:'npc:guest',mode:'thread',drafts:new Map(),pending:null},{esc,btn,heading,time});
-    const root=document.createElement('div');root.innerHTML=rendered.html;
-    expect(rendered.replyId).toBeNull();expect(root.querySelector('[data-action=request-reply]').disabled).toBe(true);
-    expect(root.textContent).toContain('邀请你加入 MyGO!!!!!。');
-    root.innerHTML=renderBandPanel(view,{esc,btn,heading,time});
-    expect(root.textContent).toContain('邀请人已离队，邀请失效');
-    expect(root.querySelector('[data-action=band-reply]')).toBeNull();
+  it('preserves the form on a world update; only an explicit request calls for an invitation reply',async()=>{
+    const x=inbox('soyo',null,guest);await x.click(x.button('我的乐队'));
+    const fields=[...x.root.querySelectorAll('select')],values=['established-mygo','guest-drummer','drums'];
+    expect(x.button('发送邀请链接').disabled).toBe(true);
+    for(const [i,field] of fields.entries()){field.value=values[i];field.dispatchEvent(new Event('change',{bubbles:true}));}
+    const details=x.root.querySelector('details');details.open=true;fields[2].focus();x.root.scrollTop=180;
+    x.m.state=reduceState(toRaw(x.m.state),{type:'wait',minutes:5});await nextTick();
+    expect(x.root.querySelector('details').open).toBe(true);expect(x.root.scrollTop).toBe(180);expect(document.activeElement).toBe(fields[2]);
+    expect(fields.map(el=>el.value)).toEqual(values);
+    await x.click(x.button('发送邀请链接'));expect(x.writes).toHaveLength(1);expect(x.writes[0].command).toEqual({type:'band_invite',bandId:values[0],contactId:values[1],role:values[2]});
+    const [saved]=x.m.state.livehouse.invitations;expect(saved.status).toBe('pending');expect(x.root.textContent).toContain('鼓 · 等待回复');expect(x.replies).toEqual([]);
+    await x.click(x.button('让对方回复邀请'));expect(x.replies).toEqual([saved.messageId]);
+    const another=inbox();await another.click(another.button('我的乐队'));expect([...another.root.querySelectorAll('select')].map(el=>el.value)).toEqual(['','','']);expect(another.root.querySelector('details').open).toBe(false);
   });
-  it('shows the band entry, fixed saved abilities and escapes user-controlled names and replies',()=>{
-    const skills={vocal:25,guitar:25,bass:90,drums:25,keyboard:25};
-    const html=renderBandPanel({...data,music:{...data.music,bands:[{id:'one',name:'<img src=x onerror=alert(1)>',members:[{name:'素世',role:'bass',profile:{source:'fixed',skills}}]}],invitations:[{bandId:'one',name:'立希',role:'drums',from:'soyo',status:'pending',messageId:'npc:one',reply:null}]}},{esc,btn,heading,time});
-    const root=document.createElement('div');root.innerHTML=html;
-    expect(root.querySelector('img')).toBeNull();expect(root.querySelector('[data-action=band-reply]')).not.toBeNull();expect(root.querySelector('meter[value="90"]')).not.toBeNull();
-    const screen=renderWorldMessenger({data,recipient:'',mode:'list',drafts:new Map(),pending:null},{esc,btn,heading,time});expect(screen.html).toContain('我的乐队');
-  });
-  it('wires real phone buttons to save an invitation and request a reply only after an explicit click',async()=>{
-    let current={...data,music:{...data.music,bands:[{id:'band-one',name:'夜读',members:[{personId:'protagonist-soyo',name:'素世',role:'bass',profile:{source:'fixed',skills:{bass:90}}}]}],contacts:[{id:'taki',name:'椎名立希'}]}},sends=0,replies=0,onWorldUpdate=()=>{};
-    const api={read:()=>current,subscribe:callback=>{onWorldUpdate=callback;return ()=>{};},act:async raw=>{sends++;current={...current,music:{...current.music,invitations:[{bandId:'band-one',name:'椎名立希',role:'drums',from:'soyo',status:'pending',messageId:'npc:invite-one',reply:null}]}};expect(raw.command).toEqual({type:'band_invite',bandId:'band-one',contactId:'taki',role:'drums'});return current;},retryReply:async()=>{replies++;return current;}};
-    const root=document.createElement('div'),handlers=new Map();document.body.append(root);
-    const view={root,disposed:false,on:(type,selector,fn)=>handlers.set(type+selector,fn),draw:html=>{root.innerHTML=html;},busy:async(el,fn)=>fn(),dispose(){}};
-    const source=readFileSync('integration/dual-protagonists/phone-apps.js','utf8').replace(/\r\n/g,'\n').replace(/^import .*;\n/gm,'').replace(/^export \{.*;\n/gm,'').replace('export const worldPhoneFactories','const worldPhoneFactories');
-    const factories=new Function('createView','esc','btn','heading','renderBandPanel','renderWorldMessenger','worldMessageRows','phoneArt','worldCardArt','worldDeviceHeading','worldAppearance',source+'\nreturn worldPhoneFactories;')(()=>view,esc,btn,heading,renderBandPanel,renderWorldMessenger,()=>[],{},()=>'',()=>'',()=>({}));
-    const ctx={win:{parent:{__unreadCityWorldPhone:api},setInterval:()=>1,clearInterval:()=>{},crypto},doc:document,api:{},notify:()=>{}};
-    const v=factories.worldmessages(ctx);const click=handlers.get('click[data-action]');
-    await click(root.querySelector('[data-action=open-bands]'));
-    root.querySelector('[data-world-field=band]').value='band-one';root.querySelector('[data-world-field=band-contact]').value='taki';root.querySelector('[data-world-field=band-role]').value='drums';
-    root.querySelector('[data-band-member]').open=true;root.scrollTop=180;root.querySelector('[data-world-field=band-role]').focus();
-    current={...current,revision:current.revision+1};onWorldUpdate();
-    expect(root.querySelector('[data-band-member]').open).toBe(true);expect(root.scrollTop).toBe(180);expect(document.activeElement).toBe(root.querySelector('[data-world-field=band-role]'));
-    expect(root.querySelector('[data-world-field=band]').value).toBe('band-one');expect(root.querySelector('[data-world-field=band-contact]').value).toBe('taki');expect(root.querySelector('[data-world-field=band-role]').value).toBe('drums');
-    await click(root.querySelector('[data-action=band-invite]'));expect(sends).toBe(1);expect(replies).toBe(0);await click(root.querySelector('[data-action=band-reply]'));expect(replies).toBe(1);
-    current={...current,binding:'qa-new-chat',revision:current.revision+1};onWorldUpdate();
-    expect(root.querySelector('[data-world-field=band]').value).toBe('');expect(root.querySelector('[data-band-member]').open).toBe(false);
-    current={...current,owner:'renako',active:'renako',binding:'qa-renako',music:{...current.music,canManage:false}};onWorldUpdate();
-    expect(root.querySelector('.uc-band-page')).toBeNull();expect(root.querySelector('[data-action=open-bands]')).toBeNull();
-    const staleButton=document.createElement('button');staleButton.dataset.action='open-bands';await click(staleButton);
-    expect(root.querySelector('.uc-band-page')).toBeNull();expect(sends).toBe(1);expect(replies).toBe(1);root.remove();
+  it('shows saved names as text, and never retries a cancelled invitation from the old bubble or roster',async()=>{
+    const prepared=state=>{
+      guest(state);const next=reduceState(state,{type:'phone_app',owner:'soyo',requestId:'old-invite',command:{type:'band_invite',bandId:'established-mygo',contactId:'guest-drummer',role:'drums'}});
+      // A cancelled invitation leaves its original SMS in the save.
+      next.livehouse.invitations[0].status='cancelled';next.livehouse.invitations[0].name='<em>旧称</em>';Object.assign(state,next);
+    };
+    const x=inbox('soyo',null,prepared,'guest-drummer');expect(x.root.textContent).toContain('邀请你以鼓加入');expect(x.button('让对方回复').disabled).toBe(true);
+    await x.click(x.button('我的乐队'));expect(x.root.textContent).toContain('邀请已失效');expect(x.root.textContent).toContain('<em>旧称</em>');expect(x.root.querySelector('em')).toBeNull();expect(x.button('让对方回复邀请')).toBeUndefined();expect(x.replies).toEqual([]);
   });
 });

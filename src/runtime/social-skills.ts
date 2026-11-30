@@ -29,7 +29,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
 }> = {
   perception: {
     tagline: '捕捉言外之意与情绪微妙流转',
-    themeColor: '#38bdf8',
+    themeColor: '#86ade0',
     icon: 'M12 5C7 5 2.7 8.1 1 12c1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
     application: '在初次结识或微妙交谈中识别对方的情绪走向与真实意图，减少试探成本。',
     practicePrompts: [
@@ -45,7 +45,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
   },
   empathy: {
     tagline: '倾听心事，给予真诚宽慰与陪伴',
-    themeColor: '#a78bfa',
+    themeColor: '#b7a2e0',
     icon: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
     application: '让倾诉者放下防线，在沉重心事或情绪低落时带来温暖，稳固深度羁绊。',
     practicePrompts: [
@@ -61,7 +61,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
   },
   expression: {
     tagline: '跨越心防，清晰传递真实心声',
-    themeColor: '#f43f5e',
+    themeColor: '#e3907f',
     icon: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 11H7v-2h10v2zm0-3H7V8h10v2z',
     application: '说清内心的真实诉求与情感边界，打破猜忌与算计，建立真正坦率的关系。',
     practicePrompts: [
@@ -77,7 +77,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
   },
   persuasion: {
     tagline: '求同存异，在分歧中赢得认可',
-    themeColor: '#f59e0b',
+    themeColor: '#e7c584',
     icon: 'M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5l-3.5-3.5 1.41-1.41L11 13.67l4.59-4.59L17 10.5 11 16.5z',
     application: '在观点分歧与诉求冲突中找到共赢方案，在商定安排与重要决策中获得支持。',
     practicePrompts: [
@@ -93,7 +93,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
   },
   organizing: {
     tagline: '统筹多方，张罗行程与相聚时光',
-    themeColor: '#10b981',
+    themeColor: '#7cc0ae',
     icon: 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm-7-8h5v5h-5v-5z',
     application: '协调邀约时间、会面地点与多边关系，在聚会活动与日常相约中发挥枢纽作用。',
     practicePrompts: [
@@ -109,7 +109,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
   },
   mediation: {
     tagline: '平息争端，化解误会与针锋相对',
-    themeColor: '#6366f1',
+    themeColor: '#c9a98e',
     icon: 'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',
     application: '化解剑拔弩张的紧张局面与误会隔阂，平息争吵，寻找彼此退让与理解的契机。',
     practicePrompts: [

@@ -5,6 +5,7 @@ import background from '../worldbook/background-characters.json';
 import circle from '../worldbook/circle-livehouse.json';
 import clinic from '../worldbook/fengjin-clinic.json';
 import type { ProtagonistId } from './dual-protagonists';
+import { parseNetworkFeed, type NetworkPost } from './network-posts';
 
 export interface NetworkAccount {
   id: string;
@@ -17,7 +18,7 @@ export interface NetworkAccount {
   avatarId: string;
   dormant: boolean;
 }
-export interface InternetState { follows: [string, string][]; guests: {nickname: string}[] }
+export interface InternetState { follows: [string, string][]; guests: {nickname: string}[]; posts?: NetworkPost[] }
 
 // These are authored game identities, not claims about real accounts or addresses.
 const authored: Record<string, [string, string, string]> = {
@@ -102,6 +103,12 @@ export const accountById = (id: string) => byId.get(id) ?? null;
 export const resolveNetworkAccount = (id: string) => typeof id === 'string' ? byId.get(aliases.get(id.trim()) ?? aliases.get(id.trim().toLowerCase()) ?? '') ?? null : null;
 export const networkOwnerId = (owner: ProtagonistId) => `person:${owner === 'emma' ? 'majo-emma' : owner === 'renako' ? 'watanare-renako' : owner}`;
 export const networkLegacyAliases = () => Object.fromEntries(aliases);
+// Search locally by authored names as well as handles, without changing the public nickname or generation payload.
+const personNames = new Map(people.map(([id,e]) => [id,e.name]));
+export function matchesNetworkAccount(a:NetworkAccount,query:string) {
+  const q=query.trim().toLowerCase();
+  return !q || [a.nickname,'@'+a.username,a.personId && personNames.get(a.personId)].some(v=>v && v.toLowerCase().includes(q)) || resolveNetworkAccount(q)?.id===a.id;
+}
 export function guestAccount(value: string): NetworkAccount {
   if (typeof value !== 'string' || !value.trim() || value.length > 30 || /[\u0000-\u001f<>|｜]/.test(value)) throw Error('网友昵称无效');
   const nickname = value.trim().normalize('NFC');
@@ -127,7 +134,7 @@ export function parseInternetState(raw: unknown): InternetState {
       throw Error('网络关注对象无效');
     if (!seen.has(pair.join('|'))) { follows.push([pair[0], pair[1]]); seen.add(pair.join('|')); }
   }
-  return {follows, guests};
+  return {follows, guests, ...(Object.hasOwn(raw,'posts') ? {posts:parseNetworkFeed((raw as InternetState).posts,new Set([...accounts.values()].filter(a=>!a.dormant).map(a=>a.id)))} : {})};
 }
 export function changeNetworkFollow(raw: InternetState | undefined, from: string, to: string, following: boolean): InternetState {
   const next = parseInternetState(raw);

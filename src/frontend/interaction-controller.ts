@@ -21,8 +21,8 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
       : action.phase === 'investigate' ? '调查案件' : action.phase === 'present' ? '提交证据' : '请雪莉协助推理';
     case 'location_service': return locationServiceCatalog.find(item => item.id === action.serviceId)?.label ?? '地点服务';
     case 'pack_service': return `打包${locationServiceCatalog.find(item => item.id === action.serviceId)?.label ?? '餐点'}`;
+    case 'pack_item':
     case 'buy_item': return `购买${getStoreItem(action.itemId, owner)?.name ?? (action.itemId === CAFE_DAILY_SPECIAL_ID ? '每日特调' : '商品')}`;
-    case 'pack_item': return `打包${getStoreItem(action.itemId, owner)?.name ?? '商品'}`;
     case 'use_item': return `使用${getStoreItem(action.itemId, owner)?.name ?? '物品'}`;
     case 'cook_begin': return '下厨';
     case 'cook_cancel': return '离开厨房';

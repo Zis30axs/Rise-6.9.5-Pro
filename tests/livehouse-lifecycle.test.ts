@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 vi.mock('../src/frontend/App.vue',()=>({default:{template:'<div>受控界面</div>'}}));
-vi.mock('../src/frontend/story-phone',()=>({createStoryPhoneLink:vi.fn()}));
 import { mountShell } from '../src/frontend/lifecycle';
 import { createTavernBridge } from '../src/runtime/bridge';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
@@ -25,7 +24,7 @@ describe('manual invitation reply transaction',()=>{
     const save=vi.fn<Bridge['save']>(s=>{if(fail)throw Error('磁盘保存失败');saved=parseState(s);});
     const bridge:Bridge={kind:'demo',label:'受控本地测试',session:()=>session,load:()=>parseState(saved),save,onSessionChange:()=>()=>{},generate,cancel:()=>{},dispose:()=>{}};
     const h=mountShell(window,window,bridge,()=>{});handles.push(h);
-    const api=(window as any).__unreadCityWorldPhone;
+    const api=h.actions.phoneApi!;
     return {h,api,save,generate,state:()=>saved,fail:(v:boolean)=>{fail=v;},changeSession:()=>{session='two';}};
   }
   it('uses the dedicated model decision and publishes roster and SMS only after save succeeds',async()=>{

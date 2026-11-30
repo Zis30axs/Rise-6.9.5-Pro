@@ -1,48 +1,30 @@
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import type { PhoneLease } from './phone-runtime';
 import { createPhoneSolid, phoneModels, frontPose, rotatePhone, zoomPhone, fitPhoneScale } from './phone-spatial-model';
-import css from './phone-spatial.css?inline';
 
 const HOLD_MS = 450, MOVE_SLOP = 8;
-const screenCss = `html[data-uc-spatial-screen],html[data-uc-spatial-screen] body{background:transparent!important}
-html[data-uc-spatial-screen] body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html[data-uc-spatial-screen] :is(input,textarea,[contenteditable=true]){user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
-html[data-uc-spatial-screen] .stage{padding:0!important;width:100%!important;height:100%!important}
-html[data-uc-spatial-screen] .stage-bar,html[data-uc-spatial-screen] .power-key{display:none!important}
-html[data-uc-spatial-screen] .device{flex:none!important;width:100%!important;height:100%!important;max-width:none!important;padding:0!important;border:0!important;border-radius:38px!important;background:transparent!important;box-shadow:none!important}
-html[data-uc-spatial-screen] .screen{border-radius:38px!important}
-html[data-uc-spatial-screen] .island{transition:none}
-html[data-uc-spatial-screen=soyo] .island{min-width:132px;height:27px;top:0;border-radius:0 0 18px 18px}
-html[data-uc-spatial-screen=sakiko] .island:not([data-active]){min-width:13px;width:13px;height:13px;top:15px;padding:0}
-html[data-uc-spatial-screen=sakiko] .island:not([data-active]) .camera{width:8px;height:8px;margin:auto}
-html[data-uc-spatial-screen=emma] .island:not([data-active]){min-width:84px;height:27px;top:11px}
-html[data-uc-spatial-screen=renako] .island:not([data-active]){min-width:96px;height:25px;top:12px;border-radius:14px}`;
-
 interface Point { id: number; x: number; y: number }
 type Command = 'front' | 'back' | 'zoom-in' | 'zoom-out';
 const editable = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('input,textarea,select,[contenteditable=true],[data-phone-gesture-ignore]');
 
-/** Decorates the existing presentation lease; never moves/reloads the iframe. */
+/** The screen and case both live in the shell ShadowRoot. */
 export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLElement, owner: ProtagonistId): PhoneLease {
-  const panel = win.document.getElementById('sttts-panel');
-  const frame = panel?.querySelector<HTMLIFrameElement>('iframe');
-  if (!panel || !frame || frame.parentElement !== panel) return lease;
+  const panel = anchor, frame = panel.querySelector<HTMLElement>('[data-handset-screen]');
+  if (!frame) return lease;
   const spec = phoneModels[owner], solid = createPhoneSolid(win.document, owner);
-  const style = win.document.createElement('style'); style.textContent = css;
   const originalInert = frame.inert;
   let pose = frontPose(), ended = false, raf = 0, hold = 0, clickUntil = 0;
   let mode: 'idle' | 'pending' | 'rotate' | 'pinch' = 'idle';
   let start: Point | undefined, last: Point | undefined, distance = 0;
   let pressed: { element: Element; id: number } | undefined;
   const remove: (() => void)[] = [];
-  let removeScreen: (() => void) | undefined;
   const reduced = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let opening: number | undefined = reduced ? undefined : win.performance.now();
   const put = (element: HTMLElement, key: string, value: string) => {
     if (element.style.getPropertyValue(key) !== value || element.style.getPropertyPriority(key) !== 'important') element.style.setProperty(key, value, 'important');
   };
   panel.dataset.ucSpatialPhone = owner;
-  panel.append(style, solid);
+  panel.append(solid);
   const listen = (target: EventTarget, event: string, fn: EventListener, options?: AddEventListenerOptions | boolean, cleanups = remove) => {
     target.addEventListener(event, fn, options); cleanups.push(() => target.removeEventListener(event, fn, options));
   };
@@ -62,8 +44,7 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     const transform = `perspective(1800px) scale(${scale * (.6 + .4 * entry)}) rotateX(${pose.pitch + (1 - entry) * 10}deg) rotateY(${pose.yaw - (1 - entry) * 20}deg)`;
     put(solid, 'left', `${rect.width / 2 - spec.width / 2}px`); put(solid, 'top', `${rect.height / 2 - spec.height / 2}px`);
     put(solid, 'transform', transform);
-    // At rest on desktop, lay out text at the actual screen size. A scaled 3D
-    // iframe rasterizes the whole phone and shrinks normal 16px text to ~11px.
+    // Lay out text at actual display size when the desktop case is facing forward.
     const flat = desktop && opening === undefined && Math.abs(pose.yaw) < .01 && Math.abs(pose.pitch) < .01;
     const screenScale = scale / (1 - scale * (spec.depth / 2 + 1) / 1800);
     const pixel = (value: number) => Math.round(value * (win.devicePixelRatio || 1)) / (win.devicePixelRatio || 1);
@@ -123,6 +104,7 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     const span = (p: Point[]) => Math.hypot(p[0]!.x - p[1]!.x, p[0]!.y - p[1]!.y);
     listen(target, 'touchstart', ((e: TouchEvent) => {
       const p = points(e);
+      if (editable(e.target)) { cancel(); return; }
       if (p.length >= 2) { clearHold(); opening = undefined; mode = 'pinch'; distance = span(p); clickUntil = win.performance.now() + 800; consume(e); schedule(); }
       else if (p.length === 1 && !editable(e.target)) begin(p[0]!, null);
     }) as EventListener, {capture: true, passive: false}, cleanups);
@@ -141,19 +123,7 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     listen(target, 'click', (e => { if (win.performance.now() < clickUntil) consume(e); }) as EventListener, true, cleanups);
     listen(target, 'contextmenu', (e => { if (mode === 'rotate') consume(e); }) as EventListener, true, cleanups);
   }
-  function bindScreen() {
-    removeScreen?.(); removeScreen = undefined;
-    try {
-      const doc = frame!.contentDocument; if (!doc?.documentElement || !doc.head) return;
-      const before = doc.documentElement.getAttribute('data-uc-spatial-screen'), rules = doc.createElement('style');
-      rules.textContent = screenCss; doc.head.append(rules); doc.documentElement.dataset.ucSpatialScreen = owner;
-      const cleanups: (() => void)[] = []; bindInput(doc, cleanups);
-      listen(doc, 'visibilitychange', cancel, false, cleanups);
-      removeScreen = () => { cleanups.forEach(fn => fn()); rules.remove(); if (before === null) delete doc.documentElement.dataset.ucSpatialScreen; else doc.documentElement.setAttribute('data-uc-spatial-screen', before); };
-    } catch { /* An external cross-origin phone still supports the case and toolbar. */ }
-  }
-  bindInput(solid); bindScreen(); listen(frame, 'load', bindScreen);
-  // Focusing an iframe blurs its parent window without leaving the application.
+  bindInput(panel); listen(win.document, 'visibilitychange', cancel);
   listen(win, 'blur', () => { if (!win.document.hasFocus()) cancel(); }); listen(win, 'resize', schedule);
   listen(anchor, 'unread-city-phone-view', ((event: CustomEvent<Command>) => {
     cancel(); opening = undefined;
@@ -164,16 +134,15 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     render();
   }) as EventListener);
   const resize = new ResizeObserver(schedule); resize.observe(anchor);
-  // Native host sync runs in RAF; reapply before that frame paints to avoid a flat-frame flash.
-  const changes = new MutationObserver(render); changes.observe(frame, {attributes: true, attributeFilter: ['style']});
+  // Place the display and its case together before the first paint.
   render();
   return {
     focus: () => lease.focus(),
     sync() { lease.sync(); render(); },
     release() {
       if (ended) return;
-      ended = true; cancel(); win.cancelAnimationFrame(raf); resize.disconnect(); changes.disconnect();
-      remove.forEach(fn => fn()); removeScreen?.(); style.remove(); solid.remove();
+      ended = true; cancel(); win.cancelAnimationFrame(raf); resize.disconnect();
+      remove.forEach(fn => fn()); solid.remove();
       frame!.inert = originalInert;
       for (const key of ['ucSpatialPhone','phoneYaw','phonePitch','phoneZoom','phoneScale','phoneOpening','phoneGesture','phoneBackFacing','phoneFlat']) delete panel!.dataset[key];
       lease.release();

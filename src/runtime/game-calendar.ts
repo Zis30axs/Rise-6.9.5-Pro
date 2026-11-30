@@ -63,6 +63,11 @@ export function registrationNotice(day: number): string {
 /** No recurring lectures before or on the freshman reporting day. */
 export function hasStartedAcademicWeek(day: number): boolean { return day > FRESHMAN_REGISTRATION_DAY; }
 
+export function inboxMinute(stamp: string): number {
+  const t=/第\s*(\d+)\s*天\s*(\d{2}):(\d{2})/.exec(stamp);
+  return t ? (+t[1]-1)*1440 + (+t[2])*60 + (+t[3]) : 0;
+}
+
 /** Historical receipts remain in their old save representation, only UI changes. */
 export function formatGameStamp(stamp: string): string {
   const match = /^第 (\d+) 天 ([01]\d|2[0-3]):([0-5]\d)$/.exec(stamp);

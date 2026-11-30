@@ -1,5 +1,11 @@
 # 工程记忆入口
 
+## 仅构建 Lite 与 Tauri 角色卡（2026-11-29）
+
+- **不再构建 200 MB+ 的全量内嵌完整角色卡**（不再运行 `npm run card` 或 `python scripts/build_card.py --frontend dist/immersive-shell.js` 生成全量 `dist/unread-city.png`）。
+- 构建与交付只提供 **Lite 规范版**（`dist/unread-city-lite.png`，标准 `tEXt` 元数据，适配桌面 SillyTavern）和 **Tauri 压缩版**（`dist/unread-city-lite-tauri.png`，无损 `zTXt` 元数据，适配 TauriTavern / 移动端），配套必装核心离线素材包 `dist/unread-city-lite-assets.zip` 及可选 Live2D 扩展包 `assets/live2d-ensemble/unread-city-live2d.zip`。
+- `dist/immersive-shell.js` 仅作为 `vite build` → `scripts/build_lite_release.py` 拆包的中间产物；统一通过 `npm run lite:build`（内部执行 `npm run build`、`build_tauri_import_card.py` 与 `verify_lite_release.py`）产出并校验 Lite 与 Tauri 双版本。
+
 ## 沙盘缓存与 Live2D 切换（2026-11-11）
 
 - 普通收起沙盘保留一个暂停的完整模型与 GPU 实例，Shell 内独占复用；只缓存 GLB 字节不能避免重开卡顿。后台隐藏、上下文丢失、手动刷新与 Shell 退出才回收。并发地图不共用活动实例。
@@ -14,7 +20,7 @@
 
 ## Xitter 与永久网络身份（2026-11-08）
 
-- 复用独立手机仓库 ST-iPhonie 的原论坛、AppStore、发帖和回复，内部应用键仍是 `forum`。`src/runtime/network-identities.ts` 管理世界书人物的固定账号、昵称、用户名、虚构邮箱和头像键。世界书中标记 `extensions.networkAccount: false` 的人物排除在固定账号名册之外。关注与路人登记复用 `phone_app` 事务和共享 `protagonists.internet`。
+- 论坛页面在本仓库维护，发帖与评论走世界存档；内部应用键仍是 `forum`。`src/runtime/network-identities.ts` 管理世界书人物的固定账号、昵称、用户名、虚构邮箱和头像键。世界书中标记 `extensions.networkAccount: false` 的人物排除在固定账号名册之外。关注与路人登记复用 `phone_app` 事务和共享 `protagonists.internet`。
 - **保留随机路人、随机内容。** 模型可创造新路人网名，程序登记后复用；禁止给已登记世界书 NPC 另起账号或改写身份。旧姓名、简称及旧网名回归固定账号，缺乏归属证据的历史 `me` 不冒认当前主角。
 - Xitter 打开只读，手动刷新统一生成，允许零新帖；沿用发帖/评论后的既有回复入口。网络请求只用公开资料、日期天气和已到发布时间的纪年事件，不带私人短信、正文、记忆或完整世界书。机构/乐队新帖检查公开依据；自然语言忠实性仍由模型负责。
 - `@crychic` 永久休眠，可查看和关注，不能自动发帖、回复、点赞或进入热搜。邮箱只在主页显示。网络素材全本地，Chat Icon 与锁屏分目录、按 ID 映射；素世与祥子使用本轮用户提供的锁屏图，头像白边通过裁切与透明蒙版处理，保留内部白色。
@@ -58,7 +64,7 @@
 开始工作前，先读取本仓库的 `DeepSeek.md`、`CODEX.md`（已瘦身，只含当前约定）和 `README.md`；涉及手机、酒馆助手或跨仓库联动时，再读取 `integration/extensions.json`。
 只有任务涉及某条决定的来历、已被取代的旧口径或历史验收记录时，才按需读取 `docs/history/CODEX.md` 的对应小节，不必全文通读。
 
-`CODEX.md` 的“已确认的手机联动方向”及“最新决定：TauriTavern 内嵌手机”记录用户已确定的工程决策。最新决定优先于历史的“手机单独安装、不打包进 PNG”：手机源码在独立私有仓库维护，白名单构建产物进入同一酒馆助手脚本和角色卡 PNG；酒馆助手仍需安装与授权。后续开发持续区分实现、待验证能力和历史验收，不将桌面或模拟测试写成手机 TauriTavern 真机已通过。
+游戏手机在 `src/frontend/phone/` 独立维护，随同一个 Shell 打包。不依赖或复用 ST-iPhonie 源码、生成包、扩展或私人数据；不要恢复克隆或补丁步骤。Tavern-Helper 仍须安装并授权。旧桌面与真机记录不代表新版验收。
 
 ## 回归检查与构建
 

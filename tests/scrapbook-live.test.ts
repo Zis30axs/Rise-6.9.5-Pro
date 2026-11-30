@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createApp, nextTick, type App } from 'vue';
 import { createInitialState, parseState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
@@ -27,6 +29,7 @@ import {
 } from '../src/runtime/notebook-scrapbook';
 import ToolDock from '../src/frontend/ToolDock.vue';
 import NotebookPanel from '../src/frontend/NotebookPanel.vue';
+import MePanel from '../src/frontend/MePanel.vue';
 import type { ShellActions, ShellModel, WorldState } from '../src/frontend/types';
 
 function installMemoryIndexedDB() {
@@ -566,5 +569,65 @@ describe('Hand-journal live integration & 3D scrapbook storage', () => {
     host!.querySelector<HTMLButtonElement>('[data-scrapbook-reset-view]')!.click();
     await nextTick();
     expect(host!.querySelector('[data-scrapbook-zoom-value]')?.textContent?.trim()).toBe('104%');
+  });
+
+  it('embeds NotebookPanel inside MePanel right-column note tab with docked warm-dark layout and clean sub-tab switching', async () => {
+    installMemoryIndexedDB();
+    const state = parseState(enableProtagonists(createInitialState()));
+    const model = makeModel(state);
+    const actions: Partial<ShellActions> = {};
+
+    const modeEvents: boolean[] = [];
+    let expandClicks = 0;
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    app = createApp(MePanel, {
+      model,
+      actions: actions as ShellActions,
+      initialTab: 'note',
+      initialNoteView: 'book',
+      onNotebookModeChange: (active: boolean) => modeEvents.push(active),
+      onToggleNotebookExpand: () => { expandClicks += 1; },
+    });
+    app.mount(host);
+    await flushUi(6);
+
+    // Embedded directly inside MePanel Tab 4 with no separate popup button jump
+    expect(host.querySelector('[data-notebook]')).toBeTruthy();
+    expect(host.querySelector('[data-notebook]')?.classList.contains('is-embedded')).toBe(true);
+    expect(host.querySelector('[data-scrapbook-stage]')?.getAttribute('data-desk-mood')).toBe('lamp');
+    expect(modeEvents.at(-1)).toBe(true);
+
+    // Wide expand button uses right-column natural copy and emits toggle event
+    const expandBtn = host.querySelector<HTMLButtonElement>('[data-notebook-expand]')!;
+    expect(expandBtn.textContent?.trim()).toBe('宽屏展开');
+    expandBtn.click();
+    await nextTick();
+    expect(expandClicks).toBe(1);
+
+    // Switching to 日程与手记 exits docked notebook mode without engineering jargon
+    host.querySelector<HTMLButtonElement>('[data-note-subtab="journal"]')!.click();
+    await nextTick();
+    expect(host.querySelector('[data-notebook]')).toBeNull();
+    expect(host.textContent).toContain('今日日程');
+    expect(host.textContent).not.toMatch(/LLM|MVU|world_actions|Agent|IndexedDB|提示词|工程协议/);
+    expect(modeEvents.at(-1)).toBe(false);
+
+    // Switching back to 手账本 restores docked notebook mode
+    host.querySelector<HTMLButtonElement>('[data-note-subtab="book"]')!.click();
+    await flushUi(6);
+    expect(host.querySelector('[data-notebook]')).toBeTruthy();
+    expect(modeEvents.at(-1)).toBe(true);
+
+    // Static checks: docked CSS & App routing without detached bright cream modal
+    const css = readFileSync(resolve(process.cwd(), 'src/frontend/notebook-scrapbook.css'), 'utf8');
+    expect(css).toContain('container-type: inline-size');
+    expect(css).toContain('@container (min-width: 960px)');
+    expect(css).not.toContain('background: #f3ede1');
+    expect(css).not.toContain('left: 20px');
+
+    const appSource = readFileSync(resolve(process.cwd(), 'src/frontend/App.vue'), 'utf8');
+    expect(appSource).toContain('is-notebook-docked');
+    expect(appSource).toContain("else if (panel === 'notebook')");
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { gameCalendar } from '../src/runtime/game-calendar';
-import { gamePhoneClockFromSnapshot, readGamePhoneClock } from '../src/frontend/phone-game-clock';
+import { gamePhoneClockFromSnapshot, handsetClock, readGamePhoneClock } from '../src/frontend/phone-game-clock';
 
 type Owner = 'soyo' | 'sakiko' | 'emma' | 'renako';
 function snapshot(owner: Owner, day: number, hour: number, minute: number) {
@@ -17,6 +17,7 @@ describe('embedded phone fictional time source', () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date('2035-12-31T23:59:00.000Z'));
+      expect(handsetClock({clock:{day:1,hour:17,minute:20},weather:{id:'sunny',day:1}})).toMatchObject({time:'17:20',label:expect.stringContaining('8月28日星期四')});
       const result = gamePhoneClockFromSnapshot(snapshot('soyo', 1, 17, 20));
       expect(result).toMatchObject({ time: '17:20', label: '8月28日星期四' });
       expect(result?.date.toISOString()).toBe('2025-08-28T17:20:00.000Z');
@@ -59,21 +60,16 @@ describe('embedded phone fictional time source', () => {
   it('reads the current world-phone state anew after a protagonist switch or game-time advance', () => {
     let active = snapshot('soyo', 1, 17, 20);
     const read = vi.fn(() => active);
-    const child = { parent: { __unreadCityWorldPhone: { read } } } as unknown as Window;
-    expect(readGamePhoneClock(child)?.time).toBe('17:20');
+    expect(readGamePhoneClock(read)?.time).toBe('17:20');
     active = snapshot('emma', 2, 0, 5);
-    expect(readGamePhoneClock(child)).toMatchObject({ time: '00:05', label: '8月29日星期五' });
+    expect(readGamePhoneClock(read)).toMatchObject({ time: '00:05', label: '8月29日星期五' });
     active = { ...snapshot('emma', 2, 0, 5), weather: { id: 'sunny', label: '晴', icon: '☀️' } } as ReturnType<typeof snapshot> & { weather: { id: string; label: string; icon: string } };
-    expect(readGamePhoneClock(child)?.label).toBe('8月29日星期五 ☀️晴');
+    expect(readGamePhoneClock(read)?.label).toBe('8月29日星期五 ☀️晴');
     expect(read).toHaveBeenCalledTimes(3);
   });
 
   it('does not expose host device time when disconnected or blocked by a chat switch', () => {
-    const absent = { parent: {} } as unknown as Window;
-    const inactive = { parent: { __unreadCityWorldPhone: { read() { throw new Error('session ended'); } } } } as unknown as Window;
-    const crossOrigin = Object.defineProperty({}, 'parent', { get() { throw new Error('origin denied'); } }) as Window;
-    expect(readGamePhoneClock(absent)).toBeNull();
-    expect(readGamePhoneClock(inactive)).toBeNull();
-    expect(readGamePhoneClock(crossOrigin)).toBeNull();
+    expect(readGamePhoneClock()).toBeNull();
+    expect(readGamePhoneClock(()=>{throw Error('会话已结束');})).toBeNull();
   });
 });

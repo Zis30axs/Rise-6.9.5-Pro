@@ -2,7 +2,6 @@ import { mountShell, type ShellHandle } from './lifecycle';
 import { resolveShellHost } from './host-window';
 import { createTavernBridge } from '../runtime/bridge';
 import { createDemoHost } from './demo';
-import { createPhoneRuntime } from './phone-runtime';
 import { bindShellViewport, type ShellViewportLease } from './shell-viewport';
 import viewportCss from './shell-viewport.css?inline';
 
@@ -37,7 +36,6 @@ function bootstrap() {
   let feedbackNode: HTMLElement | undefined;
   let feedbackTimer: number | undefined;
   host.__unreadCityShell?.dispose();
-  const phoneRuntime = demo ? undefined : createPhoneRuntime(host, owner);
 
   function clearFeedback() {
     feedbackNode?.remove(); feedbackNode = undefined;
@@ -80,7 +78,7 @@ function bootstrap() {
         if (sequence === launchSequence) shell = undefined;
         if (ownerFrame && !ownerFrame.isConnected) shutdown();
         else if (!shutDown) feedback(reason);
-      }, phoneRuntime);
+      });
       if (!exitedDuringMount) {
         viewport = bindShellViewport(host, viewportCss);
         shell = mounted;
@@ -111,7 +109,6 @@ function bootstrap() {
     if (shutDown) return;
     shutDown = true;
     restore();
-    void phoneRuntime?.dispose().catch(error => console.error('[UnreadCity] phone disposal', error));
     clearFeedback();
     for (const remove of removers) remove();
     owner.removeEventListener('pagehide', shutdown);

@@ -12,7 +12,7 @@ import { getAcademicSubjectById } from './academics';
 import { isSocialSkillId, type SocialDeviation } from './social-skills';
 import { worldScenePeople, worldScenePosition, worldSceneRoster } from './world-presence';
 import { personState } from './protagonist-world';
-import { getInventoryCatalog, getServiceTakeawayItem, getStoreItem, sceneGiftItems, storeCatalog, stationeryCatalog } from './convenience-store';
+import { getConvenienceShelfItem, getInventoryCatalog, getServiceTakeawayItem, getStoreItem, sceneGiftItems, stationeryCatalog } from './convenience-store';
 import { isEquipmentSlot, canEquipItem } from './equipment';
 import { isCafeStoryItem } from './margo-cafe-menu';
 import { COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, locationServiceCatalog } from './location-services';
@@ -200,12 +200,11 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
       case 'buy':
       case 'pack': {
         const item = record(raw, ['type', 'itemId', 'quantity'], path);
-        const product = [...storeCatalog, ...stationeryCatalog].find(product => product.id === item.itemId);
-        const cafeCup = item.type === 'buy' && typeof item.itemId === 'string' && isCafeStoryItem(state, item.itemId);
-        if (typeof item.itemId !== 'string' || (!product && !cafeCup) || (item.type === 'pack' && (!product || product.category === 'cigarette' || product.category === 'ingredient' || product.category === 'stationery'))) return invalid(`${path} 商品`);
-        return item.type === 'buy'
-          ? { type: 'buy', itemId: item.itemId, quantity: number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`) }
-          : { type: 'pack', itemId: item.itemId, quantity: number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`) };
+        if (typeof item.itemId !== 'string') return invalid(`${path} 商品`);
+        const elsewhere = item.type === 'buy' && (stationeryCatalog.some(product => product.id === item.itemId) || isCafeStoryItem(state, item.itemId));
+        if (!getConvenienceShelfItem(item.itemId) && !elsewhere) return invalid(`${path} 商品`);
+        return { type: item.type === 'buy' ? 'buy' : 'pack', itemId: item.itemId,
+          quantity: number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`) };
       }
       case 'takeaway': {
         const item = record(raw, ['type', 'serviceId', 'quantity'], path);

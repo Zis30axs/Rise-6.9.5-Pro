@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import AcademicProgress from './AcademicProgress.vue';
 import AcademicCorrection from './AcademicCorrection.vue';
@@ -9,6 +9,7 @@ import InventoryPanel from './InventoryPanel.vue';
 import WardrobePanel from './WardrobePanel.vue';
 import InvitationBook from './InvitationBook.vue';
 import SocietyPanel from './SocietyPanel.vue';
+import NotebookPanel from './NotebookPanel.vue';
 import { invitationCards } from './invitation-book';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
@@ -29,12 +30,16 @@ import { transitStops, transitVehicles } from '../runtime/transit';
 import type { ShellActions, ShellModel } from './types';
 
 export type MeTab = 'body' | 'carry' | 'rel' | 'note';
+export type MeNoteView = 'book' | 'journal';
 
 const props = defineProps<{
   model: ShellModel;
   actions: ShellActions;
   novelMode?: boolean;
   initialTab?: MeTab;
+  initialNoteView?: MeNoteView;
+  tabNonce?: number;
+  notebookExpanded?: boolean;
   nearbyPersonIds?: string[];
 }>();
 
@@ -43,6 +48,8 @@ const emit = defineEmits<{
   phone: [];
   stock: [code?: string];
   notebook: [];
+  notebookModeChange: [active: boolean];
+  toggleNotebookExpand: [];
   idcard: [personId: string];
   store: [];
   transit: [];
@@ -53,7 +60,16 @@ const emit = defineEmits<{
 }>();
 
 const tab = ref<MeTab>(props.initialTab ?? 'body');
-watch(() => props.initialTab, next => { if (next) tab.value = next; });
+const noteView = ref<MeNoteView>(props.initialNoteView ?? 'book');
+watch([() => props.initialTab, () => props.tabNonce], ([next]) => {
+  if (next) tab.value = next;
+});
+watch([() => props.initialNoteView, () => props.tabNonce], ([next]) => {
+  if (next) noteView.value = next;
+});
+const notebookActive = computed(() => tab.value === 'note' && noteView.value === 'book');
+watch(notebookActive, active => emit('notebookModeChange', active), { immediate: true });
+onBeforeUnmount(() => emit('notebookModeChange', false));
 
 const protagonist = computed(() => activeProtagonist(props.model.state));
 const myPersonId = computed(() => musicPersonId(protagonist.value));
@@ -109,7 +125,15 @@ function courseTravelBlocked(locationId: string) {
 </script>
 
 <template>
-  <section class="uc-me-view" data-me-panel aria-label="我">
+  <section
+    class="uc-me-view"
+    :class="{
+      'is-notebook-active': notebookActive,
+      'is-notebook-expanded': notebookActive && !!notebookExpanded,
+    }"
+    data-me-panel
+    aria-label="我"
+  >
     <header class="pn-head">
       <h2>我</h2>
       <span class="pn-sub">{{ protagonistNames[protagonist] }}</span>
@@ -268,118 +292,140 @@ function courseTravelBlocked(locationId: string) {
 
       <!-- TAB 4: 手账 -->
       <template v-else>
-        <button type="button" class="me-row-card me-notebook-card" data-notebook-entry @click="emit('notebook')">
-          <div class="me-rc-ic">📓</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">打开手账本</div>
-            <div class="me-rc-s">翻阅书页、粘贴票据与贴纸留念</div>
-          </div>
-          <span class="me-rc-chev">›</span>
-        </button>
+        <nav class="me-note-seg" role="tablist" aria-label="手账分页">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="noteView === 'book'"
+            :class="{ on: noteView === 'book' }"
+            data-note-subtab="book"
+            data-notebook-entry
+            @click="noteView = 'book'"
+          >手账本</button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="noteView === 'journal'"
+            :class="{ on: noteView === 'journal' }"
+            data-note-subtab="journal"
+            @click="noteView = 'journal'"
+          >日程与手记</button>
+        </nav>
 
-        <div class="me-sec">今日日程 · {{ calendarLabel }}</div>
-        <AcademicTimetable
-          v-if="model.state.academics"
-          :major-id="model.state.academics.majorId"
-          :day="model.state.clock.day"
-          :hour="model.state.clock.hour"
-          :minute="model.state.clock.minute"
-          :busy="model.busy"
-          :current-location-id="model.state.locationId"
-          :travel-label="novelMode ? '前往课程地点' : '前往建筑入口'"
-          :blocked-reason="courseTravelBlocked"
-          @travel="travelToPlan"
+        <NotebookPanel
+          v-if="noteView === 'book'"
+          :model="model"
+          :actions="actions"
+          :expanded="!!notebookExpanded"
+          embedded
+          @toggle-expand="emit('toggleNotebookExpand')"
         />
 
-        <div class="me-card">
-          <template v-if="model.state.schedule.length || stockReviews.length">
-            <div v-for="plan in model.state.schedule" :key="plan.id" class="me-plan-row" :class="{ done: plan.done }">
-              <span class="me-plan-time">{{ plan.time }}</span>
-              <div class="me-plan-main">
-                <strong>{{ plan.title }}</strong>
-                <small>{{ locationName(plan.locationId) }}</small>
+        <template v-else>
+          <div class="me-sec">今日日程 · {{ calendarLabel }}</div>
+          <AcademicTimetable
+            v-if="model.state.academics"
+            :major-id="model.state.academics.majorId"
+            :day="model.state.clock.day"
+            :hour="model.state.clock.hour"
+            :minute="model.state.clock.minute"
+            :busy="model.busy"
+            :current-location-id="model.state.locationId"
+            :travel-label="novelMode ? '前往课程地点' : '前往建筑入口'"
+            :blocked-reason="courseTravelBlocked"
+            @travel="travelToPlan"
+          />
+
+          <div class="me-card">
+            <template v-if="model.state.schedule.length || stockReviews.length">
+              <div v-for="plan in model.state.schedule" :key="plan.id" class="me-plan-row" :class="{ done: plan.done }">
+                <span class="me-plan-time">{{ plan.time }}</span>
+                <div class="me-plan-main">
+                  <strong>{{ plan.title }}</strong>
+                  <small>{{ locationName(plan.locationId) }}</small>
+                </div>
+                <div class="me-plan-acts">
+                  <button v-if="plan.locationId !== model.state.locationId" type="button" class="fp-btn-line" :data-schedule-destination="plan.locationId" :disabled="model.busy" @click="travelToPlan(plan.locationId)">前往</button>
+                  <button type="button" class="fp-btn-gold" style="min-height:32px;padding:0 10px;font-size:12px" :disabled="model.busy || plan.done" @click="runInteraction(model, actions, { type: 'complete_schedule', id: plan.id })">{{ plan.done ? '已完成' : '完成' }}</button>
+                </div>
               </div>
-              <div class="me-plan-acts">
-                <button v-if="plan.locationId !== model.state.locationId" type="button" class="fp-btn-line" :data-schedule-destination="plan.locationId" :disabled="model.busy" @click="travelToPlan(plan.locationId)">前往</button>
-                <button type="button" class="fp-btn-gold" style="min-height:32px;padding:0 10px;font-size:12px" :disabled="model.busy || plan.done" @click="runInteraction(model, actions, { type: 'complete_schedule', id: plan.id })">{{ plan.done ? '已完成' : '完成' }}</button>
+              <div v-for="review in stockReviews" :key="review.id" class="me-plan-row" :class="{ done: review.reviewed }">
+                <span class="me-plan-time">{{ reviewTime(review.start) }}</span>
+                <div class="me-plan-main">
+                  <strong>{{ review.title }}</strong>
+                  <small>东都证券 · {{ review.duration }} 分钟</small>
+                </div>
+                <button v-if="review.stockCode" type="button" class="fp-btn-line" @click="emit('stock', review.stockCode)">查看</button>
+              </div>
+            </template>
+            <p v-else class="me-empty-line">今天暂时没有特别安排。</p>
+          </div>
+
+          <details class="me-fold" data-calendar-observances>
+            <summary>节假日与生日预告</summary>
+            <div class="me-card" style="margin-top:8px">
+              <div v-for="occasion in todayOccasions" :key="occasion.id" class="me-kv" :data-calendar-event="occasion.id">
+                <span class="k">今天 · {{ occasion.name }}</span>
+                <span class="v">{{ occasion.kind === 'birthday' ? '生日' : occasion.dayOff ? '假日' : '节庆' }}</span>
+              </div>
+              <div v-for="occasion in upcomingOccasions" :key="occasion.id" class="me-kv" :data-upcoming-calendar-event="occasion.id">
+                <span class="k">{{ occasion.iso.slice(5) }} · {{ occasion.name }}</span>
+                <span class="v">{{ occasion.kind === 'birthday' ? '生日' : occasion.dayOff ? '假日' : '节庆' }}</span>
               </div>
             </div>
-            <div v-for="review in stockReviews" :key="review.id" class="me-plan-row" :class="{ done: review.reviewed }">
-              <span class="me-plan-time">{{ reviewTime(review.start) }}</span>
-              <div class="me-plan-main">
-                <strong>{{ review.title }}</strong>
-                <small>东都证券 · {{ review.duration }} 分钟</small>
+          </details>
+
+          <div class="me-sec">最近变化</div>
+          <div class="me-card" data-status-section="recent">
+            <template v-if="recentChanges.length">
+              <div v-for="entry in recentChanges" :key="entry.id" class="me-log">
+                <time>{{ formatGameStamp(entry.at) }}</time>
+                <p>{{ entry.text }}</p>
               </div>
-              <button v-if="review.stockCode" type="button" class="fp-btn-line" @click="emit('stock', review.stockCode)">查看</button>
-            </div>
-          </template>
-          <p v-else class="me-empty-line">今天暂时没有特别安排。</p>
-        </div>
+            </template>
+            <p v-else class="me-empty-line">活动完成后会在这里留下记录。</p>
+          </div>
 
-        <details class="me-fold" data-calendar-observances>
-          <summary>节假日与生日预告</summary>
-          <div class="me-card" style="margin-top:8px">
-            <div v-for="occasion in todayOccasions" :key="occasion.id" class="me-kv" :data-calendar-event="occasion.id">
-              <span class="k">今天 · {{ occasion.name }}</span>
-              <span class="v">{{ occasion.kind === 'birthday' ? '生日' : occasion.dayOff ? '假日' : '节庆' }}</span>
-            </div>
-            <div v-for="occasion in upcomingOccasions" :key="occasion.id" class="me-kv" :data-upcoming-calendar-event="occasion.id">
-              <span class="k">{{ occasion.iso.slice(5) }} · {{ occasion.name }}</span>
-              <span class="v">{{ occasion.kind === 'birthday' ? '生日' : occasion.dayOff ? '假日' : '节庆' }}</span>
+          <div v-if="model.state.courtroom?.observationKnowledge?.[protagonist]" class="me-card" data-status-section="court-observation" style="margin-top:8px">
+            <div class="me-kv">
+              <span class="k">法庭旁听见闻</span>
+              <span class="v" data-court-observation-total>累计 {{ formatGameNumber(model.state.courtroom?.observationKnowledge?.[protagonist] ?? 0) }} 点</span>
             </div>
           </div>
-        </details>
 
-        <div class="me-sec">最近变化</div>
-        <div class="me-card" data-status-section="recent">
-          <template v-if="recentChanges.length">
-            <div v-for="entry in recentChanges" :key="entry.id" class="me-log">
-              <time>{{ formatGameStamp(entry.at) }}</time>
-              <p>{{ entry.text }}</p>
+          <div v-if="lawProgress.active || lawProgress.completedCaseIds.length" class="me-card" data-status-section="law-career" style="margin-top:8px">
+            <div class="me-kv">
+              <span class="k">律师办案记录</span>
+              <span class="v">已结案 {{ lawProgress.completedCaseIds.length }} 件 · 经验 {{ lawProgress.experience }}</span>
             </div>
-          </template>
-          <p v-else class="me-empty-line">活动完成后会在这里留下记录。</p>
-        </div>
-
-        <div v-if="model.state.courtroom?.observationKnowledge?.[protagonist]" class="me-card" data-status-section="court-observation" style="margin-top:8px">
-          <div class="me-kv">
-            <span class="k">法庭旁听见闻</span>
-            <span class="v" data-court-observation-total>累计 {{ formatGameNumber(model.state.courtroom?.observationKnowledge?.[protagonist] ?? 0) }} 点</span>
+            <p v-if="lawProgress.active" style="font-size:12px;color:var(--muted);margin-top:4px">正在办理：{{ lawCases.find(item => item.id === lawProgress.active?.caseId)?.title }}</p>
           </div>
-        </div>
 
-        <div v-if="lawProgress.active || lawProgress.completedCaseIds.length" class="me-card" data-status-section="law-career" style="margin-top:8px">
-          <div class="me-kv">
-            <span class="k">律师办案记录</span>
-            <span class="v">已结案 {{ lawProgress.completedCaseIds.length }} 件 · 经验 {{ lawProgress.experience }}</span>
-          </div>
-          <p v-if="lawProgress.active" style="font-size:12px;color:var(--muted);margin-top:4px">正在办理：{{ lawCases.find(item => item.id === lawProgress.active?.caseId)?.title }}</p>
-        </div>
-
-        <details v-if="model.state.protagonists" class="me-fold" data-testid="protagonist-recap" :data-owner="protagonist">
-          <summary>{{ protagonistNames[protagonist] }} · 各自的日常（{{ lifeRecap.length }}）</summary>
-          <div class="me-card" style="margin-top:8px">
-            <div v-for="entry in [...lifeRecap].reverse()" :key="entry.id" class="me-log">
-              <time>{{ formatGameStamp(entry.at) }}</time>
-              <p>{{ entry.text }}</p>
+          <details v-if="model.state.protagonists" class="me-fold" data-testid="protagonist-recap" :data-owner="protagonist">
+            <summary>{{ protagonistNames[protagonist] }} · 各自的日常（{{ lifeRecap.length }}）</summary>
+            <div class="me-card" style="margin-top:8px">
+              <div v-for="entry in [...lifeRecap].reverse()" :key="entry.id" class="me-log">
+                <time>{{ formatGameStamp(entry.at) }}</time>
+                <p>{{ entry.text }}</p>
+              </div>
+              <p v-if="!lifeRecap.length" class="me-empty-line">暂时没有新的个人经历。</p>
             </div>
-            <p v-if="!lifeRecap.length" class="me-empty-line">暂时没有新的个人经历。</p>
-          </div>
-        </details>
+          </details>
 
-        <details class="me-fold">
-          <summary>出行与日常手记（{{ model.state.journal.length }}）</summary>
-          <div class="me-card" style="margin-top:8px">
-            <div v-if="model.state.transit.lastRide" class="me-kv">
-              <span class="k">{{ transitVehicles.find(v => v.id === model.state.transit.lastRide?.vehicleId)?.label }} · {{ transitStops.find(s => s.id === model.state.transit.lastRide?.fromStopId)?.label }} → {{ transitStops.find(s => s.id === model.state.transit.lastRide?.toStopId)?.label }}</span>
-              <button type="button" class="fp-btn-line" @click="emit('transit')">交通线路</button>
+          <details class="me-fold">
+            <summary>出行与日常手记（{{ model.state.journal.length }}）</summary>
+            <div class="me-card" style="margin-top:8px">
+              <div v-if="model.state.transit.lastRide" class="me-kv">
+                <span class="k">{{ transitVehicles.find(v => v.id === model.state.transit.lastRide?.vehicleId)?.label }} · {{ transitStops.find(s => s.id === model.state.transit.lastRide?.fromStopId)?.label }} → {{ transitStops.find(s => s.id === model.state.transit.lastRide?.toStopId)?.label }}</span>
+                <button type="button" class="fp-btn-line" @click="emit('transit')">交通线路</button>
+              </div>
+              <div v-for="entry in [...model.state.journal].reverse().slice(0, 20)" :key="entry.id" class="me-log">
+                <time>{{ formatGameStamp(entry.at) }}</time>
+                <p>{{ entry.text }}</p>
+              </div>
             </div>
-            <div v-for="entry in [...model.state.journal].reverse().slice(0, 20)" :key="entry.id" class="me-log">
-              <time>{{ formatGameStamp(entry.at) }}</time>
-              <p>{{ entry.text }}</p>
-            </div>
-          </div>
-        </details>
+          </details>
+        </template>
       </template>
     </div>
   </section>

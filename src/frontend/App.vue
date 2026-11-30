@@ -16,6 +16,7 @@ import NovelBackdrop from './NovelBackdrop.vue';
 import NovelDialogue from './NovelDialogue.vue';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import StoryEntryContent from './StoryEntryContent.vue';
+import Handset from './phone/Handset.vue';
 import PhonePerspectiveReader from './PhonePerspectiveReader.vue';
 import NovelNpcPortrait from './NovelNpcPortrait.vue';
 import NovelInvitationPortraits from './NovelInvitationPortraits.vue';
@@ -48,7 +49,7 @@ import { readPresentationMode, savePresentationMode, type PresentationMode } fro
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
 import MapView from './MapView.vue';
 import RoutePanel from './RoutePanel.vue';
-import MePanel, { type MeTab } from './MePanel.vue';
+import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
@@ -174,6 +175,9 @@ type ReadingMode = 'compact' | 'expanded' | 'hidden';
 const activeWindow = ref<WindowPanel | null>(null);
 const routeInitialTab = ref<'focus' | 'decisions'>('focus');
 const meInitialTab = ref<MeTab>('body');
+const meInitialNoteView = ref<MeNoteView>('book');
+const meTabNonce = ref(0);
+const meNotebookDocked = ref(false);
 const mobileSnap = ref<'peek' | 'half' | 'full'>('half');
 const drawerDragHeight = ref<number | null>(null);
 const stockInitialCode = ref<string | undefined>();
@@ -678,7 +682,7 @@ function releasePhone() {
 }
 function closeWindow(restoreFocus = true) {
   const previous = activeWindow.value;
-  releasePhone(); activeWindow.value = null; phoneExpanded.value = false; notebookExpanded.value = false; drag = undefined;
+  releasePhone(); activeWindow.value = null; phoneExpanded.value = false; notebookExpanded.value = false; meNotebookDocked.value = false; drag = undefined;
   if (restoreFocus && previous) nextTick(() => {
     const selector = previous === 'stationery' ? '[data-stationery-entry]' : previous === 'store' ? '[data-store-entry]' : `[data-nav-item="${previous === 'phone' ? 'phone' : previous === 'map' ? 'map' : previous === 'route' ? 'route' : previous === 'me' ? 'me' : 'story'}"]`;
     shell.value?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
@@ -708,25 +712,41 @@ function openBookReading() {
   bookReadingPicker.value = true;
   void nextTick(() => studyDialog.value?.querySelector<HTMLSelectElement>('select')?.focus({ preventScroll: true }));
 }
+function onMeNotebookModeChange(active: boolean) {
+  meNotebookDocked.value = active;
+  if (!active) notebookExpanded.value = false;
+}
 function openWindow(rawPanel: WindowPanel) {
   menuOpen.value = false;
   let panel = rawPanel;
+  let routedToMe = false;
   if (panel === 'focus' || panel === 'decisions') {
     routeInitialTab.value = panel;
     panel = 'route';
   } else if (panel === 'status' || panel === 'abilities') {
     meInitialTab.value = 'body';
+    routedToMe = true;
     panel = 'me';
   } else if (panel === 'inventory') {
     meInitialTab.value = 'carry';
+    routedToMe = true;
     panel = 'me';
   } else if (panel === 'invitations' || panel === 'society') {
     meInitialTab.value = 'rel';
+    routedToMe = true;
     panel = 'me';
   } else if (panel === 'schedule') {
     meInitialTab.value = 'note';
+    meInitialNoteView.value = 'journal';
+    routedToMe = true;
+    panel = 'me';
+  } else if (panel === 'notebook') {
+    meInitialTab.value = 'note';
+    meInitialNoteView.value = 'book';
+    routedToMe = true;
     panel = 'me';
   }
+  if (routedToMe) meTabNonce.value++;
   if (panel === 'location' && !props.model.busy) {
     scene.value?.flushPresence();
     if (walkSyncError.value) return;
@@ -735,8 +755,12 @@ function openWindow(rawPanel: WindowPanel) {
   bookReadingPicker.value = false;
   studyInteractionId.value = '';
   cookOpen.value = false;
-  if (activeWindow.value === panel) { closeWindow(); return; }
-  releasePhone(); phoneExpanded.value = novelMode.value && panel === 'phone'; notebookExpanded.value = false; activeWindow.value = panel;
+  if (activeWindow.value === panel) {
+    if (routedToMe) return;
+    closeWindow();
+    return;
+  }
+  releasePhone(); phoneExpanded.value = novelMode.value && panel === 'phone'; notebookExpanded.value = false; if (panel !== 'me') meNotebookDocked.value = false; activeWindow.value = panel;
 }
 function selectNav(id: NavId) {
   menuOpen.value = false;
@@ -750,6 +774,7 @@ function selectNav(id: NavId) {
 function openMeTab(tab: MeTab) {
   menuOpen.value = false;
   meInitialTab.value = tab;
+  meTabNonce.value++;
   if (activeWindow.value !== 'me') openWindow('me');
 }
 async function openLocationActivities() {
@@ -1324,7 +1349,8 @@ onBeforeUnmount(() => {
   <div ref="shell" class="uc-shell"
     :class="{
       'is-drawer-dragging': drawerDragHeight !== null,
-      'is-wide-panel': activeWindow === 'notebook' || activeWindow === 'stock' || activeWindow === 'idcard',
+      'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
+      'is-wide-panel': activeWindow === 'stock' || activeWindow === 'idcard',
     }"
     :data-presentation-mode="novelMode ? 'novel' : 'scene'"
     :data-reading-mode="readingMode"
@@ -1665,7 +1691,7 @@ onBeforeUnmount(() => {
         :class="{
           'phone-window': activeWindow === 'phone',
           'map-window': activeWindow === 'map',
-          'notebook-expanded': activeWindow === 'notebook' && notebookExpanded,
+          'notebook-expanded': ((activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook') && notebookExpanded,
         }"
         :data-window="activeWindow" role="dialog" :aria-label="windowTitle + '窗口'">
 
@@ -1679,12 +1705,7 @@ onBeforeUnmount(() => {
           <template v-if="embeddedPhone">
             <div v-if="model.phoneLinkStatus === 'error' && model.phoneStatus !== 'error'" class="phone-sync-error" role="status"><p>{{ model.phoneLinkError }}</p><button @click="retryEmbeddedPhone">重试同步</button></div>
             <div ref="phoneSlot" class="phone-slot" :data-phone-presentation="novelMode ? 'novel' : 'scene'" data-unread-city-phone-slot :data-phone-status="model.phoneStatus" aria-label="手机应用区域" :aria-busy="model.phoneStatus === 'loading'">
-              <div v-if="!model.externalPhoneOpen" class="phone-waiting" :class="{ 'phone-load-error': model.phoneStatus === 'error' }" :role="model.phoneStatus === 'error' ? 'alert' : 'status'">
-                <span class="phone-loading-icon" aria-hidden="true">▯</span>
-                <strong>{{ model.phoneStatus === 'error' ? '手机暂未打开' : '正在打开你的手机…' }}</strong>
-                <p>{{ model.phoneStatus === 'error' ? (model.phoneError || '手机加载未完成，请重试。') : '手机会在这里显示，你也可以先收起窗口继续阅读。' }}</p>
-                <button v-if="model.phoneStatus === 'error'" @click="retryEmbeddedPhone">重试加载手机</button>
-              </div>
+              <Handset v-if="model.externalPhoneOpen && actions.phoneApi" :key="currentProtagonist" :model="model" :actions="actions" :novel="novelMode" />
             </div>
           </template>
           <div v-else class="window-content">
@@ -1701,12 +1722,16 @@ onBeforeUnmount(() => {
           @close="closeWindow()" />
 
         <MePanel v-else-if="activeWindow === 'me'"
-          :model="model" :actions="actions" :novel-mode="novelMode" :initial-tab="meInitialTab"
+          :model="model" :actions="actions" :novel-mode="novelMode"
+          :initial-tab="meInitialTab" :initial-note-view="meInitialNoteView" :tab-nonce="meTabNonce"
+          :notebook-expanded="notebookExpanded"
           :nearby-person-ids="nearbyPeople.flatMap(({ person }) => [person.id, person.contactId ?? ''])"
           @close="closeWindow()"
           @phone="openWindow('phone')"
           @stock="code => openStockWorkbench(code ?? '')"
           @notebook="openWindow('notebook')"
+          @notebook-mode-change="onMeNotebookModeChange"
+          @toggle-notebook-expand="notebookExpanded = !notebookExpanded"
           @idcard="openIdentityCard"
           @store="openStore"
           @transit="openWindow('transit')"

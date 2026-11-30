@@ -16,7 +16,7 @@ describe('NPC phone peek: canonical dual-speaker SMS', () => {
     });
     const first=api.read();
     const contact=first.npcPhone.contacts.find((c:{id:string})=>c.id==='majo-yuki');
-    expect(contact).toBeTruthy();
+    if (!contact) throw Error('缺少已知联系人');
     const command={type:'peek_chat_append' as const,npcId:contact.id,lines:[
       {speaker:'protagonist' as const,text:'你还在音乐教室吗？'},
       {speaker:'npc' as const,text:'在的，你要过来吗？'},

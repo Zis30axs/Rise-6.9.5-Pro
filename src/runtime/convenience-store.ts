@@ -142,8 +142,12 @@ export function getStoreAvailability(state: Pick<WorldState, 'locationId' | 'int
   return { available, blockedReason: available ? null : '请先到达便利店门前再购买。' };
 }
 
+export function getConvenienceShelfItem(itemId: string) {
+  return storeCatalog.find(item => item.id === itemId);
+}
+
 export function getPurchaseQuote(state: WorldState, itemId: string, quantity = 1) {
-  const item = [...storeCatalog, ...stationeryCatalog].find(item => item.id === itemId) ?? null;
+  const item = getConvenienceShelfItem(itemId) ?? stationeryCatalog.find(item => item.id === itemId) ?? null;
   const owned = state.inventory.find(entry => entry.itemId === itemId)?.quantity ?? 0;
   const validQuantity = Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_PURCHASE_QUANTITY;
   const totalPrice = item && validQuantity ? item.price * quantity : 0;
@@ -152,18 +156,6 @@ export function getPurchaseQuote(state: WorldState, itemId: string, quantity = 1
   if (!blockedReason && owned + unitsAdded > INVENTORY_ITEM_LIMIT) blockedReason = `每种商品最多保存 ${INVENTORY_ITEM_LIMIT} 个使用单位。`;
   if (!blockedReason && state.player.balance < totalPrice) blockedReason = '余额不足，无法购买这些商品。';
   return { item, quantity, totalPrice, unitsAdded, owned, blockedReason };
-}
-
-export function getPackItemQuote(state: WorldState, itemId: string, quantity = 1) {
-  const quote = getPurchaseQuote(state, itemId, quantity);
-  const packagingFee = Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_PURCHASE_QUANTITY ? quantity * PACKAGING_FEE : 0;
-  const totalPrice = quote.totalPrice + packagingFee;
-  let blockedReason = quote.blockedReason;
-  if (quote.item?.category === 'cigarette') blockedReason = '只有食物和饮品提供加价打包。';
-  if (quote.item?.category === 'ingredient') blockedReason = '食材买下后直接放进背包。';
-  if (quote.item?.category === 'stationery') blockedReason = '文具不能打包为食品。';
-  if (!blockedReason && state.player.balance < totalPrice) blockedReason = `余额不足，含打包费共需 ${totalPrice} 元。`;
-  return { ...quote, packagingFee, totalPrice, blockedReason };
 }
 
 /** Absolute quarter-hour boundaries make hunger independent of action splitting. */

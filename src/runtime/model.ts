@@ -2,7 +2,8 @@ import { savedOutingLocation } from './legacy-outing-places';
 import { academicEquipment, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
-import { applyNpcPhoneCommand, commitNpcDialogue, recordNpcEncounter } from './npc-phone';
+import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, recordNpcEncounter } from './npc-phone';
+import { openingNetworkPosts } from './network-posts';
 import { activeProtagonist, enableProtagonists, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
 import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS } from './dual-protagonists';
 import { initializeBackgroundLife } from './background-life';
@@ -34,7 +35,7 @@ import { advanceAirTraffic, createAirTrafficState, parseAirTrafficState, trigger
 import { bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
 import { createTransitState, getNearbyTransitStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
-import { advancePlayerNutrition, getInventoryCatalog, getPackItemQuote, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
+import { advancePlayerNutrition, getConvenienceShelfItem, getInventoryCatalog, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
 import { applyCookingBegin, applyCookingCancel, applyCookingSettle, parseCookingState } from './cooking';
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
 import { applyOutdoorHealth, applyWeatherForElapsedDays, dailyEnergyAfter, exposureSeed, outdoorEnergyDrain, outdoorHealthExposure, resolveWeather, weatherForDay, type WeatherState, isWeatherId } from './weather';
@@ -302,6 +303,12 @@ export function getRouteOutlook(state: WorldState, targetId: string): RouteOutlo
       : { extraMinutes: 5, event: { kind: 'special', title: '临时校园活动', description: '【演示路遇】路边正举行临时校园活动，经过时短暂停留。' } };
   }
   return { extraMinutes: 0, event: null };
+}
+
+export function createNewGameState(): WorldState {
+  const state = enableProtagonists(createInitialState());
+  state.protagonists!.internet = {guests:[], follows:[], posts:openingNetworkPosts(gameMinute(state))};
+  return state;
 }
 
 export function createInitialState(): WorldState {
@@ -1289,6 +1296,11 @@ export function acknowledgePhoneRead(state: WorldState, ids: readonly string[]):
   if (!Array.isArray(ids) || ids.length > STATE_LIMITS.phone || ids.some(value => typeof value !== 'string')) throw new Error('手机已读回执无效，世界存档未更新。');
   const received = new Set(ids);
   for (const message of next.phone) if (received.has(message.id)) message.read = true;
+  const who = activeProtagonist(next);
+  const visibleGroups = new Set(groupUnread(next).filter(row => received.has(row.id)).map(row => row.id));
+  for (const m of next.protagonists?.npcPhone?.messages ?? []) {
+    if (visibleGroups.has(m.id)) m.unreadFor = m.unreadFor?.filter(recipient => recipient !== who);
+  }
   return next;
 }
 
@@ -1474,11 +1486,13 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       note(next, `更正本角色专业：${getAcademicMajor(previous.majorId)?.name ?? '原专业'} → ${major.name}。${action.keepProgress ? '保留已积累学习点' : '按确认清零原有学业进度'}；最近一次学习结果已清除。`);
       break;
     }
+    case 'pack_item': // Legacy convenience-shelf purchases use the same price and inventory transaction as buy_item.
     case 'buy_item': {
+      if (action.type === 'pack_item' && !getConvenienceShelfItem(action.itemId)) throw new Error('便利店货架没有这件商品。');
       if (!Number.isInteger(action.quantity) || action.quantity < 1) throw new Error('购买数量必须是 1–20 的整数。');
       const buyer = worldAuthority ?? next;
-      const cafeQuote = getCafePurchaseQuote(next, action.itemId, action.quantity, buyer.protagonists?.accounts.active ?? 'soyo');
-      if (cafeQuote.recognized) {
+      const cafeQuote = action.type === 'buy_item' ? getCafePurchaseQuote(next, action.itemId, action.quantity, buyer.protagonists?.accounts.active ?? 'soyo') : null;
+      if (cafeQuote?.recognized) {
         if (cafeQuote.blockedReason || !cafeQuote.item || cafeQuote.unitsAdded < 1) throw new Error(cafeQuote.blockedReason ?? '不存在的商品。');
         const owner = buyer.protagonists?.accounts.active ?? 'soyo';
         next.player.balance -= cafeQuote.totalPrice;
@@ -1504,9 +1518,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       note(next, `购买${quote.item.name} ${quote.quantity} ${quote.item.purchaseUnit}，支付 ${quote.totalPrice} 日元；背包增加 ${quote.unitsAdded} ${quote.item.useUnit}。`);
       break;
     }
-    case 'pack_item':
     case 'pack_service': {
-      const quote = action.type === 'pack_item' ? getPackItemQuote(next, action.itemId, action.quantity) : getTakeawayQuote(next, action.serviceId, action.quantity);
+      const quote = getTakeawayQuote(next, action.serviceId, action.quantity);
       if (quote.blockedReason || !quote.item) throw new Error(quote.blockedReason ?? '无法打包这份食品。');
       next.player.balance -= quote.totalPrice;
       const owned = next.inventory.find(entry => entry.itemId === quote.item!.id);

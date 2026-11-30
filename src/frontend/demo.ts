@@ -1,5 +1,5 @@
 import type { Bridge, WorldState } from './types';
-import { createInitialState, parseState } from '../runtime/model';
+import { createNewGameState, parseState } from '../runtime/model';
 
 /** Explicit preview host. Never selected implicitly inside a Tavern iframe. */
 export function createDemoHost() {
@@ -26,7 +26,7 @@ export function createDemoHost() {
     return {
       kind: 'demo', label: '本地演示 · 未连接模型',
       session: () => current,
-      load() { assertCurrent(); return parseState(saves.get(bound) ?? createInitialState()); },
+      load() { assertCurrent(); return parseState(saves.get(bound) ?? createNewGameState()); },
       save(state) { assertCurrent(); saves.set(bound, parseState(state)); },
       onSessionChange(callback) {
         const listener = () => { epoch++; callback(); };

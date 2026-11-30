@@ -10,6 +10,7 @@ start.clock = { day: 4, hour: 12, minute: 0 };
 start.inventory.push({ itemId: cookingDishId('egg-fried-rice', 'normal'), quantity: 2 });
 const student = reduceState(enableProtagonists(start), { type: 'choose_academics', majorId: 'music' });
 const bridge = createDemoHost().createBridge();
-bridge.save(reduceState(student, { type: 'novel_travel', locationId: 'commercial' }));
+const locationId = new URLSearchParams(location.search).get('venue') === 'convenience' ? 'convenience' : 'commercial';
+bridge.save(reduceState(student, { type: 'novel_travel', locationId }));
 mountShell(window, window, bridge, () => {});
 Object.assign(window, { readMealState: () => bridge.load() });
