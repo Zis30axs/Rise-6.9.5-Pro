@@ -56,6 +56,40 @@
         "bytes": 320374,
         "sha256": "ae4d6e684e44c1dd0895cdacf5d2b1775e3253389466402a172d73c6f8f5a777"
       }
+    },
+    {
+      "locationId": "apple-park",
+      "source": {
+        "file": "exec-c74a0d0e-528d-48a9-84de-bd1ae2226b64.png",
+        "sha256": "30bacb9d7c6f2570e8f20f0446f5c8559c4e5f0042fbf76cfa61a15431058e12",
+        "reference": "https://www.apple.com/newsroom/2017/11/apple-park-visitor-center-opens-to-the-public/"
+      },
+      "derived": {
+        "file": "california-apple-park-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 401768,
+        "sha256": "8463d8ec1426b62b8d87a23ed567e708021996e15d463e078344e79f1f228727"
+      }
+    },
+    {
+      "locationId": "google-canopy",
+      "source": {
+        "file": "exec-53a5a0ab-2b95-4063-bca8-91dc7a75b27f.png",
+        "sha256": "0d6c5e90ff6b5c92c6d5c1510e80506dc6b8e2d31a0d10909ca4bc145d04cfea",
+        "reference": "https://www.visit.withgoogle.com/"
+      },
+      "derived": {
+        "file": "california-google-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 433166,
+        "sha256": "76cae98c7578e57b813e909fa2528d8674eef237255661ed1fc205cf6d9e73b0"
+      }
     }
   ]
 }

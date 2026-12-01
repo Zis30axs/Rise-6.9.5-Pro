@@ -14,8 +14,8 @@ import { atMargoCafe, getCafeMenu } from '../runtime/margo-cafe-menu';
 import StoreProductImage from './StoreProductImage.vue';
 import { runInteraction } from './interaction-action';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
-import { isParisLocation, parisLocalClock } from '../runtime/paris';
-import { PRO200_RESELL_SERVICE_ID, californiaLocalClock, isCaliforniaLocalLocation } from '../runtime/california';
+import { isParisLocation } from '../runtime/paris';
+import { PRO200_RESELL_SERVICE_ID, isCaliforniaLocalLocation, travelLocalClock } from '../runtime/california';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; novelMode: boolean }>();
 const emit = defineEmits<{ map: []; store: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string] }>();
@@ -30,8 +30,7 @@ const receipt = ref('');
 const { visible: receiptVisible, dismiss: dismissReceipt } = useReceipt(receipt);
 const attempted = ref(false);
 const revealingJob = ref<string | null>(null);
-const localClock = computed(() => isCaliforniaLocalLocation(props.model.state.locationId)
-  ? californiaLocalClock(props.model.state.clock) : isParisLocation(props.model.state.locationId) ? parisLocalClock(props.model.state.clock) : props.model.state.clock);
+const localClock = computed(() => travelLocalClock(props.model.state.locationId, props.model.state.clock));
 const localZoneLabel = computed(() => isParisLocation(props.model.state.locationId) ? '（巴黎当地）' : isCaliforniaLocalLocation(props.model.state.locationId) ? '（旧金山当地）' : '');
 const time = computed(() => `${String(localClock.value.hour).padStart(2, '0')}:${String(localClock.value.minute).padStart(2, '0')}`);
 const guidance = computed(() => {

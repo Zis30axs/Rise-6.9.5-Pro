@@ -81,8 +81,7 @@ import { getStoreAvailability } from '../runtime/convenience-store';
 import { r27et1Equipped, studyPointsWithEquipment } from '../runtime/equipment';
 import { getActivityEffects } from '../runtime/activity-effects';
 import { getNovelTravelQuote, locations } from '../runtime/model';
-import { isParisLocation, parisLocalClock } from '../runtime/paris';
-import { isInternationalLocation, PRO200_RESELL_SERVICE_ID } from '../runtime/california';
+import { isInternationalLocation, PRO200_RESELL_SERVICE_ID, travelLocalClock } from '../runtime/california';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
 import { advisorDecisionAdjustments } from '../runtime/npc-traits';
 import { DECISION_CATALOG, checkCondition, createGameStrategyState } from '../runtime/strategy';
@@ -1376,7 +1375,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div :inert="!model.state.academics || !!model.interaction || !!switchingLease || !!pendingCourtSwitch || debugOpen" :aria-hidden="!model.state.academics || !!model.interaction || !!switchingLease || !!pendingCourtSwitch || debugOpen || undefined" style="display: contents">
-      <NovelBackdrop v-if="novelMode" :location-id="model.state.locationId" :hour="isParisLocation(model.state.locationId) ? parisLocalClock(model.state.clock).hour : model.state.clock.hour" :scene="model.state.scene" />
+      <NovelBackdrop v-if="novelMode" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" />
       <NovelInvitationPortraits v-if="live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
         :pair="visibleInvitationStage.pair" :focus="visibleInvitationStage.focus"

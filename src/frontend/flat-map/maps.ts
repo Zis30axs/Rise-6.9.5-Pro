@@ -2,7 +2,7 @@ import data from './data.json';
 export type Region = keyof typeof data;
 export type Pin = {
   id: string; name: string; x: number; y: number;
-  group: string; kind: string; cat?: string; sub?: string; desc?: string;
+  group: string; kind: string; cat?: string; sub?: string; desc?: string; visitPlaceId?: string;
 };
 export type RoadLabel = { name: string; pts: number[][]; tier: string; minZoom?: number };
 export type RoadShield = { code: string; x: number; y: number; kind: string };

@@ -10,6 +10,7 @@ import { worldMapRadarPeople } from '../../runtime/world-presence';
 import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
+import { travelLocalClock } from '../../runtime/california';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
 const props = defineProps<{
@@ -55,8 +56,10 @@ const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value
 const cardViews: Readonly<Record<string, string>> = { 'sfo-airport': sfoAerial };
 const chosenBg = computed(() => {
   if (!chosen.value || region.value === 'world') return undefined;
-  const scene = getNovelBackground(chosen.value.id, props.model.state.clock.hour), view = cardViews[chosen.value.id];
-  return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: '场景背景' };
+  const placeId = chosen.value.visitPlaceId ?? chosen.value.id;
+  const scene = getNovelBackground(placeId, travelLocalClock(placeId, props.model.state.clock).hour);
+  const view = cardViews[chosen.value.id];
+  return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
 const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id, !!props.novelMode) : undefined);
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
@@ -205,10 +208,10 @@ function closePersonSearch() {
   directory.value = null;
   personSearchButton.value?.focus({ preventScroll: true });
 }
-function locatePerson(locationId: string) {
+function locatePlace(locationId: string) {
   const position = positionOf(locationId);
   if (!position || !choices.value.includes(position.region)) return;
-  closePersonSearch();
+  if (directory.value === 'people') closePersonSearch();
   setRegion(position.region);
   focus(position.pin);
 }
@@ -438,7 +441,7 @@ const catChips = [
         </button>
 
         <MapPersonSearch v-if="directory === 'people'" :state="model.state" :resolve-location="personLocationLabel"
-                         @locate="locatePerson" @close="closePersonSearch" />
+                         @locate="locatePlace" @close="closePersonSearch" />
         <div v-else-if="directory === 'places'" class="fm-directory">
           <div class="fm-dir-top">
             <strong>地点目录（{{ available.length }}）</strong>
@@ -485,6 +488,7 @@ const catChips = [
               <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart">
                 {{ chosen.id === here ? '当前在此' : '前往此地' }} <span>→</span>
               </button>
+              <button v-else-if="chosen.visitPlaceId" class="fm-expand-btn" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <button type="button" class="fm-expand-btn" @click="sheetExpanded = !sheetExpanded">
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>

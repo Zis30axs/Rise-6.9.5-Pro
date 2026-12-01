@@ -1,7 +1,7 @@
 import type { WorldState } from '../frontend/types';
 import type { StoreItem } from './convenience-store';
 import type { ProtagonistId } from './dual-protagonists';
-import { parisPlaces, parisTravelLegs } from './paris';
+import { isParisLocation, parisLocalClock, parisPlaces, parisTravelLegs } from './paris';
 import { gameCalendar } from './game-calendar';
 
 /** Small fictional overseas extension. No foreign coordinate is placed on the Tokyo 3D map. */
@@ -11,6 +11,8 @@ export const californiaPlaces = [
   { id: 'california-openai', name: 'OpenAI 办公地点', subtitle: '加州 · 旧金山', description: 'OpenAI 访客大厅设有专门的登记柜台，开放时可申请领取 Pro200 收藏券。' },
   { id: 'california-anthropic', name: 'Anthropic 访客中心', subtitle: '加州 · 旧金山', description: '湾区另一家 AI 公司，设有安静的访客大厅与研究展示区。神秘研究者偶尔会在附近出现。' },
   { id: 'california-market', name: '湾区二手交易市场', subtitle: '加州 · 旧金山', description: '湾区的收藏品交易市场，常有商人收购各式纪念券，其中也包括 Pro200。' },
+  { id: 'apple-park', name: 'Apple Park 访客中心', subtitle: '库比蒂诺 · 苹果园区', description: '玻璃展厅里摆着环形园区的模型。举起桌边的平板，屏幕上就会显出屋顶下的空间。楼上露台望得见橄榄树后的主楼。' },
+  { id: 'google-canopy', name: 'Google 访客体验中心', subtitle: '山景城 · 谷歌园区 Gradient Canopy', description: '起伏的屋顶下是访客咖啡馆。广场中央，阳光穿过白色雕塑 The Orb，在步道上投下细密的光斑。' },
   { id: 'california-sacramento', name: '萨克拉门托', subtitle: '加州 · 州府', description: '加利福尼亚州首府，萨克拉门托河与美国河交汇处的城市。' },
   { id: 'california-eureka', name: '尤里卡', subtitle: '加州 · 北海岸', description: '北海岸港城，周边分布着古老的海岸红杉森林。' },
   { id: 'california-redding', name: '雷丁', subtitle: '加州 · 北部内陆', description: '北加州内陆交通节点，可前往沙斯塔山与湖区。' },
@@ -27,9 +29,9 @@ export function isInternationalLocation(locationId: string): boolean {
   return foreignLocationIds.has(locationId);
 }
 
-/** The airport belongs to California even though its ID is sfo-airport. */
+/** Also recognize the airport and the original Silicon Valley map marker IDs. */
 export function isCaliforniaLocalLocation(id: string): boolean {
-  return id === 'sfo-airport' || id.startsWith('california-');
+  return id.startsWith('california-') || id === 'sfo-airport' || id === 'apple-park' || id === 'google-canopy';
 }
 
 export interface InternationalLeg {
@@ -47,6 +49,9 @@ const travelLegs: readonly InternationalLeg[] = [
   { from: 'california-openai', to: 'california-market', minutes: 25, fare: 520, method: '湾区有轨电车' },
   { from: 'california-openai', to: 'california-anthropic', minutes: 20, fare: 450, method: '湾区市内接驳车' },
   { from: 'california-anthropic', to: 'california-market', minutes: 15, fare: 350, method: '湾区市内接驳车' },
+  { from: 'sfo-airport', to: 'google-canopy', minutes: 55, fare: 1450, method: '南湾接驳车' },
+  { from: 'sfo-airport', to: 'apple-park', minutes: 65, fare: 1750, method: '南湾接驳车' },
+  { from: 'google-canopy', to: 'apple-park', minutes: 30, fare: 550, method: '硅谷巴士' },
   { from: 'sfo-airport', to: 'california-sacramento', minutes: 125, fare: 4200, method: '城际铁路' },
   { from: 'sfo-airport', to: 'california-eureka', minutes: 300, fare: 7800, method: '沿海长途巴士' },
   { from: 'california-sacramento', to: 'california-redding', minutes: 165, fare: 3900, method: '北上城际铁路' },
@@ -87,6 +92,11 @@ export function californiaLocalClock(clock: WorldState['clock']) {
   const minute = clock.hour * 60 + clock.minute + californiaOffsetMinutes(clock);
   const local = ((minute % 1440) + 1440) % 1440;
   return { day: clock.day + Math.floor(minute / 1440), hour: Math.floor(local / 60), minute: local % 60 };
+}
+
+export function travelLocalClock(locationId: string, clock: WorldState['clock']): WorldState['clock'] {
+  if (isCaliforniaLocalLocation(locationId)) return californiaLocalClock(clock);
+  return isParisLocation(locationId) ? parisLocalClock(clock) : clock;
 }
 
 export const PRO200_GAME_ITEM_ID = 'pro200-game-voucher';

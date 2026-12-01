@@ -15,7 +15,9 @@ it('covers the authoritative destinations once, including overseas airports, wit
  expect(pins.sort()).toEqual(novelDestinations.map(p=>p.id).sort());
  for(const k of regions){const s=sheets[k];expect(Object.values(s.layers).every(p=>p.startsWith('M')&&!p.includes('NaN'))).toBe(true);
  for(const p of s.pins){expect(p.x).toBeGreaterThanOrEqual(s.bounds[0]);expect(p.x).toBeLessThanOrEqual(s.bounds[2]);expect(p.y).toBeGreaterThanOrEqual(s.bounds[1]);expect(p.y).toBeLessThanOrEqual(s.bounds[3])}}
- expect(positionOf('haneda-airport')?.region).toBe('tokyo');expect(positionOf('cdg-airport')?.region).toBe('cdg');expect(positionOf('apple-park')).toBeUndefined();
+ expect(positionOf('haneda-airport')?.region).toBe('tokyo');expect(positionOf('cdg-airport')?.region).toBe('cdg');
+ for(const id of ['apple-park','google-canopy'])expect(positionOf(id)?.region).toBe('california');
+ expect(positionOf('googleplex')).toBeUndefined();
 });
 it('browsing cannot create a cross-border shortcut; legal departures use the existing transaction only once',async()=>{
  const m=model(),state=JSON.stringify(m.state),interact=vi.fn(async()=>true),actions={interact} as unknown as ShellActions;
@@ -44,13 +46,13 @@ it('opens every region, previews blocked trips and exhibits, and locates the sam
   const input=el.querySelector<HTMLInputElement>('.fm-tools input')!;input.value=id;input.dispatchEvent(new Event('input'));await nextTick();
   el.querySelector<HTMLButtonElement>('[data-place="'+id+'"]')!.click();await nextTick();
   expect(el.querySelector('.fm-detail h3')?.textContent).not.toBe('');
-  if (['beijing','london','moscow','paris','cdg'].includes(region)) {
+  if (['beijing','california','london','moscow','paris','cdg'].includes(region)) {
     const image = el.querySelector<HTMLImageElement>('.fm-bg-preview img');
     expect(image?.getAttribute('src')).toMatch(/(?:\.webp|data:image\/webp)/);
     expect(image?.alt).toContain(el.querySelector('.fm-detail h3')!.textContent);
   }
   const travel=el.querySelector<HTMLButtonElement>('.fm-go');
-  if(['california','world','london','moscow'].includes(region))expect(travel).toBeNull();else expect(travel?.disabled).toBe(region!=='tokyo');
+  if(['world','london','moscow'].includes(region))expect(travel).toBeNull();else expect(travel?.disabled).toBe(region!=='tokyo');
   expect(el.querySelector('canvas')).toBeNull();
  }
  el.querySelector<HTMLButtonElement>('.fm-locate')!.click();await nextTick();expect(el.querySelector('.fm-detail h3')?.textContent).toBe(original);

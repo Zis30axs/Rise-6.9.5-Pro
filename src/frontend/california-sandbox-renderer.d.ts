@@ -4,6 +4,7 @@ export interface CaliforniaMapLandmark extends CaliforniaMapPoint {
   id: string;
   name: string;
   district: string;
+  region?: string;
 }
 export interface CaliforniaMapSight extends CaliforniaMapPoint {
   id: string;

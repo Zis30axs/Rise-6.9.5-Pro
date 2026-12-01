@@ -18,7 +18,7 @@ function fundedState() {
 
 describe('California airport and fictional Pro200 trade', () => {
   it('ships optional California worldbook entries in the offline card', () => {
-    expect(californiaWorldbook.entries).toHaveLength(2);
+    expect(californiaWorldbook.entries.map(entry => entry.name)).toContain('硅谷的苹果与谷歌访客中心');
     for (const entry of californiaWorldbook.entries) {
       expect(entry.constant).toBe(false);
       expect(entry.enabled).toBe(true);
@@ -31,6 +31,7 @@ describe('California airport and fictional Pro200 trade', () => {
   it('requires an airport route from Tokyo and charges each leg', () => {
     expect(californiaPlaces.map(place => place.id)).toEqual([
       'haneda-airport', 'sfo-airport', 'california-openai', 'california-anthropic', 'california-market',
+      'apple-park', 'google-canopy',
       'california-sacramento', 'california-eureka', 'california-redding', 'california-yosemite',
       'california-fresno', 'california-monterey', 'california-los-angeles', 'california-death-valley',
       'california-san-diego',
@@ -96,6 +97,30 @@ describe('California airport and fictional Pro200 trade', () => {
     expect(californiaOffsetMinutes({ day: november, hour: 18, minute: 0 })).toBe(-17 * 60);
     expect(californiaLocalClock({ day: november, hour: 17, minute: 59 }).hour).toBe(1);
     expect(californiaLocalClock({ day: november, hour: 18, minute: 0 }).hour).toBe(1);
+  });
+
+  it('travels the two visitor centers and settles their activities in Pacific opening hours', () => {
+    const start = fundedState();
+    start.locationId = 'sfo-airport';
+    start.scene = null;
+    start.clock = { day: 2, hour: 2, minute: 0 }; // 10:00 the previous day in the Bay Area.
+    expect(getAdjacentLocations(start).map(place => place.id)).toEqual(expect.arrayContaining(['google-canopy', 'apple-park']));
+    const google = reduceState(start, { type: 'novel_travel', locationId: 'google-canopy' });
+    expect(getLocationServiceQuote(google, 'apple-park-ar-model').blockedReason).toMatch(/当前地点/);
+    expect(getLocationServiceQuote({ ...google, clock: { day: 2, hour: 8, minute: 50 } }, 'google-canopy-art-walk').blockedReason).toMatch(/打烊/);
+    const stroll = reduceState(google, { type: 'location_service', serviceId: 'google-canopy-art-walk' });
+    expect(stroll.clock).toEqual({ day: 2, hour: 3, minute: 20 });
+    const coffee = reduceState(stroll, { type: 'location_service', serviceId: 'drink-coffee' });
+    expect(coffee.player.balance).toBe(start.player.balance - 1450 - 320);
+    const apple = reduceState(coffee, { type: 'novel_travel', locationId: 'apple-park' });
+    expect(getLocationStatus(apple.locationId, apple.clock)?.isOpen).toBe(true);
+    expect(validateStoryActions([{ type: 'service', serviceId: 'apple-park-ar-model' }], apple)).toHaveLength(1);
+    const model = reduceState(apple, { type: 'location_service', serviceId: 'apple-park-ar-model' });
+    const terrace = reduceState(model, { type: 'location_service', serviceId: 'apple-park-terrace' });
+    expect(terrace.clock).toEqual({ day: 2, hour: 4, minute: 35 });
+    expect(parseState(terrace)).toEqual(terrace);
+    const airport = reduceState(terrace, { type: 'novel_travel', locationId: 'sfo-airport' });
+    expect(airport.player.balance).toBe(coffee.player.balance - 550 - 1750);
   });
 
   it('forbids boarding a flight without funds or physically being at the airport', () => {

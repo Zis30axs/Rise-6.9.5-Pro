@@ -5,6 +5,8 @@ import towerNight from '../../assets/backgrounds/toyokawa-executive-night.webp?i
 import sfoAirportBg from '../../assets/backgrounds/sfo-airport-day.webp?inline';
 import californiaOpenAiBg from '../../assets/backgrounds/california-openai-day.webp?inline';
 import californiaAnthropicBg from '../../assets/backgrounds/california-anthropic-day.webp?inline';
+import appleParkBg from '../../assets/backgrounds/california-apple-park-day.webp?inline';
+import googleCanopyBg from '../../assets/backgrounds/california-google-day.webp?inline';
 import parisEiffelBg from '../../assets/backgrounds/paris-eiffel-day.webp?inline';
 import parisArcBg from '../../assets/backgrounds/paris-arc-day.webp?inline';
 import parisLouvreBg from '../../assets/backgrounds/paris-louvre-day.webp?inline';
@@ -97,6 +99,8 @@ const cityBackgrounds: Readonly<Record<string, string>> = {
   'sfo-airport': sfoAirportBg,
   'california-openai': californiaOpenAiBg,
   'california-anthropic': californiaAnthropicBg,
+  'apple-park': appleParkBg,
+  'google-canopy': googleCanopyBg,
 
   'paris-eiffel': parisEiffelBg,
   'paris-arc': parisArcBg,

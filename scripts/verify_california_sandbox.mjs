@@ -39,9 +39,9 @@ for(const [width,height] of [[1440,900],[1280,800],[390,844],[320,568]]){
  await page.getByText('当前位置 · OpenAI 办公地点',{exact:true}).waitFor();
  await openList();
  const list=page.locator('.ca-place-list');await list.evaluate(el=>el.scrollTop=el.scrollHeight);
- const sight=list.getByRole('button').filter({hasText:'Apple Park'}).first();await sight.click();
+ const sight=list.getByRole('button').filter({hasText:'斯坦福大学'}).first();await sight.click();
  const sightPanel=await page.locator('.ca-place-panel').innerText();
- if(!sightPanel.includes('Apple Park'))throw Error('Sight selection failed');
+ if(!sightPanel.includes('斯坦福大学'))throw Error('Sight selection failed');
  await openList();
  await page.locator('.ca-place-list [data-ca-place="california-openai"]').click();
  if(await page.locator('[data-ca-travel]').count())throw Error('Travel shown for current location');
@@ -57,7 +57,7 @@ for(const [width,height] of [[1440,900],[1280,800],[390,844],[320,568]]){
  const scope=await page.getByRole('button',{name:'湾区',exact:true}).getAttribute('aria-pressed');
  if(scope!=='true')throw Error('Sight exit did not restore selection scope');
  await openList();
- await list.getByRole('button').filter({hasText:'Apple Park'}).first().click();
+ await sight.click();
  await openList();
  await page.locator('.ca-place-list [data-ca-place="haneda-airport"]').click();
  if(await page.locator('.pin.selected').count())throw Error('Off-atlas selection left stale marker');

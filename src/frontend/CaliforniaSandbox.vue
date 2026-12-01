@@ -97,6 +97,7 @@ onBeforeUnmount(() => scene?.destroy());
       <div class="ca-card">
         <template v-if="selectedSight">
           <small>观景地标</small><h3>{{ selectedSight.name }}</h3><p class="ca-description">{{ selectedSight.desc }}</p>
+          <button v-if="selectedSight.visitPlaceId" type="button" class="ca-travel" data-visit-entrance @click="chooseListed(selectedSight.visitPlaceId)">查看访客入口</button>
         </template>
         <template v-else-if="selected">
           <small>{{ selected.id === locationId ? '当前位置' : '旅行地点' }}</small>

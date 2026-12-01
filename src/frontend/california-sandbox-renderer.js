@@ -109,8 +109,7 @@ function choose(id) {
   const changed = selected !== id;
   selected = id;
   // A clicked marker is already on screen. Only a close-up and the statewide bay marker change the view.
-  const inBay = bayPlaces.has(id);
-  if (changed && (view.scope === 'close' || (view.scope === 'state' && inBay))) setScope(inBay ? 'bay' : 'state');
+  if (changed && (view.scope === 'close' || (view.scope === 'state' && bayPlaces.has(id)))) setScope(placeScope(id));
   requestDraw();
   options.onSelect?.(id);
 }
@@ -121,6 +120,11 @@ function chooseSight(id) {
 }
 const locations = new Map(data.landmarks.map(place => [place.id, place]));
 const bayPlaces = new Set(data.landmarks.filter(place => place.district === 'bay-area').map(place => place.id));
+function placeScope(id) {
+  if (locations.get(id)?.region === 'silicon') return 'silicon';
+  if (bayPlaces.has(id)) return 'bay';
+  return view.scope === 'la' && id === 'california-los-angeles' ? 'la' : 'state';
+}
 const core = new Set(['california-openai', 'california-anthropic']);
 const labels = { 'sfo-airport':'旧金山国际机场', 'california-openai':'OpenAI', 'california-anthropic':'Anthropic', 'california-market':'二手交易市场', 'california-yosemite':'优胜美地', 'california-death-valley':'死亡谷' };
 const start = 'sfo-airport';
@@ -385,7 +389,7 @@ function drawRoutes(f, trip) {
   }
   ctx.setLineDash([]);
   for (const route of data.routes) {
-    if (localScope() && (view.scope!=='bay'||!bayPlaces.has(route.from)||!bayPlaces.has(route.to))) continue;
+    if (localScope() && (!['bay', 'silicon'].includes(view.scope) || !bayPlaces.has(route.from) || !bayPlaces.has(route.to))) continue;
     trace(route.points,f);
     ctx.strokeStyle=view.scope === 'bay' ? '#e7e4c16c' : '#d6dcac75';ctx.lineWidth=1.25;ctx.stroke();
   }
@@ -501,7 +505,10 @@ function drawPins(f) {
   for (const {place,button,text} of byPriority) {
     const p = project({...place,y:place.y+(bay?.18:1.25)},f);
     const grouped = place.district === 'bay-area' && place.id !== start;
-    const eligible = view.scope==='state'?!grouped:bay?place.district==='bay-area':!selectedSight&&(view.scope==='close'?place.id===selected: view.scope==='la'&&place.id==='california-los-angeles');
+    const eligible = view.scope === 'state' ? !grouped
+      : view.scope === 'silicon' ? place.region === 'silicon'
+      : bay ? place.district === 'bay-area'
+      : !selectedSight && (view.scope === 'close' ? place.id === selected : view.scope === 'la' && place.id === 'california-los-angeles');
     const visible = p.x >= 11 && p.x <= f.w-11 && p.y >= 50 && p.y <= f.h-48 && eligible;
     button.hidden = !visible;
     text.hidden = !visible;
@@ -719,8 +726,7 @@ function update(next = {}) {
     selected = next.selectedId;
     clearSight();
     // A list choice resets the view so the place is visible; Los Angeles stays in its own view.
-    const home = bayPlaces.has(selected) ? 'bay' : view.scope === 'la' && selected === 'california-los-angeles' ? 'la' : 'state';
-    if (changed) setScope(home);
+    if (changed) setScope(placeScope(selected));
   }
   if ('route' in next) selectedRoute = (next.route ?? []).flatMap(leg => {
     if (Array.isArray(leg.points)) return [leg];
@@ -772,7 +778,7 @@ async function loadModel() {
     if (!destroyed) console.warn('California terrain fallback', error);
   }
 }
-setScope(locations.get(selected)?.district === 'bay-area' ? 'bay' : 'state');
+setScope(placeScope(selected));
 void loadModel();
 return {update, setScope, zoomBy, rotate, selectSight:chooseSight, reset:() => setScope(view.scope), destroy};
 }

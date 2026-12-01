@@ -63,7 +63,7 @@ describe('California uploaded map assets', () => {
 
   it('uses known runtime destinations and routes without copying demo economy or model base64', () => {
     const ids = new Set<string>(californiaPlaces.map(place => place.id));
-    expect(sandbox.landmarks).toHaveLength(13);
+    expect(sandbox.landmarks.map(place => place.id).sort()).toEqual([...ids].filter(id => id !== 'haneda-airport').sort());
     for (const sight of sandbox.sights) expect(sight.desc).not.toMatch(/单独建模|比例夸张|沙盘以|共用.*近景/);
     for (const place of sandbox.landmarks) {
       expect(ids.has(place.id)).toBe(true);
@@ -141,6 +141,19 @@ describe('California map runtime integration', () => {
     await nextTick();
     expect(root.querySelector('[data-ca-travel]')).not.toBeNull();
     expect(travel).not.toHaveBeenCalled();
+  });
+
+  it('previews the Google visitor entrance from the Googleplex exhibit before travelling', async () => {
+    const { root, travel } = mountMap();
+    const options = drawing.mount.mock.calls.at(-1)?.[3] as { onSightSelect: (id: string) => void };
+    options.onSightSelect('googleplex');
+    await nextTick();
+    root.querySelector<HTMLButtonElement>('.ca-card button')!.click();
+    await nextTick();
+    expect(root.querySelector('.ca-card h3')?.textContent).toContain('Google 访客体验中心');
+    expect(travel).not.toHaveBeenCalled();
+    root.querySelector<HTMLButtonElement>('[data-ca-travel]')!.click();
+    expect(travel).toHaveBeenCalledExactlyOnceWith('google-canopy');
   });
 
   it('releases its renderer on close and keeps demo instructions out of the player panel', () => {
