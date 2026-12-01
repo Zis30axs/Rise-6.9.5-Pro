@@ -20,8 +20,7 @@ const from = computed(() => locate(props.source));
 const to = computed(() => locate(props.target));
 const crossRegion = computed(() => from.value?.region !== to.value?.region);
 function atlasPin(region?: Region) {
-  // The airport has a detailed local sheet but shares Paris's world pin.
-  return sheets.world.pins.find(p => p.kind === 'region' && p.id === (region === 'cdg' ? 'paris' : region));
+  return sheets.world.pins.find(p => p.kind === 'region' && p.id === region);
 }
 const atlasFrom = computed(() => atlasPin(from.value?.region));
 const atlasTo = computed(() => atlasPin(to.value?.region));
@@ -35,7 +34,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 type Point = { x: number; y: number };
 function frame(region: Region, start: Point | undefined, end: Point | undefined, t: number, span: number) {
   const sheet = sheets[region];
-  const [left, top, right, bottom] = sheet.bounds;
+  const [left, top, right, bottom] = sheet.view || sheet.bounds;
   const center = { x: (left + right) / 2, y: (top + bottom) / 2 };
   const x = mix((start ?? center).x, (end ?? center).x, t);
   const y = mix((start ?? center).y, (end ?? center).y, t);
