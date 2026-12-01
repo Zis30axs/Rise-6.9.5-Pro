@@ -488,7 +488,7 @@ const catChips = [
               <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart">
                 {{ chosen.id === here ? '当前在此' : '前往此地' }} <span>→</span>
               </button>
-              <button v-else-if="chosen.visitPlaceId" class="fm-expand-btn" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
+              <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <button type="button" class="fm-expand-btn" @click="sheetExpanded = !sheetExpanded">
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>

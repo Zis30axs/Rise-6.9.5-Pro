@@ -97,7 +97,7 @@
 .fm[data-fm-theme=day] .fm-desc{color:#5f6368}
 .fm-quote{font-size:12.5px;font-weight:600;color:#e7c584;margin:4px 0 0}
 .fm-detail-cta{display:flex;align-items:center;gap:8px}
-.fm .fm-go{flex:1;min-height:42px;border-radius:12px;background:#e7c584;color:#1d1911;border:0;font-weight:700;padding:0 14px;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
+.fm .fm-go,.fm .fm-visit-entrance{flex:1;min-height:42px;border-radius:12px;background:#e7c584;color:#1d1911;border:0;font-weight:700;padding:0 14px;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
 .fm .fm-go:disabled{background:rgba(255,255,255,.09);color:#8f9a94}
 .fm-extra{display:flex;flex-direction:column;gap:10px}
 .fm-siblings{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px}
@@ -164,7 +164,7 @@
   .fm h3{font-size:16px;margin:1px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fm-quote{font-size:12px;margin:0}
   .fm-detail-cta{flex-shrink:0;gap:6px}
-  .fm .fm-go{flex:none;min-height:38px;height:38px;padding:0 11px;font-size:12.5px}
+  .fm .fm-go,.fm .fm-visit-entrance{flex:none;min-height:38px;height:38px;padding:0 11px;font-size:12.5px}
   .fm .fm-expand-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;height:38px;padding:0 9px;font-size:12px}
   .fm-side:not(.is-expanded) .fm-extra{display:none}
 }

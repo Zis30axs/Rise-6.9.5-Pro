@@ -53,6 +53,14 @@ it('opens every region, previews blocked trips and exhibits, and locates the sam
   }
   const travel=el.querySelector<HTMLButtonElement>('.fm-go');
   if(['world','london','moscow'].includes(region))expect(travel).toBeNull();else expect(travel?.disabled).toBe(region!=='tokyo');
+  if (region === 'california') {
+    input.value = 'googleplex'; input.dispatchEvent(new Event('input')); await nextTick();
+    el.querySelector<HTMLButtonElement>('[data-place="googleplex"]')!.click(); await nextTick();
+    expect(el.querySelector('.fm-go')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-visit-entrance]')!.click(); await nextTick();
+    expect(el.querySelector('.fm-detail h3')?.textContent).toBe('Google 访客体验中心');
+    expect(el.querySelector<HTMLButtonElement>('.fm-go')?.disabled).toBe(true);
+  }
   expect(el.querySelector('canvas')).toBeNull();
  }
  el.querySelector<HTMLButtonElement>('.fm-locate')!.click();await nextTick();expect(el.querySelector('.fm-detail h3')?.textContent).toBe(original);
