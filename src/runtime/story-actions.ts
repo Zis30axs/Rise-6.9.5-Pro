@@ -203,8 +203,8 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         if (typeof item.itemId !== 'string') return invalid(`${path} 商品`);
         const elsewhere = item.type === 'buy' && (stationeryCatalog.some(product => product.id === item.itemId) || isCafeStoryItem(state, item.itemId));
         if (!getConvenienceShelfItem(item.itemId) && !elsewhere) return invalid(`${path} 商品`);
-        return { type: item.type === 'buy' ? 'buy' : 'pack', itemId: item.itemId,
-          quantity: number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`) };
+        const quantity = number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`);
+        return item.type === 'buy' ? { type: 'buy', itemId: item.itemId, quantity } : { type: 'pack', itemId: item.itemId, quantity };
       }
       case 'takeaway': {
         const item = record(raw, ['type', 'serviceId', 'quantity'], path);

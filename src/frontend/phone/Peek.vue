@@ -8,6 +8,8 @@ import type {PeekLine} from './peek-draft';
 import {phoneRequestId} from './request-id';
 import {useHandset} from './session';
 import PeekDevice from './PeekDevice.vue';
+import Avatar from './Avatar.vue';
+import Glyph from './Glyph.vue';
 const props=defineProps<{model:ShellModel;actions:ShellActions}>();const emit=defineEmits<{desktop:[]}>();
 const {api,binding,owner,working,error,run}=useHandset(props),busy=computed(()=>working.value||props.model.busy);
 const data=computed(()=>{void props.model.state;return api.read();}),shelf=computed(()=>{void props.model.state;return api.peek();});
@@ -56,10 +58,11 @@ async function authorize(app:PeekApp){const id=remoteId.value;if(!id)return !dir
 </script>
 <template><div class="pk-shell" :data-peek-npc="!remoteId&&!directoryOpen?person?.id:undefined">
   <p v-if="error" role="alert" class="pk-alert">{{error}}</p>
-  <div v-if="directoryOpen || (!view&&!person)" class="pk-directory hs-page"><header><button aria-label="返回" @click="back()||putDown()">‹</button><h3>其他手机</h3><button @click="putDown">放回手机</button></header>
-    <p v-if="!shelf.people.length">暂时没有可以查看的联系人手机。</p><button v-for="p in shelf.people" :key="p.id" class="hs-row" @click="openNpc(p.id)">{{p.name}}的手机</button>
-    <h4>附近的设备</h4><div v-for="p in data.others" :key="p.id"><button class="hs-row" :disabled="!p.read||busy" @click="inspect(p.id)">{{p.name}}的手机</button><small v-if="p.reason">{{p.reason}}</small></div></div>
+  <div v-if="directoryOpen || (!view&&!person)" class="pk-directory hs-page"><header><button class="hs-back" aria-label="返回" @click="back()||putDown()"><Glyph name="back"/></button><h2>其他手机</h2><button class="hs-chip" @click="putDown">放回手机</button></header>
+    <p v-if="!shelf.people.length" class="hs-empty">暂时没有可以查看的联系人手机。</p>
+    <div v-else class="ms-list"><button v-for="p in shelf.people" :key="p.id" class="hs-row ms-row" @click="openNpc(p.id)"><Avatar :name="p.name" :src="art.avatars[p.id]"/><span class="ms-row-body"><strong>{{p.name}}的手机</strong></span><Glyph name="next"/></button></div>
+    <h3>附近的设备</h3><div class="ms-list"><div v-for="p in data.others" :key="p.id" class="pk-nearby"><button class="hs-row ms-row" :disabled="!p.read||busy" @click="inspect(p.id)"><Avatar :name="p.name" :src="art.avatars[p.id]"/><span class="ms-row-body"><strong>{{p.name}}的手机</strong></span><Glyph name="next"/></button><small v-if="p.reason">{{p.reason}}</small></div></div></div>
   <PeekDevice v-else-if="view||(!remoteId&&person)" ref="phone" :key="identity" :identity="identity" :name="view?.name??person!.name" :wallpaper="wallpaper" :now="data.now" :date="data.calendarDate" :weather="data.weather" :device="view" :pages="pages" :threads="threads" :busy="busy" :can-cycle="!view&&shelf.people.length>1" :can-refresh="!view&&!!actions.draftPeekPages" :authorize="authorize" @directory="directory" @cycle="cycle" @put-down="putDown" @refresh="look" @leave-thread="leaveThread">
-    <template #draft><button :disabled="busy||!actions.draftPeekChat" @click="draftChat">续写双方短信</button><section v-if="proposal&&proposal.npcId===person?.id" class="pd-proposal"><h3>待发送的对话</h3><p v-for="(line,i) in proposal.lines" :key="i">{{line.speaker==='protagonist'?data.name:person?.name}}：{{line.text}}</p><button :disabled="busy" @click="confirmChat">确认发送这段对话</button><button @click="leaveThread">放弃</button></section></template>
+    <template #draft><button class="hs-chip pd-draft" :disabled="busy||!actions.draftPeekChat" @click="draftChat"><Glyph name="edit"/>续写双方短信</button><section v-if="proposal&&proposal.npcId===person?.id" class="pd-proposal"><h3>待发送的对话</h3><p v-for="(line,i) in proposal.lines" :key="i">{{line.speaker==='protagonist'?data.name:person?.name}}：{{line.text}}</p><button class="hs-primary" :disabled="busy" @click="confirmChat">确认发送这段对话</button><button @click="leaveThread">放弃</button></section></template>
   </PeekDevice>
 </div></template>

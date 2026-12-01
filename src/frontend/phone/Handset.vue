@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import {computed,nextTick,onMounted,onBeforeUnmount,ref,watch} from 'vue';
+import {computed,nextTick,onMounted,onBeforeUnmount,ref,toRaw,watch} from 'vue';
 import type {ShellActions,ShellModel} from '../types';
-import {activeProtagonist,defaultPhoneAppearance,protagonistNames} from '../../runtime/protagonist-world';
+import {activeProtagonist,defaultPhoneAppearance,enableProtagonists,gameMinute,protagonistNames} from '../../runtime/protagonist-world';
+import {resolveWeather,weatherNarrative} from '../../runtime/weather';
+import {inboxMinute} from '../../runtime/game-calendar';
 import {handsetClock} from '../phone-game-clock';
 import {spatialPhoneLease} from '../phone-spatial';
 import {phoneModels} from '../phone-spatial-model';
 import {art,icon} from './art';
+import {phoneThreads} from './inbox';
+import {dayLabel,minuteLabel,whenLabel} from './session';
+import Avatar from './Avatar.vue';
+import Glyph from './Glyph.vue';
 import Messages from './Messages.vue';
 import Peek from './Peek.vue';
 import GameApps from './GameApps.vue';
@@ -14,34 +20,70 @@ import Broadcast from './Broadcast.vue';
 import StockPanel from '../StockPanel.vue';
 const props=defineProps<{model:ShellModel;actions:ShellActions;novel:boolean}>();
 const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置'} as const;
-type Page=keyof typeof apps|'home';
+type App=keyof typeof apps;
+type Page=App|'home';
+const dockIds:readonly App[]=['worldmessages','forum','appie','settings'];
+const gridIds:readonly App[]=['worldcalendar','worldshop','worlddelivery','peek','worldstock','twiitch'];
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
 const network=ref<InstanceType<typeof Network>>(),peek=ref<InstanceType<typeof Peek>>();
 const owner=computed(()=>activeProtagonist(props.model.state));
 const appearance=computed(()=>props.model.state.protagonists?.devices[owner.value].appearance ?? defaultPhoneAppearance(owner.value));
 // Screen presentation only; unlocking one's own display is not a sharing grant.
 const lockedScreen=ref(appearance.value.lockOnOpen !== false);
-const homeApps=computed(()=>{const entries=Object.entries(apps).filter(([key])=>key!=='worldstock'||props.novel); if(appearance.value.layout==='focus') entries.sort((a,b)=>Number(b[0]==='worldcalendar')-Number(a[0]==='worldcalendar')); return entries as [keyof typeof apps,string][];});
+const appRows=computed(()=>[gridIds.filter(id=>id!=='worldstock'||props.novel),dockIds]);
 const wallpaper=computed(()=>appearance.value.wallpaper==='plain'?'none':`url("${art.wallpapers[owner.value] || 'data:image/svg+xml,'+encodeURIComponent(phoneModels[owner.value].art)}")`);
 const clock=computed(()=>handsetClock(props.model.state));
+// The desktop widgets read only the clock, weather and this owner's own calendar, never a detailed snapshot.
+const today=computed(()=>{const d=clock.value.date,w=weatherNarrative(resolveWeather(props.model.state));
+  return {month:d.getUTCMonth()+1,date:d.getUTCDate(),weekday:'星期'+'日一二三四五六'[d.getUTCDay()],weather:`${w.icon} ${w.label}`};});
+const upcoming=computed(()=>{const now=gameMinute(props.model.state);
+  return (props.model.state.protagonists?.devices[owner.value].calendar??[]).filter(e=>e.start+e.duration>now).sort((a,b)=>a.start-b.start)
+    .slice(0,appearance.value.layout==='focus'?3:1).map(e=>({id:e.id,title:e.title,when:`${dayLabel(e.start,now)} ${minuteLabel(e.start)}`}));});
+// Previews on the lock screen never mark anything as read.
+const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)return [];
+  const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)),now=gameMinute(state),threads=phoneThreads(state);
+  return state.phone.filter(m=>!m.read).slice(-3).reverse().map(m=>{const thread=threads.find(t=>t.contactId===m.npcId),name=thread?.name??'新消息';
+    return {id:m.id,name,text:m.text,when:whenLabel(inboxMinute(m.at),now),avatar:thread?art.avatars[thread.id.slice(thread.id.indexOf(':')+1)]:undefined};});});
 function go(id:Page,key='',editor=false){page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
 function back(){if(lockedScreen.value)return false;if(page.value==='worldmessages' && messages.value?.back())return true;if(page.value==='forum' && network.value?.back())return true;if(page.value==='peek' && peek.value?.back())return true;if(page.value==='home')return false;go('home');return true;}
 function escape(e:Event){if(back())e.preventDefault();}
+let touchY:number|undefined;
+function swipeEnd(e:TouchEvent){const y=e.changedTouches[0]?.clientY;if(y!==undefined&&touchY!==undefined&&touchY-y>48)lockedScreen.value=false;touchY=undefined;}
 watch(()=>props.model.phoneRoute,r=>{if(r)go(r.page==='stock'?'worldstock':'worldmessages',r.target,r.page==='editor');},{immediate:true});
 let release: (()=>void)|undefined;
 onMounted(()=>{const el=screen.value!, anchor=el.parentElement!, win=el.ownerDocument.defaultView!; const lease=spatialPhoneLease({release(){},sync(){},focus(){el.focus();}},win,anchor,owner.value); anchor.addEventListener('handset-back',escape);release=()=>{anchor.removeEventListener('handset-back',escape);lease.release();};void nextTick(()=>el.focus({preventScroll:true}));});
 onBeforeUnmount(()=>release?.());
 </script>
-<template><section ref="screen" class="handset" data-handset-screen :data-owner="owner" :data-theme="appearance.theme" :data-app="page" :style="{'--handset-wall':wallpaper}" tabindex="-1" :aria-label="protagonistNames[owner]+'的手机'">
-  <header v-if="lockedScreen || page!=='peek'" class="hs-status"><time>{{clock.time}}</time><span>{{protagonistNames[owner]}}</span></header>
-  <div v-if="lockedScreen" class="hs-home hs-lock"><div class="hs-clock"><time>{{clock.time}}</time><span>{{clock.label}}</span></div><p v-if="model.phoneUnread">{{model.phoneUnread}} 条未读消息</p><button @click="lockedScreen=false">解锁</button></div>
-  <div v-else-if="page==='home'" class="hs-home"><div class="hs-clock"><time>{{clock.time}}</time><span>{{clock.label}}</span></div>
-    <nav class="hs-apps" aria-label="手机应用"><button v-for="[key,label] in homeApps" :key="key" :data-open-app="key" @click="go(key)"><img :src="icon(owner,key)" alt=""><span>{{label}}</span><b v-if="key==='worldmessages' && model.phoneUnread">{{model.phoneUnread}}</b></button></nav></div>
-  <template v-else><header v-if="page!=='forum' && page!=='peek'" class="hs-nav"><button aria-label="返回" @click="back">‹</button><strong>{{apps[page]}}</strong><button aria-label="回到手机桌面" @click="go('home')">⌂</button></header>
+<template><section ref="screen" class="handset" data-handset-screen :data-owner="owner" :data-theme="appearance.theme" :data-app="page" :data-wall="lockedScreen||page==='home'?'':undefined" :style="{'--handset-wall':wallpaper}" tabindex="-1" :aria-label="protagonistNames[owner]+'的手机'">
+  <header v-if="lockedScreen || page!=='peek'" class="hs-status"><time>{{clock.time}}</time><i class="hs-island" aria-hidden="true"></i><span class="hs-signals" aria-hidden="true"><Glyph name="signal"/><Glyph name="wifi"/><Glyph name="battery"/></span></header>
+
+  <div v-if="lockedScreen" class="hs-lock" @touchstart.passive="touchY=$event.touches[0]?.clientY" @touchend.passive="swipeEnd">
+    <div class="hs-lock-head"><Glyph name="lock"/><span>{{today.month}}月{{today.date}}日 {{today.weekday}} · {{today.weather}}</span><time>{{clock.time}}</time><small>{{protagonistNames[owner]}}的手机</small></div>
+    <div v-if="model.phoneUnread" class="hs-notices"><p>{{model.phoneUnread}} 条未读消息</p>
+      <article v-for="n in previews" :key="n.id" class="hs-notice"><Avatar :name="n.name" :src="n.avatar"/><div><b>{{n.name}}</b><span>{{n.text}}</span></div><time>{{n.when}}</time></article></div>
+    <button class="hs-unlock" @click="lockedScreen=false"><Glyph name="up"/>解锁</button>
+  </div>
+
+  <div v-else-if="page==='home'" class="hs-home">
+    <div class="hs-widgets" :data-layout="appearance.layout">
+      <button class="hs-widget hs-widget-date" @click="go('worldcalendar')"><small>{{today.weekday}}</small><strong>{{today.date}}</strong><span>{{today.month}}月 · {{today.weather}}</span></button>
+      <button class="hs-widget hs-widget-plan" @click="go('worldcalendar')"><small>接下来</small>
+        <span v-for="e in upcoming" :key="e.id" class="hs-plan"><b>{{e.title}}</b><span>{{e.when}}</span></span>
+        <span v-if="!upcoming.length" class="hs-plan"><b>暂无日程</b><span>打开日历添加</span></span></button>
+    </div>
+    <nav v-for="(ids,index) in appRows" :key="index" :class="index?'hs-dock':'hs-apps'" :aria-label="index?'常用应用':'手机应用'">
+      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><img :src="icon(owner,id)" alt=""><span>{{apps[id]}}</span><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
+    </nav>
+  </div>
+
+  <template v-else>
+    <header v-if="page!=='forum' && page!=='peek'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{apps[page]}}</strong></header>
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <StockPanel v-else-if="page==='worldstock' && novel" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
-    <GameApps v-else :page="page" :model="model" :actions="actions" @stock="code=>go('worldstock',code)"/></main></template>
+    <GameApps v-else :page="page" :model="model" :actions="actions" @stock="code=>go('worldstock',code)"/></main>
+    <footer v-if="page!=='peek'" class="hs-homebar"><button aria-label="回到手机桌面" title="回到手机桌面" @click="go('home')"><i></i></button></footer>
+  </template>
 </section></template>

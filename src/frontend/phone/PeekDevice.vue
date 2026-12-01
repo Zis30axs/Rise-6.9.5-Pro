@@ -7,6 +7,7 @@ import {minuteLabel} from './session';
 import {appNames,dockApps,mainApps,type DeviceThread,type PeekApp,type PhoneView} from './peek-device';
 import PeekAppIcon from './PeekAppIcon.vue';
 import PeekCalendar from './PeekCalendar.vue';
+import Glyph from './Glyph.vue';
 const props=defineProps<{name:string;identity:string;wallpaper?:string;now:number;date:PhoneView['calendarDate'];weather:PhoneView['weather'];device?:PhoneView;pages?:NpcPeekPages;threads:DeviceThread[];busy:boolean;canCycle:boolean;canRefresh:boolean;authorize:(id:PeekApp)=>Promise<boolean>}>();
 const emit=defineEmits<{putDown:[];directory:[];cycle:[];refresh:[keep:boolean];leaveThread:[]}>();
 type Route={app:'lock'|'home'|PeekApp; detail?:string};
@@ -47,7 +48,7 @@ onBeforeUnmount(()=>{serial++;});defineExpose({back});
   </nav>
 </div>
 <template v-else>
-  <header class="pd-bar"><button aria-label="返回上一层" @click="back">‹</button><strong>{{app==='messages'&&thread?thread.name:label(app)}}</strong><button aria-label="返回这部手机的桌面" @click="home">⌂</button></header>
+  <header class="pd-bar"><button class="hs-back" aria-label="返回上一层" @click="back"><Glyph name="back"/></button><strong>{{app==='messages'&&thread?thread.name:label(app)}}</strong><button class="hs-back" aria-label="返回这部手机的桌面" @click="home"><Glyph name="home"/></button></header>
   <main ref="scroll" class="pd-content">
     <template v-if="app==='messages'">
       <template v-if="thread"><div class="pd-chat" role="log" :aria-label="thread.name+'的会话'"><article v-for="m in thread.lines" :key="m.id" :data-own="m.own"><small>{{m.speaker}}<template v-if="m.at!==undefined"> · {{minuteLabel(m.at)}}</template></small><p>{{m.text}}</p></article></div><p v-if="!thread.lines.length" class="pd-empty">还没有短信往来。</p><slot v-if="thread.canDraft" name="draft"/></template>

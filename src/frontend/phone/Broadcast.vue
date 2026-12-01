@@ -9,12 +9,14 @@ const channels={
 const id=ref<keyof typeof channels>('kaguya'),stage=ref(false),channel=computed(()=>channels[id.value]);
 const images=import.meta.glob<string>('../../../assets/majo-cast/twiitch/*.svg',{eager:true,query:'?url',import:'default'});
 const img=(key:string)=>images[`../../../assets/majo-cast/twiitch/${key}.svg`];
-const live=computed(()=>props.hour>=channel.value.start&&props.hour<channel.value.end);
+const onAir=(key:keyof typeof channels)=>props.hour>=channels[key].start&&props.hour<channels[key].end;
+const live=computed(()=>onAir(id.value));
 function change(key:keyof typeof channels){stage.value=false;id.value=key;}
 </script>
-<template><div class="hs-page"><nav class="hs-tools" aria-label="直播频道"><button v-for="(c,key) in channels" :key="key" :aria-pressed="key===id" @click="change(key)">{{c.name}}</button></nav>
-  <img class="channel" :src="img(channel.cover)" :alt="channel.name+'封面'"><h3><img class="hs-avatar" :src="img(channel.avatar)" alt=""> {{channel.name}}</h3>
-  <p>{{live?'直播中':'离线'}} · {{channel.start}}:00–{{channel.end}}:00</p>
-  <Stage v-if="stage&&id==='kaguya'" :live="live" :binding="binding"/><img v-else class="channel" :src="img(live?channel.on:channel.off)" alt="频道画面">
-  <button v-if="id==='kaguya'" @click="stage=!stage">{{stage?'收起舞台':'打开月读舞台'}}</button>
-  <article><strong>最近的频道动态</strong><p>{{live?channel.livePost:channel.nextPost}}</p></article></div></template>
+<template><div class="hs-page tw">
+  <nav class="tw-channels" aria-label="直播频道"><button v-for="(c,key) in channels" :key="key" :aria-pressed="key===id" @click="change(key)"><span class="tw-face" :data-live="onAir(key)||undefined"><img :src="img(c.avatar)" alt=""></span>{{c.name}}</button></nav>
+  <section class="tw-hero"><img class="channel" :src="img(channel.cover)" :alt="channel.name+'封面'">
+    <div><h3>{{channel.name}}</h3><p><span class="tw-status" :data-live="live||undefined">{{live?'直播中':'离线'}}</span>每天 {{channel.start}}:00–{{channel.end}}:00</p></div></section>
+  <Stage v-if="stage&&id==='kaguya'" :live="live" :binding="binding"/><img v-else class="channel tw-player" :src="img(live?channel.on:channel.off)" alt="频道画面">
+  <button v-if="id==='kaguya'" class="hs-primary" @click="stage=!stage">{{stage?'收起舞台':'打开月读舞台'}}</button>
+  <article class="hs-card tw-post"><strong>最近的频道动态</strong><p>{{live?channel.livePost:channel.nextPost}}</p></article></div></template>
