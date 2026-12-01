@@ -332,14 +332,21 @@
   background:rgba(231,197,132,.15); color:#f6dfb0; font-weight:600;
   box-shadow:inset 0 0 0 1px rgba(231,197,132,.28);
 }
+/* The notebook gets the height: tighter tabs, and the panel body becomes its frame. */
+.uc-me-view.is-notebook-active .pn-head { padding-block:7px 6px; }
+.uc-shell .uc-me-view.is-notebook-active .pn-seg { margin-top:6px; }
+.uc-shell .uc-me-view.is-notebook-active .pn-seg button { min-height:30px; }
+.uc-shell .uc-me-view.is-notebook-active .me-note-seg button { min-height:26px; }
 .uc-me-view.is-notebook-active .pn-body {
-  padding:10px 14px 18px;
-  gap:8px;
+  display:flex;
+  flex-direction:column;
+  padding:6px 12px 10px;
+  gap:6px;
 }
 @media (min-width: 761px) {
   .uc-me-view.is-notebook-expanded .pn-body {
     overflow:hidden;
-    padding:10px 14px 12px;
+    padding:6px 14px 10px;
   }
 }
 .me-rc-ic {
@@ -399,6 +406,6 @@
   .pn-head { padding:10px 12px 8px; }
   .pn-seg { margin:8px 12px 0; }
   .pn-body { padding:12px 12px 20px; }
-  .uc-me-view.is-notebook-active .pn-body { padding:8px 10px 16px; }
+  .uc-me-view.is-notebook-active .pn-body { padding:5px 8px 8px; }
 }
 

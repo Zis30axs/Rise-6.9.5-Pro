@@ -19,6 +19,7 @@ import {
   angled3DPose,
   backCoverPose,
   BOOK_CLIPS,
+  BOOK_SPEC,
   BOOK_THEMES,
   buildLiveWorldSnapshot,
   CHARM_MOUNTS,
@@ -118,6 +119,22 @@ const charmTilt = ref(0);
 const stageViewport = ref<HTMLElement>();
 const bookScale = ref(0.86);
 
+const rootEl = ref<HTMLElement>();
+const shelfOpen = ref(false);
+const menuOpen = ref(false);
+const stageWidth = ref(0);
+/** Narrower than the two-column workbench: the workshop becomes a drawer under the book. */
+const compact = ref(false);
+/** Null follows the stage width; a choice made with the button wins. */
+const singleChoice = ref<boolean | null>(null);
+const undo = ref<{ label: string; run: () => void } | null>(null);
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
+let swipe: { pointerId: number; startX: number; startY: number } | undefined;
+/** The page open in the full-size editor, where text is typed at reading size. */
+const writing = ref<'left' | 'right' | null>(null);
+const writerBody = ref<HTMLTextAreaElement>();
+const FLAT_ZOOM = flatEditPose().zoom;
+
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let flipTimer: ReturnType<typeof setTimeout> | undefined;
 let glideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -195,6 +212,23 @@ const worldMemories = computed(() => extractWorldMemories(liveSnapshot.value));
 const worldHeader = computed(() => derivePageHeaderFromSnapshot(liveSnapshot.value));
 
 const backFacing = computed(() => isBackFacing(pose.value.yaw));
+const singlePage = computed(() => singleChoice.value ?? (stageWidth.value > 0 && stageWidth.value < 560));
+/** One page fills the stage only while the open book faces the reader. */
+const singleView = computed(() => singlePage.value && pose.value.isOpen && !backFacing.value && isFlatEnough(pose.value));
+/** Horizontal offset that centres what is on show: one page, or the closed book beside its spine. */
+const focusShift = computed(() => {
+  const half = (BOOK_SPEC.width / 2) * bookScale.value;
+  if (singleView.value) return activeSide.value === 'right' ? -half : half;
+  return pose.value.isOpen ? 0 : -half * Math.cos((pose.value.yaw * Math.PI) / 180);
+});
+const pageLabel = computed(() => {
+  if (!pose.value.isOpen) return backFacing.value ? '封底' : '封面';
+  if (singleView.value) {
+    return `第 ${activeSpreadIndex.value * 2 + (activeSide.value === 'right' ? 2 : 1)} / ${spreads.value.length * 2} 页`;
+  }
+  return `第 ${activeSpreadIndex.value + 1} / ${spreads.value.length} 跨页`;
+});
+const fontName = (font: { id: string; label: string }) => (font.id === 'anthropic-serif' ? '书卷衬线' : font.label);
 const stagePerspectivePx = computed(() => Math.max(2200, Math.round(bookScale.value * 900)));
 const zoomPercent = computed(() => Math.round(pose.value.zoom * 100));
 const hasViewOffset = computed(
@@ -354,14 +388,28 @@ function toggleActiveDateCircle() {
 }
 
 function recomputeBookScale() {
+  const width = rootEl.value?.clientWidth ?? 0;
+  if (width > 0) compact.value = width < 960;
   const el = stageViewport.value;
   if (!el) return;
-  const rect = el.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
-  bookScale.value = fitBookScale(pose.value, rect.width, rect.height);
+  // Layout size, so an opening animation on an ancestor cannot shrink the measurement.
+  const w = el.clientWidth || el.getBoundingClientRect().width;
+  const h = el.clientHeight || el.getBoundingClientRect().height;
+  if (w <= 0 || h <= 0) return;
+  stageWidth.value = w;
+  bookScale.value = singleView.value
+    ? Math.max(0.2, Math.min((w - 16) / (BOOK_SPEC.width + 6), (h - 10) / (BOOK_SPEC.height + 6))) * (pose.value.zoom / FLAT_ZOOM)
+    : fitBookScale(pose.value, w, h);
 }
 
 watch(pose, () => { recomputeBookScale(); }, { deep: true });
+watch(singleView, () => { recomputeBookScale(); });
+watch(activeSide, () => { if (singleView.value) glide(); });
+watch(compact, async narrow => {
+  workshopCollapsed.value = narrow;
+  await nextTick();
+  recomputeBookScale();
+});
 watch([() => props.expanded, workshopCollapsed], async () => {
   await nextTick();
   recomputeBookScale();
@@ -397,14 +445,89 @@ function startCharmLoop() {
   charmRaf = requestAnimationFrame(tick);
 }
 
-function glideToPose(nextPose: BookPose) {
+function glide() {
   clearTimeout(glideTimer);
   bookGliding.value = true;
+  glideTimer = setTimeout(() => { bookGliding.value = false; }, 540);
+}
+
+function glideToPose(nextPose: BookPose) {
+  glide();
   panX.value = 0;
   panY.value = 0;
   pose.value = nextPose;
   nudgeCharm(nextPose.isOpen ? -24 : 22);
-  glideTimer = setTimeout(() => { bookGliding.value = false; }, 540);
+}
+
+/** Opening the book lands on the flat page when one page is shown at a time. */
+const openPose = () => (singlePage.value ? flatEditPose() : angled3DPose());
+
+function setSinglePage(value: boolean) {
+  singleChoice.value = value;
+  if (activeSide.value === 'cover') activeSide.value = 'left';
+  glideToPose(flatEditPose());
+  void nextTick(recomputeBookScale);
+}
+
+function showView(nextPose: BookPose) {
+  menuOpen.value = false;
+  if (nextPose.isOpen && activeSide.value === 'cover') activeSide.value = 'left';
+  glideToPose(nextPose);
+}
+
+function closeToCover() {
+  glideToPose(closedFrontPose());
+  activeSide.value = 'cover';
+}
+
+function openTab(tab: 'write' | 'stickers' | 'world' | 'inspect') {
+  if (compact.value) {
+    if (!workshopCollapsed.value && activeTab.value === tab) { workshopCollapsed.value = true; return; }
+    workshopCollapsed.value = false;
+  }
+  activeTab.value = tab;
+}
+
+function closePopovers(event: Event) {
+  const target = event.target as Element | null;
+  if (target?.closest?.('.nb-popover,.nb-owner,.nb-more')) return;
+  shelfOpen.value = false;
+  menuOpen.value = false;
+}
+
+function startWriting(side: 'left' | 'right' = activeSide.value === 'right' ? 'right' : 'left') {
+  if (!book.value) return;
+  menuOpen.value = false;
+  shelfOpen.value = false;
+  selectedItemId.value = '';
+  if (!pose.value.isOpen) openFromCover();
+  selectPageSide(side);
+  writing.value = side;
+  void nextTick(() => writerBody.value?.focus({ preventScroll: true }));
+}
+
+// The shell closes panels on Escape from a document listener; an open notebook overlay closes first.
+let escapeWindow: Window | null = null;
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.isComposing || !(writing.value || shelfOpen.value || menuOpen.value)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  writing.value = null;
+  shelfOpen.value = false;
+  menuOpen.value = false;
+}
+
+function offerUndo(label: string, run: () => void) {
+  clearTimeout(undoTimer);
+  undo.value = { label, run };
+  undoTimer = setTimeout(() => { undo.value = null; }, 9000);
+}
+
+function runUndo() {
+  const pending = undo.value;
+  undo.value = null;
+  clearTimeout(undoTimer);
+  pending?.run();
 }
 
 function resetZoomAndPan() {
@@ -458,6 +581,8 @@ async function loadPersonBook(personId: string) {
   await flushSave();
   itemDrag = undefined;
   selectedItemId.value = '';
+  undo.value = null;
+  writing.value = null;
   loading.value = true;
   notice.value = '';
   try {
@@ -484,6 +609,7 @@ async function loadPersonBook(personId: string) {
 async function selectPerson(personId: string) {
   if (personId === selectedPersonId.value && book.value) return;
   selectedPersonId.value = personId;
+  shelfOpen.value = false;
   composeSide.value = 'right';
   await loadPersonBook(personId);
 }
@@ -498,9 +624,12 @@ onMounted(() => {
     selectedPersonId.value = people.value[0]?.id ?? 'soyo';
   }
   void loadPersonBook(selectedPersonId.value);
+  escapeWindow = rootEl.value?.ownerDocument.defaultView ?? null;
+  escapeWindow?.addEventListener('keydown', onEscape, true);
   if (typeof ResizeObserver !== 'undefined' && stageViewport.value) {
     resizeObs = new ResizeObserver(recomputeBookScale);
     resizeObs.observe(stageViewport.value);
+    if (rootEl.value) resizeObs.observe(rootEl.value);
   }
   recomputeBookScale();
 });
@@ -510,19 +639,21 @@ onBeforeUnmount(() => {
   clearTimeout(saveTimer);
   clearTimeout(flipTimer);
   clearTimeout(glideTimer);
+  clearTimeout(undoTimer);
+  escapeWindow?.removeEventListener('keydown', onEscape, true);
   if (charmRaf !== undefined && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(charmRaf);
   resizeObs?.disconnect();
 });
 
 function ensureOpenSpreadForAction(): boolean {
   if (!pose.value.isOpen) {
-    glideToPose(angled3DPose());
+    glideToPose(openPose());
     if (activeSide.value === 'cover') activeSide.value = 'left';
   }
   return true;
 }
 
-function flipToSpread(targetIndex: number) {
+function flipToSpread(targetIndex: number, landingSide?: 'left' | 'right') {
   if (!book.value || flipActive.value) return;
   const max = Math.max(0, book.value.spreads.length - 1);
   const clamped = clamp(targetIndex, 0, max);
@@ -555,6 +686,7 @@ function flipToSpread(targetIndex: number) {
   flipTimer = setTimeout(() => {
     if (book.value) {
       book.value.activeSpreadIndex = clamped;
+      if (landingSide) selectPageSide(landingSide);
       markDirty();
     }
     flipActive.value = false;
@@ -562,7 +694,7 @@ function flipToSpread(targetIndex: number) {
 }
 
 function openFromCover() {
-  glideToPose(angled3DPose());
+  glideToPose(openPose());
   if (activeSide.value === 'cover') activeSide.value = 'left';
 }
 
@@ -571,8 +703,9 @@ function stepPrevPage() {
     openFromCover();
     return;
   }
-  if (activeSpreadIndex.value > 0) flipToSpread(activeSpreadIndex.value - 1);
-  else glideToPose(closedFrontPose());
+  if (singleView.value && activeSide.value === 'right') { selectPageSide('left'); return; }
+  if (activeSpreadIndex.value > 0) flipToSpread(activeSpreadIndex.value - 1, singleView.value ? 'right' : undefined);
+  else closeToCover();
 }
 
 function stepNextPage() {
@@ -580,7 +713,10 @@ function stepNextPage() {
     openFromCover();
     return;
   }
-  if (activeSpreadIndex.value < spreads.value.length - 1) flipToSpread(activeSpreadIndex.value + 1);
+  if (singleView.value && activeSide.value !== 'right') { selectPageSide('right'); return; }
+  if (activeSpreadIndex.value < spreads.value.length - 1) {
+    flipToSpread(activeSpreadIndex.value + 1, singleView.value ? 'left' : undefined);
+  }
 }
 
 function addSpreadAndOpen() {
@@ -594,22 +730,30 @@ function addSpreadAndOpen() {
   blank.right.weather = worldHeader.value.weatherText;
   book.value.spreads.push(blank);
   const newIdx = book.value.spreads.length - 1;
-  if (!pose.value.isOpen) glideToPose(angled3DPose());
+  if (!pose.value.isOpen) glideToPose(openPose());
   book.value.activeSpreadIndex = newIdx;
   activeSide.value = 'left';
   markDirty(true);
 }
 
 function removeCurrentSpread() {
+  menuOpen.value = false;
   if (!book.value || book.value.spreads.length <= 1) {
     notice.value = '至少需保留一跨页手账，可直接清空或编辑文字。';
     return;
   }
-  const idx = activeSpreadIndex.value;
-  book.value.spreads.splice(idx, 1);
+  const idx = activeSpreadIndex.value, personId = book.value.personId;
+  const [removed] = book.value.spreads.splice(idx, 1);
   book.value.activeSpreadIndex = clamp(idx - 1, 0, book.value.spreads.length - 1);
   selectedItemId.value = '';
+  notice.value = '';
   markDirty(true);
+  offerUndo(`已删除第 ${idx + 1} 跨页`, () => {
+    if (!book.value || book.value.personId !== personId || !removed) return;
+    book.value.spreads.splice(idx, 0, removed);
+    book.value.activeSpreadIndex = idx;
+    markDirty(true);
+  });
 }
 
 function setTheme(themeId: BookThemeId) {
@@ -637,6 +781,8 @@ function addPresetItem(
   else activeSpread.value.items.push(placed);
   selectedItemId.value = placed.id;
   activeTab.value = 'inspect';
+  // In the drawer layout, get out of the way so the new piece can be seen and dragged.
+  if (compact.value) workshopCollapsed.value = true;
   markDirty();
 }
 
@@ -725,14 +871,21 @@ function duplicateSelectedItem() {
 
 function deleteSelectedItem() {
   if (!book.value || !selectedItem.value) return;
-  const id = selectedItem.value.id;
-  if (selectedItem.value.side === 'cover') {
+  const removed = { ...selectedItem.value }, id = removed.id;
+  const personId = book.value.personId, spreadId = activeSpread.value.id;
+  if (removed.side === 'cover') {
     book.value.coverItems = book.value.coverItems.filter(it => it.id !== id);
   } else {
     activeSpread.value.items = activeSpread.value.items.filter(it => it.id !== id);
   }
   selectedItemId.value = '';
   markDirty(true);
+  offerUndo('已移除这件素材', () => {
+    if (!book.value || book.value.personId !== personId) return;
+    if (removed.side === 'cover') book.value.coverItems.push(removed);
+    else book.value.spreads.find(sp => sp.id === spreadId)?.items.push(removed);
+    markDirty(true);
+  });
 }
 
 async function askModelCompose() {
@@ -788,10 +941,17 @@ function onStagePointerDown(e: PointerEvent) {
   if (target?.closest('input, textarea, select, button, .nb-scrap-item, .nb-charm-swing-arm')) return;
   activeStagePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (activeStagePointers.size === 2) {
+    swipe = undefined;
     stageDrag = undefined;
     stagePan = undefined;
     isPanning.value = false;
     lastPinchDist = pointerPairDistance();
+    return;
+  }
+
+  if (singleView.value && e.button === 0 && !e.shiftKey && !viewLocked.value && pose.value.zoom <= FLAT_ZOOM + 0.05) {
+    swipe = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY };
+    (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
     return;
   }
 
@@ -867,6 +1027,14 @@ function onStagePointerMove(e: PointerEvent) {
 function onStagePointerUp(e: PointerEvent) {
   activeStagePointers.delete(e.pointerId);
   if (activeStagePointers.size < 2) lastPinchDist = 0;
+  if (swipe && swipe.pointerId === e.pointerId) {
+    const dx = e.clientX - swipe.startX, dy = e.clientY - swipe.startY;
+    swipe = undefined;
+    if (e.type === 'pointerup' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) stepNextPage();
+      else stepPrevPage();
+    }
+  }
   if (itemDrag && itemDrag.pointerId === e.pointerId) {
     if (itemDrag.moved) markDirty(true);
     itemDrag = undefined;
@@ -966,69 +1134,98 @@ async function uploadBackup(event: Event) {
 </script>
 
 <template>
-  <section class="uc-notebook" :class="{ 'is-embedded': embedded, 'is-expanded': expanded }" data-notebook>
-    <!-- Header: Character Book Switcher & Actions -->
-    <header class="nb-shell-header">
-      <div class="nb-person-strip" aria-label="人物手账列表">
-        <input
-          v-model="search"
-          type="search"
-          class="nb-search-mini"
-          placeholder="搜索人物…"
-          aria-label="查找人物手账"
-          data-notebook-search
-        />
-        <div class="nb-people-scroll">
-          <button
-            v-for="person in filteredPeople"
-            :key="person.id"
-            type="button"
-            class="nb-person-pill"
-            :class="{ active: selectedPersonId === person.id }"
-            :data-notebook-person="person.id"
-            @click="selectPerson(person.id)"
-          >
-            <span>{{ person.name }}</span>
-            <span class="nb-group-tag">{{ person.id === currentProtagonist ? '本人' : person.group }}</span>
-            <span v-if="summaries.get(person.id)?.filledPages" class="nb-count-badge">
-              {{ summaries.get(person.id)?.filledPages }}
-            </span>
-          </button>
-        </div>
+  <section
+    ref="rootEl"
+    class="uc-notebook"
+    :class="{ 'is-embedded': embedded, 'is-expanded': expanded, 'is-compact': compact }"
+    data-notebook
+    @pointerdown.capture="closePopovers"
+  >
+    <header class="nb-bar">
+      <button type="button" class="nb-owner" :aria-expanded="shelfOpen" aria-label="换一本手账" @click="shelfOpen = !shelfOpen; menuOpen = false">
+        <i class="nb-owner-mark" :style="{ background: theme.coverColor, color: theme.inkColor }" aria-hidden="true">{{ selectedPerson?.name.slice(0, 1) }}</i>
+        <span class="nb-owner-name"><strong>{{ selectedPerson?.name }}</strong><small>{{ isOwnBook ? '我的手账' : '书架上的手账' }}</small></span>
+      </button>
+      <div class="nb-pager" role="group" aria-label="翻页">
+        <button type="button" class="nb-icon-btn" aria-label="上一页" title="上一页" @click="stepPrevPage">‹</button>
+        <span class="nb-page-label" aria-live="polite">{{ pageLabel }}</span>
+        <button type="button" class="nb-icon-btn" aria-label="下一页" title="下一页" @click="stepNextPage">›</button>
+        <button type="button" class="nb-icon-btn nb-add-spread" aria-label="新建跨页" title="新建跨页" data-scrapbook-new-spread @click="addSpreadAndOpen">＋</button>
       </div>
-
-      <div class="nb-toolbar-actions">
-        <button type="button" class="nb-pill-btn" :class="{ active: pose.isOpen && Math.abs(pose.yaw) > 2 }" @click="glideToPose(angled3DPose())">3D 斜视</button>
-        <button type="button" class="nb-pill-btn" :class="{ active: pose.isOpen && Math.abs(pose.yaw) <= 2 }" @click="glideToPose(flatEditPose())">平铺编辑</button>
-        <button type="button" class="nb-pill-btn" :class="{ active: !pose.isOpen && !backFacing }" @click="glideToPose(closedFrontPose())">合上封面</button>
-        <button type="button" class="nb-pill-btn" :class="{ active: backFacing }" @click="glideToPose(backCoverPose())">看封底</button>
-        <button type="button" class="nb-pill-btn" :class="{ 'soft-active': viewLocked }" @click="viewLocked = !viewLocked">
-          {{ viewLocked ? '解锁视角' : '锁定视角' }}
-        </button>
-        <button type="button" class="nb-pill-btn" :class="{ 'soft-active': workshopCollapsed }" data-notebook-toggle-workshop @click="workshopCollapsed = !workshopCollapsed">
-          {{ workshopCollapsed ? '展开工坊' : '收起工坊' }}
-        </button>
+      <div class="nb-bar-end">
+        <span class="nb-save-pill" :class="{ 'is-dirty': dirty }" :title="statusText || '已永久保存'" data-scrapbook-save-state>
+          {{ saving ? '保存中…' : dirty ? '待保存' : (statusText || '已永久保存') }}
+        </span>
+        <button type="button" class="nb-pill-btn" :title="singlePage ? '同时看左右两页' : '一次只看一页，字更大'" data-notebook-page-mode @click="setSinglePage(!singlePage)">{{ singlePage ? '双页' : '单页' }}</button>
         <button type="button" class="nb-pill-btn nb-expand-btn" :class="{ 'soft-active': expanded }" data-notebook-expand @click="emit('toggle-expand')">
           {{ expanded ? (embedded ? '还原右栏' : '还原窗口') : (embedded ? '宽屏展开' : '全屏放大') }}
         </button>
-        <button type="button" class="nb-pill-btn" :disabled="!scope || saving" data-notebook-export @click="downloadBackup">导出</button>
-        <label class="nb-pill-btn nb-import-btn">
-          导入<input type="file" accept=".json,application/json" :disabled="!scope || saving" data-notebook-import @change="uploadBackup" />
-        </label>
-        <span class="nb-save-pill" :class="{ 'is-dirty': dirty }" data-scrapbook-save-state>
-          {{ saving ? '保存中…' : dirty ? '待保存' : (statusText || '已永久保存') }}
-        </span>
+        <button type="button" class="nb-icon-btn nb-write-btn" aria-label="放大写字" title="放大写字" data-notebook-write @click="startWriting()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4" /></svg>
+        </button>
+        <button type="button" class="nb-icon-btn nb-more" aria-label="视角与手账选项" title="视角与手账选项" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen; shelfOpen = false">⋯</button>
       </div>
-    </header>
 
-    <div class="nb-status-banner">
-      <span>
-        <strong>{{ selectedPerson?.name }}的手账本</strong>
-        · {{ isOwnBook ? '本人持有的日常记录' : '已存入书架的同行者手账（翻阅与修改均永久留存）' }}
-        · 共 {{ spreads.length }} 跨页 · {{ worldHeader.dateText }}
-      </span>
-      <span v-if="notice" role="status">{{ notice }}</span>
+    <div v-show="shelfOpen" class="nb-popover nb-shelf" aria-label="人物手账列表">
+      <input
+        v-model="search"
+        type="search"
+        class="nb-search-mini"
+        placeholder="搜索人物…"
+        aria-label="查找人物手账"
+        data-notebook-search
+      />
+      <div class="nb-people-scroll">
+        <button
+          v-for="person in filteredPeople"
+          :key="person.id"
+          type="button"
+          class="nb-person-pill"
+          :class="{ active: selectedPersonId === person.id }"
+          :data-notebook-person="person.id"
+          @click="selectPerson(person.id)"
+        >
+          <span>{{ person.name }}</span>
+          <span class="nb-group-tag">{{ person.id === currentProtagonist ? '本人' : person.group }}</span>
+          <span v-if="summaries.get(person.id)?.filledPages" class="nb-count-badge">
+            {{ summaries.get(person.id)?.filledPages }}
+          </span>
+        </button>
+        <p v-if="!filteredPeople.length" class="nb-helper-text">没有找到这个人。</p>
+      </div>
     </div>
+
+    <div v-show="menuOpen" class="nb-popover nb-menu" aria-label="手账选项">
+      <section>
+        <h3>视角</h3>
+        <div>
+          <button type="button" class="nb-pill-btn" :class="{ active: pose.isOpen && Math.abs(pose.yaw) <= 2 }" @click="showView(flatEditPose())">平铺编辑</button>
+          <button type="button" class="nb-pill-btn" :class="{ active: singlePage }" :aria-pressed="singlePage" @click="menuOpen = false; setSinglePage(!singlePage)">单页放大</button>
+          <button type="button" class="nb-pill-btn" :class="{ active: pose.isOpen && Math.abs(pose.yaw) > 2 }" @click="showView(angled3DPose())">3D 斜视</button>
+          <button type="button" class="nb-pill-btn" :class="{ active: !pose.isOpen && !backFacing }" @click="showView(closedFrontPose())">合上封面</button>
+          <button type="button" class="nb-pill-btn" :class="{ active: backFacing }" @click="showView(backCoverPose())">看封底</button>
+          <button type="button" class="nb-pill-btn" :class="{ 'soft-active': viewLocked }" @click="viewLocked = !viewLocked">{{ viewLocked ? '解锁视角' : '锁定视角' }}</button>
+        </div>
+      </section>
+      <section>
+        <h3>桌面灯光</h3>
+        <div>
+          <button v-for="m in DESK_MOODS" :key="m.id" type="button" class="nb-pill-btn" :class="{ active: deskMood === m.id }" @click="deskMood = m.id as 'day' | 'lamp' | 'night'">{{ m.short }}</button>
+        </div>
+      </section>
+      <section>
+        <h3>这本手账</h3>
+        <div>
+          <button type="button" class="nb-pill-btn" @click="menuOpen = false; addSpreadAndOpen()">新建跨页</button>
+          <button type="button" class="nb-pill-btn" :class="{ 'soft-active': workshopCollapsed }" data-notebook-toggle-workshop @click="workshopCollapsed = !workshopCollapsed">{{ workshopCollapsed ? '展开工坊' : '收起工坊' }}</button>
+          <button type="button" class="nb-pill-btn" :disabled="!scope || saving" data-notebook-export @click="downloadBackup">导出</button>
+          <label class="nb-pill-btn nb-import-btn">导入<input type="file" accept=".json,application/json" :disabled="!scope || saving" data-notebook-import @change="uploadBackup" /></label>
+          <button type="button" class="nb-pill-btn warn-btn" @click="removeCurrentSpread">删除本跨页</button>
+        </div>
+      </section>
+    </div>
+
+    </header>
 
     <!-- Main 2-Column 3D Workbench -->
     <div class="nb-studio-grid" :class="{ 'is-workshop-collapsed': workshopCollapsed }">
@@ -1045,28 +1242,11 @@ async function uploadBackup(event: Event) {
         @contextmenu="onStageContextMenu"
         @wheel="onStageWheel"
       >
-        <div class="nb-stage-hud-top">
-          <div class="nb-hud-badge-row">
-            <span class="nb-glass-chip">
-              {{ !pose.isOpen ? '封面 / 封底' : `第 ${activeSpreadIndex + 1} / ${spreads.length} 跨页` }}
-            </span>
-            <button
-              v-for="m in DESK_MOODS"
-              :key="m.id"
-              type="button"
-              class="nb-pill-btn"
-              :class="{ active: deskMood === m.id }"
-              @click="deskMood = m.id as 'day' | 'lamp' | 'night'"
-            >
-              {{ m.short }}
-            </button>
-          </div>
-          <div class="nb-hud-badge-row">
-            <button type="button" class="nb-pill-btn" @click="stepPrevPage">◀ 上一页</button>
-            <button type="button" class="nb-pill-btn" @click="stepNextPage">下一页 ▶</button>
-            <button type="button" class="nb-pill-btn warm-cta" data-scrapbook-new-spread @click="addSpreadAndOpen">+ 新建跨页</button>
-          </div>
-        </div>
+        <p v-if="notice || undo" class="nb-notice" role="status">
+          <span>{{ undo ? undo.label : notice }}</span>
+          <button v-if="undo" type="button" class="nb-pill-btn warm-cta" data-notebook-undo @click="runUndo">撤销</button>
+          <button v-else type="button" class="nb-pill-btn" aria-label="关闭提示" @click="notice = ''">×</button>
+        </p>
 
         <div ref="stageViewport" class="nb-stage-viewport" :style="{ perspective: `${stagePerspectivePx}px` }">
           <div class="nb-book-anchor" :style="themeCssVars">
@@ -1075,7 +1255,7 @@ async function uploadBackup(event: Event) {
               class="nb-book-solid"
               :class="{ 'is-gliding': bookGliding }"
               :style="{
-                transform: `translate3d(${panX}px, ${panY}px, 0) scale(${bookScale}) rotateX(${pose.pitch}deg) rotateY(${pose.yaw}deg)`,
+                transform: `translate3d(${panX + focusShift}px, ${panY}px, 0) scale(${bookScale}) rotateX(${pose.pitch}deg) rotateY(${pose.yaw}deg)`,
               }"
             >
               <!-- Spine Side Wall & Ribbon Tail -->
@@ -1473,18 +1653,27 @@ async function uploadBackup(event: Event) {
           </div>
         </div>
 
+        <div v-if="selectedItem && (!compact || workshopCollapsed)" class="nb-item-bar" role="toolbar" aria-label="选中的素材">
+          <button type="button" class="nb-pill-btn" @click="mutateSelectedItem({ scale: clamp(selectedItem.scale - 0.1, 0.45, 1.65) })">小一点</button>
+          <button type="button" class="nb-pill-btn" @click="mutateSelectedItem({ scale: clamp(selectedItem.scale + 0.1, 0.45, 1.65) })">大一点</button>
+          <button type="button" class="nb-pill-btn" @click="mutateSelectedItem({ rotate: selectedItem.rotate >= 45 ? -45 : clamp(selectedItem.rotate + 9, -45, 45) })">转一转</button>
+          <button type="button" class="nb-pill-btn nb-item-front" @click="reorderSelectedItem('front')">置顶</button>
+          <button type="button" class="nb-pill-btn warn-btn" @click="deleteSelectedItem">移除</button>
+          <button v-if="compact" type="button" class="nb-pill-btn" @click="activeTab = 'inspect'; workshopCollapsed = false">细调</button>
+          <button type="button" class="nb-pill-btn warm-cta" @click="selectedItemId = ''">好了</button>
+        </div>
+
         <div class="nb-stage-hud-bottom">
-          <div class="nb-hud-badge-row">
-            <button type="button" class="nb-pill-btn" :class="{ active: activeSide === 'left' }" @click="pose.isOpen || openFromCover(); selectPageSide('left')">当前编辑：左页</button>
-            <button type="button" class="nb-pill-btn" :class="{ active: activeSide === 'right' }" @click="pose.isOpen || openFromCover(); selectPageSide('right')">当前编辑：右页</button>
-            <button type="button" class="nb-pill-btn" :class="{ active: activeSide === 'cover' }" @click="glideToPose(closedFrontPose()); activeSide = 'cover'">编辑封面</button>
+          <div class="nb-hud-badge-row" role="group" aria-label="正在编辑">
+            <button type="button" class="nb-pill-btn" :class="{ active: activeSide === 'left' }" @click="pose.isOpen || openFromCover(); selectPageSide('left')">左页</button>
+            <button type="button" class="nb-pill-btn" :class="{ active: activeSide === 'right' }" @click="pose.isOpen || openFromCover(); selectPageSide('right')">右页</button>
+            <button type="button" class="nb-pill-btn" :class="{ active: activeSide === 'cover' }" @click="closeToCover">封面</button>
           </div>
-          <div class="nb-hud-badge-row">
-            <button type="button" class="nb-pill-btn" data-scrapbook-zoom-out @click="pose = zoomBookPose(pose, 1 / 1.25)">缩小</button>
-            <button type="button" class="nb-glass-chip nb-zoom-chip" data-scrapbook-zoom-value title="点击恢复默认大小与居中" @click="resetZoomAndPan">{{ zoomPercent }}%</button>
-            <button type="button" class="nb-pill-btn" data-scrapbook-zoom-in @click="pose = zoomBookPose(pose, 1.25)">放大</button>
+          <div class="nb-hud-badge-row" role="group" aria-label="缩放">
             <button v-if="hasViewOffset" type="button" class="nb-pill-btn" data-scrapbook-reset-view @click="resetZoomAndPan">居中复原</button>
-            <button type="button" class="nb-pill-btn warn-btn" @click="removeCurrentSpread">删除本跨页</button>
+            <button type="button" class="nb-pill-btn" aria-label="缩小" title="缩小" data-scrapbook-zoom-out @click="pose = zoomBookPose(pose, 1 / 1.25)">－</button>
+            <button type="button" class="nb-glass-chip nb-zoom-chip" data-scrapbook-zoom-value title="点击恢复默认大小与居中" @click="resetZoomAndPan">{{ zoomPercent }}%</button>
+            <button type="button" class="nb-pill-btn" aria-label="放大" title="放大" data-scrapbook-zoom-in @click="pose = zoomBookPose(pose, 1.25)">＋</button>
           </div>
         </div>
       </section>
@@ -1492,19 +1681,19 @@ async function uploadBackup(event: Event) {
       <!-- Right Workshop & Co-Authoring Panel -->
       <aside class="nb-workshop-pane" aria-label="手账工坊">
         <div class="nb-tab-bar" role="tablist">
-          <button type="button" class="nb-tab-btn" :class="{ active: activeTab === 'write' }" @click="activeTab = 'write'">书写外观</button>
-          <button type="button" class="nb-tab-btn" :class="{ active: activeTab === 'stickers' }" @click="activeTab = 'stickers'">贴纸扩展</button>
-          <button type="button" class="nb-tab-btn" :class="{ active: activeTab === 'world' }" @click="activeTab = 'world'">世界取材</button>
-          <button type="button" class="nb-tab-btn" :class="{ active: activeTab === 'inspect' }" @click="activeTab = 'inspect'">元素精调</button>
+          <button type="button" role="tab" class="nb-tab-btn" :class="{ active: activeTab === 'write' && !(compact && workshopCollapsed) }" :aria-selected="activeTab === 'write'" @click="openTab('write')">书写外观</button>
+          <button type="button" role="tab" class="nb-tab-btn" :class="{ active: activeTab === 'stickers' && !(compact && workshopCollapsed) }" :aria-selected="activeTab === 'stickers'" @click="openTab('stickers')">贴纸扩展</button>
+          <button type="button" role="tab" class="nb-tab-btn" :class="{ active: activeTab === 'world' && !(compact && workshopCollapsed) }" :aria-selected="activeTab === 'world'" @click="openTab('world')">世界取材</button>
+          <button type="button" role="tab" class="nb-tab-btn" :class="{ active: activeTab === 'inspect' && !(compact && workshopCollapsed) }" :aria-selected="activeTab === 'inspect'" @click="openTab('inspect')">元素精调</button>
         </div>
 
         <div v-if="book" class="nb-pane-scroll">
           <!-- TAB 1: Write, Co-author & Cover/Hardware -->
           <template v-if="activeTab === 'write'">
             <section class="nb-group-box nb-compose-card">
-              <h3>角色代写与贴画本页</h3>
+              <h3>请角色来写这一页</h3>
               <p class="nb-helper-text">
-                写完后正文、标题、天气心情与贴纸均可直接修改或拖动。
+                写好以后，文字和贴纸都还能继续改、拖着摆放。
               </p>
               <div class="nb-chip-grid">
                 <button type="button" class="nb-pill-btn" :class="{ active: composeSide === 'left' }" @click="composeSide = 'left'">写入左页</button>
@@ -1552,7 +1741,7 @@ async function uploadBackup(event: Event) {
                   :style="{ fontFamily: fs.displayStack }"
                   @click="setActiveFontStyle(fs.id as FontStyleId)"
                 >
-                  {{ fs.label }}
+                  {{ fontName(fs) }}
                 </button>
               </div>
               <div class="nb-ink-bar">
@@ -1843,6 +2032,25 @@ async function uploadBackup(event: Event) {
           </template>
         </div>
       </aside>
+    </div>
+
+    <div v-if="writing && book" class="nb-writer" role="dialog" aria-label="放大写字" :style="writing === 'left' ? leftPageStyleVars : rightPageStyleVars">
+      <div class="nb-writer-head">
+        <div role="group" aria-label="选择页面">
+          <button type="button" class="nb-pill-btn" :class="{ active: writing === 'left' }" @click="startWriting('left')">左页</button>
+          <button type="button" class="nb-pill-btn" :class="{ active: writing === 'right' }" @click="startWriting('right')">右页</button>
+        </div>
+        <span class="nb-page-label">第 {{ activeSpreadIndex + 1 }} 跨页</span>
+        <button type="button" class="nb-pill-btn warm-cta" data-notebook-write-done @click="writing = null">写好了</button>
+      </div>
+      <div class="nb-writer-meta">
+        <input v-model="activeSpread[writing].date" type="text" aria-label="日期" @input="markDirty()" />
+        <button type="button" class="nb-pill-btn" title="换一种天气" @click="cycleHeaderOption(writing, 'weather')">{{ activeSpread[writing].weather }}</button>
+        <button type="button" class="nb-pill-btn" title="换一种心情" @click="cycleHeaderOption(writing, 'mood')">{{ activeSpread[writing].mood }}</button>
+      </div>
+      <input v-model="activeSpread[writing].title" type="text" maxlength="60" class="nb-writer-title" placeholder="标题…" aria-label="标题" @input="markDirty()" />
+      <textarea ref="writerBody" v-model="activeSpread[writing].body" maxlength="2000" class="nb-writer-body" :class="`nb-paper-${activeSpread.paperStyle}`" placeholder="写点什么……" aria-label="正文" @input="markDirty()" />
+      <small class="nb-writer-count">{{ activeSpread[writing].body.length }} / 2000</small>
     </div>
   </section>
 </template>
