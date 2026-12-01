@@ -2,6 +2,9 @@ import { housingForInterior, type MajoHousingType } from '../runtime/majo-housin
 import { dayPhase as novelBackgroundPhase } from '../runtime/day-phase';
 import towerDay from '../../assets/backgrounds/toyokawa-executive-day.webp?inline';
 import towerNight from '../../assets/backgrounds/toyokawa-executive-night.webp?inline';
+import sfoAirportBg from '../../assets/backgrounds/sfo-airport-day.webp?inline';
+import californiaOpenAiBg from '../../assets/backgrounds/california-openai-day.webp?inline';
+import californiaAnthropicBg from '../../assets/backgrounds/california-anthropic-day.webp?inline';
 import parisEiffelBg from '../../assets/backgrounds/paris-eiffel-day.webp?inline';
 import parisArcBg from '../../assets/backgrounds/paris-arc-day.webp?inline';
 import parisLouvreBg from '../../assets/backgrounds/paris-louvre-day.webp?inline';
@@ -91,6 +94,10 @@ const backgrounds: Record<BackgroundFamily, Partial<Record<NovelBackgroundPhase,
 };
 
 const cityBackgrounds: Readonly<Record<string, string>> = {
+  'sfo-airport': sfoAirportBg,
+  'california-openai': californiaOpenAiBg,
+  'california-anthropic': californiaAnthropicBg,
+
   'paris-eiffel': parisEiffelBg,
   'paris-arc': parisArcBg,
   'paris-louvre': parisLouvreBg,
@@ -209,7 +216,7 @@ export const novelBackgroundLocations: Readonly<Record<string, BackgroundFamily>
   sports: 'park', promenade: 'park', campus: 'park',
   bookshop: 'commercial', convenience: 'commercial', 'street-cafe': 'commercial',
   'bus-stop': 'street', junction: 'street', neighborhood: 'street', 'city-roads': 'street',
-  'sfo-airport': 'commercial', 'california-openai': 'commercial', 'california-market': 'commercial',
+  'california-market': 'commercial',
   'pocket-park': 'park', 'city-park': 'park', home: 'street', commercial: 'commercial', downtown: 'commercial', 'grand-commercial': 'commercial',
   'takao-mountain': 'park', 'takao-summit': 'park', 'takao-teahouse': 'park', 'takao-onsen': 'commercial',
   circle: 'commercial', 'circle-cafe': 'commercial',

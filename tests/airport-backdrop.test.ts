@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import sfoArt from '../assets/backgrounds/sfo-airport-day.webp?inline';
+import openAiArt from '../assets/backgrounds/california-openai-day.webp?inline';
+import anthropicArt from '../assets/backgrounds/california-anthropic-day.webp?inline';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 
 describe('Haneda airport supplied backgrounds', () => {
@@ -22,12 +25,25 @@ describe('Haneda airport supplied backgrounds', () => {
     }
   });
 
-  it('keeps overseas airports and nearby city locations on their existing art', () => {
+  it('keeps Haneda artwork exclusive to Haneda', () => {
     for (const hour of [12, 18, 22]) {
-      expect(getNovelBackground('sfo-airport', hour)).toMatchObject({ source: 'legacy' });
       for (const location of ['sfo-airport', 'bus-stop', 'commercial', 'downtown', 'gate']) {
         expect(getNovelBackground(location, hour).id).not.toMatch(/^haneda-airport-/);
       }
+    }
+  });
+});
+
+describe('San Francisco location backgrounds', () => {
+  it.each([
+    ['sfo-airport', sfoArt],
+    ['california-openai', openAiArt],
+    ['california-anthropic', anthropicArt],
+  ])('uses the supplied artwork at %s across all three phases', (location, src) => {
+    for (const [hour, phase] of [[12, 'day'], [18, 'dusk'], [22, 'night']] as const) {
+      expect(getNovelBackground(location, hour)).toMatchObject({
+        id: location + '-day', src, phase, imagePhase: 'day', source: 'city-art',
+      });
     }
   });
 });

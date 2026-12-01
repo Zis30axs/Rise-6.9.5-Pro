@@ -1,0 +1,61 @@
+{
+  "kind": "user-requested-generated-images",
+  "imagePhase": "day",
+  "encoding": {
+    "format": "WebP",
+    "quality": 88,
+    "method": 6,
+    "resize": false,
+    "crop": false
+  },
+  "images": [
+    {
+      "locationId": "sfo-airport",
+      "source": {
+        "file": "旧金山机场出发大厅的金色午后.png",
+        "sha256": "f17315542751d96abdadfdaab96f68f4c078414ccf3a9eaf6b4ea84a81e82fa6"
+      },
+      "derived": {
+        "file": "sfo-airport-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 415418,
+        "sha256": "01d49eb39acf0a09473e07f7212f6b0d9a4bb1a6508e524227a8b4e8aaa34941"
+      }
+    },
+    {
+      "locationId": "california-openai",
+      "source": {
+        "file": "阳光下的橡木图书馆办公室.png",
+        "sha256": "81c3a031b6b7540208209ab1d524ac6f573e0626dba9e4ac62e43c8f69dc879f"
+      },
+      "derived": {
+        "file": "california-openai-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 308144,
+        "sha256": "2fa02791c792dde05d5cb9ceb8efd0be1c9aeb857e546cd3823841725bc6abd6"
+      }
+    },
+    {
+      "locationId": "california-anthropic",
+      "source": {
+        "file": "Anthropic办公室的静谧午后.png",
+        "sha256": "f50dd3cb1e763c48168127ace78cde5c51eea70edd0b3837fe29f80e5cc3f688"
+      },
+      "derived": {
+        "file": "california-anthropic-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 320374,
+        "sha256": "ae4d6e684e44c1dd0895cdacf5d2b1775e3253389466402a172d73c6f8f5a777"
+      }
+    }
+  ]
+}
