@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createApp, nextTick, reactive, toRaw, type App as VueApp } from 'vue';
 import App from '../src/frontend/App.vue';
+import LocationServices from '../src/frontend/LocationServices.vue';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
@@ -10,6 +11,25 @@ let app: VueApp | undefined;
 afterEach(() => {
   app?.unmount(); document.body.replaceChildren(); localStorage.clear();
   vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks();
+});
+
+it('参观回执显示湾区当地的日期和时间，并只在能打包时显示餐饮提示', async () => {
+  const state = createInitialState();
+  state.locationId = 'apple-park';
+  state.clock = { day: 2, hour: 2, minute: 0 };
+  const model = reactive({ state, busy: false, notice: '' } as ShellModel);
+  const actions = { dispatch(action: WorldAction) { model.state = reduceState(toRaw(model.state), action); } } as ShellActions;
+  const root = document.createElement('div');
+  app = createApp(LocationServices, { model, actions, novelMode: true });
+  app.mount(root);
+  expect(root.textContent).not.toContain('打包带走');
+  root.querySelector<HTMLButtonElement>('[data-use-location-service="apple-park-ar-model"]')!.click();
+  await vi.waitFor(() => expect(root.querySelector('[data-location-service-receipt]')?.textContent).toContain('第 1 天 10:20'));
+  expect(model.state.clock).toEqual({ day: 2, hour: 2, minute: 20 });
+  actions.dispatch({ type: 'novel_travel', locationId: 'google-canopy' });
+  await nextTick();
+  expect(root.querySelector('[data-package-service="drink-coffee"]')).not.toBeNull();
+  expect(root.querySelector('.location-service-note')?.textContent).toContain('打包带走');
 });
 
 it('连续吃同一道菜以及街边用餐后，手动和定时收起提示都保留食用结果', async () => {
