@@ -52,7 +52,7 @@ it('uses world pins between different local sheets and descends onto the airport
     expect(mid.x).toBeCloseTo((tokyo.x + paris.x) / 2);
     expect((await frame('waiting', 0, true)).x).toBeCloseTo(paris.x);
     const landed = await frame('descent', 1, true);
-    expect(landed.region).toBe('cdg');
+    expect(landed.region).toBe('paris');
     expect(landed.x).toBeCloseTo(positionOf('cdg-airport')!.pin.x);
   } finally { app.unmount(); }
 });

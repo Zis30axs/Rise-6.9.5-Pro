@@ -10,7 +10,10 @@ export type DistrictMark = { id: string; name: string; x: number; y: number };
 export type RouteEdge = { from: string; to: string; minutes: number; method: string; pts: number[][] };
 export type MapSheet = {
   name: string;
+  /** Everything the sheet draws; panning stays inside it. */
   bounds: number[];
+  /** Opening frame when it differs from bounds, e.g. Paris opens on the city and pans out to the airport. */
+  view?: number[];
   layers: Record<string, string>;
   pins: Pin[];
   roads?: RoadLabel[];
@@ -22,7 +25,7 @@ export type MapSheet = {
   graph?: { nodes: number[][]; edges: number[][] };
 };
 export const sheets: Record<Region, MapSheet> = data as unknown as Record<Region, MapSheet>;
-export const regions: Region[] = ['world', 'tokyo', 'beijing', 'california', 'london', 'moscow', 'paris', 'cdg'];
+export const regions: Region[] = ['world', 'tokyo', 'beijing', 'california', 'london', 'moscow', 'paris'];
 export const order = ['land', 'pavement', 'subblock', 'green', 'water', 'runway', 'minor', 'road', 'major', 'highway', 'rail', 'trail', 'block', 'landmark'];
 
 const position = new Map<string, { region: Region; pin: Pin }>();

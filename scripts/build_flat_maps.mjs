@@ -55,13 +55,16 @@ draw(pa,'water',[...xs.map(x=>[x,bank(x,-1)]),...xs.slice().reverse().map(x=>[x,
 for(const s of [-1,1])draw(pa,'major',xs.map(x=>[x,bank(x,s)+s]));
 for(const x of [-33,-10.5,5,18,42.1])draw(pa,'major',[[x,bank(x,-1)-2.7],[x,bank(x,1)+2.7]]);
 for(const p of load('assets/paris-sandbox/places.json'))pin(pa,'paris-'+p.id,p.name,p.target[0],p.target[2],p.area);
-const cdg=area('cdg','戴高乐机场',[-45,-23,45,22]);
-draw(cdg,'pavement',box(-10,-1,55,27),true);draw(cdg,'block',box(0,-19.6,89,4.5),true);
-draw(cdg,'block',circle(-13,-1,8.75),true);draw(cdg,'green',circle(-13,-1,2.64),true);
-draw(cdg,'block',box(24,6.05,12.2,6.7),true);
-for(let k=0;k<6;k++){const a=(8+k*57)*Math.PI/180;draw(cdg,'block',circle(-13+12.25*Math.cos(a),-1+12.25*Math.sin(a),2.5),true)}
-draw(cdg,'major',[[-10,8.7],[-4,12.8],[6,13.4],[15,9],[25,9]]);draw(cdg,'road',[[-44,16.6],[44,16.6]]);
-for(const p of load('assets/paris-sandbox/airport.json'))pin(cdg,p.id,p.name,p.target[0],p.target[2],p.area);
+// The airport shares the Paris sheet: same placement as data.json, 0.45× the airport's own frame, centred north-east of the city.
+const air=([x,y])=>[100+.45*x,-72+.45*y],airDraw=(k,ps,closed=false)=>draw(pa,k,ps.map(air),closed);
+pa.bounds=[-68,-88,128,42];pa.view=[-49,-31,49,31];
+airDraw('pavement',box(-10,-1,55,27),true);airDraw('block',box(0,-19.6,89,4.5),true);
+airDraw('block',circle(-13,-1,8.75),true);airDraw('green',circle(-13,-1,2.64),true);
+airDraw('block',box(24,6.05,12.2,6.7),true);
+for(let k=0;k<6;k++){const a=(8+k*57)*Math.PI/180;airDraw('block',circle(-13+12.25*Math.cos(a),-1+12.25*Math.sin(a),2.5),true)}
+airDraw('major',[[-10,8.7],[-4,12.8],[6,13.4],[15,9],[25,9]]);airDraw('road',[[-44,16.6],[44,16.6]]);
+draw(pa,'rail',[[32,1.4],[34,-12],[37,-26],[50,-38],[66,-48],[84,-58],[98,-65],air([12,13])]);
+for(const p of load('assets/paris-sandbox/airport.json'))pin(pa,p.id,p.name,...air([p.target[0],p.target[2]]),p.area);
 const world=area('world','世界',[-180,-85,180,85]);
 const {withAntarcticaCountry}=await server.ssrLoadModule('/src/frontend/atlas-globe.ts');
 for(const f of withAntarcticaCountry(load('src/frontend/atlas-data.json').countries.features)){

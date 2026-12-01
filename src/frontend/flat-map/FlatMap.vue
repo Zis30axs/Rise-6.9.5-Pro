@@ -37,7 +37,7 @@ const openMacro = ref<Record<string, boolean>>({ asia: true, europe: true, ameri
 const openGroupFold = ref<Record<string, boolean>>({});
 const macroGroups = [
   { id: 'asia', label: '东亚沙盘', items: ['tokyo', 'beijing'] as Region[] },
-  { id: 'europe', label: '欧洲沙盘', items: ['london', 'moscow', 'paris', 'cdg'] as Region[] },
+  { id: 'europe', label: '欧洲沙盘', items: ['london', 'moscow', 'paris'] as Region[] },
   { id: 'america', label: '北美沙盘', items: ['california'] as Region[] },
   { id: 'global', label: '全球总览', items: ['world'] as Region[] },
 ];
@@ -45,10 +45,11 @@ const showBuildings = ref(true), showRoads = ref(true);
 
 const stage = ref<HTMLElement>(), svg = ref<SVGSVGElement>(), size = ref({ w: 680, h: 440 });
 const center = ref({ x: 0, y: 0 }), zoom = ref(1);
-const scale = computed(() => {
-  const [a, b, c, d] = sheet.value.bounds;
-  return Math.min((size.value.w - 38) / (c - a), (size.value.h - 44) / (d - b)) * zoom.value;
-});
+const fit = (box: number[]) => Math.min((size.value.w - 38) / (box[2] - box[0]), (size.value.h - 44) / (box[3] - box[1]));
+const home = computed(() => sheet.value.view || sheet.value.bounds);
+const scale = computed(() => fit(home.value) * zoom.value);
+/** A sheet wider than its opening frame can zoom out until all of it fits. */
+const minZoom = computed(() => Math.min(0.8, fit(sheet.value.bounds) / fit(home.value)));
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
 const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
@@ -185,7 +186,7 @@ function bounded(x: number, y: number) {
   center.value = { x: clamp(x, a, c), y: clamp(y, b, d) };
 }
 function reset() {
-  const [a, b, c, d] = sheet.value.bounds;
+  const [a, b, c, d] = home.value;
   zoom.value = region.value === 'tokyo' ? 1.4 : 1;
   bounded((a + c) / 2, (b + d) / 2);
 }
@@ -237,7 +238,7 @@ function filterGroup(name: string) {
 }
 function changeZoom(f: number, px = size.value.w / 2, py = size.value.h / 2) {
   const s = scale.value, old = center.value;
-  zoom.value = clamp(zoom.value * f, 0.8, 36);
+  zoom.value = clamp(zoom.value * f, minZoom.value, 36);
   bounded(old.x + (px - size.value.w / 2) * (1 / s - 1 / scale.value), old.y + (py - size.value.h / 2) * (1 / s - 1 / scale.value));
 }
 function choose(p: Pin) {

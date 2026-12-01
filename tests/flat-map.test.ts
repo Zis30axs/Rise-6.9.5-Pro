@@ -15,7 +15,12 @@ it('covers the authoritative destinations once, including overseas airports, wit
  expect(pins.sort()).toEqual(novelDestinations.map(p=>p.id).sort());
  for(const k of regions){const s=sheets[k];expect(Object.values(s.layers).every(p=>p.startsWith('M')&&!p.includes('NaN'))).toBe(true);
  for(const p of s.pins){expect(p.x).toBeGreaterThanOrEqual(s.bounds[0]);expect(p.x).toBeLessThanOrEqual(s.bounds[2]);expect(p.y).toBeGreaterThanOrEqual(s.bounds[1]);expect(p.y).toBeLessThanOrEqual(s.bounds[3])}}
- expect(positionOf('haneda-airport')?.region).toBe('tokyo');expect(positionOf('cdg-airport')?.region).toBe('cdg');
+ expect(positionOf('haneda-airport')?.region).toBe('tokyo');
+ // The airport sits on the Paris sheet, north-east of the city frame the sheet opens on.
+ expect(regions).not.toContain('cdg');
+ const [l,t,r,b]=sheets.paris.view!;
+ for(const id of ['cdg-airport','paris-roissypole']){const p=positionOf(id)!;expect(p.region).toBe('paris');expect(p.pin.x>r&&p.pin.y<t).toBe(true)}
+ for(const p of sheets.paris.pins.filter(p=>!/^cdg-|roissypole/.test(p.id))){expect(p.x).toBeGreaterThanOrEqual(l);expect(p.x).toBeLessThanOrEqual(r);expect(p.y).toBeGreaterThanOrEqual(t);expect(p.y).toBeLessThanOrEqual(b)}
  for(const id of ['apple-park','google-canopy'])expect(positionOf(id)?.region).toBe('california');
  expect(positionOf('googleplex')).toBeUndefined();
 });
@@ -41,12 +46,12 @@ it('opens every region, previews blocked trips and exhibits, and locates the sam
  const app=createApp(MapView,{model:m,actions:{dispatch} as unknown as ShellActions,novelMode:true});
  try{app.mount(el);await nextTick();
  const original=el.querySelector('.fm-detail h3')?.textContent;
- for(const [region,id] of [['world','atlas-fuji'],['tokyo','library'],['beijing','beijing-forbidden-city'],['california','apple-park'],['london','london-anon-school'],['moscow','moscow-palace-soviets'],['paris','paris-eiffel'],['cdg','cdg-airport']]){
+ for(const [region,id] of [['world','atlas-fuji'],['tokyo','library'],['beijing','beijing-forbidden-city'],['california','apple-park'],['london','london-anon-school'],['moscow','moscow-palace-soviets'],['paris','paris-eiffel'],['paris','cdg-airport']]){
   const area=el.querySelector<HTMLSelectElement>('.fm-region select')!;area.value=region;area.dispatchEvent(new Event('change'));await nextTick();
   const input=el.querySelector<HTMLInputElement>('.fm-tools input')!;input.value=id;input.dispatchEvent(new Event('input'));await nextTick();
   el.querySelector<HTMLButtonElement>('[data-place="'+id+'"]')!.click();await nextTick();
   expect(el.querySelector('.fm-detail h3')?.textContent).not.toBe('');
-  if (['beijing','california','london','moscow','paris','cdg'].includes(region)) {
+  if (['beijing','california','london','moscow','paris'].includes(region)) {
     const image = el.querySelector<HTMLImageElement>('.fm-bg-preview img');
     expect(image?.getAttribute('src')).toMatch(/(?:\.webp|data:image\/webp)/);
     expect(image?.alt).toContain(el.querySelector('.fm-detail h3')!.textContent);

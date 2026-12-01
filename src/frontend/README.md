@@ -1,6 +1,6 @@
 ## 全区域二维地图（2026-11-24）
 
-地图入口为 `MapView.vue`，首次使用默认二维。八张离线地图包括世界总览、东京、北京、加州、巴黎、戴高乐机场，以及仅供浏览的伦敦与莫斯科。卡内底图以 `flat-map/data.json` 为准，包含手工细化的路网与地标。维护时可用 `node scripts/build_flat_maps.mjs` 在 `dist/flat-maps/source-geometry.json` 生成原沙盘坐标供对照。用 `node scripts/export_flat_maps.mjs <目录>` 可从卡内底图导出 20 张 SVG 和地点索引。切回二维会释放已暂停的东京渲染器。
+地图入口为 `MapView.vue`，首次使用默认二维。七张离线地图包括世界总览、东京、北京、加州、巴黎，以及仅供浏览的伦敦与莫斯科。戴高乐机场画在巴黎图的东北角：按机场自身坐标缩小到 0.45 倍放在市区外侧，与市区之间用 RER B 线相连并标注实际约 25 公里；巴黎图打开时仍按 `view` 先显示市区，拖动或缩小可看到机场。3D 沙盘仍分市区和机场两块。卡内底图以 `flat-map/data.json` 为准，包含手工细化的路网与地标。维护时可用 `node scripts/build_flat_maps.mjs` 在 `dist/flat-maps/source-geometry.json` 生成原沙盘坐标供对照。用 `node scripts/export_flat_maps.mjs <目录>` 可从卡内底图导出 19 张 SVG 和地点索引。切回二维会释放已暂停的东京渲染器。
 
 # 2026-10-19：常驻操作与独立背包
 
