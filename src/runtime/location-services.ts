@@ -250,6 +250,14 @@ export function getLocationServices(state: Pick<WorldState, 'locationId' | 'inte
     && (service.id !== CONSTRUCTION_BACKEND_JOB_ID || state.academics?.majorId === 'computer-science'));
 }
 
+/** Food and drink sold over the counter: eat it here now, or pack it for later. */
+export function isCounterService(serviceId: string): boolean {
+  return getServiceTakeawayItem(serviceId) !== null;
+}
+export function getCounterServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
+  return getLocationServices(state).filter(service => isCounterService(service.id));
+}
+
 /** Pay for the portion plus packaging now; nutrition is settled only on later use. */
 export function getTakeawayQuote(state: WorldState, serviceId: string, quantity = 1) {
   const service = locationServiceCatalog.find(entry => entry.id === serviceId) ?? null;

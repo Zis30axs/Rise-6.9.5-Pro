@@ -957,6 +957,12 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         next = reduceLegacyState(next, { type: 'novel_travel', locationId: protagonistHomeRooms[owner] });
         break;
       }
+      case 'talk': {
+        // A leading talk was already opened through the button's encounter path; after a move it settles here, in order.
+        if (next.scene?.encounterId !== action.personId)
+          next = reduceLegacyState(next, { type: 'encounter', personId: action.personId }, worldAuthority);
+        break;
+      }
       case 'exchange_contact': {
         const person = worldSceneRoster({ ...next, protagonists: worldAuthority?.protagonists })
           .find(({ person, canTalk }) => canTalk && person.id === action.npcId && !person.protagonistId)?.person;
@@ -1712,6 +1718,10 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       next.scene.encounterId = person.id;
       break;
     }
+    case 'end_encounter': {
+      if (next.scene) next.scene.encounterId = null;
+      break;
+    }
     case 'travel': {
       if (isParisLocation(next.locationId) || isParisLocation(action.locationId)) {
         return reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId });
@@ -2314,12 +2324,32 @@ function commitNarrativeMessaging(state: WorldState, actions: readonly StoryActi
   return next;
 }
 
+/** A talk with no move before it opens the turn, exactly as if the talk button had been pressed first. */
+function leadingTalk(actions: readonly StoryAction[]): string | null {
+  for (const action of actions) {
+    if (action.type === 'travel' || action.type === 'go_home') return null;
+    if (action.type === 'talk') return action.personId;
+  }
+  return null;
+}
+function openStoryTalk(state: WorldState, actions: readonly StoryAction[], ownerOverride?: ProtagonistId): WorldState {
+  const personId = leadingTalk(actions);
+  return personId && state.scene?.encounterId !== personId ? reduceState(state, { type: 'encounter', personId }, ownerOverride) : state;
+}
+/** A talk after a move settled in order; remember the meeting if the two are still face to face at the end. */
+function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[]): WorldState {
+  if (leadingTalk(actions)) return state;
+  const talk = actions.find((action): action is Extract<StoryAction, { type: 'talk' }> => action.type === 'talk');
+  if (!talk || isProtagonistEncounter(talk.personId) || state.scene?.encounterId !== talk.personId) return state;
+  return recordNpcEncounter(state, talk.personId);
+}
+
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','exchange_contact','mutsumi_balance'].includes(action.type));
-  const before = needsWorld ? enableProtagonists(parsed) : parsed;
+  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','exchange_contact','mutsumi_balance','talk'].includes(action.type));
+  const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动');
-  const withSkills = applySocialSkillTurn(clearDepartedProtagonistEncounters(after), actions, turnId, before);
+  const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
   const sent = commitNarrativeMessaging(withSkills, actions, turnId);
   const invited = recordSocialInvitations(sent, actions, turnId,
     id => worldScenePeople(sent).find(person => person.id === id)?.name ?? null);
@@ -2331,7 +2361,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
   const parsed = parseState(state);
   const needsWorld = !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
-    result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','exchange_contact','mutsumi_balance'].includes(action.type)));
+    result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','exchange_contact','mutsumi_balance','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly
   // summary; commit its ordinary story/actions first, then atomically apply the
@@ -2369,17 +2399,21 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
     throw new Error('本轮未触发若叶睦心境交涉条件，禁止提交 mutsumi_balance');
   }
   const reservedOtherSide = new Set((otherSide ?? []).flatMap(event => event.protagonists));
-  const finished = clearDepartedProtagonistEncounters(finishPersonalChange(before, commitLegacyStoryTurn(legacyView(before), input, legacyResult, ids, now, before), '剧情结算', reservedOtherSide));
-  const withSkills = applySocialSkillTurn(finished, narrativeActions, ids.assistantId, before);
+  // Saying "I go and talk to her" settles like pressing the talk button: a leading talk opens
+  // the turn so this turn's dialogue is already face to face; replays keep the saved state.
+  const turnStart = alreadyCommitted ? before : openStoryTalk(before, narrativeActions);
+  const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, now, turnStart), '剧情结算', reservedOtherSide));
+  const finished = alreadyCommitted ? committed : recordLateStoryTalk(committed, narrativeActions);
+  const withSkills = applySocialSkillTurn(finished, narrativeActions, ids.assistantId, turnStart);
   const sent = commitNarrativeMessaging(withSkills, narrativeActions, ids.assistantId);
   const invited = recordSocialInvitations(sent, narrativeActions, ids.assistantId,
     id => worldScenePeople(sent).find(person => person.id === id)?.name ?? null);
   const withAgenda = applySocialAgendaActions(invited,narrativeActions,ids.assistantId);
   const settled = acknowledgeCourtTransfers(applyStoryTransferLegs(withAgenda, narrativeActions, ids.assistantId), narrativeActions, ids.assistantId, withAgenda);
-  const sideCommitted = commitOtherSideEvents(before, settled, otherSide ?? [], ids.assistantId, returnStory);
-  const next = commitNpcDialogue(before, recordProtagonistNarrative(before, sideCommitted, validated, ids.assistantId), input, validated, ids.assistantId);
+  const sideCommitted = commitOtherSideEvents(turnStart, settled, otherSide ?? [], ids.assistantId, returnStory);
+  const next = commitNpcDialogue(turnStart, recordProtagonistNarrative(turnStart, sideCommitted, validated, ids.assistantId), input, validated, ids.assistantId);
   if (next.protagonists) {
-    const oldStrategy = before.protagonists?.strategy;
+    const oldStrategy = turnStart.protagonists?.strategy;
     const newStrategy = next.protagonists.strategy;
     if (!oldStrategy || !newStrategy) throw new Error('国策存档未初始化，拒绝提交不完整的剧情效果');
     const saved = commitStrategyNarrative(oldStrategy, newStrategy,
@@ -2392,10 +2426,10 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   recordWeeklyStory(next, activeProtagonist(next), ids.assistantId, validated.text + (returnStory ? '\n' + returnStory : ''));
   captureNewJournalEvidence(finished, next);
   applyWeeklySummary(next, result.weeklySummary);
-  acknowledgeAgendaNarration(before,next);
-  const withChronicle = acknowledgeWorldChronicle(before, next, alreadyCommitted ? undefined : worldChronicleReceipt);
-  const withGiftDaily = acknowledgeNpcGiftDaily(before, withChronicle, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
-  const withBalance = applyMutsumiBalanceTurn(before, withGiftDaily, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
+  acknowledgeAgendaNarration(turnStart,next);
+  const withChronicle = acknowledgeWorldChronicle(turnStart, next, alreadyCommitted ? undefined : worldChronicleReceipt);
+  const withGiftDaily = acknowledgeNpcGiftDaily(turnStart, withChronicle, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
+  const withBalance = applyMutsumiBalanceTurn(turnStart, withGiftDaily, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
   return parseState(commitWardrobeUpdates(seedWardrobe(withBalance, alreadyCommitted ? undefined : wardrobeBootstrap),
     alreadyCommitted ? [] : wardrobeUpdates ?? [], ids.assistantId));
 }

@@ -26,18 +26,21 @@ for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) 
     expect((await savedState()).inventory.some(row => row.itemId === dish)).toBe(false);
 
     await page.keyboard.press('Escape');
-    await selectDockAction(page, '地点');
-    await page.locator('[data-quick-service="eat-meal"]').click();
-    await expect(page.locator('[data-quick-service-receipt]')).toContainText('吃简餐');
+    // Meals are ordered from the venue counter, reached from the place window's highlighted entry.
+    const orderMeal = async () => {
+      await selectDockAction(page, '地点');
+      await page.locator('[data-window="location"] [data-place-counter]').click();
+      await page.locator('[data-food-counter] [data-counter-dine="eat-meal"]').click();
+      await expect(page.locator('[data-counter-receipt]')).toContainText('吃简餐');
+    };
+    await orderMeal();
     await page.keyboard.press('Escape');
     const chatReceipt = page.locator('[data-reading-layer] [data-local-activity-receipt]');
     await expect(chatReceipt).toBeVisible();
     await chatReceipt.getByRole('button', { name: '关闭提示' }).click();
     await expect(chatReceipt).toBeHidden();
 
-    await selectDockAction(page, '地点');
-    await page.locator('[data-quick-service="eat-meal"]').click();
-    await expect(page.locator('[data-quick-service-receipt]')).toContainText('吃简餐');
+    await orderMeal();
     await page.keyboard.press('Escape');
     await expect(chatReceipt).toBeVisible();
     const saved = (await savedState());

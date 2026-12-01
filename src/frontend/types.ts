@@ -245,6 +245,8 @@ export type WorldAction =
   | { type: 'travel'; locationId: string }
   | { type: 'walk'; x: number; z: number; yaw: number; seed: string }
   | { type: 'encounter'; personId: string }
+  /** Stop talking face to face; the person stays where they are. */
+  | { type: 'end_encounter' }
   | { type: 'wait'; minutes: number }
   | { type: 'read_phone'; id: string }
   | { type: 'complete_schedule'; id: string }
@@ -272,6 +274,8 @@ export interface Location {
 /** Validated narrative output. IDs, timestamps and read state are assigned by the runtime. */
 export type StoryAction =
   | { type: 'go_home' }
+  /** Walk up to a present person and start talking face to face; same settlement as the talk button. */
+  | { type: 'talk'; personId: string }
   | { type: 'exchange_contact'; npcId: string; consentQuote: string }
   | { type: 'send_sms'; targetId: string; text: string }
   | { type: 'social_invite'; targetId: string; source: 'meeting' | 'sms'; locationId: string; day: number; time: string; message: string;

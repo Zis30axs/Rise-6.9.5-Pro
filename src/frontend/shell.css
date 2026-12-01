@@ -20,6 +20,7 @@
 @import './novel-npc-portrait.css';
 @import './novel-invitation-portraits.css';
 @import './convenience-store.css';
+@import './food-counter.css';
 @import './cooking.css';
 @import './academic.css';
 @import './location-services.css';
@@ -345,6 +346,18 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 .uc-shell .hchip.hchip-move {
   color:#cfc7b7;
 }
+/* The person currently faced; pressing again ends the conversation. */
+.uc-shell .hchip.hchip-teal.hchip-facing { border-color:#7cc0ae; background:rgba(124,192,174,.32); color:#effffa; font-weight:600; }
+.hchip-facing .hchip-end { margin-left:2px; font-size:15px; line-height:1; opacity:.85; }
+/* Shops and counters lead the strip as filled buttons so they read as places to go in, not chatter. */
+.uc-shell .hchip.hchip-shop {
+  padding:0 13px 0 10px; border-color:#e9cf98; background:linear-gradient(180deg,#f1d9a6,#dcbb7a);
+  color:#1f1a10; font-weight:650; box-shadow:0 0 0 3px rgba(231,197,132,.14);
+}
+.uc-shell .hchip.hchip-shop:hover:not(:disabled) { border-color:#f6e2b8; background:#f4ddb0; }
+.uc-shell .hchip.hchip-shop small { color:#5a4520; font-weight:500; }
+.hchip-shop .hchip-icon { font-size:13px; line-height:1; }
+.hchip-shop::after { content:'›'; margin-left:1px; font-size:15px; line-height:1; color:#5a4520; }
 
 /* Composer */
 .composer {

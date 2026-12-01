@@ -9,3 +9,7 @@
 .place-action-options>button:hover{background:#e7d3a81a}.place-action-empty{align-self:center;font-size:12px;line-height:1.7;color:#c4c3b0}
 .uc-shell .reading-layer .room-activity-receipt{max-height:50px;overflow:auto;overscroll-behavior:contain}
 @media(max-width:760px){.place-action-row{gap:7px}.place-row-label{width:28px;font-size:11px}.place-row-label small{font-size:9px}.place-action-options{gap:6px}.uc-shell .place-action-options>button{font-size:11px;padding:7px 9px}.place-actions{margin-bottom:15px;gap:10px}}
+/* Shops and the venue counter open their own windows; fill them so they stand out from one-off activities. */
+.uc-shell .place-action-options>button.place-action-shop{border-color:#e9cf98;background:linear-gradient(180deg,#f1d9a6,#dcbb7a);color:#1f1a10;font-weight:650}
+.uc-shell .place-action-options>button.place-action-shop small{color:#5a4520;font-weight:500}
+.uc-shell .place-action-options>button.place-action-shop:hover:not(:disabled){background:#f4ddb0}

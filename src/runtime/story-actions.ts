@@ -54,6 +54,8 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
   if (!Array.isArray(value) || value.length > STORY_ACTION_LIMITS.actions) return invalid('每轮最多 12 项行动');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_skill').length > 1)
     return invalid('每轮最多一次社交技能练习');
+  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'talk').length > 1)
+    return invalid('每轮最多当面搭话一位人物');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'exchange_contact').length > 1)
     return invalid('每轮最多直接交换一位新联系人的号码');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'mutsumi_balance').length > 1)
@@ -103,6 +105,18 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
       case 'go_home': {
         record(raw, ['type'], path);
         return { type: 'go_home' };
+      }
+      case 'talk': {
+        // Same check as the talk button: the person must be here and able to talk right now.
+        const item = record(raw, ['type', 'personId'], path);
+        const personId = text(item.personId, 100, `${path} 搭话对象`);
+        // After a move in the same turn, presence is checked when the actions settle in order.
+        const movedFirst = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
+          ['travel', 'go_home'].includes(String((prior as Record<string, unknown>).type)));
+        if (replayTurnId || movedFirst) return { type: 'talk', personId };
+        const person = worldSceneRoster(state).find(row => row.person.id === personId && row.canTalk)?.person;
+        if (!person) return invalid(`${path} 搭话对象必须此刻在场且可以交谈`);
+        return { type: 'talk', personId: person.id };
       }
       case 'exchange_contact': {
         const item = record(raw, ['type', 'npcId', 'consentQuote'], path);

@@ -61,7 +61,9 @@ for (const viewport of viewports) {
     await noOverflow(page);
     await tool(page, '地点').click();
     await sakikoRow.getByRole('button', { name: '交流', exact: true }).click();
-    await expect(page.locator('textarea')).toHaveValue(/向丰川祥子打招呼/);
+    // Talking only chooses whom to face; the input stays the player's own words.
+    await expect(page.locator('textarea')).toHaveValue('');
+    await expect(page.locator('textarea')).toHaveAttribute('placeholder', '对丰川祥子说…');
     await expect(page.locator('[data-current-encounter]')).toContainText('丰川祥子');
     await expect(page.locator('[data-sakiko-sprite]')).toBeVisible();
     expect((await readState(helper)).unread_city.scene?.encounterId).toBe('protagonist-sakiko');
@@ -73,6 +75,7 @@ for (const viewport of viewports) {
         return '<story>|丰川祥子|平静|你也来到运动场了。|</story><phone_messages>[]</phone_messages>';
       };
     });
+    await page.locator('textarea').fill('你也来运动场了？');
     await page.locator('button[type="submit"]').click();
     await expect(page.locator('[data-toggle-dialogue]')).toContainText('展开对白');
     await page.locator('[data-toggle-dialogue]').click();
@@ -95,7 +98,9 @@ for (const viewport of viewports) {
     await expect(shortcut).toContainText('同在此地');
     await page.screenshot({ path: `${out}/${size}-sports-3d.png` });
     await shortcut.click();
-    await expect(page.locator('textarea')).toHaveValue(/向丰川祥子打招呼/);
+    // Talking only chooses whom to face; the input stays the player's own words.
+    await expect(page.locator('textarea')).toHaveValue('');
+    await expect(page.locator('textarea')).toHaveAttribute('placeholder', '对丰川祥子说…');
     expect((await readState(helper)).unread_city.scene?.encounterId).toBe('protagonist-sakiko');
     await noOverflow(page);
     expect(errors).toEqual([]);
@@ -119,7 +124,7 @@ test('same room protagonist appears on map and can be selected for conversation'
   await tool(page, '地点').click();
   const row = page.locator('[data-nearby-people] > div').filter({ hasText: '丰川祥子' });
   await row.getByRole('button', { name: '交流', exact: true }).click();
-  await expect(page.locator('textarea')).toHaveValue(/向丰川祥子打招呼/);
+  await expect(page.locator('textarea')).toHaveAttribute('placeholder', '对丰川祥子说…');
   expect(errors).toEqual([]);
 });
 
