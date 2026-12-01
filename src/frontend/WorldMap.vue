@@ -751,7 +751,7 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
 
 <template>
   <BeijingSandbox v-if="showBeijing" :location-id="model.state.locationId" :routes="beijingRoutes" :clock="model.state.clock" :quote="beijingQuote" :busy="model.busy" @travel="travelTo" @back="showBeijing = false" />
-  <CaliforniaSandbox v-else-if="isCaliforniaLocalLocation(model.state.locationId)" :location-id="model.state.locationId" :places="californiaPlaces" :routes="overseasRoutes" :busy="model.busy" @travel="travelTo" />
+  <CaliforniaSandbox v-else-if="isCaliforniaLocalLocation(model.state.locationId)" :location-id="model.state.locationId" :places="californiaPlaces" :routes="overseasRoutes" :busy="model.busy" :closable="closable" @travel="travelTo" @flat="setMapMode('2d')" @close="emit('close')" />
   <div v-else class="world-map" :data-map-layer="layer" :data-map-district="detailDistrict ?? ''">
     <ParisSandbox v-if="parisOpened" :open="showParis" :location-id="model.state.locationId" :busy="model.busy" :routes="parisRoutes" :local-time="parisTime" :quote="id => novelQuotes.get(id)" @travel="departParis" @back="showParis = false" />
     <component :is="'style'">{{ tokyoAtlasCss }}</component>

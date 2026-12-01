@@ -416,7 +416,6 @@ function saveCalendar() {
             <article class="debug-country-card">
               <h3>加州沙盘</h3>
               <div class="debug-presets">
-                <button type="button" data-debug-sandbox="cdg-airport" :disabled="model.busy" @click="teleportTo('cdg-airport', true, true)">巴黎戴高乐机场 · 打开沙盘</button>
                 <button type="button" data-debug-sandbox="sfo-airport" :disabled="model.busy" @click="teleportTo('sfo-airport', true, true)">旧金山机场 · 打开沙盘</button>
                 <button type="button" data-debug-sandbox="california-openai" :disabled="model.busy" @click="teleportTo('california-openai', true, true)">OpenAI 旧金山 · 打开沙盘</button>
                 <button type="button" data-debug-sandbox="california-los-angeles" :disabled="model.busy" @click="teleportTo('california-los-angeles', true, true)">洛杉矶 · 打开沙盘</button>
@@ -430,6 +429,13 @@ function saveCalendar() {
                 <button type="button" data-debug-sandbox="gate" :disabled="model.busy" @click="teleportTo('gate', true, true)">校园南门 · 打开沙盘</button>
                 <button type="button" data-debug-sandbox="haneda-airport" :disabled="model.busy" @click="teleportTo('haneda-airport', true, true)">羽田机场 · 打开沙盘</button>
                 <button type="button" data-debug-sandbox="circle" :disabled="model.busy" @click="teleportTo('circle', true, true)">CiRCLE · 打开沙盘</button>
+              </div>
+            </article>
+
+            <article class="debug-country-card">
+              <h3>巴黎沙盘</h3>
+              <div class="debug-presets">
+                <button type="button" data-debug-sandbox="cdg-airport" :disabled="model.busy" @click="teleportTo('cdg-airport', true, true)">巴黎戴高乐机场 · 打开沙盘</button>
               </div>
             </article>
           </div>

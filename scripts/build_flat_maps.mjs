@@ -2,6 +2,7 @@
 import { createServer } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { californiaLand } from './california-flat-map.mjs';
 const server = await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});
 try {
 const load = file=>JSON.parse(readFileSync(file,'utf8'));
@@ -39,8 +40,8 @@ for(const [p] of bg.LAKES)draw(bj,'water',p,true);
 for(const [p] of bg.roads)draw(bj,'major',p);
 for(const r of b.routes)draw(bj,'trail',r.points);
 for(const p of b.places)pin(bj,p.id,p.name,p.x,p.z,b.categories[p.category]?.name);
-const c=load('assets/california-sandbox/sandbox.json'),ca=area('california','加州',[-216,-240,125,245]);
-for(const poly of c.shore)draw(ca,'land',poly,true);
+const c=load('assets/california-sandbox/sandbox.json'),ca=area('california','加州',[-216,-240,216,245]);
+for(const ring of californiaLand(c,readFileSync('assets/california-sandbox/sandbox.glb')))draw(ca,'land',ring,true);
 for(const r of c.routes)draw(ca,'major',r.points.filter((_,i,a)=>i%5===0||i===a.length-1).map(p=>[p.x,p.z]));
 for(const p of c.landmarks)pin(ca,p.id,p.name,p.x,p.z,c.districts.find(d=>d.id===p.district)?.name);
 for(const p of c.sights)pin(ca,p.id,p.name,p.x,p.z,'观景点','sight');

@@ -1,5 +1,5 @@
 // Map-only adaptation of the user-provided California sandbox. Runtime state stays with the host.
-import { arrangeMapLabels } from './map-label-layout';
+import { arrangeMapLabels, mapLabelsOverlap } from './map-label-layout';
 import { computeRectOutlineFromScreenCorners, estimateFloatingLabelWidth } from './sandbox-zone-overlay';
 const regions = {
   state: { center:[0,2], limit:[-204,200,-232,235], fit:[445,420], min:.88, max:3.4 },
@@ -8,6 +8,7 @@ const regions = {
   la: { center:[34.8,160.6], limit:[19,47,150,174], fit:[25,20], min:.8, max:4 },
 };
 const clamp = (value,lo,hi) => Math.max(lo,Math.min(hi,value));
+const MAX_LABEL_SHIFT = 50;
 function constrainCamera(view, f) {
   if (!(f.zoom>0)) return;
   const [xmin,xmax,zmin,zmax] = f.limits;
@@ -107,7 +108,9 @@ function choose(id) {
   clearSight();
   const changed = selected !== id;
   selected = id;
-  if (changed) setScope(locations.get(id).district === 'bay-area' ? 'bay' : 'state');
+  // A clicked marker is already on screen. Only a close-up and the statewide bay marker change the view.
+  const inBay = bayPlaces.has(id);
+  if (changed && (view.scope === 'close' || (view.scope === 'state' && inBay))) setScope(inBay ? 'bay' : 'state');
   requestDraw();
   options.onSelect?.(id);
 }
@@ -184,9 +187,8 @@ function mapPoint(lat, lon, y = 0) {
   return { x:(lon + 119.25) * (480 / 9.5) * .7984, z:(37.25 - lat) * (480 / 9.5), y };
 }
 const notes = [
-  {scope:'state', pos:mapPoint(35.35,-123.55), title:'PACIFIC OCEAN', style:'ocean'},
-  {scope:'state', pos:mapPoint(40.35,-117.9), title:'NEVADA', style:''},
-  {scope:'state', pos:mapPoint(38.35,-120.1,41), title:'SIERRA NEVADA', style:''},
+  {scope:'state', pos:mapPoint(35.35,-123.55), title:'太平洋', style:'ocean'},
+  {scope:'state', pos:mapPoint(40.35,-117.9), title:'内华达州', style:''},
   {scope:'bay', pos:mapPoint(37.85,-122.65), title:'太平洋', style:'water'},
   {scope:'bay', pos:mapPoint(37.65,-122.22), title:'旧金山湾', style:'water'},
   {scope:'bay', pos:mapPoint(37.83,-122.19,1.6), title:'奥克兰', style:''},
@@ -490,7 +492,7 @@ function drawPins(f) {
     button.classList.toggle('selected', isSel);
     button.classList.toggle('current', isCur);
     const w = estimateFloatingLabelWidth(district.name, narrow ? 13 : 14.5, 16, 56, 138);
-    labelCandidates.push({ id: `district:${district.id}`, x: p.x, y: p.y, width: w, height: narrow ? 22 : 24, priority: 0.6 });
+    labelCandidates.push({ id: `district:${district.id}`, x: p.x, y: p.y, width: w, height: narrow ? 22 : 24, priority: district.id === 'bay-area' ? (narrow ? 2.7 : 0.5) : narrow ? 3 : 0.6 });
     pinAnchors.set(`district:${district.id}`, { x: p.x, y: p.y, picked: isSel, kind: 'district', button });
   }
 
@@ -532,10 +534,12 @@ function drawPins(f) {
     text.classList.toggle('selected',picked);
     text.classList.toggle('current',current);
     text.classList.toggle('bay-lead',bay);
-    const labelText = !bay && place.id === start ? '旧金山湾区' : labels[place.id] ?? place.name;
+    const labelText = labels[place.id] ?? place.name;
     text.textContent = labelText;
     button.style.left = `${p.x}px`;
     button.style.top = `${p.y}px`;
+    // Statewide, the airport marker stands for the whole bay and the district label already says so.
+    if (view.scope === 'state' && place.id === start) { text.hidden = true; continue; }
     const [dx, dy] = bay ? (bayCallouts[place.id] ?? [1, -1]) : [0.85, -0.55];
     const dist = bay ? (f.w < 500 ? 28 : 44) : 22;
     const width = Math.max(48, text.offsetWidth || estimateFloatingLabelWidth(labelText, bay ? 13 : 12, 16, 48, 144));
@@ -562,9 +566,14 @@ function drawPins(f) {
   renderOutlinesSvg(zones);
   const reserved = [
     { x: f.w / 2, y: 27, width: f.w, height: 58 },
-    { x: f.w / 2, y: f.h - 25, width: f.w, height: 54 },
+    // Small screens hide the legend, which leaves only the tool buttons in the bottom corner.
+    narrow && !legend.offsetWidth
+      ? { x: f.w - tools.offsetWidth / 2 - 9, y: f.h - 31, width: tools.offsetWidth + 4, height: 54 }
+      : { x: f.w / 2, y: f.h - 25, width: f.w, height: 54 },
+    // Bay callouts have room to stand beside their markers; keep every marker uncovered there.
+    ...(bay ? [...pinAnchors.values()].filter(anchor => anchor.kind === 'place').map(anchor => ({ x: anchor.x, y: anchor.y, width: 12, height: 12 })) : []),
   ];
-  const arranged = arrangeMapLabels(labelCandidates, f.w, f.h, reserved);
+  const arranged = arrangeMapLabels(labelCandidates.map(label => ({ ...label, maxShift: MAX_LABEL_SHIFT })), f.w, f.h, reserved);
   for (const [id, info] of pinAnchors) {
     const box = arranged.get(id);
     if (info.kind === 'district') {
@@ -592,6 +601,11 @@ function drawPins(f) {
     const skipLandmark = note.style === 'landmark' && f.w < 500;
     note.node.hidden=note.scope!==view.scope||skipLandmark||p.x<25||p.x>f.w-70||p.y<65||p.y>f.h-65;
     note.node.style.left=`${p.x}px`;note.node.style.top=`${p.y}px`;
+    if (note.node.hidden) continue;
+    // Scenery names yield to the names of places that can be chosen.
+    const width = note.node.offsetWidth || note.title.length * 15, height = note.node.offsetHeight || 16;
+    const box = { x: p.x + width / 2, y: p.y + height / 2, width, height };
+    note.node.hidden = [...arranged.values()].some(label => mapLabelsOverlap(box, label, 2));
   }
 }
 const sightPins = [...sights.values()].map(sight=>{
@@ -704,7 +718,9 @@ function update(next = {}) {
     const changed = selected !== next.selectedId || selectedSight !== null;
     selected = next.selectedId;
     clearSight();
-    if (changed) setScope(locations.get(selected)?.district === 'bay-area' ? 'bay' : 'state');
+    // A list choice resets the view so the place is visible; Los Angeles stays in its own view.
+    const home = bayPlaces.has(selected) ? 'bay' : view.scope === 'la' && selected === 'california-los-angeles' ? 'la' : 'state';
+    if (changed) setScope(home);
   }
   if ('route' in next) selectedRoute = (next.route ?? []).flatMap(leg => {
     if (Array.isArray(leg.points)) return [leg];

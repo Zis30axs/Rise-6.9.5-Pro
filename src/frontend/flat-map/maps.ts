@@ -15,6 +15,8 @@ export type MapSheet = {
   pins: Pin[];
   roads?: RoadLabel[];
   shields?: RoadShield[];
+  /** Dense, winding road data: keep road names and badges off the markers. */
+  declutter?: boolean;
   districts?: DistrictMark[];
   routeGraph?: RouteEdge[];
   graph?: { nodes: number[][]; edges: number[][] };

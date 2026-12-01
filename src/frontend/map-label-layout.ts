@@ -1,5 +1,9 @@
 export interface MapLabelBox { x: number; y: number; width: number; height: number }
-export interface MapLabelCandidate extends MapLabelBox { id: string; priority: number }
+export interface MapLabelCandidate extends MapLabelBox {
+  id: string; priority: number;
+  /** Farthest a label may move from its requested spot; beyond that it is left out. */
+  maxShift?: number;
+}
 
 export function mapLabelsOverlap(a: MapLabelBox, b: MapLabelBox, gap = 4): boolean {
   return Math.abs(a.x - b.x) < (a.width + b.width) / 2 + gap &&
@@ -23,11 +27,13 @@ export function arrangeMapLabels(candidates: readonly MapLabelCandidate[], width
     // the only two usable rows even though there is room for more touch targets.
     if (height < 240) offsets.length = 0;
     if (candidate.width > width - 8 || candidate.height > height - 8) continue;
+    const free = (next: MapLabelBox) => Math.hypot(next.x - candidate.x, next.y - candidate.y) <= (candidate.maxShift ?? Infinity) &&
+      occupied.every(previous => !mapLabelsOverlap(next, previous));
     let box = offsets.map(([dx, dy]) => ({
       width: candidate.width, height: candidate.height,
       x: Math.max(candidate.width / 2 + 4, Math.min(width - candidate.width / 2 - 4, candidate.x + dx)),
       y: Math.max(candidate.height / 2 + 4, Math.min(height - candidate.height / 2 - 4, candidate.y + dy)),
-    })).find(next => occupied.every(previous => !mapLabelsOverlap(next, previous)));
+    })).find(free);
     if (!box) {
       const grid: MapLabelBox[] = [];
       for (let y = candidate.height / 2 + 4; y <= height - candidate.height / 2 - 4; y += 24) {
@@ -35,7 +41,7 @@ export function arrangeMapLabels(candidates: readonly MapLabelCandidate[], width
           grid.push({ x, y, width: candidate.width, height: candidate.height });
       }
       box = grid.sort((a, b) => Math.hypot(a.x - candidate.x, a.y - candidate.y) - Math.hypot(b.x - candidate.x, b.y - candidate.y))
-        .find(next => occupied.every(previous => !mapLabelsOverlap(next, previous)));
+        .find(free);
     }
     if (box) { occupied.push(box); placed.set(candidate.id, box); }
   }

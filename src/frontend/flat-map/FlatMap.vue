@@ -10,6 +10,7 @@ import { worldMapRadarPeople } from '../../runtime/world-presence';
 import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
+import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
 const props = defineProps<{
   model: ShellModel;
@@ -50,7 +51,13 @@ const scale = computed(() => {
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
 const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
-const chosenBg = computed(() => chosen.value && region.value !== 'world' ? getNovelBackground(chosen.value.id, props.model.state.clock.hour) : undefined);
+/** Views that exist only for the map card; story scenes keep their own art. */
+const cardViews: Readonly<Record<string, string>> = { 'sfo-airport': sfoAerial };
+const chosenBg = computed(() => {
+  if (!chosen.value || region.value === 'world') return undefined;
+  const scene = getNovelBackground(chosen.value.id, props.model.state.clock.hour), view = cardViews[chosen.value.id];
+  return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: '场景背景' };
+});
 const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id, !!props.novelMode) : undefined);
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
@@ -79,37 +86,78 @@ const dots = computed(() => {
 const captions = computed(() => labels(dots.value, size.value.w, size.value.h, selected.value, here.value, zoom.value));
 const captionedIds = computed(() => new Set(captions.value.map(c => c.pin.id)));
 
-const screenRoads = computed(() => {
-  if (!showRoads.value || !sheet.value.roads) return [];
-  const { w, h } = size.value, c = center.value, s = scale.value, out = [];
-  for (const r of sheet.value.roads) {
-    if (zoom.value < (r.minZoom || 1)) continue;
-    const pts = r.pts.map(([px, py]) => [(px - c.x) * s + w / 2, (py - c.y) * s + h / 2]);
-    let bi = -1, bl = 0;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
-      if (mx < 28 || my < 24 || mx > w - 28 || my > h - 28) continue;
-      const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-      if (l > bl) { bl = l; bi = i; }
-    }
-    if (bi < 0 || bl < r.name.length * 10) continue;
-    const a = pts[bi], b = pts[bi + 1];
-    let ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
-    if (ang > 90 || ang < -90) ang += 180;
-    out.push({ name: r.name, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, ang, tier: r.tier });
-  }
-  return out.slice(0, 18);
-});
+type Rect = [left: number, top: number, right: number, bottom: number];
+const overlaps = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+/** Screen space taken by markers and their names; a decluttered sheet keeps road text off it. */
+const markerRects = computed<Rect[]>(() => [
+  ...dots.value.map(p => [p.x - 10, p.y - 10, p.x + 10, p.y + 10] as Rect),
+  ...captions.value.map(c => {
+    const width = Array.from(c.pin.name).reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 12.5 : 7), 0) + 6;
+    const left = c.anchor === 'start' ? c.tx : c.tx - width;
+    return [left, c.y - 10, left + width, c.y + 10] as Rect;
+  }),
+]);
+const shieldRect = (sh: { sx: number; sy: number; bw: number }): Rect => [sh.sx - sh.bw / 2, sh.sy - 8, sh.sx + sh.bw / 2, sh.sy + 8];
 
 const screenShields = computed(() => {
   if (!showRoads.value || !sheet.value.shields) return [];
   const { w, h } = size.value, c = center.value, s = scale.value;
-  return sheet.value.shields.map(sh => ({
+  const visible = sheet.value.shields.map(sh => ({
     ...sh,
     sx: (sh.x - c.x) * s + w / 2,
     sy: (sh.y - c.y) * s + h / 2,
     bw: sh.code.length * 8 + 12,
   })).filter(sh => sh.sx > 24 && sh.sy > 20 && sh.sx < w - 24 && sh.sy < h - 24);
+  if (!sheet.value.declutter) return visible;
+  const taken = [...markerRects.value];
+  return visible.filter(sh => {
+    const rect = shieldRect(sh);
+    if (taken.some(other => overlaps(other, rect))) return false;
+    taken.push(rect);
+    return true;
+  });
+});
+
+/** Merge points within a few pixels of a straight run, so a winding road offers stretches long enough to name. */
+function straighten(line: number[][], tolerance: number): number[][] {
+  const [ax, ay] = line[0], [bx, by] = line[line.length - 1], dx = bx - ax, dy = by - ay;
+  let far = 0, at = 0;
+  for (let i = 1; i < line.length - 1; i++) {
+    const t = Math.max(0, Math.min(1, ((line[i][0] - ax) * dx + (line[i][1] - ay) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(line[i][0] - ax - t * dx, line[i][1] - ay - t * dy);
+    if (d > far) { far = d; at = i; }
+  }
+  return far > tolerance ? [...straighten(line.slice(0, at + 1), tolerance).slice(0, -1), ...straighten(line.slice(at), tolerance)] : [line[0], line[line.length - 1]];
+}
+
+const screenRoads = computed(() => {
+  if (!showRoads.value || !sheet.value.roads) return [];
+  const { w, h } = size.value, c = center.value, s = scale.value, out = [];
+  const tidy = !!sheet.value.declutter;
+  const taken: Rect[] = tidy ? [...markerRects.value, ...screenShields.value.map(shieldRect)] : [];
+  for (const r of sheet.value.roads) {
+    if (zoom.value < (r.minZoom || 1)) continue;
+    let pts = r.pts.map(([px, py]) => [(px - c.x) * s + w / 2, (py - c.y) * s + h / 2]);
+    if (tidy) pts = straighten(pts, 4);
+    const runs: { length: number; x: number; y: number; ang: number; box: Rect }[] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      if (mx < 28 || my < 24 || mx > w - 28 || my > h - 28) continue;
+      const length = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      if (length < r.name.length * (tidy ? 8 : 10)) continue;
+      let ang = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]) * 180 / Math.PI;
+      if (ang > 90 || ang < -90) ang += 180;
+      const cos = Math.abs(Math.cos(ang * Math.PI / 180)), sin = Math.abs(Math.sin(ang * Math.PI / 180)), text = r.name.length * 9;
+      const dx = (cos * text + sin * 12) / 2, dy = (sin * text + cos * 12) / 2;
+      runs.push({ length, x: mx, y: my, ang, box: [mx - dx, my - dy, mx + dx, my + dy] });
+    }
+    // The longest stretch wins; a decluttered sheet takes the longest one whose text covers nothing.
+    const run = runs.sort((a, b) => b.length - a.length).find(next => !tidy || !taken.some(other => overlaps(other, next.box)));
+    if (!run) continue;
+    if (tidy) taken.push(run.box);
+    out.push({ name: r.name, x: run.x, y: run.y, ang: run.ang, tier: r.tier });
+  }
+  return out.slice(0, 18);
 });
 
 const routeSvgPath = computed(() => {
@@ -445,7 +493,7 @@ const catChips = [
 
           <div class="fm-extra">
             <div v-if="chosenBg" class="fm-bg-preview" :data-phase="chosenBg.phase">
-              <img :src="chosenBg.src" :alt="chosen.name + '场景背景'">
+              <img :src="chosenBg.src" :alt="chosen.name + chosenBg.caption">
             </div>
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
             <div v-if="siblings.length" class="fm-siblings">

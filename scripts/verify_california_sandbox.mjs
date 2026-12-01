@@ -31,13 +31,18 @@ for(const [width,height] of [[1440,900],[1280,800],[390,844],[320,568]]){
  await page.getByRole('button',{name:'旋转地图',exact:true}).click();
  await page.getByRole('button',{name:'放大',exact:true}).click();
  await page.getByRole('button',{name:'地点近景',exact:true}).click();
+ // Narrow screens fold the place list under the card.
+ const openList=async()=>{const toggle=page.locator('.ca-list-toggle');if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='false')await toggle.click();};
+ await openList();
  await page.locator('.ca-place-list [data-ca-place="california-openai"]').click();
  await page.locator('[data-ca-travel]').click();
  await page.getByText('当前位置 · OpenAI 办公地点',{exact:true}).waitFor();
+ await openList();
  const list=page.locator('.ca-place-list');await list.evaluate(el=>el.scrollTop=el.scrollHeight);
  const sight=list.getByRole('button').filter({hasText:'Apple Park'}).first();await sight.click();
  const sightPanel=await page.locator('.ca-place-panel').innerText();
  if(!sightPanel.includes('Apple Park'))throw Error('Sight selection failed');
+ await openList();
  await page.locator('.ca-place-list [data-ca-place="california-openai"]').click();
  if(await page.locator('[data-ca-travel]').count())throw Error('Travel shown for current location');
  await page.locator('.ca-place-panel').scrollIntoViewIfNeeded();
@@ -51,7 +56,9 @@ for(const [width,height] of [[1440,900],[1280,800],[390,844],[320,568]]){
  }
  const scope=await page.getByRole('button',{name:'湾区',exact:true}).getAttribute('aria-pressed');
  if(scope!=='true')throw Error('Sight exit did not restore selection scope');
+ await openList();
  await list.getByRole('button').filter({hasText:'Apple Park'}).first().click();
+ await openList();
  await page.locator('.ca-place-list [data-ca-place="haneda-airport"]').click();
  if(await page.locator('.pin.selected').count())throw Error('Off-atlas selection left stale marker');
  if(await page.getByRole('button',{name:'全州',exact:true}).getAttribute('aria-pressed')!=='true')throw Error('Off-atlas selection retained sight close-up');
