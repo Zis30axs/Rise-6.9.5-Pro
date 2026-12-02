@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID
 from verify_downtown_art import extract_v2
 
-APPS = ('worldmessages', 'worldshop', 'worlddelivery', 'worldcalendar', 'appie', 'worldstock', 'forum', 'twiitch', 'peek', 'settings')
+APPS = ('worldmessages', 'worldshop', 'worlddelivery', 'worldcalendar', 'appie', 'worldstock', 'forum', 'music', 'twiitch', 'peek', 'settings')
 OWNERS = ('soyo', 'sakiko', 'emma', 'renako')
 
 

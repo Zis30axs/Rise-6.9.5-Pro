@@ -3,6 +3,8 @@ import { createApp, reactive, nextTick, toRaw } from 'vue';
 import { readFileSync } from 'node:fs';
 import LivehousePanel from '../src/frontend/LivehousePanel.vue';
 import Messages from '../src/frontend/phone/Messages.vue';
+import Bands from '../src/frontend/phone/Bands.vue';
+import { livehousePhoneView } from '../src/runtime/livehouse';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
@@ -42,11 +44,11 @@ describe('Live House explicit player forms',()=>{
   });
 });
 
-// Mount the production Messages component with a synthetic chat and the real phone transaction.
+// Mount a production phone app (Messages or the band app) with a synthetic chat and the real phone transaction.
 // Only the upstream reply is a spy; opening the roster must never call it.
 const disposers = [];
 afterEach(() => { for (const dispose of disposers.splice(0)) dispose(); });
-function inbox(owner='soyo', major=null, prepare=()=>{}, target='') {
+function inbox(owner='soyo', major=null, prepare=()=>{}, target='', component=Messages) {
   let saved=reduceState(enableProtagonists(createInitialState()),{type:'switch_protagonist',target:owner});
   if(major)saved=reduceState(saved,{type:'choose_academics',majorId:major});
   prepare(saved);
@@ -57,17 +59,18 @@ function inbox(owner='soyo', major=null, prepare=()=>{}, target='') {
     async requestReply(id){replies.push(id);},
   });
   const root=document.createElement('div');document.body.append(root);
-  const app=createApp(Messages,{model:m,actions:{phoneApi},target,editor:false});app.mount(root);
+  const app=createApp(component,component===Messages?{model:m,actions:{phoneApi},target,editor:false}:{model:m,actions:{phoneApi}});app.mount(root);
   disposers.push(()=>{app.unmount();root.remove();});
   const button=label=>[...root.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
   const click=async el=>{expect(el).toBeTruthy();el.click();await new Promise(r=>setTimeout(r,0));await nextTick();};
   return {m,root,replies,writes,button,click};
 }
+const bandApp=(owner='soyo',major=null,prepare=()=>{})=>inbox(owner,major,prepare,'',Bands);
 function guest(state){state.contacts.push({id:'guest-drummer',name:'友人',tag:'朋友',summary:'见过面',affinity:20,status:'手机联系',sourcePersonId:null,portraitId:'deepseek',isMain:true});}
 
-describe('native Messages band entry',()=>{
+describe('native band app',()=>{
   it.each([['soyo','MyGO!!!!!','千早爱音'],['sakiko','Ave Mujica','丰川祥子']])('shows the established roster for %s',async(owner,name,leader)=>{
-    const x=inbox(owner);await x.click(x.button('我的乐队'));
+    const x=bandApp(owner);
     expect(x.root.textContent).toContain(name);expect(x.root.textContent).toContain('队长：'+leader);
     const members=x.root.querySelectorAll('details');expect(members).toHaveLength(5);
     const b=x.m.state.livehouse.bands.find(b=>b.name===name),member=b.members[0],profile=x.m.state.livehouse.profiles.find(p=>p.personId===member.personId);
@@ -75,12 +78,13 @@ describe('native Messages band entry',()=>{
     expect(x.root.textContent).not.toMatch(/固定能力|随机能力|world_actions|模型|存档/);
     expect(x.writes).toEqual([]);expect(x.replies).toEqual([]);
   });
-  it.each([['soyo','computer-science',true],['sakiko','computer-science',true],['emma',null,false],['renako',null,false],['emma','computer-science',false],['renako','computer-science',false],['emma','music',true],['renako','music',true]])('uses the same eligibility in the list and conversation: %s / %s',async(owner,major,allowed)=>{
-    const x=inbox(owner,major);expect(!!x.button('我的乐队')).toBe(allowed);
-    await x.click(x.root.querySelector('[data-thread]'));expect(!!x.button('我的乐队')).toBe(allowed);expect(x.replies).toEqual([]);
+  it.each([['soyo','computer-science',true],['sakiko','computer-science',true],['emma',null,false],['renako',null,false],['emma','computer-science',false],['renako','computer-science',false],['emma','music',true],['renako','music',true]])('shows the band app only to band protagonists and music majors, never inside Messages: %s / %s',async(owner,major,allowed)=>{
+    const x=inbox(owner,major);expect(livehousePhoneView(x.m.state,owner).canManage).toBe(allowed);expect(x.button('我的乐队')).toBeUndefined();
+    await x.click(x.root.querySelector('[data-thread]'));expect(x.button('我的乐队')).toBeUndefined();expect(x.replies).toEqual([]);
+    const y=bandApp(owner,major);expect(!!y.button('发送邀请链接')).toBe(allowed);
   });
   it('preserves the form on a world update; only an explicit request calls for an invitation reply',async()=>{
-    const x=inbox('soyo',null,guest);await x.click(x.button('我的乐队'));
+    const x=bandApp('soyo',null,guest);
     const fields=[...x.root.querySelectorAll('select')],values=['established-mygo','guest-drummer','drums'];
     expect(x.button('发送邀请链接').disabled).toBe(true);
     for(const [i,field] of fields.entries()){field.value=values[i];field.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -91,7 +95,7 @@ describe('native Messages band entry',()=>{
     await x.click(x.button('发送邀请链接'));expect(x.writes).toHaveLength(1);expect(x.writes[0].command).toEqual({type:'band_invite',bandId:values[0],contactId:values[1],role:values[2]});
     const [saved]=x.m.state.livehouse.invitations;expect(saved.status).toBe('pending');expect(x.root.textContent).toContain('鼓 · 等待回复');expect(x.replies).toEqual([]);
     await x.click(x.button('让对方回复邀请'));expect(x.replies).toEqual([saved.messageId]);
-    const another=inbox();await another.click(another.button('我的乐队'));expect([...another.root.querySelectorAll('select')].map(el=>el.value)).toEqual(['','','']);expect(another.root.querySelector('details').open).toBe(false);
+    const another=bandApp();expect([...another.root.querySelectorAll('select')].map(el=>el.value)).toEqual(['','','']);expect(another.root.querySelector('details').open).toBe(false);
   });
   it('shows saved names as text, and never retries a cancelled invitation from the old bubble or roster',async()=>{
     const prepared=state=>{
@@ -100,6 +104,6 @@ describe('native Messages band entry',()=>{
       next.livehouse.invitations[0].status='cancelled';next.livehouse.invitations[0].name='<em>旧称</em>';Object.assign(state,next);
     };
     const x=inbox('soyo',null,prepared,'guest-drummer');expect(x.root.textContent).toContain('邀请你以鼓加入');expect(x.button('让对方回复').disabled).toBe(true);
-    await x.click(x.button('我的乐队'));expect(x.root.textContent).toContain('邀请已失效');expect(x.root.textContent).toContain('<em>旧称</em>');expect(x.root.querySelector('em')).toBeNull();expect(x.button('让对方回复邀请')).toBeUndefined();expect(x.replies).toEqual([]);
+    const y=bandApp('soyo',null,prepared);expect(y.root.textContent).toContain('邀请已失效');expect(y.root.textContent).toContain('<em>旧称</em>');expect(y.root.querySelector('em')).toBeNull();expect(y.button('让对方回复邀请')).toBeUndefined();expect(y.replies).toEqual([]);expect(x.replies).toEqual([]);
   });
 });

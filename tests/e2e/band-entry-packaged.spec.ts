@@ -25,24 +25,24 @@ for(const viewport of [{width:1440,height:900},{width:1280,height:800},{width:39
       await page.locator('.phone-launcher').click();
       const phone=page.locator('[data-handset-screen]');
       await phone.getByRole('button',{name:'解锁',exact:true}).click();
-      await phone.locator('[data-open-app="worldmessages"]').click();
       const expected=owner==='soyo'||owner==='sakiko'?1:0;
-      await expect(phone.getByRole('button',{name:'我的乐队',exact:true})).toHaveCount(expected);
+      await expect(phone.locator('[data-open-app="music"]')).toHaveCount(expected);
+      await phone.locator('[data-open-app="worldmessages"]').click();
+      await expect(phone.getByRole('button',{name:'我的乐队',exact:true})).toHaveCount(0);
       await expect(phone.locator('[data-thread]').first()).toBeVisible();
       await page.screenshot({path:`outputs/native-band-entry-qa/${viewport.width}x${viewport.height}-${owner}.png`});
       await phone.locator('[data-thread]').first().click();
       await expect(phone.getByRole('log')).toBeVisible();
-      await expect(phone.getByRole('button',{name:'我的乐队',exact:true})).toHaveCount(expected);
+      await expect(phone.getByRole('button',{name:'我的乐队',exact:true})).toHaveCount(0);
       await expect(phone.getByRole('button',{name:'发送',exact:true})).toBeVisible();
       if(expected){
-        await phone.getByRole('button',{name:'我的乐队',exact:true}).click();
+        await phone.getByRole('button',{name:'回到手机桌面'}).click();await phone.locator('[data-open-app="music"]').click();
         await expect(phone).toContainText('队长：'+(owner==='soyo'?'千早爱音':'丰川祥子'));
         const member=phone.locator('details').filter({hasText:owner==='soyo'?'长崎素世 · 贝斯':'丰川祥子 · 键盘'});
         await member.locator('summary').click();await expect(member.getByText(/演奏能力：/)).toBeVisible();
         await expect(phone.getByRole('button',{name:'发送邀请链接'})).toBeDisabled();
         await expect(phone.getByRole('heading',{name:'邀请记录'})).toBeVisible();
         await expect(phone).not.toContainText(/world_actions|不调用模型|不触发正文|band_invite/);
-        await phone.getByRole('button',{name:'返回',exact:true}).click();await expect(phone.getByRole('log')).toBeVisible();
       }
       await expect(phone).not.toContainText(/world_actions|不调用模型|不触发正文/);
       await phone.getByRole('button',{name:'回到手机桌面'}).click();await phone.locator('[data-open-app="appie"]').click();

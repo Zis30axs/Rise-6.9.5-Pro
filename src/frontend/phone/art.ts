@@ -1,5 +1,5 @@
 // Only game-owned applications have a desktop icon. No extension UI assets.
-const icons = import.meta.glob<string>('../../../assets/phone-visuals/*/icons/{appie,worldmessages,worlddelivery,worldshop,worldcalendar,worldstock,twiitch,peek,settings,forum}.svg',{eager:true,query:'?url',import:'default'});
+const icons = import.meta.glob<string>('../../../assets/phone-visuals/*/icons/{appie,worldmessages,worlddelivery,worldshop,worldcalendar,worldstock,twiitch,peek,settings,forum,music}.svg',{eager:true,query:'?url',import:'default'});
 export const icon = (owner:string,id:string) => icons[`../../../assets/phone-visuals/${owner}/icons/${id}.svg`];
 const cards=import.meta.glob<string>('../../../assets/phone-visuals/*/cards/{gpt,claude,gemini}.svg',{eager:true,query:'?url',import:'default'});
 export const cardFace=(owner:string,key:string)=>cards[`../../../assets/phone-visuals/${owner}/cards/${key}.svg`];

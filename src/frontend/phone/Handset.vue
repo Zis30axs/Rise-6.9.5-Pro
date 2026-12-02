@@ -7,30 +7,34 @@ import {inboxMinute} from '../../runtime/game-calendar';
 import {handsetClock} from '../phone-game-clock';
 import {spatialPhoneLease} from '../phone-spatial';
 import {phoneModels} from '../phone-spatial-model';
+import {livehousePhoneView} from '../../runtime/livehouse';
 import {art,icon} from './art';
 import {phoneThreads} from './inbox';
 import {dayLabel,minuteLabel,whenLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
 import Messages from './Messages.vue';
+import Bands from './Bands.vue';
 import Peek from './Peek.vue';
 import GameApps from './GameApps.vue';
 import Network from './Network.vue';
 import Broadcast from './Broadcast.vue';
 import StockPanel from '../StockPanel.vue';
 const props=defineProps<{model:ShellModel;actions:ShellActions;novel:boolean}>();
-const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置'} as const;
+const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'乐队',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置'} as const;
 type App=keyof typeof apps;
 type Page=App|'home';
 const dockIds:readonly App[]=['worldmessages','forum','appie','settings'];
-const gridIds:readonly App[]=['worldcalendar','worldshop','worlddelivery','peek','worldstock','twiitch'];
+const gridIds:readonly App[]=['worldcalendar','worldshop','worlddelivery','music','peek','worldstock','twiitch'];
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
 const network=ref<InstanceType<typeof Network>>(),peek=ref<InstanceType<typeof Peek>>();
 const owner=computed(()=>activeProtagonist(props.model.state));
 const appearance=computed(()=>props.model.state.protagonists?.devices[owner.value].appearance ?? defaultPhoneAppearance(owner.value));
 // Screen presentation only; unlocking one's own display is not a sharing grant.
 const lockedScreen=ref(appearance.value.lockOnOpen !== false);
-const appRows=computed(()=>[gridIds.filter(id=>id!=='worldstock'||props.novel),dockIds]);
+// The band app only appears for a protagonist who can run a band (祥子, 素世, or a music major).
+const bandApp=computed(()=>livehousePhoneView(props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)),owner.value).canManage);
+const appRows=computed(()=>[gridIds.filter(id=>(id!=='worldstock'||props.novel)&&(id!=='music'||bandApp.value)),dockIds]);
 const wallpaper=computed(()=>appearance.value.wallpaper==='plain'?'none':`url("${art.wallpapers[owner.value] || 'data:image/svg+xml,'+encodeURIComponent(phoneModels[owner.value].art)}")`);
 const clock=computed(()=>handsetClock(props.model.state));
 // The desktop widgets read only the clock, weather and this owner's own calendar, never a detailed snapshot.
@@ -49,6 +53,7 @@ function back(){if(lockedScreen.value)return false;if(page.value==='worldmessage
 function escape(e:Event){if(back())e.preventDefault();}
 let touchY:number|undefined;
 function swipeEnd(e:TouchEvent){const y=e.changedTouches[0]?.clientY;if(y!==undefined&&touchY!==undefined&&touchY-y>48)lockedScreen.value=false;touchY=undefined;}
+watch(bandApp,open=>{if(!open&&page.value==='music')go('home');});
 watch(()=>props.model.phoneRoute,r=>{if(r)go(r.page==='stock'?'worldstock':'worldmessages',r.target,r.page==='editor');},{immediate:true});
 let release: (()=>void)|undefined;
 onMounted(()=>{const el=screen.value!, anchor=el.parentElement!, win=el.ownerDocument.defaultView!; const lease=spatialPhoneLease({release(){},sync(){},focus(){el.focus();}},win,anchor,owner.value); anchor.addEventListener('handset-back',escape);release=()=>{anchor.removeEventListener('handset-back',escape);lease.release();};void nextTick(()=>el.focus({preventScroll:true}));});
@@ -81,6 +86,7 @@ onBeforeUnmount(()=>release?.());
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
+    <Bands v-else-if="page==='music' && bandApp" :model="model" :actions="actions"/>
     <StockPanel v-else-if="page==='worldstock' && novel" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
     <GameApps v-else :page="page" :model="model" :actions="actions" @stock="code=>go('worldstock',code)"/></main>
