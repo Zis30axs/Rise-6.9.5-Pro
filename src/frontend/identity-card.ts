@@ -1467,7 +1467,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '金牛座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '丰川家 · 目白台',
+    schoolOrAffiliation: '丰川文化财团 · 理事',
     gradeOrTitle: '祥子的母亲 · 丰川定治之女',
     familySummary: '独居目白台的瑞穗公寓，常主动联系祥子',
     quote: '「祥子，最近有好好吃饭吗？」'
@@ -1477,7 +1477,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '金牛座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '丰川家 · 目白台',
+    schoolOrAffiliation: '丰川文化财团 · 理事',
     gradeOrTitle: '祥子的母亲 · 丰川定治之女',
     familySummary: '独居目白台的瑞穗公寓，常主动联系祥子',
     quote: '「祥子，最近有好好吃饭吗？」'
