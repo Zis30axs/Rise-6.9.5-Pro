@@ -41,7 +41,7 @@ import { adjustEnergy, energyDifference, energyUnits } from './energy';
 import { applyOutdoorHealth, applyWeatherForElapsedDays, dailyEnergyAfter, exposureSeed, outdoorEnergyDrain, outdoorHealthExposure, resolveWeather, weatherForDay, type WeatherState, isWeatherId } from './weather';
 import { applySocialSkillTurn, socialSkillQuote } from './social-skills';
 import { narrativeMessageId, narrativeOperationId, protagonistHomeRooms, recordSocialInvitations } from './natural-interactions';
-import { agendaTargetResident, applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
+import { applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
 import { getActivityEffects, type ActivityKind } from './activity-effects';
 import { getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
@@ -1770,20 +1770,6 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const room = getCampusInterior(action.roomId);
       if (!room) throw new Error('不存在的室内地点。');
       if (room.id === 'clinic' && !getLocationStatus('clinic', next.clock)?.isOpen) throw new Error('门诊开放时间为 08:00–22:00。');
-      if (room.id === 'mizuho-apartment') {
-        const hostId = 'toyokawa-mizuho';
-        const guest = worldAuthority ?? next;
-        const arrival = gameMinute(next);
-        const invited = guest.protagonists?.socialInvitations?.some(visit => {
-          if (visit.owner !== activeProtagonist(guest) || visit.locationId !== room.id
-            || visit.status !== 'accepted' || visit.agenda?.status !== 'scheduled'
-            || agendaTargetResident(guest, visit) !== hostId) return false;
-          const from = visit.agenda.steps.find(step => step.kind === 'arrive');
-          const until = visit.agenda.steps.find(step => step.kind === 'leave');
-          return !!from && !!until && arrival >= from.at && arrival < until.at;
-        });
-        if (!invited) throw new Error('请先和瑞穗约好到她家做客的时间。');
-      }
       if (room.id === 'court-hearing') {
         if (next.courtroom?.active) throw new Error('正式庭审进行中，旁听入口暂不可用。');
         if (!getLocationStatus(room.id, next.clock)?.isOpen) throw new Error('法院旁听席开放时间为 09:00–17:00。');

@@ -61,7 +61,7 @@ describe('居民住宅入口', () => {
     expect(names('residential-taki', 17)).not.toContain('bang-taki');
     expect(names('ring-desk', 17)).toContain('bang-taki');
     expect(housingForPerson('toyokawa-mizuho')?.id).toBe('mizuho-apartment');
-    expect(getNovelTravelQuote(enableProtagonists(createInitialState()), 'mizuho-apartment').blockedReason).toContain('约好');
+    expect(getNovelTravelQuote(enableProtagonists(createInitialState()), 'mizuho-apartment').blockedReason ?? '').not.toContain('约好');
   });
 
   it('祥子能按约去瑞穗家，见到她并从同一街区离开', () => {
