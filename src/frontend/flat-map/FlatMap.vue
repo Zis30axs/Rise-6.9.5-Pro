@@ -2,7 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { setMapMode } from './preference';
-import { mapTrip, submitMapTrip } from '../map-travel';
+import { mapTrip, mapWalk, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
 import MapPersonSearch from '../MapPersonSearch.vue';
@@ -63,6 +63,7 @@ const chosenBg = computed(() => {
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
 const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id, !!props.novelMode) : undefined);
+const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id, !!props.novelMode) : undefined);
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
 
@@ -245,11 +246,12 @@ function choose(p: Pin) {
   if (p.kind === 'region') { setRegion(p.id as Region); return; }
   focus(p);
 }
-async function depart() {
+async function depart(onFoot = false) {
   const p = chosen.value;
-  if (!p || p.kind !== 'place' || sending.value || props.model.busy || quote.value?.blocked) return;
+  if (!p || p.kind !== 'place' || sending.value || props.model.busy) return;
+  if (onFoot ? !walk.value || walk.value.blocked : quote.value?.blocked) return;
   sending.value = true;
-  try { if (await submitMapTrip(props.model, props.actions, p.id, !!props.novelMode)) emit('travelled'); }
+  try { if (await submitMapTrip(props.model, props.actions, p.id, !!props.novelMode, onFoot)) emit('travelled'); }
   finally { sending.value = false; }
 }
 
@@ -484,12 +486,20 @@ const catChips = [
                 {{ quote.blocked || ('约 ' + quote.minutes + ' 分钟 · 精力 −' + formatGameNumber(quote.energy) + (quote.fare ? ' · ¥' + quote.fare : '')) }}
               </p>
               <p v-else class="fm-quote">观景地标 · 仅供浏览</p>
+              <p v-if="walk" class="fm-quote fm-walk-quote" data-walk-quote>
+                {{ walk.blocked === '精力不足' ? '步行需精力 ' + formatGameNumber(walk.energy) + ' · 精力不足' : walk.blocked || ('步行约 ' + walk.minutes + ' 分钟 · 精力 −' + formatGameNumber(walk.energy) + ' · 不花钱') }}
+              </p>
             </div>
             <div class="fm-detail-cta">
-              <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart">
+              <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
                 {{ chosen.id === here ? '当前在此' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
+              <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">
+                <button class="fm-go fm-walk" type="button" data-walk :disabled="!!walk.blocked || model.busy || sending" @click="depart(true)">
+                  步行前往 <span>→</span>
+                </button>
+              </span>
               <button type="button" class="fm-expand-btn" @click="sheetExpanded = !sheetExpanded">
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>

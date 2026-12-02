@@ -99,6 +99,9 @@
 .fm-detail-cta{display:flex;align-items:center;gap:8px}
 .fm .fm-go,.fm .fm-visit-entrance{flex:1;min-height:42px;border-radius:12px;background:#e7c584;color:#1d1911;border:0;font-weight:700;padding:0 14px;display:inline-flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
 .fm .fm-go:disabled{background:rgba(255,255,255,.09);color:#8f9a94}
+.fm .fm-walk-wrap{flex:1;display:flex}
+.fm .fm-walk-wrap .fm-walk{flex:1}
+.fm .fm-walk-quote{color:#b9d6b0}
 .fm-extra{display:flex;flex-direction:column;gap:10px}
 .fm-siblings{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px}
 .fm .fm-siblings button{min-height:30px;font-size:12px;padding:2px 9px;border-radius:999px}
@@ -165,6 +168,7 @@
   .fm-quote{font-size:12px;margin:0}
   .fm-detail-cta{flex-shrink:0;gap:6px}
   .fm .fm-go,.fm .fm-visit-entrance{flex:none;min-height:38px;height:38px;padding:0 11px;font-size:12.5px}
+  .fm .fm-walk-wrap{flex:none}
   .fm .fm-expand-btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;height:38px;padding:0 9px;font-size:12px}
   .fm-side:not(.is-expanded) .fm-extra{display:none}
 }
