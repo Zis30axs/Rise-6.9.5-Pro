@@ -127,7 +127,7 @@
     "characterId": "bang-mutsumi",
     "places": ["residential-mutsumi"],
     "sceneCondition": "wakaba-gardening",
-    "occasion": "受邀到高原住宅区的若叶家，陪睦照料阳台花箱里的黄瓜",
+    "occasion": "到高原住宅区的若叶家做客，陪睦照料阳台花箱里的黄瓜",
     "reactions": [
       {"from":"dislike","text":"全非敌视档位都会让她神情明显柔和下来"},
       {"from":"distant","through":"distant","text":"陌生阶段也会停下来听你说话"},
