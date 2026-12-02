@@ -11,7 +11,7 @@ import { academicMajors, getAcademicMajor } from '../runtime/academics';
 import { isProtagonistId, type ProtagonistId } from '../runtime/dual-protagonists';
 import { gameMinute, personState } from '../runtime/protagonist-world';
 import { FRESHMAN_REGISTRATION_DAY, formatGameDate } from '../runtime/game-calendar';
-import { bandLeaderName, bandLeaderPersonId, musicPersonId, musicRoleNames } from '../runtime/livehouse';
+import { bandLeaderName, bandLeaderPersonId, musicPersonId, musicRolesLabel } from '../runtime/livehouse';
 
 export const STUDENT_CARD_ISSUE_DATE = '2025.09.01';
 export const STUDENT_CARD_VALID_UNTIL = '2029.08.31';
@@ -189,7 +189,7 @@ export function livehousePasses(card: ResidentIdentityCard, state: WorldState): 
     return [{
       bandId: band.id,
       bandName: band.name,
-      role: musicRoleNames[member.role],
+      role: musicRolesLabel(member.roles),
       joinedOn: dateLabel(member.joinedAt),
       leaderName: bandLeaderName(band),
       isLeader: bandLeaderPersonId(band) === member.personId,
@@ -201,7 +201,7 @@ export function livehousePasses(card: ResidentIdentityCard, state: WorldState): 
   const former = registry.bands.flatMap(band =>
     (band.formerMembers ?? [])
       .filter(m => ids.includes(m.personId) && !band.members.some(cur => cur.personId === m.personId))
-      .map(m => ({ bandName: band.name, role: musicRoleNames[m.role], leftOn: dateLabel(m.leftAt) }))
+      .map(m => ({ bandName: band.name, role: musicRolesLabel(m.roles), leftOn: dateLabel(m.leftAt) }))
   );
   return { passes, former };
 }

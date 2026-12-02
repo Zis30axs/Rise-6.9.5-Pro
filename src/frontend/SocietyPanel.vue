@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import type { ShellActions, ShellModel } from './types';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
-import { musicPersonId, bandLeaderName } from '../runtime/livehouse';
+import { musicPersonId, bandLeaderName, musicRolesLabel } from '../runtime/livehouse';
 import { allResidentCast } from '../runtime/npc-cast';
 import { createSocietyState, type AdvisorSeat, type SocietyCommand } from '../runtime/society';
 import { formatNpcTraitModifiers, resolveNpcTraits, type NpcTraitDefinition } from '../runtime/npc-traits';
@@ -189,7 +189,7 @@ async function joinUnion(unionId: string) {
               <MapCharacterAvatar :name="member.name" :person-id="member.personId" />
             </div>
             <div class="soc-mem-name">{{ member.name }}</div>
-            <div class="soc-mem-role">{{ member.name === bandLeaderName(band) ? `队长 · ${member.role || '成员'}` : (member.role || '成员') }}</div>
+            <div class="soc-mem-role">{{ member.name === bandLeaderName(band) ? `队长 · ${musicRolesLabel(member.roles)}` : musicRolesLabel(member.roles) }}</div>
           </div>
         </div>
 

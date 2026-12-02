@@ -52,7 +52,7 @@ const ACTS: readonly Act[] = [
   {
     id: 'ave-mujica', name: 'Ave Mujica', atmosphere: '暗色戏剧舞台，键盘把合唱压得很低',
     members: [
-      { id: 'bang-uika', name: '三角初华', role: '主唱' },
+      { id: 'bang-uika', name: '三角初华', role: '主唱 / 吉他' },
       { id: 'bang-mutsumi', name: '若叶睦', role: '吉他' },
       { id: 'bang-umiri', name: '八幡海铃', role: '贝斯' },
       { id: 'bang-nyamu', name: '祐天寺若麦', role: '鼓' },

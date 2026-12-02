@@ -36,7 +36,7 @@ describe('Live House explicit player forms',()=>{
     expect(x.calls).toHaveLength(2);expect(x.calls[0]).toEqual(x.calls[1]);expect(x.calls[0].registration.name).toBe('玩家起的名字');expect(x.closes).toHaveLength(0);x.cleanup();
   });
   it('books an explicitly selected band, game day, time and duration',async()=>{
-    const x=mount('book');x.m.state.livehouse={version:1,bands:[{id:'band-a',name:'玩家乐队',founder:'soyo',createdAt:0,members:[{personId:'protagonist-soyo',name:'素世',role:'bass',joinedAt:0}]}],profiles:[],invitations:[],bookings:[]};await nextTick();
+    const x=mount('book');x.m.state.livehouse={version:1,bands:[{id:'band-a',name:'玩家乐队',founder:'soyo',createdAt:0,members:[{personId:'protagonist-soyo',name:'素世',roles:['bass'],joinedAt:0}]}],profiles:[],invitations:[],bookings:[]};await nextTick();
     expect(x.target.querySelector('[data-booking-time]').value).toBe('');
     await x.fill('[data-booking-band]','band-a');await x.fill('[data-booking-title]','夜场');await x.fill('[data-booking-day]','8');await x.fill('[data-booking-time]','19:30');await x.fill('[data-booking-duration]','90');
     x.target.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,0));

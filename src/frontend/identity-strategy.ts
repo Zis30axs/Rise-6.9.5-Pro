@@ -23,7 +23,7 @@ import {
   type StrategyOwner,
 } from '../runtime/strategy';
 import { mutsumiBalanceStatus } from '../runtime/mutsumi-balance';
-import { bandLeaderName, bandLeaderPersonId, musicRoleNames, performanceMemberIds } from '../runtime/livehouse';
+import { bandLeaderName, bandLeaderPersonId, musicRolesLabel, performanceMemberIds } from '../runtime/livehouse';
 import type { WorldState } from './types';
 export interface IdentityCardTraitHint {
   id: string;
@@ -41,7 +41,7 @@ export function identityStrategyDossier(cardId:string,personId:string,state:Worl
  const owner=OWNER[cardId]??OWNER[personId]??null, keys=new Set([cardId,personId,...(owner?[PERSON[owner]]:[])]);
  const society=state.protagonists?.society, bands=(state.livehouse?.bands??[]).filter(b=>b.members.some(m=>keys.has(m.personId)));
  const circles=(society?.circles??[]).filter(c=>c.memberIds.some(id=>keys.has(id)));
- const organizations=[...bands.map(b=>({id:'band:'+b.id,kind:'阵营',title:b.name,detail:`${musicRoleNames[b.members.find(m=>keys.has(m.personId))!.role]} · ${keys.has(bandLeaderPersonId(b))?'Leader':`Leader：${bandLeaderName(b)}`}`})),...circles.map(c=>({id:'circle:'+c.id,kind:'社交圈',title:c.title,detail:c.founder===owner?'创建者':'成员'}))];
+ const organizations=[...bands.map(b=>({id:'band:'+b.id,kind:'阵营',title:b.name,detail:`${musicRolesLabel(b.members.find(m=>keys.has(m.personId))!.roles)} · ${keys.has(bandLeaderPersonId(b))?'Leader':`Leader：${bandLeaderName(b)}`}`})),...circles.map(c=>({id:'circle:'+c.id,kind:'社交圈',title:c.title,detail:c.founder===owner?'创建者':'成员'}))];
  const refs=new Set([...bands.map(b=>'band:'+b.id),...circles.map(c=>'circle:'+c.id)]);
  for(const u of society?.unions??[])if(u.groupIds.some(id=>refs.has(id)))organizations.push({id:'union:'+u.id,kind:'广域联合体',title:u.title,detail:u.coordinator===owner?'协调者':'成员组织'});
  for(const a of society?.advisors??[])if(keys.has(a.personId)){const b=bands.find(x=>x.id===a.bandId);if(b)organizations.push({id:'advisor:'+b.id+':'+a.seat,kind:'阵营职位',title:b.name+' · 顾问',detail:seats[a.seat]??a.seat});}

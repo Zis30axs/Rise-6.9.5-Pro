@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {computed,ref} from 'vue';
-import {livehousePhoneView,musicRoleNames,type MusicRole,type BandInvitation} from '../../runtime/livehouse';
+import {livehousePhoneView,musicRoleNames,musicRolesLabel,type MusicRole,type BandInvitation} from '../../runtime/livehouse';
 import type {ShellActions,ShellModel} from '../types';
 import {minuteLabel,useHandset} from './session';
 const props=defineProps<{model:ShellModel;actions:ShellActions}>();
@@ -14,7 +14,7 @@ function sendBandInvite(){const part=role.value;if(!part||!band.value||!invitee.
 <template><div class="hs-page ms"><p v-if="error" role="alert">{{error}}</p>
 <template v-if="music.canManage">
   <article v-for="b in music.bands" :key="b.id" class="hs-card ms-band"><strong>{{b.name}}</strong><p>队长：{{b.leaderName}}</p>
-    <details v-for="m in b.members" :key="m.personId"><summary>{{m.name}} · {{musicRoleNames[m.role]}}</summary>
+    <details v-for="m in b.members" :key="m.personId"><summary>{{m.name}} · {{musicRolesLabel(m.roles)}}</summary>
       <p v-if="m.profile">演奏能力：<span v-for="(level,key) in m.profile.skills" :key="key" class="hs-tag">{{musicRoleNames[key]}} {{level}}</span></p><p v-else>暂无演奏记录</p>
     </details>
   </article>

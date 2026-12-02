@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import type { ShellModel, ShellActions, WorldAction } from './types';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
-import { MUSIC_ROLES, musicRoleNames, musicPersonId, type MusicRole } from '../runtime/livehouse';
+import { MUSIC_ROLES, musicRoleNames, musicRolesLabel, musicPersonId, type MusicRole } from '../runtime/livehouse';
 import { runInteraction } from './interaction-action';
 const props = defineProps<{ model: ShellModel; actions: ShellActions; mode: 'register' | 'book' }>();
 const emit = defineEmits<{ close: [] }>();
@@ -66,7 +66,7 @@ function keydown(event: KeyboardEvent) {
         </fieldset>
       </form>
       <details><summary>已登记 {{ bands.length }} 支乐队 · 已预约 {{ bookings.length }} 场</summary>
-        <article v-for="band in bands" :key="band.id"><h3>{{ band.name }}</h3><p v-for="member in band.members" :key="member.personId">{{ member.name }} · {{ musicRoleNames[member.role] }}</p></article>
+        <article v-for="band in bands" :key="band.id"><h3>{{ band.name }}</h3><p v-for="member in band.members" :key="member.personId">{{ member.name }} · {{ musicRolesLabel(member.roles) }}</p></article>
         <p v-for="booking in bookings" :key="booking.id">{{ booking.title }} · 第 {{ Math.floor(booking.start / 1440) + 1 }} 天 {{ String(Math.floor(booking.start % 1440 / 60)).padStart(2,'0') }}:{{ String(booking.start % 60).padStart(2,'0') }} · {{ booking.duration }} 分钟</p>
       </details>
     </section>

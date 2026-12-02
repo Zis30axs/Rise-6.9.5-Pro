@@ -171,7 +171,7 @@ describe('established bands and Soyo\'s route', () => {
     const bad = createInitialState();
     const band = bad.livehouse!.bands.find(b => b.established === 'mygo')!;
     bad.livehouse!.profiles.push({ personId: 'outsider', source: 'random', skills: { vocal: 50, guitar: 50, bass: 50, drums: 50, keyboard: 50 } });
-    band.members.push({ personId: 'outsider', name: '路人', role: 'guitar', joinedAt: band.createdAt });
+    band.members.push({ personId: 'outsider', name: '路人', roles: ['guitar'], joinedAt: band.createdAt });
     expect(() => parseState(bad)).toThrow(/邀请/);
   });
 
