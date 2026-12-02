@@ -135,7 +135,7 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   authorityLabel: '东京都目白台特别学区户籍课 · 月之森校友联署',
   categoryBadge: '学区学生 · 乐团特邀',
   isExemplar: false,
-  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 大学在读',
+  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 星见丘大学',
   gradeOrTitle: '大学生 · 园艺与器乐特长',
   studentNo: 'UNR-2025-0114M',
   residenceAddress: '东京都文京区目白台二丁目 若叶宅邸',
@@ -277,7 +277,7 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   municipality: '东京都港区·高田学区 住民基本台帐',
   authorityLabel: '东京都高田学区学生事务署 · 月之森校友联署',
   categoryBadge: '当前主角 · 核心档案',
-  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 大学一年级',
+  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 星见丘大学 一年级',
   gradeOrTitle: '人文社会学部一年级 · 吹奏部及乐队贝斯手',
   studentNo: 'UNR-2025-0527S',
   residenceAddress: '东京都高田学区 学生公寓 A座 高层套房',
@@ -361,7 +361,7 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   ],
   endorsements: [
     {
-      authority: '未读之城大学 教务处',
+      authority: '星见丘大学 教务处',
       scope: '全日制本科生学籍与学生宿舍门禁通行',
       code: 'UNR-STD-0527',
       validUntil: '2029.03.31'
@@ -389,7 +389,7 @@ export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
   municipality: '东京都丰岛·赤羽学区 住民基本台帐',
   authorityLabel: '东京都丰岛学区户籍课 · 羽丘学园校友备案',
   categoryBadge: '双主角 · 核心档案',
-  schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 大学一年级',
+  schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学 一年级',
   gradeOrTitle: '音乐与艺术策划主修 · 键盘手兼作曲家',
   studentNo: 'UNR-2025-0214K',
   residenceAddress: '东京都目白台 丰川本家宅邸 / 大学城单身公寓',
@@ -473,7 +473,7 @@ export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
   ],
   endorsements: [
     {
-      authority: '未读之城大学 艺术学部',
+      authority: '星见丘大学 艺术学部',
       scope: '琴房与录音棚夜间使用特批许可',
       code: 'UNR-MUS-0214',
       validUntil: '2029.03.31'
@@ -501,7 +501,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   municipality: '东京都新宿·高田学区 住民基本台帐',
   authorityLabel: '东京都高田学区学生事务署 · 法学实务研修院联署',
   categoryBadge: '四主角 · 核心档案',
-  schoolOrAffiliation: '未读之城大学 法学部 · 一年级兼见习辩护助理',
+  schoolOrAffiliation: '星见丘大学 法学部 · 一年级兼见习辩护助理',
   gradeOrTitle: '法学与公共辩论主修 · 街区法律援助事务所见习',
   studentNo: 'UNR-2025-0321E',
   residenceAddress: '东京都高田学区 樱羽学生公寓 302室',
@@ -556,7 +556,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   ],
   endorsements: [
     {
-      authority: '未读之城大学 法学部与地方裁判所',
+      authority: '星见丘大学 法学部与地方裁判所',
       scope: '民事与校内争议调解见习旁听及卷宗查阅通行',
       code: 'UNR-LAW-0321',
       validUntil: '2029.03.31'
@@ -584,7 +584,7 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
   municipality: '东京都丰岛·目白学区 住民基本台帐',
   authorityLabel: '东京都目白学区学生事务署 · 芦谷学园校友联署',
   categoryBadge: '四主角 · 核心档案',
-  schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学 综合文理一年级',
+  schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学 综合文理一年级',
   gradeOrTitle: '传播与日常生活文化主修 · 游戏与家用料理达人',
   studentNo: 'UNR-2025-0303R',
   residenceAddress: '东京都高田·目白生活圈 甘织家住宅',
@@ -639,7 +639,7 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
   ],
   endorsements: [
     {
-      authority: '未读之城大学 学生生活课',
+      authority: '星见丘大学 学生生活课',
       scope: '校园公共空间、图书馆自习室与商业街学生优待通行',
       code: 'UNR-STD-0303',
       validUntil: '2029.03.31'
@@ -914,7 +914,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '处女座',
     bloodType: 'AB型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 现役时尚名模',
     familySummary: 'Queen Rose 社长王冢露涅的独生女',
     quote: '“又在说不行不行了吗？但在我眼里，玲奈子比任何人都耀眼哦。”'
@@ -924,7 +924,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '处女座',
     bloodType: 'AB型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 现役时尚名模',
     familySummary: 'Queen Rose 社长王冢露涅的独生女',
     quote: '“又在说不行不行了吗？但在我眼里，玲奈子比任何人都耀眼哦。”'
@@ -934,7 +934,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '巨蟹座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 治愈系长女',
     familySummary: '双职工家庭长女，悉心照料两个幼弟',
     quote: '“今天也可以让我稍微对玲奈酱撒会儿娇吗？”'
@@ -944,7 +944,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '巨蟹座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 治愈系长女',
     familySummary: '双职工家庭长女，悉心照料两个幼弟',
     quote: '“今天也可以让我稍微对玲奈酱撒会儿娇吗？”'
@@ -954,7 +954,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '金牛座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 文学社才女',
     familySummary: '与单亲母亲相依为命，自律克制',
     quote: '“哼，甘织，你脑子里的杂音吵得我连书都翻不下去了。”'
@@ -964,7 +964,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '金牛座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 文学社才女',
     familySummary: '与单亲母亲相依为命，自律克制',
     quote: '“哼，甘织，你脑子里的杂音吵得我连书都翻不下去了。”'
@@ -974,7 +974,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '天蝎座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 硬核Cosplayer',
     familySummary: '真唯热烈单推人，与玲奈子为损友阿宅',
     quote: '“玲奈蹦～今天的现充营业额度已经耗尽啦！”'
@@ -984,7 +984,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '天蝎座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '芦谷高校毕业 · 未读之城大学',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
     gradeOrTitle: '大一在读 · 硬核Cosplayer',
     familySummary: '真唯热烈单推人，与玲奈子为损友阿宅',
     quote: '“玲奈蹦～今天的现充营业额度已经耗尽啦！”'
@@ -995,7 +995,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '水瓶座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
     familySummary: '收集石头与创可贴的温柔主唱',
     quote: '“就算迷茫……也要一直向前歌唱。”'
@@ -1005,7 +1005,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '水瓶座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
     familySummary: '收集石头与创可贴的温柔主唱',
     quote: '“就算迷茫……也要一直向前歌唱。”'
@@ -1015,7 +1015,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '处女座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
     familySummary: '善于社交的归国女生，乐团行动派',
     quote: '“素世小姐～今天排练完一起去喝奶茶吧！”'
@@ -1025,7 +1025,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '处女座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
     familySummary: '善于社交的归国女生，乐团行动派',
     quote: '“素世小姐～今天排练完一起去喝奶茶吧！”'
@@ -1035,7 +1035,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '狮子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
     familySummary: '严谨负责的鼓手，虽然毒舌但内心极度重视同伴',
     quote: '“别发呆了，排练时间已经到了。”'
@@ -1045,7 +1045,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '狮子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
     familySummary: '严谨负责的鼓手，虽然毒舌但内心极度重视同伴',
     quote: '“别发呆了，排练时间已经到了。”'
@@ -1075,7 +1075,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
     familySummary: '童年与祥子在海岛相识，以初华之名活动的偶像主唱',
     quote: '“只要抬头看星星，就会想起和小祥在岛上的夏天。”'
@@ -1085,7 +1085,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
     familySummary: '童年与祥子在海岛相识，以初华之名活动的偶像主唱',
     quote: '“只要抬头看星星，就会想起和小祥在岛上的夏天。”'
@@ -1095,7 +1095,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '白羊座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
     familySummary: '精准冷峻的贝斯手，曾同时支援30支乐队',
     quote: '“日程表上还有四十五分钟，足够我们合奏两遍。”'
@@ -1105,7 +1105,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '白羊座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
     familySummary: '精准冷峻的贝斯手，曾同时支援30支乐队',
     quote: '“日程表上还有四十五分钟，足够我们合奏两遍。”'
@@ -1115,7 +1115,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '曾在艺术学院高中学习表演 · 大学在读',
+    schoolOrAffiliation: '曾在艺术学院高中学习表演 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
     familySummary: '以喵梦之名活跃的网络博主与实力鼓手',
     quote: '“各位喵梦比～今天也在超努力练习架子鼓喵！”'
@@ -1125,7 +1125,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '曾在艺术学院高中学习表演 · 大学在读',
+    schoolOrAffiliation: '曾在艺术学院高中学习表演 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
     familySummary: '以喵梦之名活跃的网络博主与实力鼓手',
     quote: '“各位喵梦比～今天也在超努力练习架子鼓喵！”'
@@ -1136,7 +1136,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '天秤座',
     bloodType: 'AB型',
     gender: '女',
-    schoolOrAffiliation: '未读之城大学 法学部',
+    schoolOrAffiliation: '星见丘大学 法学部',
     gradeOrTitle: '大一在读 · 法律援助事务所见习',
     familySummary: '逻辑缜密的推理搭档，与艾玛形影不离',
     quote: '“证据链已经完整了，接下来就交给我们吧。”'
@@ -1146,7 +1146,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '天秤座',
     bloodType: 'AB型',
     gender: '女',
-    schoolOrAffiliation: '未读之城大学 法学部',
+    schoolOrAffiliation: '星见丘大学 法学部',
     gradeOrTitle: '大一在读 · 法律援助事务所见习',
     familySummary: '逻辑缜密的推理搭档，与艾玛形影不离',
     quote: '“证据链已经完整了，接下来就交给我们吧。”'
@@ -1156,7 +1156,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双鱼座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '未读之城大学',
+    schoolOrAffiliation: '星见丘大学',
     gradeOrTitle: '大一在读 · 艾玛同居挚友',
     familySummary: '艾玛的中学同窗，共同生活于城市公寓',
     quote: '“只要有艾玛在身边，无论哪里都是安心的家。”'
@@ -1166,7 +1166,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双鱼座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '未读之城大学',
+    schoolOrAffiliation: '星见丘大学',
     gradeOrTitle: '大一在读 · 艾玛同居挚友',
     familySummary: '艾玛的中学同窗，共同生活于城市公寓',
     quote: '“只要有艾玛在身边，无论哪里都是安心的家。”'
