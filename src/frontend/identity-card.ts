@@ -1055,7 +1055,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双鱼座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '曾就读花咲川女子学园 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 · 高等部三年级',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
     familySummary: '随性自由的吉他天才，Space老店长的孙女',
     quote: '“……有抹茶芭菲吗？吃完再弹。”'
@@ -1065,7 +1065,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双鱼座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '曾就读花咲川女子学园 · 大学在读',
+    schoolOrAffiliation: '花咲川女子学园 · 高等部三年级',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
     familySummary: '随性自由的吉他天才，Space老店长的孙女',
     quote: '“……有抹茶芭菲吗？吃完再弹。”'
@@ -1287,8 +1287,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '天秤座',
     bloodType: 'AB型',
     gender: '女',
-    schoolOrAffiliation: '星见丘大学',
-    gradeOrTitle: '大一在读 · 玛格咖啡馆店主',
+    schoolOrAffiliation: '玛格咖啡馆',
+    gradeOrTitle: '店主 · 不在学',
     familySummary: '独自居住，经营街边的玛格咖啡馆',
     quote: '「欢迎光临玛格咖啡馆，要来一杯藏着秘密的特调吗？」'
   },
@@ -1297,8 +1297,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '天秤座',
     bloodType: 'AB型',
     gender: '女',
-    schoolOrAffiliation: '星见丘大学',
-    gradeOrTitle: '大一在读 · 玛格咖啡馆店主',
+    schoolOrAffiliation: '玛格咖啡馆',
+    gradeOrTitle: '店主 · 不在学',
     familySummary: '独自居住，经营街边的玛格咖啡馆',
     quote: '「欢迎光临玛格咖啡馆，要来一杯藏着秘密的特调吗？」'
   },
