@@ -831,7 +831,7 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
             <button class="tc-close" type="button" aria-label="关闭地点详情" @click="clearSelection">×</button>
             <small>{{ mapDistricts.find(d=>d.id===siteDetails?.district)?.shortName }}</small><h3>{{ siteDetails.title }}</h3>
             <label v-if="siteDetails.ids.length>1">选择目的地<select v-model="inspected" @change="routeTo=''"><option v-for="id in siteDetails.ids" :key="id" :value="id">{{ tokyoDestinations.get(id)?.name }}</option></select></label>
-            <p>{{ chosenPlace.description.replace(/^【示例场景】/,'') }}</p><small>从当前位置出发 · {{ destinationNote(inspected) }}</small>
+            <p>{{ chosenPlace.description }}</p><small>从当前位置出发 · {{ destinationNote(inspected) }}</small>
             <div class="tc-actions"><button type="button" @click="inspectPlace(inspected,true)">聚焦地点</button><button type="button" @click="routeFrom=inspected;routeTo=''">设为起点</button></div>
             <div class="tc-origin">起点 · {{ tokyoDestinations.get(routeFrom || model.state.locationId)?.name || currentLocation?.name }} <button v-if="routeFrom" type="button" aria-label="使用当前位置作为起点" @click="routeFrom='';routeTo=''">复位</button></div>
             <div class="tc-actions"><button type="button" :disabled="!tokyoSite.has(routeFrom || model.state.locationId) || routeFrom===inspected" @click="routeTo ? routeTo='' : showRoute()">{{ routeTo ? '收起路线' : '显示路线' }}</button><button type="button" class="tc-go" :disabled="destinationDisabled(inspected)" @click="travelTo(inspected)">前往此处</button></div>

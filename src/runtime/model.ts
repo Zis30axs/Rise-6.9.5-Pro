@@ -69,31 +69,31 @@ import { STORY_RECORD_LIMIT, retainStoryHistory } from './story-history';
 import { parseWardrobeState, wardrobeCategory, commitWardrobeUpdates, seedWardrobe } from './wardrobe-state';
 import { live2dPack } from './live2d-pack';
 
-/** Bounded P0/P1 save format. All names and places below are prototype examples. */
+/** Bounded P0/P1 save format. */
 export const STATE_LIMITS = { journal: 100, story: STORY_RECORD_LIMIT, phone: 200, ...STORY_OUTPUT_LIMITS } as const;
 /** Every outdoor place on the local sandtable. Gate, library, cafe, dorm,
  * teaching and the bus stop keep the primary labels; the remaining existing
  * places use compact numbered markers. */
 export const mapLocations: Location[] = [
-  { id: 'gate', name: '校园南门', subtitle: '城市与校园的交界', description: `【示例场景】${sceneEnvironments['south-gate']}`, x: 46, y: 75 },
-  { id: 'library', name: '图书馆', subtitle: '图书馆外的前庭', description: `【示例场景】${sceneEnvironments.library}`, x: 36, y: 28 },
-  { id: 'cafe', name: '街角咖啡店', subtitle: '校园咖啡店外的露台', description: `【示例场景】${sceneEnvironments['campus-cafe']}`, x: 76, y: 64 },
-  { id: 'dorm', name: '学生公寓', subtitle: '公寓外的宿舍院落', description: `【示例场景】${sceneEnvironments.residences}`, x: 70, y: 23 },
-  { id: 'teaching', name: '教学楼', subtitle: '教学楼外的广场', description: `【示例场景】${sceneEnvironments.teaching}`, x: 48, y: 13 },
-  { id: 'sports', name: '运动场', subtitle: '跑道、球场与看台', description: `【示例场景】${sceneEnvironments.sports}`, x: 46, y: -11 },
-  { id: 'junction', name: '南门十字路口', subtitle: '斑马线、交通灯与商铺', description: `【示例场景】${sceneEnvironments.junction}`, x: 0, y: 48 },
+  { id: 'gate', name: '校园南门', subtitle: '城市与校园的交界', description: sceneEnvironments['south-gate'], x: 46, y: 75 },
+  { id: 'library', name: '图书馆', subtitle: '图书馆外的前庭', description: sceneEnvironments.library, x: 36, y: 28 },
+  { id: 'cafe', name: '街角咖啡店', subtitle: '校园咖啡店外的露台', description: sceneEnvironments['campus-cafe'], x: 76, y: 64 },
+  { id: 'dorm', name: '学生公寓', subtitle: '公寓外的宿舍院落', description: sceneEnvironments.residences, x: 70, y: 23 },
+  { id: 'teaching', name: '教学楼', subtitle: '教学楼外的广场', description: sceneEnvironments.teaching, x: 48, y: 13 },
+  { id: 'sports', name: '运动场', subtitle: '跑道、球场与看台', description: sceneEnvironments.sports, x: 46, y: -11 },
+  { id: 'junction', name: '南门十字路口', subtitle: '斑马线、交通灯与商铺', description: sceneEnvironments.junction, x: 0, y: 48 },
   { id: 'construction-site', name: '建设工地', subtitle: '南门街区 · 临时工集合点', description: sceneEnvironments['construction-site'], x: -52, y: 62 },
-  { id: 'bookshop', name: '街角书店', subtitle: '书店门前的橱窗', description: `【示例场景】${sceneEnvironments.bookshop}`, x: -22, y: 56.5 },
-  { id: 'convenience', name: '便利店', subtitle: '便利店门前', description: `【示例场景】${sceneEnvironments.convenience}`, x: 21, y: 56.5 },
-  { id: 'street-cafe', name: '街边咖啡馆', subtitle: '街边露台', description: `【示例场景】${sceneEnvironments['street-cafe']}`, x: 48, y: 56.5 },
-  { id: 'pocket-park', name: '口袋公园', subtitle: '步道、长椅与小喷泉', description: `【示例场景】${sceneEnvironments['pocket-park']}`, x: 37, y: 80 },
-  { id: 'courthouse', name: '审判法庭', subtitle: '魔女审判最高裁判所 · 公开入口', description: `【示例场景】${sceneEnvironments.courthouse}`, x: -20, y: 94 },
-  { id: 'bus-stop', name: '南门交通站', subtitle: '候车棚与公交线路入口', description: `【示例场景】${sceneEnvironments['bus-stop']}`, x: 47, y: 39.5 },
+  { id: 'bookshop', name: '街角书店', subtitle: '书店门前的橱窗', description: sceneEnvironments.bookshop, x: -22, y: 56.5 },
+  { id: 'convenience', name: '便利店', subtitle: '便利店门前', description: sceneEnvironments.convenience, x: 21, y: 56.5 },
+  { id: 'street-cafe', name: '街边咖啡馆', subtitle: '街边露台', description: sceneEnvironments['street-cafe'], x: 48, y: 56.5 },
+  { id: 'pocket-park', name: '口袋公园', subtitle: '步道、长椅与小喷泉', description: sceneEnvironments['pocket-park'], x: 37, y: 80 },
+  { id: 'courthouse', name: '审判法庭', subtitle: '魔女审判最高裁判所 · 公开入口', description: sceneEnvironments.courthouse, x: -20, y: 94 },
+  { id: 'bus-stop', name: '南门交通站', subtitle: '候车棚与公交线路入口', description: sceneEnvironments['bus-stop'], x: 47, y: 39.5 },
 ];
 export const locations: Location[] = [
   ...mapLocations,
   ...sceneAreas.filter(area => !mapLocations.some(location => location.id === sceneLocationId(area.id))).map(area => ({
-    id: area.id, name: area.label, subtitle: '户外步行区域', description: `【示例场景】${sceneEnvironments[area.id]}`,
+    id: area.id, name: area.label, subtitle: '户外步行区域', description: sceneEnvironments[area.id],
     x: (area.minX + area.maxX) / 2, y: (area.minZ + area.maxZ) / 2,
   })),
   ...novelScenePlaces.map(room => ({ id: room.id, name: room.label, subtitle: room.outdoors ? '户外地点' : '室内地点', description: room.description, x: room.entrance.x, y: room.entrance.z })),
