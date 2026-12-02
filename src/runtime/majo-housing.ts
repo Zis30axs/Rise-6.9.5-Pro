@@ -37,7 +37,7 @@ export const majoHousings: readonly MajoHousing[] = Object.freeze([
   {
     id: 'emma-yuki-home', type: 'modern-open-plan', label: '艾玛与月代雪的家',
     description: '杂司谷住宅街中两人共同居住的现代公寓客餐厅；料理台、沙发与阅读角在同一空间。',
-    interiorId: 'emma-yuki-home', district: 'riverfront-highrise-district', parentLocationId: 'home', districtArt: false,
+    interiorId: 'emma-yuki-home', district: 'old-town-lowrise', parentLocationId: 'home', districtArt: false,
   },
   {
     id: 'koko-old-house', type: 'old-family-house', label: '泽渡家老宅',
@@ -61,12 +61,12 @@ export const majoHousings: readonly MajoHousing[] = Object.freeze([
   },
   {
     id: 'sherry-hanna-home', type: 'riverfront-highrise', label: '雪莉与汉娜的住处',
-    description: '神田川沿岸高层住宅的客餐厅，落地窗外是河岸步道。',
+    description: '池袋商业区高层住宅的客餐厅，落地窗外是街区夜景。',
     interiorId: 'majo-highrise-home', district: 'riverfront-highrise-district', parentLocationId: 'commercial', districtArt: true,
   },
   {
     id: 'residential-prototype', type: 'studio-apartment', label: '单身公寓',
-    description: '目白台一带床、厨房与一张小桌组成的单身公寓室内。',
+    description: '神田川沿岸一带床、厨房与一张小桌组成的单身公寓室内。',
     interiorId: 'majo-studio', district: 'lakeside-apartment', parentLocationId: 'city-park', districtArt: false,
   },
 ]);
@@ -134,8 +134,8 @@ export const watanareHousings: readonly MajoHousing[] = Object.freeze([
   },
   {
     id: 'kamezaki-residence', type: 'riverfront-highrise', label: '龟崎家公寓',
-    description: '神田川沿岸的现代公寓，龟崎千鹤的住处。',
-    visit: { x: 201, z: 157, feature: '河景窗', detail: '客厅朝河的一面没有大件家具，从窗边能看见步道的路灯逐盏亮起的位置。' },
+    description: '池袋商业区的现代公寓，龟崎千鹤的住处。',
+    visit: { x: 201, z: 157, feature: '街景窗', detail: '客厅朝街的一面没有大件家具，从窗边能看见楼下街道的路灯逐盏亮起的位置。' },
     interiorId: 'kamezaki-residence', district: 'riverfront-highrise-district', parentLocationId: 'commercial', districtArt: true,
   },
   {

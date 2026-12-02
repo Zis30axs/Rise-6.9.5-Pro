@@ -334,7 +334,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   },
   {
     id: 'majo-highrise-home', label: '雪莉与汉娜的住处', parentLocationId: 'commercial',
-    description: '滨水高层住宅的客餐厅，落地窗外是河岸步道。',
+    description: '池袋商业区高层住宅的客餐厅，落地窗外是街区夜景。',
     entrance: { x: 196, z: 127, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'highrise-sofa', kind: 'bed', minX: -4.8, maxX: -2.2, minZ: -3.4, maxZ: -1.6 },
@@ -342,10 +342,10 @@ const campusInteriorRooms: readonly CampusInterior[] = [
       { id: 'highrise-table', kind: 'desk', minX: 0.2, maxX: 2.2, minZ: 0.4, maxZ: 1.8 },
     ],
     interactions: [
-      { id: 'highrise-window', label: '看看河岸', description: '观察落地窗外的河岸步道，不消耗时间或精力。',
-        x: -5.2, z: 2.6, minutes: 0, energyDelta: 0, result: '在高层的落地窗前看了看河岸步道。', prompt: '你在滨水高层的落地窗前观察河岸步道，没有消耗时间或精力。' },
+      { id: 'highrise-window', label: '看看街景', description: '观察落地窗外的池袋街景，不消耗时间或精力。',
+        x: -5.2, z: 2.6, minutes: 0, energyDelta: 0, result: '在高层的落地窗前看了看池袋街景。', prompt: '你在池袋商业区高层住宅的落地窗前观察街景，没有消耗时间或精力。' },
       { id: 'highrise-rest', label: '在客厅休息', description: '休息 30 分钟，恢复至多 6 点精力。',
-        x: -3.4, z: -1, minutes: 30, energyDelta: 6, result: '在高层客厅休息了半小时。', prompt: '你在滨水高层的客厅休息了半小时，程序已推进 30 分钟并恢复至多 6 点精力。' },
+        x: -3.4, z: -1, minutes: 30, energyDelta: 6, result: '在高层客厅休息了半小时。', prompt: '你在池袋商业区高层住宅的客厅休息了半小时，程序已推进 30 分钟并恢复至多 6 点精力。' },
     ],
   },
   {

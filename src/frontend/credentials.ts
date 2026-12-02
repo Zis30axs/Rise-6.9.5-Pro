@@ -16,7 +16,7 @@ import { bandLeaderName, bandLeaderPersonId, musicPersonId, musicRoleNames } fro
 export const STUDENT_CARD_ISSUE_DATE = '2025.09.01';
 export const STUDENT_CARD_VALID_UNTIL = '2029.08.31';
 /** 世界书“星见丘大学”及校园条目里写到的校内场所。 */
-export const STUDENT_CARD_ACCESS = ['校园南门', '教学楼', '图书馆', '学生食堂', '运动场'] as const;
+export const STUDENT_CARD_ACCESS = ['校园南门', '教学楼', '图书馆', '运动场'] as const;
 
 export type StudentCardStatus = 'enrolled' | 'awaiting' | 'registration-day' | 'none';
 

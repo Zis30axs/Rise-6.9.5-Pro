@@ -218,7 +218,7 @@ function dateCn(value: string | null): string {
 
 const civilBirthLabel = computed<string>(() => {
   const parts = activeCard.value.birthDate.split('.');
-  if (parts.length !== 3) return `${activeCard.value.birthDate}生`;
+  if (parts.length !== 3) return activeCard.value.birthDate;
   const year = Number(parts[0]);
   const era = year >= 1989 ? `平成${year - 1988}年` : year >= 1926 ? `昭和${year - 1925}年` : '';
   return `${year}年${Number(parts[1])}月${Number(parts[2])}日生${era ? `（${era}）` : ''}`;

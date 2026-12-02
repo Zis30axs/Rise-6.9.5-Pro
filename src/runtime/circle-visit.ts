@@ -5,7 +5,7 @@ import {
 import { marinaOnDuty } from './npc-cast';
 import { prepareLivehouseService, type LivehouseServiceFacts } from './livehouse-visit';
 
-/** Shifts the shared bill generator so CiRCLE does not copy RiNG's lineup. */
+/** Shifts the shared bill generator so CiRCLE does not copy the Shinjuku live house's lineup. */
 export const CIRCLE_BILL_SHIFT = 3;
 
 export function isCircleVisitService(serviceId: string): boolean {

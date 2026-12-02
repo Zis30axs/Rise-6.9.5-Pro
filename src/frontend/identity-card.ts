@@ -131,14 +131,14 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   zodiac: '摩羯座',
   bloodType: 'AB型',
   cardSerial: '5191-1122-0114-07',
-  municipality: '东京都文京区',
-  authorityLabel: '东京都文京区长',
+  municipality: '东京都',
+  authorityLabel: '住所地区市町村长',
   categoryBadge: '大学生 · 乐团成员',
   isExemplar: false,
   schoolOrAffiliation: '月之森女子学园 高等部毕业 · 星见丘大学',
   gradeOrTitle: '大学生 · 园艺与器乐特长',
   studentNo: 'UNR-2025-0114M',
-  residenceAddress: '东京都文京区目白台二丁目 若叶宅邸',
+  residenceAddress: '东京都 高原住宅区 若叶家',
   anchorZoneId: 'library',
   anchorZoneLabel: '校园图书馆',
   anchorSpotDetail: '图书馆东侧绿植花坛与温室角落',
@@ -157,7 +157,7 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
     instrument: 'ESP Halberd 7-String Custom',
     clearanceLevel: 'STAGE-S · 全场馆后台直通',
     passSerial: 'AVM-MORTIS-07-0114',
-    venueAccess: ['RiNG 地下展演厅 VIP 乐手室', '月之森音乐厅排练室', '商业街器乐工坊特约调音台'],
+    venueAccess: ['RiNG 地下展演厅 VIP 乐手室', '商业街器乐工坊特约调音台'],
     formerBand: 'CRYCHIC（旧任吉他手）',
     stageQuote: '“上台之后，只要弹好手里的弦就够了。”'
   },
@@ -281,9 +281,9 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   gradeOrTitle: '大一新生 · 乐队贝斯手',
   studentNo: 'UNR-2025-0527S',
   residenceAddress: '东京都丰岛区 目白台与池袋交界 长崎家高层公寓',
-  anchorZoneId: 'dorm',
-  anchorZoneLabel: '学生宿舍',
-  anchorSpotDetail: '学生公寓明亮客厅与露台茶席',
+  anchorZoneId: 'downtown',
+  anchorZoneLabel: '长崎家高层公寓',
+  anchorSpotDetail: '长崎家明亮客厅与露台茶席',
   issueDate: '2025.04.01',
   expiryDate: '2030.03.31',
   phoneDisplay: '080-5191-0527',
@@ -293,13 +293,13 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   quote: '“大家能重新聚在一起的话，无论做什么我都会去试。”',
   traits: ['亚麻棕微卷长发', '温柔体贴', '五弦贝斯手', '红茶与烘焙', '执念深沉'],
   stageProfile: {
-    bandName: 'MyGO!!!!! / CRYCHIC',
+    bandName: 'MyGO!!!!!',
     stageCode: 'Soyo / 素世',
     stageTitle: '低音支点 · 五弦贝斯手',
     instrument: 'ESP GB-270 / 5-String Bass',
     clearanceLevel: 'STAGE-A · 校园及RiNG常驻乐手',
     passSerial: 'MYG-SOYO-05-0527',
-    venueAccess: ['RiNG 练习室常驻通行', '月之森吹奏部活动室', '大学中庭路演舞台'],
+    venueAccess: ['RiNG 练习室常驻通行', '大学中庭路演舞台'],
     formerBand: 'CRYCHIC（旧任贝斯手）',
     stageQuote: '“哪怕迷路也没关系，低音会一直托住大家的节奏。”'
   },
@@ -494,8 +494,8 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   nativeName: '桜羽 艾玛',
   romanizedName: 'SAKURABA EMMA',
   gender: '女',
-  birthDate: '2007.03.21',
-  zodiac: '白羊座',
+  birthDate: '2007.03.05',
+  zodiac: '双鱼座',
   bloodType: 'O型',
   cardSerial: '5191-0321-0412-03',
   municipality: '东京都丰岛区',
@@ -567,7 +567,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
     '课余经常与橘雪莉一同在律师事务所整理案卷、参与模拟法庭与实地调解。'
   ],
   mrzLine1: 'IDJPN519103213<<SAKURABA<<EMMA<<<<<<<<<<<<<<',
-  mrzLine2: '0703217F3003315JPN<<<<<<<<<<UNR20250321E<<09'
+  mrzLine2: '0703057F3003315JPN<<<<<<<<<<UNR20250321E<<09'
 };
 
 export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
@@ -878,8 +878,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“素世，零用钱和便签放在老地方了，想买什么尽管去买。”'
   },
   '长崎真琴': {
-    birthDate: '1979.08.12',
-    zodiac: '狮子座',
+    birthDate: '1982.09.15',
+    zodiac: '处女座',
     bloodType: 'AB型',
     gender: '女',
     schoolOrAffiliation: '东京都港区 都市商贸集团',
@@ -991,8 +991,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   },
   // Bang Dream 同伴（18岁左右）
   'bang-tomori': {
-    birthDate: '2007.01.29',
-    zodiac: '水瓶座',
+    birthDate: '2006.11.22',
+    zodiac: '天蝎座',
     bloodType: 'O型',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
@@ -1001,8 +1001,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“就算迷茫……也要一直向前歌唱。”'
   },
   '高松灯': {
-    birthDate: '2007.01.29',
-    zodiac: '水瓶座',
+    birthDate: '2006.11.22',
+    zodiac: '天蝎座',
     bloodType: 'O型',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
@@ -1071,8 +1071,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“……有抹茶芭菲吗？吃完再弹。”'
   },
   'bang-uika': {
-    birthDate: '2007.05.27',
-    zodiac: '双子座',
+    birthDate: '2006.06.26',
+    zodiac: '巨蟹座',
     bloodType: 'A型',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
@@ -1081,8 +1081,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“只要抬头看星星，就会想起和小祥在岛上的夏天。”'
   },
   '三角初华': {
-    birthDate: '2007.05.27',
-    zodiac: '双子座',
+    birthDate: '2006.06.26',
+    zodiac: '巨蟹座',
     bloodType: 'A型',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
@@ -1132,8 +1132,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   },
   // 艾玛系列
   'majo-sherry': {
-    birthDate: '2006.09.24',
-    zodiac: '天秤座',
+    birthDate: '2006.07.29',
+    zodiac: '狮子座',
     bloodType: 'AB型',
     gender: '女',
     schoolOrAffiliation: '星见丘大学 法学部',
@@ -1142,8 +1142,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“证据链已经完整了，接下来就交给我们吧。”'
   },
   '橘雪莉': {
-    birthDate: '2006.09.24',
-    zodiac: '天秤座',
+    birthDate: '2006.07.29',
+    zodiac: '狮子座',
     bloodType: 'AB型',
     gender: '女',
     schoolOrAffiliation: '星见丘大学 法学部',
@@ -1152,8 +1152,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“证据链已经完整了，接下来就交给我们吧。”'
   },
   'majo-yuki': {
-    birthDate: '2007.02.28',
-    zodiac: '双鱼座',
+    birthDate: '未登记',
+    zodiac: '未登记',
     bloodType: 'A型',
     gender: '女',
     schoolOrAffiliation: '星见丘大学',
@@ -1162,8 +1162,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“只要有艾玛在身边，无论哪里都是安心的家。”'
   },
   '月代雪': {
-    birthDate: '2007.02.28',
-    zodiac: '双鱼座',
+    birthDate: '未登记',
+    zodiac: '未登记',
     bloodType: 'A型',
     gender: '女',
     schoolOrAffiliation: '星见丘大学',
@@ -1863,11 +1863,10 @@ export function buildContactIdentityCard(
     bloodType = bloodTypes[abs % bloodTypes.length]!;
   }
 
-  const birthParts = birthDate.split('.');
-  const birthY2 = (birthParts[0] || '2007').slice(-2);
-  const birthM2 = (birthParts[1] || '01').padStart(2, '0');
-  const birthD2 = (birthParts[2] || '01').padStart(2, '0');
-  const mrzDatePart = `${birthY2}${birthM2}${birthD2}`;
+  const birthParts = /^\d{4}\.\d{2}\.\d{2}$/.test(birthDate) ? birthDate.split('.') : null;
+  const mrzDatePart = birthParts
+    ? `${birthParts[0]!.slice(-2)}${birthParts[1]}${birthParts[2]}`
+    : '<<<<<<';
 
   return {
     id: contact.id,
