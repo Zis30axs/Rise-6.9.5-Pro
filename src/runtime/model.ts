@@ -44,7 +44,7 @@ import { narrativeMessageId, narrativeOperationId, protagonistHomeRooms, recordS
 import { applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
 import { getActivityEffects, type ActivityKind } from './activity-effects';
 import { getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
-import { COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
+import { getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
 import { californiaPlaces, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
 import { isParisLocation, parisPlaces } from './paris';
@@ -87,7 +87,7 @@ export const mapLocations: Location[] = [
   { id: 'convenience', name: '便利店', subtitle: '便利店门前', description: sceneEnvironments.convenience, x: 21, y: 56.5 },
   { id: 'street-cafe', name: '街边咖啡馆', subtitle: '街边露台', description: sceneEnvironments['street-cafe'], x: 48, y: 56.5 },
   { id: 'pocket-park', name: '口袋公园', subtitle: '步道、长椅与小喷泉', description: sceneEnvironments['pocket-park'], x: 37, y: 80 },
-  { id: 'courthouse', name: '审判法庭', subtitle: '魔女审判最高裁判所 · 公开入口', description: sceneEnvironments.courthouse, x: -20, y: 94 },
+  { id: 'courthouse', name: '审判法庭', subtitle: '民事与刑事案件 · 公开入口', description: sceneEnvironments.courthouse, x: -20, y: 94 },
   { id: 'bus-stop', name: '南门交通站', subtitle: '候车棚与公交线路入口', description: sceneEnvironments['bus-stop'], x: 47, y: 39.5 },
 ];
 export const locations: Location[] = [
@@ -158,7 +158,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     return { next: reduceLegacyState(next, { type: 'leave_interior' }), quote };
   }
   try {
-    if(locationId==='court-hearing') throw new Error('法庭仅供已受理案件正式开庭时进入。');
+    if(locationId==='court-hearing') throw new Error('请从审判法庭的公开入口进入旁听席。');
     if (!novelDestinations.some(destination => destination.id === locationId)) throw new Error('不存在的地图目的地。');
     if (!transitVehicles.some(vehicle => vehicle.id === vehicleId)) throw new Error('请选择都营巴士或东京Metro接驳线路。');
     if (next.locationId === locationId) { quote.alreadyThere = true; return { next, quote }; }
@@ -1772,7 +1772,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (room.id === 'clinic' && !getLocationStatus('clinic', next.clock)?.isOpen) throw new Error('门诊开放时间为 08:00–22:00。');
       if (room.id === 'court-hearing') {
         if (next.courtroom?.active) throw new Error('正式庭审进行中，旁听入口暂不可用。');
-        if (!getLocationStatus(room.id, next.clock)?.isOpen) throw new Error('法院旁听席开放时间为 09:00–17:00。');
+        const closed = getCourtClosureReason(next.clock);
+        if (closed) throw new Error(closed);
       }
       if (room.id === MARGO_CAFE_ROOM_ID && !getLocationStatus(MARGO_CAFE_LOCATION_ID, next.clock)?.isOpen) throw new Error('玛格的咖啡馆已打烊，营业时间 10:00–次日 02:00。');
       if (isCircleVenueRoom(room.id)) {

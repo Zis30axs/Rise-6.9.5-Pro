@@ -2,7 +2,7 @@ import type { WorldAction, WorldState, StoryAction } from '../frontend/types';
 import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, protagonistNames, resolveTransferParty } from './protagonist-world';
 import { LAW_OFFICE_ID, SHERRY_ASSIST_RATE, lawCases } from './law-career';
-import { getLocationStatus } from './location-services';
+import { getCourtClosureReason, getLocationStatus } from './location-services';
 import { getCampusInterior } from './campus-interiors';
 import { personState } from './protagonist-world';
 import { worldScenePeople } from './world-presence';
@@ -303,6 +303,8 @@ const courtOfficePosition = (state: WorldState) => {
 const enterHearing = (state: WorldState): void => {
   const active=courtState(state).active;
   if(!active) return error('没有案件可开庭');
+  const closed = getCourtClosureReason(state.clock);
+  if (closed) return error(closed);
   active.returnTo = courtOfficePosition(state);
   const court = getCampusInterior(COURT_HEARING_ID)!;
   const entrance = court.entrance;
@@ -800,7 +802,8 @@ export function courtStoryContext(state: WorldState) {
     suggestedSpecialId: `special-${state.clock.day}`,
     special:court.special?.day === state.clock.day ? court.special.offer : null,
     offerToPrepare: court.board?.day === state.clock.day ? court.board.offers.filter(item => !court.results.some(row => row.id === item.id)) : [],
-    venue:active ? {id:COURT_HEARING_ID,label:'法庭',returnTo:LAW_OFFICE_ID} : null,
+    venue:active ? {id:COURT_HEARING_ID,label:getCampusInterior(COURT_HEARING_ID)!.label,returnTo:LAW_OFFICE_ID} : null,
+    ...(state.locationId === LAW_OFFICE_ID ? { hearingHours: getLocationStatus(COURT_HEARING_ID, state.clock) } : {}),
     careers:court.careers,
     observationKnowledge:court.observationKnowledge?.[owner] ?? 0,
     agreements:court.agreements?.filter(a=>a.claimant.id===owner || a.defendant.id===owner ||

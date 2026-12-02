@@ -104,9 +104,9 @@ async function readIdbCachedGlbBytes(): Promise<Uint8Array<ArrayBuffer> | undefi
           getReq.onsuccess = () => {
             const val = getReq.result;
             db.close();
-            if (val instanceof ArrayBuffer && val.byteLength === 6_232_488) {
+            if (val instanceof ArrayBuffer && val.byteLength === 6_230_700) {
               resolve(new Uint8Array(val));
-            } else if (val instanceof Uint8Array && val.byteLength === 6_232_488) {
+            } else if (val instanceof Uint8Array && val.byteLength === 6_230_700) {
               resolve(val as Uint8Array<ArrayBuffer>);
             } else {
               resolve(undefined);

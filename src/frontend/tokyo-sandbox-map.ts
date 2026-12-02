@@ -21,7 +21,7 @@ export type TokyoScope = 'city' | MapDistrictId;
 export type { CameraPoint3, ScreenPoint2 };
 export { buildOutlineCornerPaths, clipViewPolygonToNearPlane, estimateFloatingLabelWidth };
 
-export const TOKYO_SANDBOX_MODEL_SHA256 = '12151a8faa994e1740abbd18f67d37a8aa315e8ce60b6b8d03aff0b22f387afb';
+export const TOKYO_SANDBOX_MODEL_SHA256 = '89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956';
 function withCirclePack<T extends { id: string }>(rows: readonly T[], extra: readonly T[]): T[] {
   const ids = new Set(extra.map(row => row.id));
   return [...rows.filter(row => !ids.has(row.id)), ...extra];

@@ -22,8 +22,8 @@ DATA_URL = re.compile(
 MIN_REMOVED_BYTES = 20_000_000
 PNG_LIMIT = 25_000_000
 # Runtime IndexedDB cache id. Release audit does not compare TOKYO_SANDBOX_SHA256.
-TOKYO_SANDBOX_SHA256 = '12151a8faa994e1740abbd18f67d37a8aa315e8ce60b6b8d03aff0b22f387afb'
-TOKYO_SANDBOX_BYTES = 6_232_488
+TOKYO_SANDBOX_SHA256 = '89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956'
+TOKYO_SANDBOX_BYTES = 6_230_700
 TOKYO_SANDBOX_ARCHIVE = 'unread-city-lite-assets.zip'
 # Runtime IndexedDB cache id. Release audit does not compare CALIFORNIA_SANDBOX_SHA256.
 # The California GLB is the user-uploaded model committed at assets/california-sandbox/sandbox.glb.

@@ -503,8 +503,8 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     interactions: [],
   },
   {
-    id: 'court-hearing', label: '魔女审判最高法庭 · 公开法庭', parentLocationId: 'courthouse',
-    description: '地方法院内庄严的公开法庭。正前方是审判席，左右为原告席、被告席与证人席，旁听席排列在后部。书记员记录诉讼进展。人物的身份与证言以真实案卷为准。',
+    id: 'court-hearing', label: '审判法庭 · 公开法庭', parentLocationId: 'courthouse',
+    description: '法官在正面的审判席主持庭审。民事案件由原告、被告及其代理律师陈述和举证，刑事案件由检察官提出指控，辩护律师为被告辩护。书记员在审判席前记录，后排设有公众旁听席。',
     entrance: { x: -20, z: 94, yaw: -1.571 }, bounds, spawn: { x: 0, z: 3.5, yaw: 0 },
     obstacles: [
       { id: 'court-judge-bench', kind: 'podium', minX: -4.5, maxX: 4.5, minZ: -4.7, maxZ: -3.4 },

@@ -7,7 +7,7 @@
       "id": "campus",
       "name": "高田／西早稻田校园",
       "shortName": "校园与南门",
-      "description": "高田·西早稻田大学校园、图书馆、教学楼、运动场及南门商业街区。",
+      "description": "高田·西早稻田大学校园、图书馆、教学楼、运动场与南门商业街区。审判法庭位于南门外。",
       "x": 0,
       "z": 10,
       "minX": -76,
@@ -72,7 +72,7 @@
       "id": "grand-commercial",
       "name": "新宿／大型商业娱乐区",
       "shortName": "新宿商业区",
-      "description": "汇集大型商厦、Live House 演出现场、KTV 娱乐包厢、枫庭律师事务所与地方裁判所的不夜城。",
+      "description": "汇集大型商厦、Live House 演出现场、KTV 娱乐包厢与枫庭律师事务所的不夜城。",
       "x": -136,
       "z": -95,
       "minX": -186,
@@ -584,11 +584,11 @@
     {
       "id": "courthouse",
       "name": "审判法庭",
-      "subtitle": "魔女审判最高裁判所",
+      "subtitle": "法院东侧公开入口",
       "district": "campus",
       "x": -38,
       "z": 94,
-      "desc": "高耸着古典科林斯石柱廊、三角山花黄金天平徽章与铜绿正义穹顶的最高审判法庭广场。",
+      "desc": "法院在工作日开放，东侧入口通往公开法庭的旁听席。法官在这里审理民事和刑事案件。刑事案件开庭时，检察官和辩护律师分别向法庭陈述意见。",
       "services": [
         {
           "id": "court-observe",
@@ -598,7 +598,7 @@
           "moraleDelta": 18,
           "stressDelta": -12,
           "price": 0,
-          "result": "在庄严的审判法庭旁听了橘雪莉与二阶堂希罗的精彩法庭质证！"
+          "result": "在旁听席听了一场公开庭审。"
         }
       ]
     },
@@ -858,7 +858,7 @@
     },
     {
       "id": "building:supreme-courthouse",
-      "name": "魔女审判最高法庭",
+      "name": "审判法庭",
       "x": -38,
       "z": 94,
       "width": 28,
@@ -867,7 +867,7 @@
       "floors": 4,
       "color": "#e6dfd3",
       "roofType": "courthouse",
-      "sign": "SUPREME COURT 法庭",
+      "sign": "COURT 法庭",
       "roomId": "court-hearing"
     },
     {

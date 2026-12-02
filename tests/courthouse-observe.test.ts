@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { applyStoryActions, createInitialState, getNovelTravelQuote, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
+import { gameDayFromISO } from '../src/runtime/game-calendar';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
-import { COURT_OBSERVE_ID, getLocationServiceQuote, locationServiceCatalog } from '../src/runtime/location-services';
+import { COURT_OBSERVE_ID, getLocationServiceQuote, getLocationStatus, locationServiceCatalog } from '../src/runtime/location-services';
 import { sceneLandmarks } from '../src/frontend/scene-layout';
 import { tokyoLocationPosition } from '../src/frontend/tokyo-sandbox-map';
 import data from '../assets/models/unread-city-tokyo-sandbox-data.json';
 
-function atCourthouse(hour = 10, academia = true) {
+function atCourthouse(hour = 10, academia = true, day = 2) {
   let state = createInitialState();
-  state.clock = { day: 2, hour, minute: 0 };
+  state.clock = { day, hour, minute: 0 };
   state = enableProtagonists(state);
   if (academia) state = reduceState(state, { type: 'choose_academics', majorId: 'law' });
   state = reduceState(state, { type: 'novel_travel', locationId: 'courthouse' });
   return state;
 }
 
-function inOffice() {
+function inOffice(day = 2) {
   let state = createInitialState();
-  state.clock = { day: 2, hour: 9, minute: 0 };
+  state.clock = { day, hour: 9, minute: 0 };
   state = enableProtagonists(state);
   const office = getCampusInterior('legal-office')!;
   state.locationId = office.id;
@@ -46,6 +47,47 @@ describe('new Tokyo courthouse visit, observation and formal trial', () => {
     expect(state.locationId).toBe('courthouse');
     expect(state.scene?.areaId).toBe('courthouse');
     expect(Math.hypot(state.scene!.x - room.entrance.x, state.scene!.z - room.entrance.z)).toBeLessThanOrEqual(5);
+  });
+
+  it('opens its public entrance on working days and skips weekends and public holidays', () => {
+    const friday = gameDayFromISO('2025-09-12');
+    // The Monday after this weekend is Respect for the Aged Day.
+    for (const id of ['courthouse', 'court-hearing']) {
+      expect(getLocationStatus(id, { day: friday, hour: 9, minute: 0 })).toMatchObject({ isOpen: true, minutesUntilClose: 480 });
+      expect(getLocationStatus(id, { day: friday, hour: 17, minute: 0 })).toMatchObject({ isOpen: false, minutesUntilOpen: 88 * 60 });
+      expect(getLocationStatus(id, { day: friday + 3, hour: 9, minute: 0 })).toMatchObject({ isOpen: false, minutesUntilOpen: 24 * 60 });
+      expect(getLocationStatus(id, { day: friday + 4, hour: 9, minute: 0 })?.isOpen).toBe(true);
+    }
+    const exterior = atCourthouse();
+    const interior = reduceState(exterior, { type: 'enter_interior', roomId: 'court-hearing' });
+    for (const day of [friday + 1, friday + 3]) {
+      const closedExterior = atCourthouse(10, false, day);
+      const closedInterior = { ...interior, clock: closedExterior.clock };
+      expect(() => reduceState(closedExterior, { type: 'enter_interior', roomId: 'court-hearing' })).toThrow(/工作日/);
+      expect(() => applyStoryActions(closedExterior, [{ type: 'service', serviceId: COURT_OBSERVE_ID }], 'closed-gallery')).toThrow(/工作日/);
+      expect(getLocationServiceQuote(closedInterior, COURT_OBSERVE_ID).blockedReason).toMatch(/工作日/);
+    }
+  });
+
+  it('keeps the office open for consultations while the court is closed', () => {
+    const office = inOffice(gameDayFromISO('2025-09-13'));
+    const board = applyStoryActions(office, [{ type: 'court_docket', offers }], 'saturday-board');
+    const preset = board.courtroom!.board!.offers.find(offer => offer.preset)!;
+    expect(() => reduceState(board, { type: 'courtroom', phase: 'accept-preset', offerId: preset.id })).toThrow(/休庭/);
+    const random = board.courtroom!.board!.offers.find(offer => !offer.preset)!;
+    expect(() => applyStoryActions(board, [{
+      type: 'court_open', offerId: random.id, respondent: '店员乙', white: '双方对交付日期各执一词。',
+      evidence: [{ title: '交接单', detail: '有经手人签字' }, { title: '门禁记录', detail: '当日有出入记录' }],
+    }], 'saturday-hearing')).toThrow(/休庭/);
+    expect(board.courtroom?.active).toBeNull();
+
+    const quoted = applyStoryActions(office, [{
+      type: 'court_quote', defendant: '丰川祥子', reason: '双方对还款期限有争议', risk: '须提交原始借据',
+      category: 'civil', lawyer: null, sherry: false, courtFeeYen: 500, lawyerFeeYen: 0, sherryFeeYen: 0,
+    }], 'saturday-consultation');
+    const before = structuredClone(quoted);
+    expect(() => reduceState(quoted, { type: 'courtroom', phase: 'confirm-filing' })).toThrow(/休庭/);
+    expect(quoted).toEqual(before);
   });
 
   it('settles observation locally, credits knowledge and academic law, and returns outside', () => {

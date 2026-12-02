@@ -4,6 +4,7 @@ import { courtState, courtTermStatus, COURT_CATEGORY_NAMES, DAILY_COURT_CATEGORI
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
 import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
 import { lawOwner } from '../runtime/law-career';
+import { getCourtClosureReason } from '../runtime/location-services';
 import { formatGameNumber } from './format-game-number';
 import type { ShellActions, ShellModel } from './types';
 
@@ -14,6 +15,7 @@ const court = computed(() => courtState(props.model.state));
 const board = computed(() => court.value.board?.day === props.model.state.clock.day ? court.value.board : null);
 const special = computed(() => court.value.special?.day === props.model.state.clock.day ? court.value.special.offer : null);
 const active = computed(() => court.value.active);
+const courtClosure = computed(() => getCourtClosureReason(props.model.state.clock));
 const myTrial = computed(() => active.value?.owner === owner.value ? active.value : null);
 const filing = computed(() => court.value.filing?.claimant === owner.value ? court.value.filing : null);
 const lastResult = computed(() => court.value.results.filter(row => row.owner === owner.value).at(-1) ?? null);
@@ -129,7 +131,7 @@ const feeTotal = computed(()=>filing.value ? filing.value.courtFeeYen + filing.v
 <template>
   <section class="law-career" data-law-career>
     <header class="law-career-heading">
-      <small>{{ model.state.locationId==='court-hearing'?'魔女审判最高法庭 · 庭审中':'枫庭律师事务所' }}</small>
+      <small>{{ model.state.locationId==='court-hearing'?'审判法庭 · 庭审中':'枫庭律师事务所' }}</small>
       <h2>{{ model.state.locationId==='court-hearing'?'庭审卷宗':'案件与诉讼' }}</h2>
       <div class="law-career-stats">
         <span>职业经验 <strong>{{ formatGameNumber(experience) }}</strong></span>
@@ -140,6 +142,7 @@ const feeTotal = computed(()=>filing.value ? filing.value.courtFeeYen + filing.v
       </div>
     </header>
     <p v-if="model.notice" class="law-error" role="alert">{{ model.notice }}</p>
+    <p v-if="!active && courtClosure" class="law-progress">{{ courtClosure }}</p>
     <div v-if="!career?.enrolled && !active && model.state.locationId==='legal-office'" class="law-case">
       <h3>律师职业登记</h3>
       <p>可从事务所开始法律职业路线。法学专业进度与正式律师执业资格是两回事；在获得资格前可自诉或协助庭审，但不冒充持证代理人。</p>
@@ -153,7 +156,7 @@ const feeTotal = computed(()=>filing.value ? filing.value.courtFeeYen + filing.v
       <h3>历史委托尚未结束</h3>
       <p v-if="oldTrial[0] === owner">你还有一件此前受理的案件，可以直接转入自由庭审继续办理。</p>
       <p v-else>另一位主角还有正在办理的历史委托，请先切换回对应人物完成案件。</p>
-      <button v-if="oldTrial[0] === owner" type="button" data-court-resume-legacy :disabled="model.busy"
+      <button v-if="oldTrial[0] === owner" type="button" data-court-resume-legacy :disabled="model.busy || !!courtClosure"
         @click="actions.dispatch({type:'courtroom',phase:'migrate-legacy'})">继续办理历史委托</button>
     </div>
     <template v-else-if="myTrial">
@@ -232,7 +235,7 @@ const feeTotal = computed(()=>filing.value ? filing.value.courtFeeYen + filing.v
             <h3>{{ offer.title }}</h3>
             <p>{{ offer.summary }}</p>
             <small>委托人：{{ offer.client }} · 报酬 ¥{{ formatGameNumber(offer.rewardYen) }}</small>
-            <button type="button" :disabled="model.busy || working || court.results.some(row => row.id === offer.id)"
+            <button type="button" :disabled="model.busy || working || !!courtClosure || court.results.some(row => row.id === offer.id)"
               @click="accept(offer)">{{ court.results.some(row=>row.id===offer.id)?'已结案':'承接委托' }}</button>
           </article>
         </template>
@@ -243,7 +246,7 @@ const feeTotal = computed(()=>filing.value ? filing.value.courtFeeYen + filing.v
             <h3>{{ special.title }}</h3>
             <p>{{ special.summary }}</p>
             <small>委托人：{{ special.client }} · 报酬 ¥{{ formatGameNumber(special.rewardYen) }}</small>
-            <button type="button" :disabled="model.busy || working || court.results.some(row=>row.id===special?.id)" @click="accept(special)">
+            <button type="button" :disabled="model.busy || working || !!courtClosure || court.results.some(row=>row.id===special?.id)" @click="accept(special)">
               {{ court.results.some(row=>row.id===special?.id)?'已结案':'承接特殊委托' }}
             </button>
           </article>
@@ -262,7 +265,7 @@ const feeTotal = computed(()=>filing.value ? filing.value.courtFeeYen + filing.v
             <p>雪莉协助费 <strong>¥{{ formatGameNumber(filing.sherryFeeYen) }}</strong></p>
             <p>预计总额 <strong>¥{{ formatGameNumber(feeTotal) }}</strong></p>
           </div>
-          <button type="button" data-court-confirm :disabled="model.busy || model.state.player.balance < feeTotal" @click="confirmFiling">确认费用并提交诉状</button>
+          <button type="button" data-court-confirm :disabled="model.busy || !!courtClosure || model.state.player.balance < feeTotal" @click="confirmFiling">确认费用并提交诉状</button>
           <p v-if="model.state.player.balance < feeTotal" class="law-error">余额不足，无法提交诉状。</p>
         </article>
         <article class="law-case">

@@ -35,8 +35,8 @@ const localZoneLabel = computed(() => isParisLocation(props.model.state.location
 const time = computed(() => `${String(localClock.value.hour).padStart(2, '0')}:${String(localClock.value.minute).padStart(2, '0')}`);
 const guidance = computed(() => {
   if (room.value?.id === LAW_OFFICE_ID) return '可以翻阅委托卷宗、核对证物并在模拟庭审中质证；雪莉会协助艾玛参与案件。';
-  if (room.value?.id === 'court-hearing') return '公开旁听与正式案件共用这一座法庭。旁听按游戏时间结算，不会自动开启委托或触发主模型。';
-  if (!room.value && props.model.state.locationId === 'courthouse') return '已到达沙盘中的审判法庭。开放时可从此入口进入旁听席；正式诉讼仍需先在枫庭律师事务所受理。';
+  if (room.value?.id === 'court-hearing') return '旁听席在法庭后方，开庭时请安静就座。';
+  if (!room.value && props.model.state.locationId === 'courthouse') return '从广场东侧的公开入口可以进入旁听席。';
   if (room.value?.id === 'livehouse') return '可以买票看排期演出，或按小时租练习室。花费、时间和乐器熟练度当场结算。';
   if (room.value?.id === MARGO_CAFE_ROOM_ID || margo.value) return '可以向在场的店主与来客打招呼，从菜单买一杯带走，或在窗边坐一会儿。';
   if (room.value) return '上方可直接选择房间里的学习、整理与休息，也可在 3D 中靠近桌椅、书架或床铺探索。';

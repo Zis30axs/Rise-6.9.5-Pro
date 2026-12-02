@@ -15,7 +15,7 @@ describe('Tokyo sandbox asset packaging', () => {
     expect(bytes.length).toBe(pack.bytes);
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(pack.sha256);
     expect(pack.sha256).toBe(TOKYO_SANDBOX_MODEL_SHA256);
-    expect(pack.bytes).toBe(6_232_488);
+    expect(pack.bytes).toBe(6_230_700);
     expect(pack.id).toBe('tokyo-sandbox');
     expect(pack.archive).toBe('unread-city-lite-assets.zip');
     expect(pack.bundledIn).toBe('unread-city-lite-assets.zip');

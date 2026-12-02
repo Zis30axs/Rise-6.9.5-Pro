@@ -51,7 +51,7 @@ import { lawCareerStoryContext } from './law-career';
 import { courtStoryContext } from './courtroom';
 import { allResidentCast } from './npc-cast';
 import { npcProfession } from './npc-professions';
-import { COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, getLocationStatus, getLocationServices, getLocationServiceQuote, locationServiceCatalog } from './location-services';
+import { COURT_HOURS, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, getLocationStatus, getLocationServices, getLocationServiceQuote, locationServiceCatalog } from './location-services';
 import { livehouseBill } from './livehouse-visit';
 import { atMargoCafe, getCafeMenu } from './margo-cafe-menu';
 import { campusInteriors } from './campus-interiors';
@@ -563,7 +563,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           requestedMinutes: { min: 1, max: COURT_OBSERVE_MAX_MINUTES, integer: true },
           knowledge: { source: 'LLM', field: 'knowledgeGain', min: 0,
             max: 'min(minutes,100)', description: '由本轮实际旁听的学习效果决定，而非固定比例' },
-          openHours: '09:00–17:00',
+          openHours: COURT_HOURS,
           openNow: getLocationStatus('court-hearing', snapshot.clock)?.isOpen ?? false,
           minutesUntilClose: getLocationStatus('court-hearing', snapshot.clock)?.minutesUntilClose ?? 0,
           formalTrialActive: !!snapshot.courtroom?.active,

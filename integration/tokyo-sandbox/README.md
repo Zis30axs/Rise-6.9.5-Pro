@@ -2,7 +2,7 @@
 
 ## 最终发行架构
 
-- **仓库源文件（需要一次性提交）**：`assets/models/unread-city-tokyo-sandbox.glb`
+- **仓库源文件**：`assets/models/unread-city-tokyo-sandbox.glb`
 - **离线资源 ZIP**（包含本 GLB 与全部外置资源）：`dist/unread-city-lite-assets.zip`
 - **普通 Lite 卡**：`dist/unread-city-lite.png`
 - **Tauri 专用卡**：`dist/unread-city-lite-tauri.png`
@@ -10,21 +10,15 @@
 - 登记：`integration/tokyo-sandbox/pack.json`。城市总览与主角切换里的 `CitySandboxScene` 使用这份模型。
 - Su-30SM「45 Blue」继续采用仓库已有的压缩版 `assets/models/ambient-aircraft.glb`，飞机与其他载具控制逻辑不改。
 
-## 首次安装源模型（只做一次）
+## 构建用的源模型
 
-源 GLB 大小必须是 **6,232,488 bytes**，SHA-256 必须是
-`12151a8faa994e1740abbd18f67d37a8aa315e8ce60b6b8d03aff0b22f387afb`。
+源 GLB 大小必须是 **6,230,700 bytes**，SHA-256 必须是
+`89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956`。
 
-将它放在 `assets/models/unread-city-tokyo-sandbox.glb` 并 **提交到 Git 历史**。
-原始离线素材包中的同路径 GLB 可以直接解压使用。
-`git add assets/models/unread-city-tokyo-sandbox.glb` 后提交，这样其他克隆与后续构建都能得到完整资源。
-
-不想手动复制时仍保留一次性导入方法：
+仓库中的模型沿用最初导入的东京沙盘建筑，并已更新审判法庭的名称和门牌。构建时使用当前提交中的模型。下面的命令从当前提交恢复源模型。
 
 ```powershell
-py scripts/build_tokyo_lite.py unread-city-tokyo-sandbox-offline-asset-pack.zip --install-only
-git add assets/models/unread-city-tokyo-sandbox.glb
-git commit -m "assets: add canonical offline Tokyo GLB [skip ci]"
+git restore --source=HEAD -- assets/models/unread-city-tokyo-sandbox.glb
 ```
 
 源文件与其他模型一样作为普通 Git 对象提交，当前仓库没有为 GLB 启用 Git LFS。

@@ -1,3 +1,5 @@
+import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
+import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { asukayamaPark } from './asukayama';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { advancePlayerNutrition, getServiceTakeawayItem, INVENTORY_ITEM_LIMIT, MAX_PURCHASE_QUANTITY, PACKAGING_FEE } from './convenience-store';
@@ -18,6 +20,7 @@ import { isLivehouseVisitService, livehouseBlockedCode, prepareLivehouseService,
 import tokyoSandbox from '../../assets/models/unread-city-tokyo-sandbox-data.json';
 
 export const COURT_OBSERVE_ID = 'court-observe';
+export const COURT_HOURS = '工作日 09:00–17:00';
 // The newly imported Tokyo sandbox owns the authored observation details.
 const courthouse = tokyoSandbox.landmarks.find(place => place.id === 'courthouse') as {
   services?: { id: string; label: string; minutes: number; price: number;
@@ -49,6 +52,7 @@ interface Venue {
   opens: number | null;
   closes: number | null;
   outdoor: boolean;
+  workdaysOnly?: boolean;
   description: string;
 }
 
@@ -60,8 +64,8 @@ export const venues: readonly Venue[] = [
   { locationId: 'grand-commercial', label: '大型商业区', hoursLabel: '10:00–23:00', opens: 10 * 60, closes: 23 * 60, outdoor: false, description: '大型商业娱乐区的室外步行广场，连接 Live House、KTV 包厢与商业中心。' },
   { locationId: 'livehouse', label: 'Live House', hoursLabel: '16:00–23:00', opens: 16 * 60, closes: 23 * 60, outdoor: false, description: '新宿大型商业区里的 Live House。可以买票看排期演出，也可以按小时租练习室。' },
   { locationId: 'takao-mountain', label: '高尾山风景区', hoursLabel: '06:00–21:00', opens: 6 * 60, closes: 21 * 60, outdoor: true, description: '近郊名山自然风景名胜，拥有绿荫登山步道、山顶全景展望台、山间老字号茶屋与山麓天然温泉。' },
-  { locationId: 'courthouse', label: '魔女审判最高法庭', hoursLabel: '09:00–17:00', opens: 9 * 60, closes: 17 * 60, outdoor: false, description: '新沙盘中的法庭外广场和东侧公开入口。' },
-  { locationId: 'court-hearing', label: '魔女审判最高法庭', hoursLabel: '09:00–17:00', opens: 9 * 60, closes: 17 * 60, outdoor: false, description: '公开旁听席与正式审理共用的法庭。不得干预正在进行的案件。' },
+  { locationId: 'courthouse', label: '审判法庭', hoursLabel: COURT_HOURS, opens: 9 * 60, closes: 17 * 60, workdaysOnly: true, outdoor: false, description: '法院审理民事和刑事案件，广场东侧是公众入口。' },
+  { locationId: 'court-hearing', label: '审判法庭 · 公开法庭', hoursLabel: COURT_HOURS, opens: 9 * 60, closes: 17 * 60, workdaysOnly: true, outdoor: false, description: '法官主持庭审，书记员记录庭上的陈述和证言。公开案件的旁听席设在法庭后排。' },
   { locationId: 'legal-office', label: '枫庭律师事务所', hoursLabel: '09:00–18:00', opens: 9 * 60, closes: 18 * 60, outdoor: false, description: '律所接待区摆着案件卷宗、证物清单和通往模拟质证室的走廊；实务案件由持证律师负责，见习人员在指导下调查和研究证据。' },
   { locationId: 'clinic', label: '街区全科诊所', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '环境明亮整洁的街区全科门诊，由风堇医生常驻坐诊，提供体征检查、用药调理与每周谈心疏导。' },
   { locationId: 'haneda-airport', label: '东京羽田国际机场', hoursLabel: '全天开放', opens: null, closes: null, outdoor: false, description: '国际航班值机与出发大厅。可在机场办理前往旧金山、北京和巴黎的航班。' },
@@ -86,6 +90,14 @@ export const venues: readonly Venue[] = [
   { locationId: 'aquarium', label: '阳光水族馆', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: false, description: '位于东池袋高层顶部的知名水族馆，拥有弧形全景大水槽、水母发光长廊与露天空中企鹅展区，适合散心与约会同游。' },
 ];
 
+function isCourtWorkday(day: number): boolean {
+  return gameWeekday(day) <= 5 && !isJapanesePublicHoliday(day);
+}
+
+export function getCourtClosureReason(clock: WorldState['clock']): string | null {
+  return getLocationStatus('court-hearing', clock)?.isOpen ? null : `法院已休庭，开放时间为${COURT_HOURS}。`;
+}
+
 export function getLocationStatus(locationId: string, clock: WorldState['clock']): LocationStatus | null {
   const venue = venues.find(item => item.locationId === cafeServiceLocation(locationId));
   if (!venue) return null;
@@ -93,13 +105,21 @@ export function getLocationStatus(locationId: string, clock: WorldState['clock']
   const local = isCaliforniaLocalLocation(locationId) ? californiaLocalClock(clock) : clock;
   const minute = local.hour * 60 + local.minute;
   const alwaysOpen = venue.opens === null || venue.closes === null;
-  const isOpen = alwaysOpen || (venue.opens! < venue.closes!
+  const openToday = !venue.workdaysOnly || isCourtWorkday(clock.day);
+  const isOpen = openToday && (alwaysOpen || (venue.opens! < venue.closes!
     ? minute >= venue.opens! && minute < venue.closes!
-    : minute >= venue.opens! || minute < venue.closes!);
+    : minute >= venue.opens! || minute < venue.closes!));
+  let minutesUntilOpen = isOpen ? 0 : (venue.opens! - minute + 1440) % 1440;
+  if (venue.workdaysOnly && !isOpen) {
+    let nextDay = clock.day + (minute >= venue.opens! ? 1 : 0);
+    while (nextDay <= GAME_DAY_LIMIT && !isCourtWorkday(nextDay)) nextDay++;
+    minutesUntilOpen = (nextDay - clock.day) * 1440 + venue.opens! - minute;
+  }
+  const publicVenue = venue.outdoor || venue.workdaysOnly;
   return {
     locationId, label: venue.label, hoursLabel: venue.hoursLabel, isOpen,
-    statusLabel: isOpen ? (venue.outdoor ? '开放中' : '营业中') : (venue.outdoor ? '未开放' : '休息中'),
-    minutesUntilOpen: isOpen ? 0 : (venue.opens! - minute + 1440) % 1440,
+    statusLabel: isOpen ? (publicVenue ? '开放中' : '营业中') : (publicVenue ? '未开放' : '休息中'),
+    minutesUntilOpen,
     minutesUntilClose: alwaysOpen ? null : isOpen ? (venue.closes! - minute + 1440) % 1440 : 0,
     description: venue.description,
   };
@@ -327,7 +347,9 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
   }
   if (!blockedReason && status && !status.isOpen) blockedReason = `当前${status.label}${status.statusLabel}，开放时间 ${status.hoursLabel}。`;
   if (!blockedReason && status?.minutesUntilClose != null && minutes > status.minutesUntilClose) {
-    blockedReason = `距打烊只剩 ${status.minutesUntilClose} 分钟，这项活动需要 ${minutes} 分钟，请下次营业时再来。`;
+    blockedReason = service?.id === COURT_OBSERVE_ID
+      ? `距闭庭还有 ${status.minutesUntilClose} 分钟，本次旁听需要 ${minutes} 分钟。`
+      : `距打烊只剩 ${status.minutesUntilClose} 分钟，这项活动需要 ${minutes} 分钟，请下次营业时再来。`;
   }
   if (!blockedReason && state.player.balance < price) blockedReason = `余额不足，这项活动需要 ${price} 日元。`;
   if (!blockedReason && state.player.balance + payout - price > 20_000_000) blockedReason =
