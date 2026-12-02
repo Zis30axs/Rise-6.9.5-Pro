@@ -995,7 +995,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '水瓶座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读羽丘女子学园',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
     familySummary: '收集石头与创可贴的温柔主唱',
     quote: '“就算迷茫……也要一直向前歌唱。”'
@@ -1005,7 +1005,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '水瓶座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读羽丘女子学园',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
     familySummary: '收集石头与创可贴的温柔主唱',
     quote: '“就算迷茫……也要一直向前歌唱。”'
@@ -1015,27 +1015,27 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '处女座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读羽丘女子学园',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
     familySummary: '善于社交的归国女生，乐团行动派',
-    quote: '“素世小姐～今天放学一起去喝奶茶吧！”'
+    quote: '“素世小姐～今天排练完一起去喝奶茶吧！”'
   },
   '千早爱音': {
     birthDate: '2006.09.08',
     zodiac: '处女座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '羽丘女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读羽丘女子学园',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
     familySummary: '善于社交的归国女生，乐团行动派',
-    quote: '“素世小姐～今天放学一起去喝奶茶吧！”'
+    quote: '“素世小姐～今天排练完一起去喝奶茶吧！”'
   },
   'bang-taki': {
     birthDate: '2006.08.09',
     zodiac: '狮子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
     familySummary: '严谨负责的鼓手，虽然毒舌但内心极度重视同伴',
     quote: '“别发呆了，排练时间已经到了。”'
@@ -1045,7 +1045,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '狮子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
     familySummary: '严谨负责的鼓手，虽然毒舌但内心极度重视同伴',
     quote: '“别发呆了，排练时间已经到了。”'
@@ -1055,7 +1055,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双鱼座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园 中等部',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
     familySummary: '随性自由的吉他天才，Space老店长的孙女',
     quote: '“……有抹茶芭菲吗？吃完再弹。”'
@@ -1065,7 +1065,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双鱼座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园 中等部',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
     familySummary: '随性自由的吉他天才，Space老店长的孙女',
     quote: '“……有抹茶芭菲吗？吃完再弹。”'
@@ -1075,7 +1075,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
     familySummary: '童年与祥子在海岛相识，以初华之名活动的偶像主唱',
     quote: '“只要抬头看星星，就会想起和小祥在岛上的夏天。”'
@@ -1085,7 +1085,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
     familySummary: '童年与祥子在海岛相识，以初华之名活动的偶像主唱',
     quote: '“只要抬头看星星，就会想起和小祥在岛上的夏天。”'
@@ -1095,7 +1095,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '白羊座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
     familySummary: '精准冷峻的贝斯手，曾同时支援30支乐队',
     quote: '“日程表上还有四十五分钟，足够我们合奏两遍。”'
@@ -1105,7 +1105,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '白羊座',
     bloodType: 'O型',
     gender: '女',
-    schoolOrAffiliation: '花咲川女子学园 高等部',
+    schoolOrAffiliation: '成团时期就读花咲川女子学园',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
     familySummary: '精准冷峻的贝斯手，曾同时支援30支乐队',
     quote: '“日程表上还有四十五分钟，足够我们合奏两遍。”'
@@ -1115,7 +1115,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '艺术学院 高中',
+    schoolOrAffiliation: '曾在艺术学院高中学习表演',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
     familySummary: '以喵梦之名活跃的网络博主与实力鼓手',
     quote: '“各位喵梦比～今天也在超努力练习架子鼓喵！”'
@@ -1125,7 +1125,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '双子座',
     bloodType: 'B型',
     gender: '女',
-    schoolOrAffiliation: '艺术学院 高中',
+    schoolOrAffiliation: '曾在艺术学院高中学习表演',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
     familySummary: '以喵梦之名活跃的网络博主与实力鼓手',
     quote: '“各位喵梦比～今天也在超努力练习架子鼓喵！”'
