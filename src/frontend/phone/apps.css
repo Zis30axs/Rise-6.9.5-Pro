@@ -151,3 +151,34 @@
 .handset .uc-stock .stock-watchlist-panel{grid-column:auto}
 .handset .uc-stock .stock-watch-list{display:flex;flex-direction:column;max-height:232px;overflow:auto;overscroll-behavior:contain}
 .handset .uc-stock .stock-watch-item{flex:none}
+
+/* Major apps */
+.mj-head{display:flex;flex-direction:column;gap:4px}
+.mj-head>small{font-size:12px;color:var(--hs-muted)}
+.mj-head>strong{font-size:22px}
+.mj-head>p,.mj-note{font-size:13px;color:var(--hs-muted)}
+.mj-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px;font-size:14px}
+.mj-row small{margin-left:auto;font-size:12px;color:var(--hs-muted)}
+.mj-row[data-today]{background:var(--hs-fill)}
+.mj-row[data-today] b{color:var(--hs-accent)}
+.mj-course{display:flex;flex-direction:column;gap:8px}
+.mj-course header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mj-course p{font-size:13px;color:var(--hs-muted)}
+.mj-track{height:7px;border-radius:99px;background:var(--hs-fill);overflow:hidden}
+.mj-track>span{display:block;height:100%;border-radius:inherit;background:var(--hs-accent)}
+.mj-track[data-tone=warn]>span{background:var(--hs-warn)}
+.mj-track[data-tone=danger]>span{background:var(--hs-danger)}
+.mj-facts{display:flex;flex-direction:column;gap:7px}
+.mj-facts>p{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.mj-facts>p>span{color:var(--hs-muted)}
+.mj-facts>p>b{text-align:right;overflow-wrap:anywhere}
+.mj-facts>.mj-wide{display:block;font-size:13px;color:var(--hs-muted)}
+.mj-color{display:flex;gap:8px;align-items:center}
+.handset .mj-color input[type=color]{width:44px;min-height:38px;padding:2px;border-radius:10px}
+.mj-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mj-swatches small{width:100%;font-size:12px;font-weight:700;color:var(--hs-muted)}
+.mj-swatches span{flex:1;min-width:64px;padding:16px 4px 4px;border-radius:10px;font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);text-align:center}
+.mj-meters{display:flex;flex-direction:column;gap:10px}
+.mj-meters>div{display:grid;grid-template-columns:3em 1fr 3em;align-items:center;gap:8px;font-size:14px}
+.mj-meters b{text-align:right}
+.mj .hs-page{padding:0}

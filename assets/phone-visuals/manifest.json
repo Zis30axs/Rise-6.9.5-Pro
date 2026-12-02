@@ -22,13 +22,29 @@
       "bytes": 578,
       "sha256": "46588e1221019452b2a7e280912faf5ac6a3832925c7d3823fe33b5dbb676c5e"
     },
+    "emma/icons/bio.svg": {
+      "bytes": 536,
+      "sha256": "b170e2367a711239f0df552c1359d6207b8b3ead417aee6bb9d8bd968d4d7e46"
+    },
     "emma/icons/chat.svg": {
       "bytes": 510,
       "sha256": "163c1fbfbffa17568c3ab903377b001003be11402d73b6d25fbee5055b0fe811"
     },
+    "emma/icons/code.svg": {
+      "bytes": 512,
+      "sha256": "15a9a5dc586b9973cbf6f34b0e58260b1eb78a8a1e46a6cf541d44ff87cb96fe"
+    },
+    "emma/icons/design.svg": {
+      "bytes": 559,
+      "sha256": "cce6f84f0f40aacac108435647c7e7c783d92bb792c40d50767504fd35d1c20d"
+    },
     "emma/icons/draw.svg": {
       "bytes": 529,
       "sha256": "c76adae8dde4ea914a53343b459a79b37e7554a8044688e6d5c897bdd2df3b7e"
+    },
+    "emma/icons/econ.svg": {
+      "bytes": 569,
+      "sha256": "d9f212e253d9e774a326903e9a6ed42ac67953c66fe5bd42ede1a9cf49cf8d79"
     },
     "emma/icons/engines.svg": {
       "bytes": 630,
@@ -46,6 +62,10 @@
       "bytes": 573,
       "sha256": "140ee504bd400f2fa9044d34b28709a3666545f6b04692906648bb33174f519a"
     },
+    "emma/icons/law.svg": {
+      "bytes": 573,
+      "sha256": "10450584e8d0f780672307e023e8e694765f875335cbe58e4d6f333bf64e0f40"
+    },
     "emma/icons/library.svg": {
       "bytes": 518,
       "sha256": "b7e086e43b7082127d0e8b327778e4ae437ffc35ed49fc1057a24f66f737ce32"
@@ -53,6 +73,14 @@
     "emma/icons/listen.svg": {
       "bytes": 522,
       "sha256": "702a874dad99d8984f25c1f51425f885a1c997e6ea06287e78fb3e5f3b99ef73"
+    },
+    "emma/icons/lit.svg": {
+      "bytes": 580,
+      "sha256": "b12c65320cd86ead8d07c146b888618d2d75a71580424c9aad3bcdccefae7f36"
+    },
+    "emma/icons/math.svg": {
+      "bytes": 599,
+      "sha256": "f0761fbfb43c8284359735fbc383b1455005d54c3d5099a4bddcc3dd8bbee880"
     },
     "emma/icons/music.svg": {
       "bytes": 572,
@@ -73,6 +101,10 @@
     "emma/icons/presets.svg": {
       "bytes": 584,
       "sha256": "73322dcc42ea25d6f4f5669c2fb18715d972730daa450152e5eefb7f7d492a06"
+    },
+    "emma/icons/psych.svg": {
+      "bytes": 617,
+      "sha256": "88ce0844fa998e47a433955900aac96cbe9c639847bc73258edc8abdd5068c3a"
     },
     "emma/icons/roles.svg": {
       "bytes": 525,
@@ -138,13 +170,29 @@
       "bytes": 603,
       "sha256": "4f46e6665a5cfcac2deb4a99a19655a5a2aa5c5032f631a42d62937929c99b5c"
     },
+    "renako/icons/bio.svg": {
+      "bytes": 561,
+      "sha256": "2e839e77fbfeb4368e2772b0ea82934641e5c10750b80f6130a12cdc32657a61"
+    },
     "renako/icons/chat.svg": {
       "bytes": 535,
       "sha256": "39d47f727242f8389db74deb50771c1cee2b133b3ddc0209123742d6807cd5a4"
     },
+    "renako/icons/code.svg": {
+      "bytes": 537,
+      "sha256": "229b4b62ae909e6da7d6e811084b6993b67562db04759fdff666d885a65da927"
+    },
+    "renako/icons/design.svg": {
+      "bytes": 584,
+      "sha256": "6d3a231bba8a757aa4e7d1ecfdad16402feef208ce67c8d1655877b469645c6f"
+    },
     "renako/icons/draw.svg": {
       "bytes": 554,
       "sha256": "bf54e9c021154deaf238f17eb0ba353002350bd9184cecb281fb341a97683333"
+    },
+    "renako/icons/econ.svg": {
+      "bytes": 594,
+      "sha256": "315aef7db683c8c8209d2f9a64d83f1da47769f2eceb45860c2741d91036f5e6"
     },
     "renako/icons/engines.svg": {
       "bytes": 655,
@@ -162,6 +210,10 @@
       "bytes": 598,
       "sha256": "242626ffc37c7c1a7cec5e7dbbd574d179716b964966e1bd69e65c202c3bd40b"
     },
+    "renako/icons/law.svg": {
+      "bytes": 598,
+      "sha256": "fea05989cd7bc4bc78a7350a878ad6c8056047e68a98e48ee880ae106118db84"
+    },
     "renako/icons/library.svg": {
       "bytes": 543,
       "sha256": "bf5db293d1af8bd452e057b636029c1bbecbec98375c628f514e678eb91dd800"
@@ -169,6 +221,14 @@
     "renako/icons/listen.svg": {
       "bytes": 547,
       "sha256": "f0c3850da382af7f880512b0e099e946a9007eadc279d84d912070a67a245a80"
+    },
+    "renako/icons/lit.svg": {
+      "bytes": 605,
+      "sha256": "d67be09c15087fce2698769ef8fa9269a5b8667f1481e12a50b5a5c74ca4eb1d"
+    },
+    "renako/icons/math.svg": {
+      "bytes": 624,
+      "sha256": "ec4b56e7b241c8cdc5b759952a3cd869b134f27fe628f44ed415854e9f596767"
     },
     "renako/icons/music.svg": {
       "bytes": 597,
@@ -189,6 +249,10 @@
     "renako/icons/presets.svg": {
       "bytes": 609,
       "sha256": "2e33cc59b1f9664a8888ff72b0eba1c41cbb5ac143b9b3365bc2fe1856f8e2a7"
+    },
+    "renako/icons/psych.svg": {
+      "bytes": 642,
+      "sha256": "4e75ea1ee57e28b8461e75b15ba96c6dcbf4f965e370dd6c9ef88d7a1d8736dc"
     },
     "renako/icons/roles.svg": {
       "bytes": 550,
@@ -254,13 +318,29 @@
       "bytes": 544,
       "sha256": "b2abac4f4ecdf9c68deef9218bcc8c1e16eefefee99e0129ea14002ce70f77a0"
     },
+    "sakiko/icons/bio.svg": {
+      "bytes": 502,
+      "sha256": "017b43a6e2dc8230724320d8ef04f02220c10b9581e5cb4ad7e5e66b61120440"
+    },
     "sakiko/icons/chat.svg": {
       "bytes": 476,
       "sha256": "f93d1329b4a61a8c5d0a4abbc0a9cc0076b48d851dfe73d552e54b75dd1d38cd"
     },
+    "sakiko/icons/code.svg": {
+      "bytes": 478,
+      "sha256": "9b34eeb0d51fffa5652d1f33dcebb09c41122b0347c19b5263f6f150150e18bb"
+    },
+    "sakiko/icons/design.svg": {
+      "bytes": 525,
+      "sha256": "b2cbd4dee4b97e38f668ce33a4893aa063a60ec9bdfd98c88308a74f88a4e4e4"
+    },
     "sakiko/icons/draw.svg": {
       "bytes": 495,
       "sha256": "10580c9ec5b3f439e768defa6f7cfd79394c7f2ef77cbb7840c6db61e2305fd7"
+    },
+    "sakiko/icons/econ.svg": {
+      "bytes": 535,
+      "sha256": "e832fe4f9013ced205f6ac4ca65fab890cf7953dbf1516f911c335c6a6fc0ea0"
     },
     "sakiko/icons/engines.svg": {
       "bytes": 596,
@@ -278,6 +358,10 @@
       "bytes": 539,
       "sha256": "d68755b92a2ee4bb91cb528b318fd672fb3fc3a0233944f041fb095f7ee59390"
     },
+    "sakiko/icons/law.svg": {
+      "bytes": 539,
+      "sha256": "443b21a7f9348291cdf829bff846e18867d3c406040c9be00b71bbe9b1b917ba"
+    },
     "sakiko/icons/library.svg": {
       "bytes": 484,
       "sha256": "f4c6af3bf18bc3a7a72c851de021e05060b54dae01fd7a7577a8f5da37f193cd"
@@ -285,6 +369,14 @@
     "sakiko/icons/listen.svg": {
       "bytes": 488,
       "sha256": "4fdf32745ff9dc8f6aed5d30ea8a448221a9f3a188b9d759d8c6f77ac3305a43"
+    },
+    "sakiko/icons/lit.svg": {
+      "bytes": 546,
+      "sha256": "c1a0b84bd07a241d08e0c12958641f7976756a0b620d502b636b32be781be183"
+    },
+    "sakiko/icons/math.svg": {
+      "bytes": 565,
+      "sha256": "69efb9ff5a40c2e654d22be930ce2a8837587c8a9d3b8a8f8c67f04228cb0f9a"
     },
     "sakiko/icons/music.svg": {
       "bytes": 538,
@@ -305,6 +397,10 @@
     "sakiko/icons/presets.svg": {
       "bytes": 550,
       "sha256": "7063be0e55e2359b3c09f2569cfcdc835077bff38e6a251d516b5b383dbd5bad"
+    },
+    "sakiko/icons/psych.svg": {
+      "bytes": 583,
+      "sha256": "5539e0a8dead003805c8d0d7a0c36b22cc4c78a539c119e58f3395450f9fb590"
     },
     "sakiko/icons/roles.svg": {
       "bytes": 491,
@@ -370,13 +466,29 @@
       "bytes": 556,
       "sha256": "e1702bf1382cb8a7e1c4e6cf008374b77cd410ecdc397136bff162388f98e886"
     },
+    "soyo/icons/bio.svg": {
+      "bytes": 514,
+      "sha256": "5f768c86bf2553801075fff2816161ae60c563615519ace70abf1b29c9c1f345"
+    },
     "soyo/icons/chat.svg": {
       "bytes": 488,
       "sha256": "801b1e70fe4def3193118d10ac37858a4a9c79a62eb309a8580a0b5dcfd0e155"
     },
+    "soyo/icons/code.svg": {
+      "bytes": 490,
+      "sha256": "3f74113df4d02d44565c703bda22fb4be64ce598bdd16080496aaa950bdde6db"
+    },
+    "soyo/icons/design.svg": {
+      "bytes": 537,
+      "sha256": "9c332f032a18b1b272b3c8eda338139b5ea19eb9841b8cfd269e1f0d3be624d2"
+    },
     "soyo/icons/draw.svg": {
       "bytes": 507,
       "sha256": "9b280b4c5abb4b894675c92bd2db59e68e64b0026990685e1a96394f62a521dc"
+    },
+    "soyo/icons/econ.svg": {
+      "bytes": 547,
+      "sha256": "8de6995c405a78dca6a1cc1e3ced23141745acb4f7fd7071d0e55df97e594e53"
     },
     "soyo/icons/engines.svg": {
       "bytes": 608,
@@ -394,6 +506,10 @@
       "bytes": 551,
       "sha256": "7dbaa0da85d49a037e435ad9c2fd0f5f269c7668d8d9bbe1b7f6aa83f6ae511e"
     },
+    "soyo/icons/law.svg": {
+      "bytes": 551,
+      "sha256": "1c1debedeb4acbfb1ac223e6804dd7bf7aaa27089a7e9d4e481c5d9e2d72b9c1"
+    },
     "soyo/icons/library.svg": {
       "bytes": 496,
       "sha256": "b83cdb40f7b9430d02c2606568a35b2fe0ef079680bdcedcbf5acb965ecdac5a"
@@ -401,6 +517,14 @@
     "soyo/icons/listen.svg": {
       "bytes": 500,
       "sha256": "24451276089c29e929d4b80afca16b30af81956f6ae759a21be587a8b3d8602a"
+    },
+    "soyo/icons/lit.svg": {
+      "bytes": 558,
+      "sha256": "ec9d1fabc0e3a389c636ebe11764ef7c5d7b3e6051c4e91f5e0e82bf5ecf7a54"
+    },
+    "soyo/icons/math.svg": {
+      "bytes": 577,
+      "sha256": "507076fde685dddf7619f4f0749caa2ec677a5a429da578c101b81d867c2b3d9"
     },
     "soyo/icons/music.svg": {
       "bytes": 550,
@@ -421,6 +545,10 @@
     "soyo/icons/presets.svg": {
       "bytes": 562,
       "sha256": "f393f665ba69e889b6a890218f4fef682be4a77ec2c5f4503f6054a0ffd31d7e"
+    },
+    "soyo/icons/psych.svg": {
+      "bytes": 595,
+      "sha256": "4f979eac89b74b96b1cb6471b9e2b98d67f308687d0131f0aabefc36620cbca5"
     },
     "soyo/icons/roles.svg": {
       "bytes": 503,
