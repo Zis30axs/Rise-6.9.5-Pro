@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createInitialState } from '../src/runtime/model';
 import { residentById } from '../src/runtime/npc-cast';
 import { characterBirthdays } from '../src/runtime/japan-calendar-events';
@@ -273,5 +274,35 @@ describe('identity-card module', () => {
     const named = buildContactIdentityCard({ ...motherContact, id: 'saved-mother', sourcePersonId: null });
     expect(renamed.birthDate).toBe('1982.09.15');
     expect(named.birthDate).toBe('1982.09.15');
+  });
+});
+
+describe('常驻人物身份证不再回落到占位模板', () => {
+  it('世界书里登记的每位人物都有自己的身份证资料', () => {
+    const dir = `${process.cwd()}/src/worldbook`;
+    const cast: { id: string; name: string }[] = [];
+    for (const file of readdirSync(dir).filter(name => name.endsWith('.json'))) {
+      for (const entry of JSON.parse(readFileSync(`${dir}/${file}`, 'utf8')).entries ?? []) {
+        const personId = entry.extensions?.personId;
+        if (personId) cast.push({ id: personId, name: entry.name });
+      }
+    }
+    expect(cast.length).toBeGreaterThan(40);
+    for (const person of cast) {
+      const card = buildContactIdentityCard({ ...person, sourcePersonId: person.id });
+      expect(card.schoolOrAffiliation, person.name).not.toBe('星见丘大学城 联合学区');
+      expect(card.gender, person.name).not.toBe('登记居民');
+    }
+  });
+
+  it('月日沿用世界书与原作，学籍写星见丘大学', () => {
+    const koko = buildContactIdentityCard({ id: 'majo-koko', name: '泽渡可可', sourcePersonId: 'majo-koko' });
+    expect(koko.birthDate.endsWith('.08.08')).toBe(true);
+    expect(koko.zodiac).toBe('狮子座');
+    expect(koko.schoolOrAffiliation).toBe('星见丘大学');
+    const honoka = buildContactIdentityCard({ id: 'x', name: '黑部穗乃香' });
+    expect(honoka.schoolOrAffiliation).toBe('大学毕业 · 社会人');
+    const sadaharu = buildContactIdentityCard({ id: 'toyokawa-sadaharu', name: '丰川定治' });
+    expect(sadaharu.gender).toBe('男');
   });
 });

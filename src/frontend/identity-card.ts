@@ -1190,6 +1190,597 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     gradeOrTitle: '大一在读 · 剑道与礼法研习生',
     familySummary: '注重礼法家风的严谨少女，艾玛的童年旧友',
     quote: '“这样不正确。既是原则问题，我便不会退让。”'
+  },
+  // 补齐此前回落到占位模板的常驻人物（月日取自世界书或原作，其余为原创设定）
+  'bang-marina': {
+    birthDate: '1997.10.16',
+    zodiac: '天秤座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: 'Live House CiRCLE',
+    gradeOrTitle: 'CiRCLE 店长 · 音乐现场总策划',
+    familySummary: '都心Live House职员，负责协调各少女乐队活动',
+    quote: '“欢迎来到 CiRCLE！今天的排练也要全力以赴哦！”'
+  },
+  'majo-anan': {
+    birthDate: '2007.03.28',
+    zodiac: '白羊座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 速写本笔谈的画画少女',
+    familySummary: '与诺亚、米莉亚合住南门街区的老公寓',
+    quote: '「吾辈……想再考虑一下。」'
+  },
+  '夏目安安': {
+    birthDate: '2007.03.28',
+    zodiac: '白羊座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 速写本笔谈的画画少女',
+    familySummary: '与诺亚、米莉亚合住南门街区的老公寓',
+    quote: '「吾辈……想再考虑一下。」'
+  },
+  'majo-noa': {
+    birthDate: '2007.02.20',
+    zodiac: '双鱼座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 街头艺术家「气球」',
+    familySummary: '与安安、米莉亚合住南门街区的老公寓',
+    quote: '「好有趣哟♪」'
+  },
+  '城崎诺亚': {
+    birthDate: '2007.02.20',
+    zodiac: '双鱼座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 街头艺术家「气球」',
+    familySummary: '与安安、米莉亚合住南门街区的老公寓',
+    quote: '「好有趣哟♪」'
+  },
+  'majo-leia': {
+    birthDate: '2006.04.02',
+    zodiac: '白羊座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 女演员',
+    familySummary: '独自居住，旧室友米莉亚常来往',
+    quote: '「请交给我吧，守护大家的笑容也是演员的职责。」'
+  },
+  '莲见蕾雅': {
+    birthDate: '2006.04.02',
+    zodiac: '白羊座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 女演员',
+    familySummary: '独自居住，旧室友米莉亚常来往',
+    quote: '「请交给我吧，守护大家的笑容也是演员的职责。」'
+  },
+  'majo-milia': {
+    birthDate: '2006.09.15',
+    zodiac: '处女座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 老成的前白系辣妹',
+    familySummary: '与安安、诺亚合住南门街区的老公寓',
+    quote: '「唉，大叔又给你添麻烦了吧……」'
+  },
+  '佐伯米莉亚': {
+    birthDate: '2006.09.15',
+    zodiac: '处女座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 老成的前白系辣妹',
+    familySummary: '与安安、诺亚合住南门街区的老公寓',
+    quote: '「唉，大叔又给你添麻烦了吧……」'
+  },
+  'majo-margo': {
+    birthDate: '2006.10.15',
+    zodiac: '天秤座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 玛格咖啡馆店主',
+    familySummary: '独自居住，经营街边的玛格咖啡馆',
+    quote: '「欢迎光临玛格咖啡馆，要来一杯藏着秘密的特调吗？」'
+  },
+  '宝生玛格': {
+    birthDate: '2006.10.15',
+    zodiac: '天秤座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 玛格咖啡馆店主',
+    familySummary: '独自居住，经营街边的玛格咖啡馆',
+    quote: '「欢迎光临玛格咖啡馆，要来一杯藏着秘密的特调吗？」'
+  },
+  'majo-nanoka': {
+    birthDate: '2006.06.06',
+    zodiac: '双子座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 冷面调查者',
+    familySummary: '与姐姐黑部穗奈香同住杂司谷的黑部家公寓',
+    quote: '「……只是确认现场情况而已，别误会。」'
+  },
+  '黑部奈叶香': {
+    birthDate: '2006.06.06',
+    zodiac: '双子座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 冷面调查者',
+    familySummary: '与姐姐黑部穗奈香同住杂司谷的黑部家公寓',
+    quote: '「……只是确认现场情况而已，别误会。」'
+  },
+  'majo-arisa': {
+    birthDate: '2006.11.25',
+    zodiac: '射手座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 嘴硬的街头少女',
+    familySummary: '离家后独自居住',
+    quote: '「哈？我只是刚好路过顺手帮忙而已，少自作多情了！」'
+  },
+  '紫藤亚里沙': {
+    birthDate: '2006.11.25',
+    zodiac: '射手座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 嘴硬的街头少女',
+    familySummary: '离家后独自居住',
+    quote: '「哈？我只是刚好路过顺手帮忙而已，少自作多情了！」'
+  },
+  'majo-hanna': {
+    birthDate: '2006.05.15',
+    zodiac: '金牛座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 讲究仪态的“大小姐”',
+    familySummary: '与旧室友橘雪莉合住',
+    quote: '「本小姐的仪态，可不会因为这点小事就乱掉。」'
+  },
+  '远野汉娜': {
+    birthDate: '2006.05.15',
+    zodiac: '金牛座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 讲究仪态的“大小姐”',
+    familySummary: '与旧室友橘雪莉合住',
+    quote: '「本小姐的仪态，可不会因为这点小事就乱掉。」'
+  },
+  'majo-koko': {
+    birthDate: '2006.08.08',
+    zodiac: '狮子座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · Twiitch 主播',
+    familySummary: '住在泽渡家老宅',
+    quote: '「直播间的家人们晚上好！」'
+  },
+  '泽渡可可': {
+    birthDate: '2006.08.08',
+    zodiac: '狮子座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · Twiitch 主播',
+    familySummary: '住在泽渡家老宅',
+    quote: '「直播间的家人们晚上好！」'
+  },
+  'majo-meruru': {
+    birthDate: '2006.12.25',
+    zodiac: '摩羯座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 心软的前治疗者',
+    familySummary: '独自居住，最在意月代雪',
+    quote: '「对、对不起……如果是我力所能及的事，我一定会努力的。」'
+  },
+  '冰上梅露露': {
+    birthDate: '2006.12.25',
+    zodiac: '摩羯座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 心软的前治疗者',
+    familySummary: '独自居住，最在意月代雪',
+    quote: '「对、对不起……如果是我力所能及的事，我一定会努力的。」'
+  },
+  '梅露露': {
+    birthDate: '2006.12.25',
+    zodiac: '摩羯座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '星见丘大学',
+    gradeOrTitle: '大一在读 · 心软的前治疗者',
+    familySummary: '独自居住，最在意月代雪',
+    quote: '「对、对不起……如果是我力所能及的事，我一定会努力的。」'
+  },
+  'majo-honoka': {
+    birthDate: '2002.07.03',
+    zodiac: '巨蟹座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '大学毕业 · 社会人',
+    gradeOrTitle: '前牢屋敷看守 · 奈叶香的姐姐',
+    familySummary: '与妹妹黑部奈叶香同住杂司谷的黑部家公寓',
+    quote: '「是亲眼所见，还是听来的？先分清楚再说。」'
+  },
+  '黑部穗奈香': {
+    birthDate: '2002.07.03',
+    zodiac: '巨蟹座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '大学毕业 · 社会人',
+    gradeOrTitle: '前牢屋敷看守 · 奈叶香的姐姐',
+    familySummary: '与妹妹黑部奈叶香同住杂司谷的黑部家公寓',
+    quote: '「是亲眼所见，还是听来的？先分清楚再说。」'
+  },
+  '黑部穗乃香': {
+    birthDate: '2002.07.03',
+    zodiac: '巨蟹座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '大学毕业 · 社会人',
+    gradeOrTitle: '前牢屋敷看守 · 奈叶香的姐姐',
+    familySummary: '与妹妹黑部奈叶香同住杂司谷的黑部家公寓',
+    quote: '「是亲眼所见，还是听来的？先分清楚再说。」'
+  },
+  'toyokawa-kiyoaki': {
+    birthDate: '1977.10.12',
+    zodiac: '天秤座',
+    bloodType: 'A型',
+    gender: '男',
+    schoolOrAffiliation: '前丰川地所 经营者',
+    gradeOrTitle: '祥子的父亲 · 独居目白台附近',
+    familySummary: '独居清告家小公寓，祥子可来往留宿',
+    quote: '「祥子，路上小心。」'
+  },
+  '丰川清告': {
+    birthDate: '1977.10.12',
+    zodiac: '天秤座',
+    bloodType: 'A型',
+    gender: '男',
+    schoolOrAffiliation: '前丰川地所 经营者',
+    gradeOrTitle: '祥子的父亲 · 独居目白台附近',
+    familySummary: '独居清告家小公寓，祥子可来往留宿',
+    quote: '「祥子，路上小心。」'
+  },
+  'toyokawa-mizuho': {
+    birthDate: '1980.04.24',
+    zodiac: '金牛座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '丰川家 · 目白台',
+    gradeOrTitle: '祥子的母亲 · 丰川定治之女',
+    familySummary: '独居目白台的瑞穗公寓，常主动联系祥子',
+    quote: '「祥子，最近有好好吃饭吗？」'
+  },
+  '丰川瑞穗': {
+    birthDate: '1980.04.24',
+    zodiac: '金牛座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '丰川家 · 目白台',
+    gradeOrTitle: '祥子的母亲 · 丰川定治之女',
+    familySummary: '独居目白台的瑞穗公寓，常主动联系祥子',
+    quote: '「祥子，最近有好好吃饭吗？」'
+  },
+  'toyokawa-sadaharu': {
+    birthDate: '1950.01.18',
+    zodiac: '摩羯座',
+    bloodType: 'B型',
+    gender: '男',
+    schoolOrAffiliation: '丰川集团 董事长',
+    gradeOrTitle: '丰川集团董事长 · 丰川家家主',
+    familySummary: '祥子的外祖父、瑞穗的父亲',
+    quote: '「丰川家的人，不该让人看到软弱。」'
+  },
+  '丰川定治': {
+    birthDate: '1950.01.18',
+    zodiac: '摩羯座',
+    bloodType: 'B型',
+    gender: '男',
+    schoolOrAffiliation: '丰川集团 董事长',
+    gradeOrTitle: '丰川集团董事长 · 丰川家家主',
+    familySummary: '祥子的外祖父、瑞穗的父亲',
+    quote: '「丰川家的人，不该让人看到软弱。」'
+  },
+  'fengjin': {
+    birthDate: '1996.03.12',
+    zodiac: '双鱼座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '街区全科诊所',
+    gradeOrTitle: '主治医师 · 「摇光的医师」',
+    familySummary: '常驻诊所，照看街区居民与学生',
+    quote: '「来，先坐下喝口茶，慢慢说哪里不舒服。」'
+  },
+  '风堇': {
+    birthDate: '1996.03.12',
+    zodiac: '双鱼座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '街区全科诊所',
+    gradeOrTitle: '主治医师 · 「摇光的医师」',
+    familySummary: '常驻诊所，照看街区居民与学生',
+    quote: '「来，先坐下喝口茶，慢慢说哪里不舒服。」'
+  },
+  '雅辛忒丝': {
+    birthDate: '1996.03.12',
+    zodiac: '双鱼座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '街区全科诊所',
+    gradeOrTitle: '主治医师 · 「摇光的医师」',
+    familySummary: '常驻诊所，照看街区居民与学生',
+    quote: '「来，先坐下喝口茶，慢慢说哪里不舒服。」'
+  },
+  'watanare-himiko': {
+    birthDate: '2006.12.01',
+    zodiac: '射手座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」队长',
+    familySummary: '家境优渥，住高田家',
+    quote: '「输了就是输了，我会堂堂正正认下。」'
+  },
+  '高田卑弥呼': {
+    birthDate: '2006.12.01',
+    zodiac: '射手座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」队长',
+    familySummary: '家境优渥，住高田家',
+    quote: '「输了就是输了，我会堂堂正正认下。」'
+  },
+  'watanare-suzuran': {
+    birthDate: '2006.05.05',
+    zodiac: '金牛座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」成员',
+    familySummary: '住羽贺家',
+    quote: '「大家别吵了，先听听彼此怎么说吧。」'
+  },
+  '羽贺铃兰': {
+    birthDate: '2006.05.05',
+    zodiac: '金牛座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」成员',
+    familySummary: '住羽贺家',
+    quote: '「大家别吵了，先听听彼此怎么说吧。」'
+  },
+  'watanare-chizuru': {
+    birthDate: '2006.10.09',
+    zodiac: '天秤座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」成员',
+    familySummary: '住龟崎家',
+    quote: '「数据不会说谎。」'
+  },
+  '龟崎千鹤': {
+    birthDate: '2006.10.09',
+    zodiac: '天秤座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」成员',
+    familySummary: '住龟崎家',
+    quote: '「数据不会说谎。」'
+  },
+  'watanare-miki': {
+    birthDate: '2006.07.20',
+    zodiac: '巨蟹座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」成员',
+    familySummary: '住根本家',
+    quote: '「欸欸，听说了没？有大新闻哦！」'
+  },
+  '根本美纪': {
+    birthDate: '2006.07.20',
+    zodiac: '巨蟹座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 「5déesse」成员',
+    familySummary: '住根本家',
+    quote: '「欸欸，听说了没？有大新闻哦！」'
+  },
+  'watanare-youko': {
+    birthDate: '2006.08.31',
+    zodiac: '处女座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 自称“少女侦探”',
+    familySummary: '独居照泽家的小公寓，兼任露西的照料人',
+    quote: '「哎呀呀，照顾生活不能自理的大小姐还真是全场最辛苦的差事呢。」'
+  },
+  '照泽耀子': {
+    birthDate: '2006.08.31',
+    zodiac: '处女座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+    gradeOrTitle: '大一在读 · 自称“少女侦探”',
+    familySummary: '独居照泽家的小公寓，兼任露西的照料人',
+    quote: '「哎呀呀，照顾生活不能自理的大小姐还真是全场最辛苦的差事呢。」'
+  },
+  'watanare-lucie': {
+    birthDate: '2007.02.14',
+    zodiac: '水瓶座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '法国籍 · 在日模特',
+    gradeOrTitle: '世界级新锐模特',
+    familySummary: '来日期间住王冢家客房',
+    quote: '「真唯！还有玲奈子……哼，今天也勉强允许你陪着露西！」'
+  },
+  '露西·勒费弗尔': {
+    birthDate: '2007.02.14',
+    zodiac: '水瓶座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '法国籍 · 在日模特',
+    gradeOrTitle: '世界级新锐模特',
+    familySummary: '来日期间住王冢家客房',
+    quote: '「真唯！还有玲奈子……哼，今天也勉强允许你陪着露西！」'
+  },
+  '露西': {
+    birthDate: '2007.02.14',
+    zodiac: '水瓶座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '法国籍 · 在日模特',
+    gradeOrTitle: '世界级新锐模特',
+    familySummary: '来日期间住王冢家客房',
+    quote: '「真唯！还有玲奈子……哼，今天也勉强允许你陪着露西！」'
+  },
+  'watanare-rene': {
+    birthDate: '1980.11.03',
+    zodiac: '天蝎座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: 'Queen Rose（QR）',
+    gradeOrTitle: '创始人 · CEO兼首席设计师',
+    familySummary: '王冢真唯的母亲，住目白台王冢家宅邸',
+    quote: '「想改变王冢家的安排，就拿出配得上这份野心的实绩给我看。」'
+  },
+  '王冢露涅': {
+    birthDate: '1980.11.03',
+    zodiac: '天蝎座',
+    bloodType: 'AB型',
+    gender: '女',
+    schoolOrAffiliation: 'Queen Rose（QR）',
+    gradeOrTitle: '创始人 · CEO兼首席设计师',
+    familySummary: '王冢真唯的母亲，住目白台王冢家宅邸',
+    quote: '「想改变王冢家的安排，就拿出配得上这份野心的实绩给我看。」'
+  },
+  'watanare-hitoe': {
+    birthDate: '2000.06.01',
+    zodiac: '双子座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '王冢家',
+    gradeOrTitle: '专职管家 · 真唯的司机与造型顾问',
+    familySummary: '住王冢家宅邸，从小照看真唯',
+    quote: '「为真唯大小姐与甘织大人效劳，是在下的分内之事。」'
+  },
+  '花取单衣': {
+    birthDate: '2000.06.01',
+    zodiac: '双子座',
+    bloodType: 'A型',
+    gender: '女',
+    schoolOrAffiliation: '王冢家',
+    gradeOrTitle: '专职管家 · 真唯的司机与造型顾问',
+    familySummary: '住王冢家宅邸，从小照看真唯',
+    quote: '「为真唯大小姐与甘织大人效劳，是在下的分内之事。」'
+  },
+  'watanare-koto-mother': {
+    birthDate: '1984.01.23',
+    zodiac: '水瓶座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '繁华街区 夜间俱乐部',
+    gradeOrTitle: '夜间俱乐部从业',
+    familySummary: '琴纱月的单亲母亲，母女同住普通公寓',
+    quote: '「哎呀，我们家不坦率的纱月又承蒙小玲奈子照顾了呢。」'
+  },
+  '琴之母': {
+    birthDate: '1984.01.23',
+    zodiac: '水瓶座',
+    bloodType: 'B型',
+    gender: '女',
+    schoolOrAffiliation: '繁华街区 夜间俱乐部',
+    gradeOrTitle: '夜间俱乐部从业',
+    familySummary: '琴纱月的单亲母亲，母女同住普通公寓',
+    quote: '「哎呀，我们家不坦率的纱月又承蒙小玲奈子照顾了呢。」'
+  },
+  'watanare-michiru': {
+    birthDate: '1993.09.10',
+    zodiac: '处女座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校',
+    gradeOrTitle: '英语教师 · 五人组原班主任',
+    familySummary: '独居教职员公寓',
+    quote: '「好啦好啦，大家安静一下，要叫我广崎老师！」'
+  },
+  '广崎美智留': {
+    birthDate: '1993.09.10',
+    zodiac: '处女座',
+    bloodType: 'O型',
+    gender: '女',
+    schoolOrAffiliation: '芦谷高校',
+    gradeOrTitle: '英语教师 · 五人组原班主任',
+    familySummary: '独居教职员公寓',
+    quote: '「好啦好啦，大家安静一下，要叫我广崎老师！」'
+  },
+  'watanare-hiroki': {
+    birthDate: '2016.08.15',
+    zodiac: '狮子座',
+    bloodType: 'O型',
+    gender: '男',
+    schoolOrAffiliation: '丰岛区立小学',
+    gradeOrTitle: '小学三年级',
+    familySummary: '濑名家长男，与父母、姐姐紫阳花及弟弟桔平同住',
+    quote: '「玲奈子姐姐超厉害！再来带我打一局嘛！」'
+  },
+  '濑名广树': {
+    birthDate: '2016.08.15',
+    zodiac: '狮子座',
+    bloodType: 'O型',
+    gender: '男',
+    schoolOrAffiliation: '丰岛区立小学',
+    gradeOrTitle: '小学三年级',
+    familySummary: '濑名家长男，与父母、姐姐紫阳花及弟弟桔平同住',
+    quote: '「玲奈子姐姐超厉害！再来带我打一局嘛！」'
+  },
+  'watanare-kippei': {
+    birthDate: '2018.11.02',
+    zodiac: '天蝎座',
+    bloodType: 'O型',
+    gender: '男',
+    schoolOrAffiliation: '丰岛区立小学',
+    gradeOrTitle: '小学一年级',
+    familySummary: '濑名家次男，与父母、姐姐紫阳花及哥哥广树同住',
+    quote: '「玲奈子姐姐～帮我过这一关嘛！」'
+  },
+  '濑名桔平': {
+    birthDate: '2018.11.02',
+    zodiac: '天蝎座',
+    bloodType: 'O型',
+    gender: '男',
+    schoolOrAffiliation: '丰岛区立小学',
+    gradeOrTitle: '小学一年级',
+    familySummary: '濑名家次男，与父母、姐姐紫阳花及哥哥广树同住',
+    quote: '「玲奈子姐姐～帮我过这一关嘛！」'
   }
 };
 
@@ -1226,7 +1817,7 @@ export function buildContactIdentityCard(
   let zodiac = '金牛座';
   let bloodType = 'O型';
   let gender = '登记居民';
-  let schoolOrAffiliation = '未读之城大学城 联合学区';
+  let schoolOrAffiliation = '星见丘大学城 联合学区';
   let gradeOrTitle = contact.tag || '学区常驻居民';
   let familySummary = '学区常规户籍备案居民';
   let quote = contact.summary || '已在人际档案中登记，可通过手机或当面交谈保持联系。';
@@ -1289,13 +1880,13 @@ export function buildContactIdentityCard(
     zodiac,
     bloodType,
     cardSerial: serial,
-    municipality: '未读之城大学城 住民基本台帐',
+    municipality: '星见丘大学城 住民基本台帐',
     authorityLabel: '未读之城学区市民课 · 校内通行认证',
     categoryBadge: contact.isMain ? '主要人物档案' : '在册联系人',
     schoolOrAffiliation,
     gradeOrTitle,
     studentNo: `UNR-2025-${cleanCode.slice(0, 5)}`,
-    residenceAddress: '未读之城 · 大学城常驻社区',
+    residenceAddress: '星见丘大学城 · 常驻社区',
     anchorZoneId: 'library',
     anchorZoneLabel: '校园与街区',
     anchorSpotDetail: contact.status || '常规活动区域',
@@ -1320,7 +1911,7 @@ export function buildContactIdentityCard(
     ],
     endorsements: [
       {
-        authority: '未读之城大学城 管理处',
+        authority: '星见丘大学城 管理处',
         scope: '校园公共教学区与商业街日常通行',
         code: `UNR-${cleanCode.slice(0, 4)}-01`,
         validUntil: '2029.08.31'

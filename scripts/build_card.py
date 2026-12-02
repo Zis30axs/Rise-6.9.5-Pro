@@ -132,11 +132,27 @@ def attach_frontend(data: dict, content: str) -> None:
     data["creator_notes"] = f"{previous_notes}\n\n{build_notes}" if previous_notes else build_notes
 
 
+REGEX_KEYS_FILE = "scripts/worldbook_regex_keys.json"
+
+
+def load_regex_keys(root: Path = ROOT) -> dict[str, str]:
+    """Plain world-book key -> SillyTavern regex key (/pattern/flags) used in the card."""
+    path = root / REGEX_KEYS_FILE
+    if not path.is_file():
+        return {}
+    table = json.loads(path.read_text(encoding="utf-8")).get("keys", {})
+    for plain, pattern in table.items():
+        if not (isinstance(pattern, str) and re.fullmatch(r"/[\s\S]+/[gimsuy]*", pattern)):
+            raise CardError(f"{REGEX_KEYS_FILE} 中「{plain}」不是 /正则/ 形式")
+    return table
+
+
 def assemble_card(root: Path = ROOT, frontend_path: Path | None = None) -> dict:
     card = json.loads((root / "src/card.json").read_text(encoding="utf-8"))
     assert_card(card)
     data = card["data"]
     entries = []
+    regex_keys = load_regex_keys(root)
     books = sorted((root / "src/worldbook").glob("*.json"))
     for path in books:
         book = json.loads(path.read_text(encoding="utf-8"))
@@ -153,6 +169,9 @@ def assemble_card(root: Path = ROOT, frontend_path: Path | None = None) -> dict:
             row.setdefault("extensions", {})
             row.setdefault("enabled", True)
             row.setdefault("keys", [])
+            # Short names such as 灯 or 可可 stay plain in the source (the runtime
+            # uses them as aliases); only the card gets the narrowed regex keys.
+            row["keys"] = [regex_keys.get(key, key) if isinstance(key, str) else key for key in row["keys"]]
             row["insertion_order"] = len(entries)
             entries.append(row)
     if entries:
