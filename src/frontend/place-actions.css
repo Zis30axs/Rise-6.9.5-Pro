@@ -7,7 +7,7 @@
 .uc-shell .place-action-options>button{flex:0 1 auto;min-height:44px;max-width:100%;padding:8px 11px;border:1px solid #e2d0a536;border-radius:8px;background:#ded2b30c;text-align:left;color:#f0e7d3;font-size:12px;line-height:1.5}
 .place-action-options>button small{display:block;max-width:100%;font-size:10px;color:#c8c2ad;overflow-wrap:anywhere}
 .place-action-options>button:hover{background:#e7d3a81a}.place-action-empty{align-self:center;font-size:12px;line-height:1.7;color:#c4c3b0}
-.uc-shell .reading-layer .room-activity-receipt{max-height:50px;overflow:auto;overscroll-behavior:contain}
+.uc-shell .reading-layer .room-activity-receipt{max-height:64px;overflow:auto;overscroll-behavior:contain}
 @media(max-width:760px){.place-action-row{gap:7px}.place-row-label{width:28px;font-size:11px}.place-row-label small{font-size:9px}.place-action-options{gap:6px}.uc-shell .place-action-options>button{font-size:11px;padding:7px 9px}.place-actions{margin-bottom:15px;gap:10px}}
 /* Shops and the venue counter open their own windows; fill them so they stand out from one-off activities. */
 .uc-shell .place-action-options>button.place-action-shop{border-color:#e9cf98;background:linear-gradient(180deg,#f1d9a6,#dcbb7a);color:#1f1a10;font-weight:650}

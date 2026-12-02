@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
+import ActivityReceiptBody from './ActivityReceiptBody.vue';
+import type { ActivityReceipt } from './activity-receipt';
 import { useReceipt } from './use-receipt';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, isCounterService } from '../runtime/location-services';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { getStoreAvailability } from '../runtime/convenience-store';
@@ -26,7 +28,7 @@ const margo = computed(() => atMargoCafe(props.model.state));
 const counterAvailable = computed(() => margo.value || getCounterServices(props.model.state).length > 0);
 const storeAvailable = computed(() => getStoreAvailability(props.model.state).available);
 const atBookshop = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
-const receipt = ref('');
+const receipt = shallowRef<ActivityReceipt | null>(null);
 const { visible: receiptVisible, dismiss: dismissReceipt } = useReceipt(receipt);
 const attempted = ref(false);
 const revealingJob = ref<string | null>(null);
@@ -49,7 +51,7 @@ const guidance = computed(() => {
 async function useService(serviceId: string) {
   const quote = getLocationServiceQuote(props.model.state, serviceId);
   if (props.model.busy || !quote.service) return;
-  receipt.value = '';
+  receipt.value = null;
   if (quote.service.reveal && revealingJob.value !== serviceId) {
     attempted.value = false;
     revealingJob.value = serviceId;
@@ -64,7 +66,7 @@ async function useService(serviceId: string) {
   receipt.value = savedReceipt;
 }
 watch(() => [props.model.state.locationId, props.model.state.protagonists?.accounts.active, props.model.state.academics?.majorId], () => {
-  receipt.value = '';
+  receipt.value = null;
   attempted.value = false;
   revealingJob.value = null;
 });
@@ -79,7 +81,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     <p v-if="status" class="location-hours" data-location-hours>开放时间{{ localZoneLabel }} · {{ status.hoursLabel }}</p>
     <p class="location-description">{{ status?.description ?? place?.description }}</p>
     <p v-if="status && !status.isOpen" class="location-closed-note" data-location-closed>此刻暂停服务，距离开放还有 {{ status.minutesUntilOpen }} 分钟。可先去其他地点。</p>
-    <p v-if="receiptVisible" class="location-service-receipt" data-location-service-receipt role="status"><ReceiptClose @dismiss="dismissReceipt" />{{ receipt }}</p>
+    <div v-if="receiptVisible && receipt" class="location-service-receipt" data-location-service-receipt role="status"><ReceiptClose @dismiss="dismissReceipt" /><ActivityReceiptBody :receipt="receipt" /></div>
     <p v-if="attempted && model.notice" class="location-service-error" data-location-service-error role="alert">{{ model.notice }}<span>本次活动尚未保存，可以重试。</span></p>
     <div v-if="counterAvailable || storeAvailable" class="location-shop-entries">
       <button v-if="counterAvailable" type="button" class="location-shop-entry" data-location-counter :disabled="model.busy" @click="emit('counter')"><span><strong>看菜单点单</strong><small>{{ margo ? '堂食、打包，或买一杯装进背包' : '坐下享用或打包带走' }}</small></span><span aria-hidden="true">↗</span></button>

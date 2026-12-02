@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
+import ActivityReceiptBody from './ActivityReceiptBody.vue';
+import { buildActivityReceipt, moneyChip, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import NovelLive2DPortrait from './NovelLive2DPortrait.vue';
@@ -169,7 +171,7 @@ function switchToOtherSide(target: ProtagonistId) {
 watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
-watch(currentProtagonist, protagonist => { menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = ''; novelHistory.value = false; historyPortrait.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
+watch(currentProtagonist, protagonist => { menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; historyPortrait.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
 type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'me';
 type ReadingMode = 'compact' | 'expanded' | 'hidden';
@@ -247,7 +249,7 @@ const bookReadingPicker = ref(false);
 const studySubjectId = ref('');
 const studyAttempted = ref(false);
 const studyDialog = ref<HTMLElement>();
-const localActivityReceipt = ref('');
+const localActivityReceipt = shallowRef<ReceiptContent | null>(null);
 const mysteryDialog = ref<null | 'original' | 'second'>(null);
 const mysteryGiftReceipt = ref('');
 const walkSeed = props.model.state.scene?.seed ?? (globalThis.crypto?.randomUUID?.() || `walk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
@@ -519,7 +521,7 @@ const locationPeople = computed(() => [
   ...sceneRoster.value,
 ]);
 const lastRoomActivity = computed(() => currentRoom.value ? getInteriorActivity(currentRoom.value, props.model.state.interior?.activityId, props.model.state.interior?.lastRest, props.model.state.interior?.lastStudy) : undefined);
-const persistedRoomReceipt = computed(() => {
+const persistedRoomReceipt = computed((): ReceiptContent => {
   const activity = lastRoomActivity.value;
   if (!activity) return '';
   const study = props.model.state.interior?.lastStudy;
@@ -527,18 +529,32 @@ const persistedRoomReceipt = computed(() => {
   const subject = gain ? getAcademicSubjectById(gain.subjectId) : undefined;
   // A legacy study has no saved gain: selecting a subject never re-awards it.
   return study && gain && subject && gain.channel === currentRoom.value?.id && gain.interactionId === study.interactionId && props.model.state.interior?.activityId === study.interactionId && gain.minutes === study.minutes
-    ? `${activity.result} · ${subject.name} +${gain.points} 学习点（本次完成后累计 ${gain.totalPoints}） · ${studyOutcome(gain.outcome)}`
+    ? buildActivityReceipt({
+      title: activity.result,
+      highlights: [studyPointsChip(subject.name, gain.points)],
+      details: [studyOutcome(gain.outcome), `${subject.name}累计 ${gain.totalPoints} 学习点`],
+    })
     : activity.result;
 });
-const persistedBookReceipt = computed(() => {
+const persistedBookReceipt = computed((): ReceiptContent => {
   const gain = props.model.state.academics?.lastGain;
   const subject = gain ? getAcademicSubjectById(gain.subjectId) : null;
   if (!bookReadingAvailable.value || gain?.channel !== 'bookshop' || !subject) return '';
-  const signed = (value: number | null) => value === null ? '未记录' : `${value > 0 ? '+' : ''}${value}`;
-  return `${gain.at} · 书店阅读 ${gain.minutes} 分钟 · ${studyOutcome(gain.outcome)} · ${subject.name} +${gain.points} 学习点（累计 ${gain.totalPoints}） · 精力消耗 ${gain.energyConsumed} · 精神 ${signed(gain.moraleChange)} · 压力 ${signed(gain.stressChange)}`;
+  return buildActivityReceipt({
+    title: '书店阅读完成',
+    minutes: gain.minutes,
+    highlights: [studyPointsChip(subject.name, gain.points)],
+    stats: {
+      ...(gain.energyConsumed === null ? {} : { energy: -gain.energyConsumed }),
+      ...(gain.moraleChange === null ? {} : { morale: gain.moraleChange }),
+      ...(gain.stressChange === null ? {} : { stress: gain.stressChange }),
+    },
+    details: [studyOutcome(gain.outcome), `${subject.name}累计 ${gain.totalPoints} 学习点`, `结束于 ${gain.at}`],
+  });
 });
 const { visible: activityReceiptVisible, dismiss: dismissActivityReceipt } = useReceipt(
-  () => localActivityReceipt.value || persistedRoomReceipt.value || persistedBookReceipt.value,
+  // Persisted receipts are rebuilt on every state change; watch their text so an unchanged receipt does not reappear.
+  () => receiptText(localActivityReceipt.value || persistedRoomReceipt.value || persistedBookReceipt.value),
 );
 const { visible: noticeVisible, dismiss: dismissNotice } = useReceipt(() => props.model.notice, 0);
 const studyInteraction = computed(() => currentRoom.value?.interactions.find(item => item.id === studyInteractionId.value));
@@ -548,6 +564,9 @@ const studySubjectGroups = computed(() => currentRoom.value?.id === 'classroom' 
 const studyQuotes = computed(() => studyDurationOptions.map(option => ({ option, quote: getAcademicStudyQuote(props.model.state, {
   subjectId: studySubjectId.value, optionId: option.id, ...(bookReadingPicker.value ? {} : { interactionId: studyInteractionId.value }),
 }) })));
+function studyPointsChip(subjectName: string, points: number): ReceiptChip {
+  return { label: subjectName, text: `+${points} 学习点`, tone: points > 0 ? 'good' : 'neutral' };
+}
 function studyOutcome(outcome: string | null) {
   return outcome === 'inspiration' ? '灵感涌现' : outcome === 'confusion' ? '理解受挫' : outcome === 'normal' ? '平稳学习' : '历史学习记录';
 }
@@ -706,10 +725,10 @@ function openCounter() {
   if (walkSyncError.value || !counterAvailable.value) return;
   openWindow('counter');
 }
-function showCounterReceipt(text: string) {
+function showCounterReceipt(receipt: ReceiptContent | null) {
   // Clear first so the same text twice still restarts the receipt timer.
-  localActivityReceipt.value = '';
-  localActivityReceipt.value = text;
+  localActivityReceipt.value = null;
+  localActivityReceipt.value = receipt;
 }
 function openStationery() {
   if (props.model.busy) return;
@@ -722,7 +741,7 @@ function openBookReading() {
   scene.value?.flushPresence();
   if (walkSyncError.value || !bookReadingAvailable.value) return;
   closeWindow(false);
-  localActivityReceipt.value = '';
+  localActivityReceipt.value = null;
   studyInteractionId.value = '';
   studySubjectId.value = '';
   studyAttempted.value = false;
@@ -812,7 +831,7 @@ async function quickLocationService(serviceId: string) {
     listing?.querySelector<HTMLButtonElement>('[data-use-location-service]')?.focus({ preventScroll: true });
     return;
   }
-  localActivityReceipt.value = '';
+  localActivityReceipt.value = null;
   const receipt = await completeLocationService(props.model, props.actions, serviceId);
   if (receipt) localActivityReceipt.value = receipt;
 }
@@ -820,7 +839,7 @@ async function quickPackageService(serviceId: string) {
   if (props.model.busy) return;
   scene.value?.flushPresence();
   if (walkSyncError.value) return;
-  localActivityReceipt.value = '';
+  localActivityReceipt.value = null;
   const receipt = await packageLocationService(props.model, props.actions, serviceId);
   if (receipt) localActivityReceipt.value = receipt;
 }
@@ -918,13 +937,22 @@ async function takeTransit(vehicleId: 'btr82a' | 'zbd04a', stopId: string) {
   }
   if (walkSyncError.value) return;
   const previousReplyId = latestAssistantId();
+  const playerBefore = { ...props.model.state.player };
+  const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'ride_transit', vehicleId, stopId })) return;
   const hasEventStory = latestAssistantId() !== previousReplyId;
   const destination = transitStops.find(stop => stop.id === stopId);
   const vehicle = transitVehicles.find(vehicle => vehicle.id === vehicleId);
   closeWindow(false);
   await setReadingMode(hasEventStory || novelMode.value ? 'compact' : 'hidden');
-  localActivityReceipt.value = `${vehicle?.label} 前往${destination?.label}的乘车已完成 · 当前余额 ¥${props.model.state.player.balance.toFixed(2)}。已保存，后续事件见正文与状态。`;
+  const fare = Number((props.model.state.player.balance - playerBefore.balance).toFixed(2));
+  localActivityReceipt.value = buildActivityReceipt({
+    title: `乘坐${vehicle?.label ?? '城市交通'}到${destination?.label ?? '目的地'}`,
+    minutes: clockMinutes() - started,
+    highlights: fare ? [moneyChip('车费', fare)] : [],
+    stats: playerStatDeltas(playerBefore, props.model.state.player),
+    details: [`当前余额 ¥${props.model.state.player.balance.toFixed(2)}`],
+  });
   if (!hasEventStory) { await nextTick(); if (!unmounting) scene.value?.focus(); }
 }
 async function startWalking() {
@@ -1067,7 +1095,7 @@ async function sceneHotspot(action: 'phone' | 'map' | 'observe' | 'rest' | 'sche
   else {
     scene.value?.flushPresence();
     if (walkSyncError.value) return;
-    localActivityReceipt.value = '';
+    localActivityReceipt.value = null;
     const playerBefore = { ...props.model.state.player };
     const started = clockMinutes();
     if (await runInteraction(props.model, props.actions, { type: 'wait', minutes: 15 })) showLocalActivity('长椅休息', clockMinutes() - started, playerBefore);
@@ -1075,14 +1103,15 @@ async function sceneHotspot(action: 'phone' | 'map' | 'observe' | 'rest' | 'sche
 }
 function clockMinutes() { const clock = props.model.state.clock; return clock.day * 1440 + clock.hour * 60 + clock.minute; }
 function latestAssistantId() { return props.model.state.story.filter(entry => entry.role === 'assistant').at(-1)?.id ?? ''; }
-function showLocalActivity(label: string, minutes: number, before: PlayerState) {
+function showLocalActivity(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = []) {
   const after = props.model.state.player;
-  const delta = Number((after.energy - before.energy).toFixed(2));
-  const changes = (['morale', 'stress', 'health'] as const).filter(key => after[key] !== before[key]).map(key => {
-    const value = after[key] - before[key];
-    return `${{ morale: '精神', stress: '压力', health: '健康' }[key]} ${value > 0 ? '+' : '−'}${Math.abs(value)}`;
+  localActivityReceipt.value = buildActivityReceipt({
+    title: `${label}完成`,
+    minutes,
+    highlights,
+    stats: playerStatDeltas(before, after),
+    details: [...details, `当前精力 ${formatGameNumber(after.energy)}`, `结束于${civilDateLabel.value} ${time.value}`],
   });
-  localActivityReceipt.value = `${label}完成 · 耗时 ${minutes} 分钟 · ${civilDateLabel.value} ${time.value} · 精力 ${after.energy}（${delta > 0 ? `恢复 ${delta}` : delta < 0 ? `消耗 ${-delta}` : '未变化'}）${changes.length ? ` · ${changes.join(' · ')}` : ''}`;
 }
 function activityImpact(kind: 'study' | 'rest' | 'desk' | 'bookshelf', minMinutes: number, maxMinutes: number) {
   const low = getActivityEffects(kind, minMinutes), high = getActivityEffects(kind, maxMinutes);
@@ -1143,13 +1172,13 @@ async function roomInteract(interactionId: string, direct = false) {
     return;
   }
   if (interactionId === 'dorm-rest') {
-    localActivityReceipt.value = '';
+    localActivityReceipt.value = null;
     bedRestPicker.value = true;
     void nextTick(() => bedRestDialog.value?.querySelector<HTMLButtonElement>('[data-rest-option]')?.focus({ preventScroll: true }));
     return;
   }
   if (isStudyInteraction(interactionId)) {
-    localActivityReceipt.value = '';
+    localActivityReceipt.value = null;
     bookReadingPicker.value = false;
     studySubjectId.value = '';
     studyAttempted.value = false;
@@ -1157,7 +1186,7 @@ async function roomInteract(interactionId: string, direct = false) {
     void nextTick(() => studyDialog.value?.querySelector<HTMLSelectElement>('select')?.focus({ preventScroll: true }));
     return;
   }
-  localActivityReceipt.value = '';
+  localActivityReceipt.value = null;
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId })) return;
@@ -1165,7 +1194,7 @@ async function roomInteract(interactionId: string, direct = false) {
     showLocalActivity(interaction.label, clockMinutes() - started, playerBefore);
     return;
   }
-  localActivityReceipt.value = `${interaction.result} · 已保存，后续事件见正文与状态。`;
+  localActivityReceipt.value = interaction.result;
 }
 function closeBedRestPicker() {
   dismissBedRestPicker(true);
@@ -1210,9 +1239,11 @@ async function chooseStudy(optionId: string) {
     : interaction ? await runInteraction(props.model, props.actions, { type: 'interior_study', interactionId: interaction.id, optionId, subjectId }) : false;
   if (!success) return;
   const gain = props.model.state.academics?.lastGain;
-  showLocalActivity(`${interaction?.label ?? '书店阅读'} · ${option.label}`, clockMinutes() - started, playerBefore);
-  if (gain?.subjectId === subjectId) localActivityReceipt.value += ` · ${getAcademicSubjectById(subjectId)?.name} +${gain.points} 学习点（累计 ${gain.totalPoints}） · ${studyOutcome(gain.outcome)}`;
-  localActivityReceipt.value += '。已保存，后续事件见正文与状态。';
+  const subjectName = getAcademicSubjectById(subjectId)?.name ?? '学习';
+  const counted = gain?.subjectId === subjectId ? gain : null;
+  showLocalActivity(interaction?.label ?? '书店阅读', clockMinutes() - started, playerBefore,
+    counted ? [studyPointsChip(subjectName, counted.points)] : [],
+    counted ? [studyOutcome(counted.outcome), `${subjectName}累计 ${counted.totalPoints} 学习点`] : []);
   dismissStudyPicker(latestAssistantId() === previousReplyId);
 }
 function durationPickerKeydown(event: KeyboardEvent) {
@@ -1223,7 +1254,7 @@ function durationPickerKeydown(event: KeyboardEvent) {
   if (event.shiftKey && event.target === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && event.target === last) { event.preventDefault(); first.focus(); }
 }
-watch([() => props.model.state.locationId, () => currentProtagonist.value], () => { mysteryDialog.value = null; mysteryGiftReceipt.value = ''; livehouseMode.value = null; bedRestPicker.value = false; cookOpen.value = false; bookReadingPicker.value = false; studyInteractionId.value = ''; studySubjectId.value = ''; localActivityReceipt.value = ''; });
+watch([() => props.model.state.locationId, () => currentProtagonist.value], () => { mysteryDialog.value = null; mysteryGiftReceipt.value = ''; livehouseMode.value = null; bedRestPicker.value = false; cookOpen.value = false; bookReadingPicker.value = false; studyInteractionId.value = ''; studySubjectId.value = ''; localActivityReceipt.value = null; });
 watch(() => isInternationalLocation(props.model.state.locationId), overseas => {
   if (overseas && readingMode.value === 'hidden') readingMode.value = 'compact';
 });
@@ -1544,7 +1575,7 @@ onBeforeUnmount(() => {
       <button v-if="!novelMode && storeAvailable && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-store-entry aria-label="逛便利店" :disabled="model.busy" @click="openStore"><span aria-hidden="true">▤</span><span>逛便利店<small>选购食物、饮品与日用品</small></span><span aria-hidden="true">↗</span></button>
       <button v-if="!novelMode && bookReadingAvailable && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-stationery-entry aria-label="逛文具店" :disabled="model.busy" @click="openStationery"><span aria-hidden="true">✒</span><span>逛文具店<small>R-27ET1 · ¥500 / 支</small></span><span aria-hidden="true">↗</span></button>
       <button v-if="!novelMode && bookReadingAvailable && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-book-reading-entry :disabled="model.busy" @click="openBookReading"><span aria-hidden="true">▤</span><span>选书阅读<small>本专业巩固 · 跨专业探索</small></span><span aria-hidden="true">↗</span></button>
-      <p v-if="activityReceiptVisible && localActivityReceipt && readingMode === 'hidden' && !activeWindow && !bedRestPicker && !studyPickerOpen" class="bed-rest-receipt" data-bed-rest-receipt data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" />{{ localActivityReceipt }}</p>
+      <div v-if="activityReceiptVisible && localActivityReceipt && readingMode === 'hidden' && !activeWindow && !bedRestPicker && !studyPickerOpen" class="bed-rest-receipt" data-bed-rest-receipt data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" /></div>
 
       <LivehousePanel v-if="livehouseMode" :key="currentProtagonist" :model="model" :actions="actions" :mode="livehouseMode" @close="livehouseMode = null" />
       <CookingMinigame v-if="cookOpen" :model="model" :actions="actions" @close="cookOpen = false" />
@@ -1612,8 +1643,8 @@ onBeforeUnmount(() => {
           </div>
         </header>
 
-        <p v-if="activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" />{{ localActivityReceipt || persistedRoomReceipt }}</p>
-        <p v-else-if="activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" />{{ localActivityReceipt || persistedBookReceipt }}</p>
+        <div v-if="activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" /></div>
+        <div v-else-if="activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" /></div>
 
         <section v-if="novelMode && !novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
           <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : protagonistNames[meetingPrompt.owner] }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
@@ -1799,7 +1830,7 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'stock'" class="window-content"><StockPanel :model="model" :actions="actions" :initial-code="stockInitialCode" /></div>
           <div v-else-if="activeWindow === 'law'" class="window-content"><LawCareerPanel :model="model" :actions="actions" @close="closeWindow(false)" /></div>
           <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" /></div>
-          <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :receipt="activityReceiptVisible ? localActivityReceipt : ''" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
+          <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
           <div v-else-if="activeWindow === 'stationery'" class="window-content"><StationeryStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
@@ -1816,7 +1847,7 @@ onBeforeUnmount(() => {
                 </div>
               </template>
             </section>
-            <p v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" />{{ localActivityReceipt }}</p>
+            <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" /></div>
             <LocationServices :model="model" :actions="actions" :novel-mode="novelMode" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
           </div>
           <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society' || activeWindow === 'focus' || activeWindow === 'decisions'" class="window-content">

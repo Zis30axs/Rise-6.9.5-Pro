@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import ReceiptClose from './ReceiptClose.vue';
+import ActivityReceiptBody from './ActivityReceiptBody.vue';
+import type { ReceiptContent } from './activity-receipt';
 import StoreProductImage from './StoreProductImage.vue';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
@@ -12,8 +14,8 @@ import { locations } from '../runtime/model';
 import type { ShellActions, ShellModel } from './types';
 
 /** One counter per venue: eat in now, pack a portion, or buy a cup for the backpack. */
-const props = defineProps<{ model: ShellModel; actions: ShellActions; receipt: string }>();
-const emit = defineEmits<{ receipt: [text: string]; dismiss: [] }>();
+const props = defineProps<{ model: ShellModel; actions: ShellActions; receipt: ReceiptContent | null }>();
+const emit = defineEmits<{ receipt: [receipt: ReceiptContent | null]; dismiss: [] }>();
 
 const status = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 const margo = computed(() => atMargoCafe(props.model.state));
@@ -28,11 +30,11 @@ const dishes = computed(() => getCounterServices(props.model.state).map(service 
 const owned = (itemId: string) => props.model.state.inventory.find(row => row.itemId === itemId)?.quantity ?? 0;
 const attempted = ref(false);
 // The shared receipt slot also carries other activities; show only what this counter settled.
-const settled = ref('');
+const settled = shallowRef<ReceiptContent | null>(null);
 
-async function settle(run: () => Promise<string | null>) {
+async function settle(run: () => Promise<ReceiptContent | null>) {
   if (props.model.busy) return;
-  emit('receipt', '');
+  emit('receipt', null);
   attempted.value = true;
   const text = await run();
   if (!text) return;
@@ -70,7 +72,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
       <div class="store-wallet"><span>可用余额</span><strong data-counter-balance>¥{{ model.state.player.balance.toFixed(2) }}</strong></div>
     </header>
     <p v-if="status && !status.isOpen" class="food-counter-closed" role="status">此刻暂停营业，{{ status.minutesUntilOpen }} 分钟后开门。</p>
-    <p v-if="receipt && receipt === settled" class="food-counter-receipt" data-counter-receipt role="status"><ReceiptClose @dismiss="emit('dismiss')" />{{ receipt }}</p>
+    <div v-if="receipt && receipt === settled" class="food-counter-receipt" data-counter-receipt role="status"><ReceiptClose @dismiss="emit('dismiss')" /><ActivityReceiptBody :receipt="receipt" /></div>
     <p v-if="attempted && model.notice" class="food-counter-error" role="alert">{{ model.notice }}<span>这次点单尚未保存，可以重试。</span></p>
 
     <section v-if="cups.length" class="food-counter-section" data-cafe-menu aria-labelledby="food-counter-cups">
