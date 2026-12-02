@@ -24,7 +24,6 @@ import { gameCalendarOccasions, upcomingGameCalendarOccasions } from '../runtime
 import { diagnosePlayerIllnesses } from '../runtime/illness';
 import { lawCases, lawOwner } from '../runtime/law-career';
 import { instrumentSkill, INSTRUMENT_SKILL_CAP } from '../runtime/livehouse-visit';
-import { musicPersonId } from '../runtime/livehouse';
 import { FOCUS_CATALOG, TRAIT_CATALOG, SPIRIT_CATALOG, createGameStrategyState } from '../runtime/strategy';
 import { transitStops, transitVehicles } from '../runtime/transit';
 import type { ShellActions, ShellModel } from './types';
@@ -51,6 +50,7 @@ const emit = defineEmits<{
   notebookModeChange: [active: boolean];
   toggleNotebookExpand: [];
   idcard: [personId: string];
+  relations: [];
   store: [];
   transit: [];
   travelled: [];
@@ -72,7 +72,6 @@ watch(notebookActive, active => emit('notebookModeChange', active), { immediate:
 onBeforeUnmount(() => emit('notebookModeChange', false));
 
 const protagonist = computed(() => activeProtagonist(props.model.state));
-const myPersonId = computed(() => musicPersonId(protagonist.value));
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const minute = computed(() => (props.model.state.clock.day - 1) * 1440 + props.model.state.clock.hour * 60 + props.model.state.clock.minute);
@@ -249,11 +248,11 @@ function courseTravelBlocked(locationId: string) {
           <span class="me-rc-chev">›</span>
         </button>
 
-        <button type="button" class="me-row-card" data-idcard-entry @click="emit('idcard', myPersonId)">
+        <button type="button" class="me-row-card" data-idcard-entry @click="emit('idcard', protagonist)">
           <div class="me-rc-ic" style="color:#7cc0ae">🪪</div>
           <div class="me-rc-main">
             <div class="me-rc-t">学生证与通行证</div>
-            <div class="me-rc-s">查看个人证件与人物关系图谱</div>
+            <div class="me-rc-s">星见丘大学学生证、Live House 出演通行证与身份证</div>
           </div>
           <span class="me-rc-chev">›</span>
         </button>
@@ -275,6 +274,15 @@ function courseTravelBlocked(locationId: string) {
 
       <!-- TAB 3: 关系 -->
       <template v-else-if="tab === 'rel'">
+        <button type="button" class="me-row-card" data-relations-entry @click="emit('relations')">
+          <div class="me-rc-ic" style="color:#e3907f">⟡</div>
+          <div class="me-rc-main">
+            <div class="me-rc-t">人物关系</div>
+            <div class="me-rc-s">人物简介、关系网与各自的动向</div>
+          </div>
+          <span class="me-rc-chev">›</span>
+        </button>
+
         <div data-status-section="social">
           <InvitationBook
             :key="protagonist"

@@ -3,7 +3,7 @@ import type { ProtagonistId } from '../runtime/dual-protagonists';
 import { locations } from '../runtime/model';
 import type { CharacterContact, WorldState } from './types';
 
-export type IdentityCardMode = 'civil' | 'stage';
+export type IdentityCardMode = 'student' | 'pass' | 'civil';
 export type IdentityCardSide = 'front' | 'back';
 export type IdentityPhotoPose = 'standard' | 'smile' | 'shy' | 'stage';
 export type IdentityMeshGroup = 'all' | 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
@@ -131,9 +131,9 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   zodiac: '摩羯座',
   bloodType: 'AB型',
   cardSerial: '5191-1122-0114-07',
-  municipality: '东京都文京·丰岛学区 住民基本台帐',
-  authorityLabel: '东京都目白台特别学区户籍课 · 月之森校友联署',
-  categoryBadge: '学区学生 · 乐团特邀',
+  municipality: '东京都文京区',
+  authorityLabel: '东京都文京区长',
+  categoryBadge: '大学生 · 乐团成员',
   isExemplar: false,
   schoolOrAffiliation: '月之森女子学园 高等部毕业 · 星见丘大学',
   gradeOrTitle: '大学生 · 园艺与器乐特长',
@@ -274,13 +274,13 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   zodiac: '双子座',
   bloodType: 'AB型',
   cardSerial: '5191-0819-0527-01',
-  municipality: '东京都港区·高田学区 住民基本台帐',
-  authorityLabel: '东京都高田学区学生事务署 · 月之森校友联署',
+  municipality: '东京都丰岛区',
+  authorityLabel: '东京都丰岛区长',
   categoryBadge: '当前主角 · 核心档案',
-  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 星见丘大学 一年级',
-  gradeOrTitle: '人文社会学部一年级 · 吹奏部及乐队贝斯手',
+  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 星见丘大学',
+  gradeOrTitle: '大一新生 · 乐队贝斯手',
   studentNo: 'UNR-2025-0527S',
-  residenceAddress: '东京都高田学区 学生公寓 A座 高层套房',
+  residenceAddress: '东京都丰岛区 目白台与池袋交界 长崎家高层公寓',
   anchorZoneId: 'dorm',
   anchorZoneLabel: '学生宿舍',
   anchorSpotDetail: '学生公寓明亮客厅与露台茶席',
@@ -386,13 +386,13 @@ export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
   zodiac: '水瓶座',
   bloodType: 'A型',
   cardSerial: '5191-0902-0214-02',
-  municipality: '东京都丰岛·赤羽学区 住民基本台帐',
-  authorityLabel: '东京都丰岛学区户籍课 · 羽丘学园校友备案',
+  municipality: '东京都文京区',
+  authorityLabel: '东京都文京区长',
   categoryBadge: '双主角 · 核心档案',
-  schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学 一年级',
-  gradeOrTitle: '音乐与艺术策划主修 · 键盘手兼作曲家',
+  schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
+  gradeOrTitle: '大一新生 · 键盘手兼作曲家',
   studentNo: 'UNR-2025-0214K',
-  residenceAddress: '东京都目白台 丰川本家宅邸 / 大学城单身公寓',
+  residenceAddress: '东京都文京区目白台 丰川宅邸',
   anchorZoneId: 'downtown',
   anchorZoneLabel: '市中心大道',
   anchorSpotDetail: '丰川宅邸琴房与商业街客服中心',
@@ -498,13 +498,13 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   zodiac: '白羊座',
   bloodType: 'O型',
   cardSerial: '5191-0321-0412-03',
-  municipality: '东京都新宿·高田学区 住民基本台帐',
-  authorityLabel: '东京都高田学区学生事务署 · 法学实务研修院联署',
+  municipality: '东京都丰岛区',
+  authorityLabel: '东京都丰岛区长',
   categoryBadge: '四主角 · 核心档案',
-  schoolOrAffiliation: '星见丘大学 法学部 · 一年级兼见习辩护助理',
-  gradeOrTitle: '法学与公共辩论主修 · 街区法律援助事务所见习',
+  schoolOrAffiliation: '星见丘大学',
+  gradeOrTitle: '大一新生 · 街区法律援助事务所见习',
   studentNo: 'UNR-2025-0321E',
-  residenceAddress: '东京都高田学区 樱羽学生公寓 302室',
+  residenceAddress: '东京都丰岛区杂司谷 与月代雪合住的公寓',
   anchorZoneId: 'classroom',
   anchorZoneLabel: '教学楼',
   anchorSpotDetail: '法学模拟法庭研讨室与街角书店法学专柜',
@@ -563,8 +563,8 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
     }
   ],
   bioParagraphs: [
-    '直率开朗、充满行动力的法学部一年级生，对朋友与委托人总是倾尽全力。',
-    '在大学城修习法学课程的同时，经常与橘雪莉一同在律师事务所整理案卷、参与模拟法庭与实地调解。'
+    '直率开朗、充满行动力的大一新生，对朋友与委托人总是倾尽全力。',
+    '课余经常与橘雪莉一同在律师事务所整理案卷、参与模拟法庭与实地调解。'
   ],
   mrzLine1: 'IDJPN519103213<<SAKURABA<<EMMA<<<<<<<<<<<<<<',
   mrzLine2: '0703217F3003315JPN<<<<<<<<<<UNR20250321E<<09'
@@ -581,13 +581,13 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
   zodiac: '双鱼座',
   bloodType: 'A型',
   cardSerial: '5191-0303-0719-04',
-  municipality: '东京都丰岛·目白学区 住民基本台帐',
-  authorityLabel: '东京都目白学区学生事务署 · 芦谷学园校友联署',
+  municipality: '东京都丰岛区',
+  authorityLabel: '东京都丰岛区长',
   categoryBadge: '四主角 · 核心档案',
-  schoolOrAffiliation: '芦谷高校毕业，2025年9月1日到星见丘大学报到',
-  gradeOrTitle: '学籍和专业按存档 · 游戏与家用料理达人',
+  schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学',
+  gradeOrTitle: '大一新生 · 游戏与家用料理达人',
   studentNo: 'UNR-2025-0303R',
-  residenceAddress: '东京都高田·目白生活圈 甘织家住宅',
+  residenceAddress: '东京都丰岛区杂司谷 甘织家住宅',
   anchorZoneId: 'cafe',
   anchorZoneLabel: '商业街咖啡馆',
   anchorSpotDetail: '商业街咖啡馆靠窗双人座与街区书店漫画区',
@@ -679,13 +679,13 @@ export const HARUNA_IDENTITY_CARD: ResidentIdentityCard = {
   zodiac: '双子座',
   bloodType: 'A型',
   cardSerial: '5191-0528-0916-08',
-  municipality: '东京都丰岛·目白学区 住民基本台帐',
-  authorityLabel: '东京都目白学区学生事务署 · 月之森学园联署',
-  categoryBadge: '学区高中生 · 亲属档案',
+  municipality: '东京都丰岛区',
+  authorityLabel: '东京都丰岛区长',
+  categoryBadge: '高中生 · 亲属档案',
   schoolOrAffiliation: '月之森女子学园 高等部',
   gradeOrTitle: '高等部一年级 · 羽毛球部主力',
   studentNo: 'TSK-2025-0528H',
-  residenceAddress: '东京都高田·目白生活圈 甘织家住宅',
+  residenceAddress: '东京都丰岛区杂司谷 甘织家住宅',
   anchorZoneId: 'park',
   anchorZoneLabel: '中央公园',
   anchorSpotDetail: '神田川绿道羽球场与杂司谷甘织家',
@@ -831,7 +831,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '白羊座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '东京都丰岛学区 居民自治会',
+    schoolOrAffiliation: '东京都丰岛区杂司谷',
     gradeOrTitle: '甘织家主妇 · 兼职工作',
     familySummary: '甘织玲奈子与遥奈的母亲，温和包容的长辈',
     quote: '“欢迎来家里玩呀，今晚要不要留下来一起吃晚饭？”'
@@ -841,7 +841,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '白羊座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '东京都丰岛学区 居民自治会',
+    schoolOrAffiliation: '东京都丰岛区杂司谷',
     gradeOrTitle: '甘织家主妇 · 兼职工作',
     familySummary: '甘织玲奈子与遥奈的母亲，温和包容的长辈',
     quote: '“欢迎来家里玩呀，今晚要不要留下来一起吃晚饭？”'
@@ -1816,10 +1816,10 @@ export function buildContactIdentityCard(
   let birthDate = '2007.05.15';
   let zodiac = '金牛座';
   let bloodType = 'O型';
-  let gender = '登记居民';
-  let schoolOrAffiliation = '星见丘大学城 联合学区';
-  let gradeOrTitle = contact.tag || '学区常驻居民';
-  let familySummary = '学区常规户籍备案居民';
+  let gender = '未登记';
+  let schoolOrAffiliation = '未登记';
+  let gradeOrTitle = contact.tag || '城中居民';
+  let familySummary = '暂无家庭信息';
   let quote = contact.summary || '已在人际档案中登记，可通过手机或当面交谈保持联系。';
 
   if (preset) {
@@ -1837,15 +1837,15 @@ export function buildContactIdentityCard(
     let birthYear = 2007; // 默认大一同龄层（18岁）
     if (/母|父|妈妈|爸爸|长辈|阿姨|叔/.test(tagAndName)) {
       birthYear = 1981; // 成熟长辈（44岁）
-      gradeOrTitle = contact.tag || '学区长辈居民';
-      familySummary = '学区家庭长辈，照料家人生活';
+      gradeOrTitle = contact.tag || '长辈';
+      familySummary = '家中长辈，照料家人生活';
     } else if (/店长|店员|经理|职员|顾问|教练|老板/.test(tagAndName)) {
       birthYear = 1997; // 青年职场人（28岁）
       gradeOrTitle = contact.tag || '商业街服务人员';
       familySummary = '都会工作者，活跃于街区与场馆日常';
     } else if (/妹|弟|学妹|学弟|后辈|国中|初中/.test(tagAndName)) {
       birthYear = 2009; // 晚辈/学弟妹（16岁，绝不长于大一主角）
-      gradeOrTitle = contact.tag || '学区高中在读生';
+      gradeOrTitle = contact.tag || '在读学生';
       familySummary = '在读学子，与家人同住';
     }
 
@@ -1874,25 +1874,25 @@ export function buildContactIdentityCard(
     personId: contact.sourcePersonId ?? contact.id,
     name: contact.name,
     nativeName: contact.name,
-    romanizedName: `RESIDENT · ${cleanCode}`,
+    romanizedName: '',
     gender,
     birthDate,
     zodiac,
     bloodType,
     cardSerial: serial,
-    municipality: '星见丘大学城 住民基本台帐',
-    authorityLabel: '未读之城学区市民课 · 校内通行认证',
+    municipality: '东京都',
+    authorityLabel: '住所地区市町村长',
     categoryBadge: contact.isMain ? '主要人物档案' : '在册联系人',
     schoolOrAffiliation,
     gradeOrTitle,
     studentNo: `UNR-2025-${cleanCode.slice(0, 5)}`,
-    residenceAddress: '星见丘大学城 · 常驻社区',
+    residenceAddress: '住址未登记',
     anchorZoneId: 'library',
     anchorZoneLabel: '校园与街区',
     anchorSpotDetail: contact.status || '常规活动区域',
     issueDate: '2025.09.01',
     expiryDate: '2029.08.31',
-    phoneDisplay: '校内通讯录已登记',
+    phoneDisplay: '通讯录已登记',
     appaPayHandle: `APPA-${cleanCode.slice(0, 6)}`,
     familySummary,
     signatureText: contact.name,
@@ -1911,8 +1911,8 @@ export function buildContactIdentityCard(
     ],
     endorsements: [
       {
-        authority: '星见丘大学城 管理处',
-        scope: '校园公共教学区与商业街日常通行',
+        authority: '星见丘大学 学生课',
+        scope: '校园公共区域日常通行',
         code: `UNR-${cleanCode.slice(0, 4)}-01`,
         validUntil: '2029.08.31'
       }

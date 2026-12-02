@@ -6,12 +6,18 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/tests/e2e/identity-avatars.html');
-    const roster = page.getByRole('navigation', { name: '切换证件持有人' });
+    const roster = page.getByRole('navigation', { name: '切换人物' });
     await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
+    await page.locator('[data-cred-tab="civil"]').click();
     const birthLabel = page.locator('.jp-birth-text');
     await expect(birthLabel).toHaveText('1982年9月15日生（昭和57年）');
     await birthLabel.scrollIntoViewIfNeeded();
     await expect(birthLabel).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('mother-birth-date.png'), fullPage: true });
+    await roster.getByRole('button', { name: '长崎素世 当前视角', exact: true }).click();
+    await expect(birthLabel).toHaveText('2007年5月27日生（平成19年）');
+    await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
+    await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
     const dossier = page.locator('[data-omniscient-dossier]');
     const npcTraits = dossier.locator('.idcard-npc-trait-card');
     await expect(npcTraits).toHaveCount(2);
@@ -19,9 +25,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await expect(dossier).not.toContainText(/LLM|world_actions|MVU|worldbook/i);
     const fitsViewport = await dossier.evaluate(el => el.getBoundingClientRect().right <= window.innerWidth + 1);
     expect(fitsViewport).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath('mother-birth-date.png'), fullPage: true });
-    await roster.getByRole('button', { name: '长崎素世 当前视角', exact: true }).click();
-    await expect(birthLabel).toHaveText('2007年5月27日生（平成19年）');
+    await page.screenshot({ path: testInfo.outputPath('mother-dossier.png'), fullPage: true });
     expect(errors).toEqual([]);
   });
 
@@ -33,8 +37,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     page.on('request', request => {
       if (/^https?:/.test(request.url()) && new URL(request.url()).hostname !== '127.0.0.1') externalRequests.push(request.url());
     });
-    await page.goto('/tests/e2e/identity-avatars.html');
-    const roster = page.getByRole('navigation', { name: '切换证件持有人' });
+    await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
+    const roster = page.getByRole('navigation', { name: '切换人物' });
     await roster.getByRole('button', { name: '若叶睦', exact: true }).click();
     const sources = new Set<string>();
     for (const id of ['bang-uika', 'bang-umiri', 'bang-nyamu']) {

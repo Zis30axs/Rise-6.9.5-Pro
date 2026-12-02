@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, h, nextTick, reactive, type App } from 'vue';
 import IdentityCardPanel from '../src/frontend/IdentityCardPanel.vue';
+import PersonRelationsPanel from '../src/frontend/PersonRelationsPanel.vue';
 import MapCharacterAvatar from '../src/frontend/MapCharacterAvatar.vue';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
 import { resolveUikaExpressionPortrait } from '../src/frontend/uika-art';
@@ -66,7 +67,7 @@ describe('identity and map avatar routing', () => {
       actions: { dispatch() {} } as unknown as ShellActions,
       initialPersonId: id,
     }));
-    const photo = root.querySelector('.jp-photo-frame .idcard-avatar')!;
+    const photo = root.querySelector('[data-student-card] .cred-photo .idcard-avatar')!;
     photo.querySelector('img')!.dispatchEvent(new Event('error'));
     await nextTick();
     expect(photo.getAttribute('data-map-avatar-kind')).toBe('sprite');
@@ -75,7 +76,7 @@ describe('identity and map avatar routing', () => {
   });
 
   it('renders three distinct correct portraits in the real relationship mesh', async () => {
-    const root = mount(createApp(IdentityCardPanel, {
+    const root = mount(createApp(PersonRelationsPanel, {
       model: { state: createInitialState() } as ShellModel,
       actions: { dispatch() {} } as unknown as ShellActions,
       initialPersonId: 'bang-mutsumi',

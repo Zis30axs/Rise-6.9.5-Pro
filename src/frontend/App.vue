@@ -73,6 +73,7 @@ import PlaceActions from './PlaceActions.vue';
 import CookingMinigame from './CookingMinigame.vue';
 import LivehousePanel from './LivehousePanel.vue';
 import IdentityCardPanel from './IdentityCardPanel.vue';
+import PersonRelationsPanel from './PersonRelationsPanel.vue';
 import DebugPanel from './DebugPanel.vue';
 import InteractionOverlay from './InteractionOverlay.vue';
 import { runInteraction } from './interaction-action';
@@ -172,7 +173,7 @@ watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
 watch(currentProtagonist, protagonist => { menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; historyPortrait.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
-type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
+type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'me';
 type ReadingMode = 'compact' | 'expanded' | 'hidden';
 const activeWindow = ref<WindowPanel | null>(null);
@@ -189,6 +190,10 @@ const activeIdentityPersonId = ref<string>('bang-mutsumi');
 function openIdentityCard(personId = 'bang-mutsumi') {
   activeIdentityPersonId.value = personId;
   activeWindow.value = 'idcard';
+}
+function openRelations(personId?: string) {
+  activeIdentityPersonId.value = personId ?? '';
+  activeWindow.value = 'relations';
 }
 const phoneExpanded = ref(false);
 const notebookExpanded = ref(false);
@@ -400,7 +405,7 @@ const activeNavId = computed<NavId>(() => {
   if (w === 'map' || w === 'transit') return 'map';
   if (w === 'phone') return 'phone';
   if (w === 'route' || w === 'focus' || w === 'decisions') return 'route';
-  if (['me', 'status', 'inventory', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'stock', 'idcard'].includes(w)) return 'me';
+  if (['me', 'status', 'inventory', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'stock', 'idcard', 'relations'].includes(w)) return 'me';
   return 'story';
 });
 function shortProtagonistName(id: ProtagonistId): string {
@@ -608,6 +613,7 @@ const windowTitle = computed(() => {
     case 'stationery': return '文具店';
     case 'transit': return '城市交通';
     case 'idcard': return '学生证与通行证';
+    case 'relations': return '人物关系';
     case 'notebook': return '手账本';
     case 'stock': return '东都证券';
     case 'settings': return '叙事与界面设置';
@@ -1410,7 +1416,7 @@ onBeforeUnmount(() => {
     :class="{
       'is-drawer-dragging': drawerDragHeight !== null,
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
-      'is-wide-panel': activeWindow === 'stock' || activeWindow === 'idcard',
+      'is-wide-panel': activeWindow === 'stock' || activeWindow === 'idcard' || activeWindow === 'relations',
     }"
     :data-presentation-mode="novelMode ? 'novel' : 'scene'"
     :data-reading-mode="readingMode"
@@ -1799,6 +1805,7 @@ onBeforeUnmount(() => {
           @notebook-mode-change="onMeNotebookModeChange"
           @toggle-notebook-expand="notebookExpanded = !notebookExpanded"
           @idcard="openIdentityCard"
+          @relations="openRelations"
           @store="openStore"
           @transit="openWindow('transit')"
           @route="openWindow('route')"
@@ -1832,7 +1839,8 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
           <div v-else-if="activeWindow === 'stationery'" class="window-content"><StationeryStore :model="model" :actions="actions" /></div>
-          <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
+          <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" /></div>
+          <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
             <PlaceActions :model="model" catalog @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>

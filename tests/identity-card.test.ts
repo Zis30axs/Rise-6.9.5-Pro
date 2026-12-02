@@ -145,8 +145,8 @@ describe('identity-card module', () => {
     const harunaByCn = resolveIdentityCardById('甘织遥奈', state, 'renako');
 
     expect(renakoCard.birthDate).toBe('2007.03.03');
-    expect(renakoCard.schoolOrAffiliation).toContain('2025年9月1日到星见丘大学报到');
-    expect(renakoCard.gradeOrTitle).toContain('学籍和专业按存档');
+    expect(renakoCard.schoolOrAffiliation).toContain('星见丘大学');
+    expect(renakoCard.residenceAddress).toBe('东京都丰岛区杂司谷 甘织家住宅');
     expect(renakoCard.bioParagraphs.join('')).not.toContain('一年级');
     expect(harunaCard.birthDate).toBe('2009.05.28');
     expect(harunaByCn.birthDate).toBe('2009.05.28');
@@ -288,8 +288,8 @@ describe('常驻人物身份证不再回落到占位模板', () => {
     expect(cast.length).toBeGreaterThan(40);
     for (const person of cast) {
       const card = buildContactIdentityCard({ ...person, sourcePersonId: person.id });
-      expect(card.schoolOrAffiliation, person.name).not.toBe('星见丘大学城 联合学区');
-      expect(card.gender, person.name).not.toBe('登记居民');
+      expect(card.schoolOrAffiliation, person.name).not.toBe('未登记');
+      expect(card.gender, person.name).not.toBe('未登记');
     }
   });
 

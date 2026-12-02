@@ -31,6 +31,7 @@
 @import './story-engine-settings.css';
 @import './protagonist-switch.css';
 @import './identity-card.css';
+@import './credential-cards.css';
 /* The shell mounts in a ShadowRoot; component styles must ship in this inline sheet. */
 @import './focus-tree-panel.css';
 @import './decisions-panel.css';
