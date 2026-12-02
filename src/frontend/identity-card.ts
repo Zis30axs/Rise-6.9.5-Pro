@@ -132,12 +132,12 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   bloodType: 'AB型',
   cardSerial: '5191-1122-0114-07',
   municipality: '东京都文京·丰岛学区 住民基本台帐',
-  authorityLabel: '东京都目白台特别学区户籍课 · 月之森学园联署',
+  authorityLabel: '东京都目白台特别学区户籍课 · 月之森校友联署',
   categoryBadge: '学区学生 · 乐团特邀',
   isExemplar: false,
-  schoolOrAffiliation: '月之森女子学园 高等部 · 准大一转入生',
-  gradeOrTitle: '高等部一年级（与长崎素世同班）· 园艺与器乐特长',
-  studentNo: 'TSK-2025-0114M',
+  schoolOrAffiliation: '月之森女子学园 高等部毕业 · 大学在读',
+  gradeOrTitle: '大学生 · 园艺与器乐特长',
+  studentNo: 'UNR-2025-0114M',
   residenceAddress: '东京都文京区目白台二丁目 若叶宅邸',
   anchorZoneId: 'library',
   anchorZoneLabel: '校园图书馆',
@@ -174,7 +174,7 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
     {
       personId: 'soyo',
       name: '长崎素世',
-      roleLabel: '月之森同班同学 · 隐秘依存',
+      roleLabel: '月之森旧同窗 · 隐秘依存',
       affinity: 62,
       statusTag: '依存 · 62',
       note: '在月之森与旧团时期深陷彼此的生活，在少言的外表下对素世怀有深层依赖与隐秘的占有欲，不愿素世被新乐队或他人彻底夺走。',
@@ -237,9 +237,9 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   ],
   endorsements: [
     {
-      authority: '月之森女子学园 教务处',
+      authority: '东京都高田学区学生事务署',
       scope: '高田·目白大学城跨校图书与温室通行许可',
-      code: 'TSK-LIB-0114',
+      code: 'UNR-LIB-0114',
       validUntil: '2026.09.30'
     },
     {
@@ -256,11 +256,11 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
     }
   ],
   bioParagraphs: [
-    '月之森女子学园高等部一年级学生，与长崎素世同班；现作为准大一先修生常驻高田·目白大学城。出身演艺世家，父亲是家喻户晓的喜剧演员若叶，母亲是著名女演员森美奈美。',
+    '大学生，高中时期就读月之森女子学园，曾与长崎素世同班；如今常驻高田·目白大学城。出身演艺世家，父亲是家喻户晓的喜剧演员若叶，母亲是著名女演员森美奈美。',
     '性格安静克制却绝非被动无为，对外界环境有着敏锐而活跃的探索欲。对如野猫般随性的吉他手要乐奈抱有浓厚兴趣；对长崎素世怀有隐秘的依赖与占有欲。曾担任 CRYCHIC 吉他手，后受丰川祥子之邀加入假面乐队 Ave Mujica，以代号“Mortis”执掌七弦电吉他。'
   ],
   mrzLine1: 'IDJPN519101147<<WAKABA<<MUTSUMI<<<<<<<<<<<<<',
-  mrzLine2: '0701148F3003315JPN<<<<<<<<<<TSK20250114M<<08'
+  mrzLine2: '0701148F3003315JPN<<<<<<<<<<UNR20250114M<<08'
 };
 
 export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
@@ -1446,7 +1446,7 @@ export function getProtagonistBondForCard(
   const presetBond = card.bonds.find((b) => b.personId === activeProtagonist);
 
   const defaultRoleByProtagonist: Record<ProtagonistId, string> = {
-    soyo: '月之森同班同学 · CRYCHIC 旧友',
+    soyo: '月之森旧同窗 · CRYCHIC 旧友',
     sakiko: '幼时青梅竹马 · Ave Mujica 同伴',
     emma: '学区在册学生 · 暂无深入交往',
     renako: '学区常驻同学 · 暂无深入交往'

@@ -541,7 +541,7 @@ function registerMutsumiToContacts() {
     summary:
       activeProtagonist.value === 'sakiko'
         ? '自幼相识的青梅竹马，同为 Ave Mujica 成员（代号 Mortis），常在校园图书馆东侧花坛照料绿植。'
-        : '月之森女子学园同班同学、前 CRYCHIC 吉他手，性格安静寡言，常在校园图书馆东侧花坛照料绿植。'
+        : '月之森时期的同班同学、前 CRYCHIC 吉他手，性格安静寡言，常在校园图书馆东侧花坛照料绿植。'
   });
   actionFeedback.value = `已将「${card.name}」正式收录至当前人际通讯录。`;
 }
