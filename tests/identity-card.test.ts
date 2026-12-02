@@ -145,6 +145,9 @@ describe('identity-card module', () => {
     const harunaByCn = resolveIdentityCardById('甘织遥奈', state, 'renako');
 
     expect(renakoCard.birthDate).toBe('2007.03.03');
+    expect(renakoCard.schoolOrAffiliation).toContain('2025年9月1日到星见丘大学报到');
+    expect(renakoCard.gradeOrTitle).toContain('学籍和专业按存档');
+    expect(renakoCard.bioParagraphs.join('')).not.toContain('一年级');
     expect(harunaCard.birthDate).toBe('2009.05.28');
     expect(harunaByCn.birthDate).toBe('2009.05.28');
     expect(harunaCard.zodiac).toBe('双子座');
@@ -211,21 +214,16 @@ describe('identity-card module', () => {
     });
     expect(seiraCard.birthDate).toBe('2009.02.10');
     expect(seiraCard.zodiac).toBe('水瓶座');
+  });
 
-    // 王冢真唯（大一，18岁）
-    const maiCard = buildContactIdentityCard({
-      id: 'watanare-mai',
-      name: '王冢真唯',
-      tag: '大学一年级 · 现役模特',
-      summary: '芦谷五人组成员。',
-      affinity: 85,
-      status: '校园西门',
-      portraitId: 'claude',
-      sourcePersonId: 'watanare-mai',
-      isMain: true
-    });
-    expect(maiCard.birthDate).toBe('2007.09.01');
-    expect(maiCard.zodiac).toBe('处女座');
+  it.each([
+    ['watanare-mai', '王冢真唯', '2006.09.01', '处女座'],
+    ['watanare-ajisai', '濑名紫阳花', '2006.06.24', '巨蟹座'],
+  ])('%s 的人物 ID 和中文名对应同一出生日期', (id, name, birthDate, zodiac) => {
+    const state = createInitialState();
+    for (const key of [id, name]) {
+      expect(resolveIdentityCardById(key, state)).toMatchObject({ birthDate, zodiac });
+    }
   });
 
   it('removes Mutsumi bonds from Emma and Renako and links Renako to Haruna and Emma to Yuki', () => {

@@ -34,6 +34,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
       if (/^https?:/.test(request.url()) && new URL(request.url()).hostname !== '127.0.0.1') externalRequests.push(request.url());
     });
     await page.goto('/tests/e2e/identity-avatars.html');
+    const roster = page.getByRole('navigation', { name: '切换证件持有人' });
+    await roster.getByRole('button', { name: '若叶睦', exact: true }).click();
     const sources = new Set<string>();
     for (const id of ['bang-uika', 'bang-umiri', 'bang-nyamu']) {
       const sample = page.locator(`[data-avatar-sample="${id}"] img`);

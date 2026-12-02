@@ -538,7 +538,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
     {
       personId: 'renako',
       name: '甘织玲奈子',
-      roleLabel: '大学城同级友人 · 咖啡馆茶伴',
+      roleLabel: '大学城友人 · 咖啡馆茶伴',
       affinity: 64,
       statusTag: '投缘 · 64',
       note: '在商业街咖啡馆拼桌认识，常常一起分享甜点与校园趣事。',
@@ -584,8 +584,8 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
   municipality: '东京都丰岛·目白学区 住民基本台帐',
   authorityLabel: '东京都目白学区学生事务署 · 芦谷学园校友联署',
   categoryBadge: '四主角 · 核心档案',
-  schoolOrAffiliation: '芦谷高校毕业 · 星见丘大学 综合文理一年级',
-  gradeOrTitle: '传播与日常生活文化主修 · 游戏与家用料理达人',
+  schoolOrAffiliation: '芦谷高校毕业，2025年9月1日到星见丘大学报到',
+  gradeOrTitle: '学籍和专业按存档 · 游戏与家用料理达人',
   studentNo: 'UNR-2025-0303R',
   residenceAddress: '东京都高田·目白生活圈 甘织家住宅',
   anchorZoneId: 'cafe',
@@ -630,7 +630,7 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
     {
       personId: 'emma',
       name: '樱羽艾玛',
-      roleLabel: '大学城同级友人 · 甜点同好',
+      roleLabel: '大学城友人 · 甜点同好',
       affinity: 64,
       statusTag: '投缘 · 64',
       note: '在商业街咖啡馆认识的活力伙伴，常一起吐槽课业与分享点心。',
@@ -646,7 +646,7 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
     }
   ],
   bioParagraphs: [
-    '努力想要过上普通又充实校园生活的一年级女生，虽然容易在社交场合紧张过度，却意外很会照顾身边朋友的情绪。',
+    '玲奈子想过普通又充实的校园生活。她在人多的时候容易紧张，却很会照顾身边朋友的情绪。',
     '闲暇时喜欢宅家打游戏或陪朋友逛商业街咖啡馆，在安静的同伴面前反而能展现出自然率真的一面。'
   ],
   mrzLine1: 'IDJPN519103034<<AMAORI<<RENAKO<<<<<<<<<<<<<<',
@@ -751,7 +751,7 @@ export const HARUNA_IDENTITY_CARD: ResidentIdentityCard = {
   ],
   bioParagraphs: [
     '月之森女子学园高等部一年级生，甘织玲奈子的亲妹妹。天生爽朗善交际、行动力极强的活力少女，在校担任羽毛球部王牌主力。',
-    '亲手在春假帮家里蹲姐姐完成“现充出道”特训；虽然在家常对沉迷单机游戏的姐姐嘴硬吐槽，实则是无条件崇拜与守护姐姐的重度姐控。随着姐姐升入大学，遥奈升入月之森高等部，比玲奈子低两届，展现出耀眼的青春活力。'
+    '亲手在春假帮家里蹲姐姐完成“现充出道”特训；虽然在家常对沉迷单机游戏的姐姐嘴硬吐槽，实则是无条件崇拜与守护姐姐的重度姐控。'
   ],
   mrzLine1: 'IDJPN519105288<<AMAORI<<HARUNA<<<<<<<<<<<<<',
   mrzLine2: '0905286F3003315JPN<<<<<<<<<<TSK20250528H<<01'
@@ -910,7 +910,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   },
   // 芦谷五人组（大一，18岁，2006~2007年生）
   'watanare-mai': {
-    birthDate: '2007.09.01',
+    birthDate: '2006.09.01',
     zodiac: '处女座',
     bloodType: 'AB型',
     gender: '女',
@@ -920,7 +920,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“又在说不行不行了吗？但在我眼里，玲奈子比任何人都耀眼哦。”'
   },
   '王冢真唯': {
-    birthDate: '2007.09.01',
+    birthDate: '2006.09.01',
     zodiac: '处女座',
     bloodType: 'AB型',
     gender: '女',
@@ -930,7 +930,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“又在说不行不行了吗？但在我眼里，玲奈子比任何人都耀眼哦。”'
   },
   'watanare-ajisai': {
-    birthDate: '2007.06.24',
+    birthDate: '2006.06.24',
     zodiac: '巨蟹座',
     bloodType: 'O型',
     gender: '女',
@@ -940,7 +940,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“今天也可以让我稍微对玲奈酱撒会儿娇吗？”'
   },
   '濑名紫阳花': {
-    birthDate: '2007.06.24',
+    birthDate: '2006.06.24',
     zodiac: '巨蟹座',
     bloodType: 'O型',
     gender: '女',
@@ -2090,7 +2090,7 @@ const CANON_CROSS_EDGES: Array<{
   { a: 'bang-umiri', b: 'bang-taki', label: '同班知己', affinity: 74, group: 'mujica' },
   { a: 'bang-umiri', b: 'bang-nyamu', label: 'Ave Mujica 节奏组', affinity: 58, group: 'mujica' },
   { a: 'bang-uika', b: 'bang-tomori', label: '星空与诗句', affinity: 66, group: 'crychic' },
-  { a: 'emma', b: 'renako', label: '咖啡馆同级挚友', affinity: 64, group: 'campus' },
+  { a: 'emma', b: 'renako', label: '咖啡馆挚友', affinity: 64, group: 'campus' },
   { a: 'emma', b: 'soyo', label: '社科与法学交流', affinity: 58, group: 'campus' },
   { a: 'emma', b: 'majo-sherry', label: '事务所黄金搭档', affinity: 88, group: 'legal' },
   { a: 'emma', b: 'majo-yuki', label: '合租伙伴 · 牢屋敷旧友', affinity: 84, group: 'campus' },
