@@ -6,7 +6,7 @@ import { downtownArtPack } from './generated/downtown-art';
 import { getDowntownArtBackground, nearToyokawaEntrance, type DowntownArtPack } from './downtown-art-runtime';
 
 const props = defineProps<{ locationId: string; hour: number; scene?: { x: number; z: number } | null; artPack?: DowntownArtPack }>();
-const legacy = computed(() => getNovelBackground(props.locationId, props.hour));
+const legacy = computed(() => getNovelBackground(props.locationId, props.hour, props.scene));
 const desired = computed(() => getDowntownArtBackground(props.artPack ?? downtownArtPack, {
   locationId: props.locationId, phase: novelBackgroundPhase(props.hour),
   atHouseEntrance: props.locationId === 'downtown' && nearToyokawaEntrance(props.scene, getCampusInterior('toyokawa-house')?.entrance),

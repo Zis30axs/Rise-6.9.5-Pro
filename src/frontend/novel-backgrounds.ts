@@ -62,6 +62,9 @@ import livehouseBg from '../../assets/backgrounds/livehouse.webp?inline';
 import ktvBg from '../../assets/backgrounds/ktv.webp?inline';
 import mlmOfficeBg from '../../assets/backgrounds/mlm-office.webp?inline';
 import constructionDayBg from '../../assets/backgrounds/construction-day.avif?inline';
+import courthouseExteriorDay from '../../assets/backgrounds/courthouse-exterior-day.webp?inline';
+import wakabaHomeExteriorDay from '../../assets/backgrounds/wakaba-home-exterior-day.webp?inline';
+import { wakabaEntrance } from '../runtime/highland';
 import courtHearingBg from '../../assets/backgrounds/court-hearing-day.avif?inline';
 import legalOfficeDayBg from '../../assets/backgrounds/legal-office-day.avif?inline';
 import legalOfficeNightBg from '../../assets/backgrounds/legal-office-night.avif?inline';
@@ -271,7 +274,7 @@ const interiorByHousingType = {
 } satisfies Record<MajoHousingType, string>;
 
 /** Pure selection from bundled resources. No clock mutation, weather inference or network. */
-export function getNovelBackground(locationId: string, hour: number): NovelBackground {
+export function getNovelBackground(locationId: string, hour: number, scene?: { x: number; z: number } | null): NovelBackground {
   if (Object.hasOwn(cityBackgrounds, locationId)) {
     return { id: locationId + '-day', src: cityBackgrounds[locationId], phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   }
@@ -280,6 +283,15 @@ export function getNovelBackground(locationId: string, hour: number): NovelBackg
     const night = phase === 'night';
     return { id: 'toyokawa-executive-' + (night ? 'night' : 'day'), src: night ? towerNight : towerDay,
       phase, imagePhase: night ? 'night' : 'day', source: 'model-render' };
+  }
+  if (locationId === 'courthouse') {
+    return { id: 'courthouse-exterior-day', src: courthouseExteriorDay,
+      phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
+  }
+  if (locationId === 'highland' && scene
+      && Math.hypot(scene.x - wakabaEntrance.x, scene.z - wakabaEntrance.z) <= 5) {
+    return { id: 'wakaba-home-exterior-day', src: wakabaHomeExteriorDay,
+      phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   }
   if (locationId === 'highland' || locationId === 'residential-mutsumi') {
     const phase = novelBackgroundPhase(hour);
