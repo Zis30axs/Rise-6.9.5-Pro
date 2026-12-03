@@ -1,18 +1,61 @@
 import type { Bridge, WorldState } from './types';
 import { createNewGameState, parseState } from '../runtime/model';
 
-/** Explicit preview host. Never selected implicitly inside a Tavern iframe. */
-export function createDemoHost() {
+const SAVE_PREFIX = 'unread-city.demo-save.v1:';
+const CHAT_KEY = 'unread-city.demo-chat.v1';
+type DemoStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Undefined when the browser blocks storage; the preview then runs from memory only. */
+export function openDemoStorage(win: Window): DemoStorage | undefined {
+  try {
+    const storage = win.localStorage;
+    const probe = `${SAVE_PREFIX}probe`;
+    storage.setItem(probe, '1');
+    storage.removeItem(probe);
+    return storage;
+  } catch { return undefined; }
+}
+
+/** Explicit preview host. Never selected implicitly inside a Tavern iframe.
+ * Storage stands in for the chat variables a real Tavern chat would keep, so a
+ * phone that discards the background tab can reopen the same progress. */
+export function createDemoHost(storage?: DemoStorage) {
   const saves = new Map<string, WorldState>();
   const listeners = new Set<() => void>();
-  let current = 'demo-a';
+  let current = storage?.getItem(CHAT_KEY) === 'demo-b' ? 'demo-b' : 'demo-a';
   let failNext = false;
 
   function switchChat(id: string) {
     if (id !== 'demo-a' && id !== 'demo-b') return;
     if (current === id) return;
     current = id;
+    try { storage?.setItem(CHAT_KEY, id); } catch { /* Only the remembered selection is lost. */ }
     for (const listener of [...listeners]) listener();
+  }
+
+  function read(id: string): WorldState {
+    const saved = saves.get(id);
+    if (saved) return parseState(saved);
+    const raw = storage?.getItem(SAVE_PREFIX + id);
+    if (!raw) return parseState(createNewGameState());
+    try { return parseState(JSON.parse(raw)); }
+    catch (error) {
+      console.error('[UnreadCity] demo save', error);
+      throw new Error('这个演示聊天的进度无法读取，原记录没有改动。可以换另一个演示聊天，或清空后重新开始。');
+    }
+  }
+
+  function write(id: string, state: WorldState) {
+    const next = parseState(state);
+    // Persist first: a refused write must not leave the page ahead of what survives a reload.
+    try { storage?.setItem(SAVE_PREFIX + id, JSON.stringify(next)); }
+    catch { throw new Error('浏览器存储空间不足，这次的进度没有保存。'); }
+    saves.set(id, next);
+  }
+
+  function clear() {
+    storage?.removeItem(SAVE_PREFIX + current);
+    saves.delete(current);
   }
 
   function createBridge(): Bridge {
@@ -24,10 +67,10 @@ export function createDemoHost() {
       if (disposed || bound !== current) throw new Error('聊天已切换，请重新进入。');
     };
     return {
-      kind: 'demo', label: '本地演示 · 未连接模型',
+      kind: 'demo', label: storage ? '本地演示 · 未连接模型' : '本地演示 · 未连接模型 · 进度不会保留',
       session: () => current,
-      load() { assertCurrent(); return parseState(saves.get(bound) ?? createNewGameState()); },
-      save(state) { assertCurrent(); saves.set(bound, parseState(state)); },
+      load() { assertCurrent(); return read(bound); },
+      save(state) { assertCurrent(); write(bound, state); },
       onSessionChange(callback) {
         const listener = () => { epoch++; callback(); };
         listeners.add(listener); subscriptions.add(listener);
@@ -113,5 +156,5 @@ export function createDemoHost() {
       },
     };
   }
-  return { createBridge, switchChat, current: () => current, failNext: () => { failNext = true; } };
+  return { createBridge, switchChat, clear, current: () => current, failNext: () => { failNext = true; } };
 }

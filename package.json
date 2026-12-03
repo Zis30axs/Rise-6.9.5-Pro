@@ -11,6 +11,8 @@
     "predev": "npm run art:build",
     "precheck": "npm run art:build",
     "dev": "vite --host 127.0.0.1",
+    "predev:lan": "npm run art:build",
+    "dev:lan": "vite --config vite.lan.config.ts",
     "browser:preview": "node scripts/build_browser_preview.mjs",
     "check": "vue-tsc --noEmit",
     "check:no-ja": "vitest run tests/no-japanese.test.ts",

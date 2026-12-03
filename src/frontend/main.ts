@@ -1,7 +1,7 @@
 import { mountShell, type ShellHandle } from './lifecycle';
 import { resolveShellHost } from './host-window';
 import { createTavernBridge } from '../runtime/bridge';
-import { createDemoHost } from './demo';
+import { createDemoHost, openDemoStorage } from './demo';
 import { bindShellViewport, type ShellViewportLease } from './shell-viewport';
 import viewportCss from './shell-viewport.css?inline';
 
@@ -28,7 +28,7 @@ function bootstrap() {
     return;
   }
   const host = resolved.host as HostWindow;
-  const demo = resolved.demo ? createDemoHost() : null;
+  const demo = resolved.demo ? createDemoHost(openDemoStorage(resolved.host)) : null;
   let shell: ShellHandle | undefined;
   let shutDown = false;
   let launchSequence = 0;
@@ -123,11 +123,13 @@ function bootstrap() {
     enter?.addEventListener('click', open);
     removers.push(() => enter?.removeEventListener('click', open));
     const select = doc.getElementById('demo-chat') as HTMLSelectElement;
-    const switchChat = () => {
-      demo.switchChat(select.value);
+    const showChat = () => {
+      select.value = demo.current();
       const label = doc.getElementById('demo-session');
-      if (label) label.textContent = `当前：演示聊天 ${select.value === 'demo-a' ? 'A' : 'B'}`;
+      if (label) label.textContent = `当前：演示聊天 ${demo.current() === 'demo-a' ? 'A' : 'B'}`;
     };
+    const switchChat = () => { demo.switchChat(select.value); showChat(); };
+    showChat();
     select.addEventListener('change', switchChat);
     removers.push(() => select.removeEventListener('change', switchChat));
     const toggle = () => { select.value = demo.current() === 'demo-a' ? 'demo-b' : 'demo-a'; switchChat(); };
@@ -138,6 +140,14 @@ function bootstrap() {
     const failButton = doc.getElementById('demo-failure');
     failButton?.addEventListener('click', fail);
     removers.push(() => failButton?.removeEventListener('click', fail));
+    const reset = () => {
+      const name = `演示聊天 ${demo.current() === 'demo-a' ? 'A' : 'B'}`;
+      if (!host.confirm(`清空${name}的进度并重新开始？清空后无法找回。`)) return;
+      restore(); demo.clear(); feedback(`${name}的进度已清空。`);
+    };
+    const resetButton = doc.getElementById('demo-reset');
+    resetButton?.addEventListener('click', reset);
+    removers.push(() => resetButton?.removeEventListener('click', reset));
   }
   // User enables a character script first; then it may mount only after validation.
   open();

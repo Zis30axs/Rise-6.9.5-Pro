@@ -13,12 +13,13 @@
 <main id="native-preview">
   <small>UNREAD CITY / INTEGRATION PREVIEW</small>
   <h1>未读之城 · 浏览器预览</h1>
-  <p>独立浏览器也可以从这里进入预览。演示进度只保存在当前页面，刷新后清空。</p>
+  <p>独立浏览器也可以从这里进入预览。演示进度保存在这个浏览器里，刷新或切到后台后会接着上次继续。</p>
   <div id="demo-controls">
     <button id="enter-city" type="button">进入未读之城</button>
     <label>当前聊天 <select id="demo-chat"><option value="demo-a">演示聊天 A</option><option value="demo-b">演示聊天 B</option></select></label>
     <button id="demo-switch" type="button">切换演示聊天</button>
     <button id="demo-failure" type="button">模拟下一次生成失败</button>
+    <button id="demo-reset" type="button">清空当前演示进度</button>
   </div>
   <p id="demo-session">当前：演示聊天 A</p>
   <p>退出后会返回此页。真实聊天和模型需从支持酒馆助手的角色聊天中进入；两个演示聊天的进度互相独立。</p>
