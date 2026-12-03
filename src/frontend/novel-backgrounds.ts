@@ -62,6 +62,7 @@ import livehouseBg from '../../assets/backgrounds/livehouse.webp?inline';
 import ktvBg from '../../assets/backgrounds/ktv.webp?inline';
 import mlmOfficeBg from '../../assets/backgrounds/mlm-office.webp?inline';
 import constructionDayBg from '../../assets/backgrounds/construction-day.avif?inline';
+import tsukinomoriGateDay from '../../assets/backgrounds/tsukinomori-gate-day.webp?inline';
 import courthouseExteriorDay from '../../assets/backgrounds/courthouse-exterior-day.webp?inline';
 import wakabaHomeExteriorDay from '../../assets/backgrounds/wakaba-home-exterior-day.webp?inline';
 import { wakabaEntrance } from '../runtime/highland';
@@ -283,6 +284,10 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
     const night = phase === 'night';
     return { id: 'toyokawa-executive-' + (night ? 'night' : 'day'), src: night ? towerNight : towerDay,
       phase, imagePhase: night ? 'night' : 'day', source: 'model-render' };
+  }
+  if (locationId === 'tsukinomori-gate') {
+    return { id: 'tsukinomori-gate-day', src: tsukinomoriGateDay,
+      phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   }
   if (locationId === 'courthouse') {
     return { id: 'courthouse-exterior-day', src: courthouseExteriorDay,

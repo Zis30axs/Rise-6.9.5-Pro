@@ -1,4 +1,5 @@
 [
+  {"id":"tsukinomori-gate","label":"月之森女子学园·正门","accessLandmark":"city-park","entrance":{"x":188,"z":-152},"outdoors":true,"description":"神田川一带的街道对面，红砖门柱托起悬着金钟的铁拱门。这里是校外人行道，可以驻足等人。"},
   {"id":"asukayama","label":"飞鸟山公园·喷泉广场","accessLandmark":"asukayama-park","entrance":{"x":295,"z":-62},"outdoors":true,"description":"低矮的石砌喷泉围在广场中央，几块景石散在池边。右手的石阶向树丛深处延伸，回望步道可以看见王子站侧的公园入口。"},
   {"id":"chitose-bridge","label":"千登世桥","accessLandmark":"junction","outdoors":true,"description":"车流从桥上经过，人行道沿着栏杆伸向街角。"},
   {"id":"minami-ikebukuro-park","label":"南池袋公园","accessLandmark":"commercial","outdoors":true,"description":"草坪边的步道绕向街口，落叶停在路沿。"},
