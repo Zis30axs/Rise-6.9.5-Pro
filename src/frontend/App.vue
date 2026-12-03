@@ -46,6 +46,7 @@ import { isUmiriSpeaker } from './umiri-art';
 import { isNyamuSpeaker } from './nyamu-art';
 import { hasProtagonistPhonePose } from './protagonist-phone-art';
 import type { NovelSegment, NovelSpeakerDetails } from './novel-dialogue';
+import { novelSpeakerProfile } from './novel-speaker-profile';
 import { resolveNovelInvitationPortraitPair, type NovelInvitationPortraitFocus } from './novel-invitation-portraits';
 import { readPresentationMode, savePresentationMode, type PresentationMode } from './presentation-mode';
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
@@ -326,10 +327,10 @@ function novelSpeakerAvatar(speaker: string, viewpoint: string): MapAvatarIdenti
   return { name, portraitId: resolveNovelNpcPortrait(label, novelNpcContext.value) };
 }
 
-function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, viewpoint: string): NovelSpeakerDetails {
+function readNovelSpeakerOutfit(speaker: MapAvatarIdentity, latest: boolean): Pick<NovelSpeakerDetails, 'outfit'> {
   const { state, memoryScope } = props.model;
   // The wardrobe stores the current look. Earlier entries and parallel viewpoints need their own records.
-  if (state.story.at(-1)?.id !== entryId || viewpoint !== protagonistNames[currentProtagonist.value]) return {};
+  if (!latest) return {};
   const person = wardrobeIdentity(speaker.protagonistId ?? speaker.personId ?? speaker.name);
   const saved = person ? state.wardrobe?.[person] : undefined;
   if (saved?.details) {
@@ -342,6 +343,19 @@ function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, vi
   if (saved?.category) return { outfit: [{ label: '衣装', text: wardrobeCategoryLabel(saved.category) }] };
   const outfit = visibleLive2dOutfit(memoryScope, state, speaker.name);
   return outfit ? { outfit: [{ label: outfit.label, text: outfit.description }] } : {};
+}
+
+function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, viewpoint: string): NovelSpeakerDetails {
+  const { state } = props.model;
+  const viewer = PROTAGONISTS.find(id => protagonistNames[id] === viewpoint) ?? null;
+  const latest = state.story.at(-1)?.id === entryId && viewer === currentProtagonist.value;
+  const profile = novelSpeakerProfile(state, {
+    speaker,
+    activeProtagonist: currentProtagonist.value,
+    viewpoint: viewer,
+    ...(latest ? { present: { people: scenePeople.value, place: currentRoom.value ? currentRoom.value.label : currentLocation.value.name } } : {}),
+  });
+  return { ...profile, ...readNovelSpeakerOutfit(speaker, latest) };
 }
 
 function readDialogueSegment(segment: NovelSegment) { historyPortrait.value = true; novelSegment.value = segment; }
@@ -1661,7 +1675,7 @@ onBeforeUnmount(() => {
         </section>
 
         <NovelDialogue ref="novelDialogue" v-show="novelMode && !novelHistory" :protagonist="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
-          :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" :invitation-pair="invitationPortraitPair"
+          :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
           :active="novelMode && !novelHistory" :entries="storyEntries"

@@ -1,10 +1,12 @@
+import type { NovelSpeakerProfile } from './novel-speaker-profile';
+
 export interface NovelSegment {
   speaker: string;
   emotion: string;
   text: string;
 }
 
-export interface NovelSpeakerDetails {
+export interface NovelSpeakerDetails extends NovelSpeakerProfile {
   outfit?: readonly { label: string; text: string }[];
   innerThought?: string;
 }

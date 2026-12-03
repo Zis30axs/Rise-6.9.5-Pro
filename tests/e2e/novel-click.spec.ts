@@ -32,13 +32,14 @@ for (const viewport of viewports) {
     await expect(portrait).toHaveAttribute('data-npc-emotion', 'angry');
     await expect(portrait).toHaveAttribute('data-majo-exact', 'true');
 
-    const avatar = page.getByRole('button', { name: '查看甘織玲奈子的衣着与内心戏', exact: true });
+    const avatar = page.getByRole('button', { name: '查看甘織玲奈子的人物详情', exact: true });
     await expect(avatar.locator('img')).toBeVisible();
     await expect(reader.locator('.novel-speaker')).toHaveText('甘織玲奈子');
     const line = await reader.getAttribute('data-segment');
     await avatar.click();
     const profile = page.getByRole('dialog', { name: '甘織玲奈子的人物详情' });
-    await expect(profile).toHaveText(/暂无衣着或内心戏记录。/);
+    await expect(profile).toBeVisible();
+    await expect(profile).not.toContainText('暂无');
     await expect(reader).toHaveAttribute('data-segment', line!);
     await page.keyboard.press('Escape');
     await expect(profile).toBeHidden();
@@ -61,7 +62,7 @@ for (const viewport of viewports) {
     await expect(portrait).toHaveAttribute('data-npc-emotion', 'happy');
 
     await expect(page.getByRole('button', { name: '下一句剧情', exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: '查看甘织玲奈子的衣着与内心戏', exact: true }).click();
+    await page.getByRole('button', { name: '查看甘织玲奈子的人物详情', exact: true }).click();
     await page.getByRole('button', { name: '关闭人物详情', exact: true }).click();
     await noOverflow(page);
     const after = await readState(helper);

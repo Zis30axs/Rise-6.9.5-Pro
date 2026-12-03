@@ -35,6 +35,8 @@ const emit = defineEmits<{
   history: [];
   edit: [entryId: string];
   switchSide: [target: ProtagonistId];
+  message: [contactId: string];
+  profile: [personId: string];
 }>();
 
 type ViewingRow = NovelSegment & { id: string; entryId: string; viewpoint: string; choiceTargets?: ProtagonistId[] };
@@ -89,6 +91,27 @@ function closeSpeakerDetails(): boolean {
   speakerDialog.value.close();
   speakerDetails.value = {};
   return true;
+}
+
+const speakerOutfit = computed(() => speakerDetails.value.outfit?.map(detail => detail.text.trim()).filter(Boolean).join(' · ') ?? '');
+const speakerAffinityWidth = computed(() => `${Math.max(0, Math.min(100, speakerDetails.value.affinity ?? 0))}%`);
+const speakerHasBody = computed(() => {
+  const details = speakerDetails.value;
+  return details.affinity !== undefined || !!details.presence || !!speakerOutfit.value || !!details.innerThought || !!details.items?.length;
+});
+
+function messageSpeaker() {
+  const contactId = speakerDetails.value.contactId;
+  if (!contactId) return;
+  closeSpeakerDetails();
+  emit('message', contactId);
+}
+
+function openSpeakerProfile() {
+  const personId = speakerDetails.value.relationsId;
+  if (!personId) return;
+  closeSpeakerDetails();
+  emit('profile', personId);
 }
 
 defineExpose({ closeSpeakerDetails });
@@ -216,7 +239,7 @@ function onDialogueWheel(event: WheelEvent) {
   <div class="novel-dialogue" data-novel-dialogue :data-segment="cursor" :data-segment-count="rows.length"
     :data-speaker="current?.speaker ?? ''" :data-emotion="current?.emotion ?? ''" @wheel="onDialogueWheel">
     <div v-if="speakerAvatar" class="novel-speaker-line">
-      <button type="button" class="novel-speaker-avatar" :aria-label="`查看${current?.speaker}的衣着与内心戏`"
+      <button type="button" class="novel-speaker-avatar" :aria-label="`查看${current?.speaker}的人物详情`"
         aria-haspopup="dialog" @click.stop="openSpeakerDetails">
         <MapCharacterAvatar v-bind="speakerAvatar" />
       </button>
@@ -242,24 +265,36 @@ function onDialogueWheel(event: WheelEvent) {
       <section class="novel-speaker-card">
         <header>
           <MapCharacterAvatar v-if="speakerAvatar" v-bind="speakerAvatar" />
-          <h2>{{ current?.speaker }}</h2>
+          <h2>{{ current?.speaker }}<small v-if="speakerDetails.subtitle" data-speaker-subtitle>{{ speakerDetails.subtitle }}</small></h2>
           <button type="button" autofocus aria-label="关闭人物详情" @click="closeSpeakerDetails">×</button>
         </header>
-        <div class="novel-speaker-card-body">
-          <section v-if="speakerDetails.outfit?.length">
+        <div v-if="speakerHasBody" class="novel-speaker-card-body">
+          <p v-if="speakerDetails.affinity !== undefined || speakerDetails.presence" class="novel-speaker-status" data-speaker-status>
+            <template v-if="speakerDetails.affinity !== undefined">
+              <span>好感</span>
+              <b>{{ speakerDetails.affinity }}</b>
+              <span class="novel-speaker-affinity" aria-hidden="true"><i :style="{ width: speakerAffinityWidth }" /></span>
+            </template>
+            <span v-if="speakerDetails.presence" class="novel-speaker-presence">{{ speakerDetails.presence }}</span>
+          </p>
+          <section v-if="speakerOutfit">
             <h3>衣着</h3>
-            <dl>
-              <template v-for="detail in speakerDetails.outfit" :key="detail.label">
-                <dt>{{ detail.label }}</dt>
-                <dd>{{ detail.text }}</dd>
-              </template>
-            </dl>
+            <p class="novel-speaker-outfit">{{ speakerOutfit }}</p>
           </section>
           <section v-if="speakerDetails.innerThought">
             <h3>内心戏</h3>
-            <p>{{ speakerDetails.innerThought }}</p>
+            <p class="novel-speaker-thought">{{ speakerDetails.innerThought }}</p>
           </section>
-          <p v-if="!speakerDetails.outfit?.length && !speakerDetails.innerThought">暂无衣着或内心戏记录。</p>
+          <section v-if="speakerDetails.items?.length" data-speaker-items>
+            <h3>随身物品</h3>
+            <ul class="novel-speaker-items">
+              <li v-for="item in speakerDetails.items" :key="item.itemId">{{ item.name }}<template v-if="item.quantity > 1"> ×{{ item.quantity }}</template></li>
+            </ul>
+          </section>
+        </div>
+        <div v-if="speakerDetails.contactId || speakerDetails.relationsId" class="novel-speaker-actions">
+          <button v-if="speakerDetails.contactId" type="button" data-speaker-message @click="messageSpeaker">发短信</button>
+          <button v-if="speakerDetails.relationsId" type="button" data-speaker-profile @click="openSpeakerProfile">完整档案</button>
         </div>
       </section>
     </dialog>

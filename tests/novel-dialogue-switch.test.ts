@@ -82,6 +82,57 @@ describe('小说模式逐句阅读（切换角色与切换聊天重进）', () =
     expect(dialog.textContent).not.toContain('还是等她先说吧。');
   });
 
+  it('人物卡按数据显示各块，两个按钮分别打开短信和完整档案，缺的块不出占位', async () => {
+    let details: Record<string, unknown> = {
+      subtitle: 'Ave Mujica 吉他 · 青梅竹马', affinity: 62, presence: '若叶家 · 有点困',
+      outfit: [{ label: '上衣', text: '白色针织开衫' }, { label: '下装', text: '灰色百褶长裙' }],
+      items: [{ itemId: 'a', name: '小黄瓜', quantity: 3, unit: '根' }, { itemId: 'b', name: '吉他拨片', quantity: 1, unit: '枚' }],
+      contactId: 'bang-mutsumi', relationsId: 'bang-mutsumi',
+    };
+    const onMessage = vi.fn();
+    const onProfile = vi.fn();
+    const { host } = mountNovel({
+      entries: makeStory(), busy: false, active: true, protagonist: '长崎素世',
+      recognizesSpeaker: () => true, readSpeakerDetails: () => details, onMessage, onProfile,
+    });
+    const dialog = host.querySelector('dialog')!;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    const open = async () => {
+      host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click();
+      await nextTick();
+    };
+
+    await open();
+    expect(dialog.querySelector('[data-speaker-subtitle]')?.textContent).toBe('Ave Mujica 吉他 · 青梅竹马');
+    expect(dialog.querySelector('[data-speaker-status]')?.textContent?.replace(/\s+/g, '')).toBe('好感62若叶家·有点困');
+    expect(dialog.querySelector('.novel-speaker-affinity i')?.getAttribute('style')).toContain('width: 62%');
+    expect(dialog.querySelector('.novel-speaker-outfit')?.textContent).toBe('白色针织开衫 · 灰色百褶长裙');
+    expect([...dialog.querySelectorAll('.novel-speaker-items li')].map(li => li.textContent)).toEqual(['小黄瓜 ×3', '吉他拨片']);
+    dialog.querySelector<HTMLButtonElement>('[data-speaker-message]')!.click();
+    await nextTick();
+    expect(onMessage).toHaveBeenCalledWith('bang-mutsumi');
+    expect(dialog.open).toBe(false);
+
+    await open();
+    dialog.querySelector<HTMLButtonElement>('[data-speaker-profile]')!.click();
+    await nextTick();
+    expect(onProfile).toHaveBeenCalledWith('bang-mutsumi');
+    expect(dialog.open).toBe(false);
+
+    details = { subtitle: '便利店店员', presence: '便利店' };
+    await open();
+    expect(dialog.querySelector('[data-speaker-status]')?.textContent?.trim()).toBe('便利店');
+    expect(dialog.querySelector('.novel-speaker-actions')).toBeNull();
+    expect(dialog.querySelector('[data-speaker-items]')).toBeNull();
+    dialog.close();
+
+    details = {};
+    await open();
+    expect(dialog.querySelector('.novel-speaker-card-body')).toBeNull();
+    expect(dialog.textContent).not.toContain('暂无');
+  });
+
   it('载入现有的对话时，默认停留在本段最后一句，不重新从头读', async () => {
     const { host } = mountNovel({
       entries: makeStory(),
