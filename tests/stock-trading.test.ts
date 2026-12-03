@@ -30,6 +30,26 @@ const setControl=(state:WorldState, controller:'auto'|'manual') =>
   reduceState(state,{type:'strategy',requestId:'test-control-'+controller,command:{type:'set_control',owner:'soyo',controller,includeInPrompt:false}});
 
 describe('东都证券接入角色卡',()=>{
+  it('旧存档的关注列表为空，收藏只写本人的设备，无须先开户',()=>{
+    let state = parseState(JSON.parse(JSON.stringify(savedTime())));
+    const api = createWorldPhoneApi({session:'watchlist',current:()=>true,busy:()=>false,
+      state:()=>state,commit:action=>state=reduceState(state,action)});
+    const follow = {type:'stock_watch',code:'4827',following:true} as const;
+    expect(api.stock().favorites).toEqual([]);
+    state = phoneAction(state,'watch-1',follow);
+    state = phoneAction(state,'watch-2',follow);
+    state = parseState(JSON.parse(JSON.stringify(state)));
+    expect(api.stock().favorites).toEqual(['4827']);
+    expect(state.protagonists?.stockAccounts).toBeUndefined();
+    expect(()=>phoneAction(state,'foreign-watch',follow,'sakiko')).toThrow();
+    expect(()=>phoneAction(state,'unknown-watch',{...follow,code:'XXXX'})).toThrow();
+    state = reduceState(state,{type:'switch_protagonist',target:'sakiko'});
+    expect(api.stock().favorites).toEqual([]);
+    state = reduceState(state,{type:'switch_protagonist',target:'soyo'});
+    state = phoneAction(state,'unwatch',{...follow,following:false});
+    expect(api.stock().favorites).toEqual([]);
+  });
+
   it('通过现有电话桥划转和交易，按角色存档且不重复扣款',async()=>{
     let state=savedTime();
     const baseline=appiePayBalance(state.protagonists!.accounts,'soyo');

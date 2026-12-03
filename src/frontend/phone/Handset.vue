@@ -20,7 +20,7 @@ import Peek from './Peek.vue';
 import GameApps from './GameApps.vue';
 import Network from './Network.vue';
 import Broadcast from './Broadcast.vue';
-import StockPanel from '../StockPanel.vue';
+import PocketStocks from './PocketStocks.vue';
 const props=defineProps<{model:ShellModel;actions:ShellActions;novel:boolean}>();
 const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置'} as const;
 type App=keyof typeof apps;
@@ -28,6 +28,7 @@ type Page=App|'home';
 const dockIds:readonly App[]=['worldmessages','forum','appie','settings'];
 const gridIds:readonly App[]=['worldcalendar','worldshop','worlddelivery',...majorAppIds,'peek','worldstock','twiitch'];
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
+const stocks=ref<InstanceType<typeof PocketStocks>>();
 const network=ref<InstanceType<typeof Network>>(),peek=ref<InstanceType<typeof Peek>>();
 const owner=computed(()=>activeProtagonist(props.model.state));
 const appearance=computed(()=>props.model.state.protagonists?.devices[owner.value].appearance ?? defaultPhoneAppearance(owner.value));
@@ -54,7 +55,7 @@ const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)re
   return state.phone.filter(m=>!m.read).slice(-3).reverse().map(m=>{const thread=threads.find(t=>t.contactId===m.npcId),name=thread?.name??'新消息';
     return {id:m.id,name,text:m.text,when:whenLabel(inboxMinute(m.at),now),avatar:thread?art.avatars[thread.id.slice(thread.id.indexOf(':')+1)]:undefined};});});
 function go(id:Page,key='',editor=false){page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
-function back(){if(lockedScreen.value)return false;if(page.value==='worldmessages' && messages.value?.back())return true;if(page.value==='forum' && network.value?.back())return true;if(page.value==='peek' && peek.value?.back())return true;if(page.value==='home')return false;go('home');return true;}
+function back(){if(lockedScreen.value)return false;if(page.value==='worldmessages' && messages.value?.back())return true;if(page.value==='forum' && network.value?.back())return true;if(page.value==='peek' && peek.value?.back())return true;if(page.value==='worldstock' && stocks.value?.back())return true;if(page.value==='home')return false;go('home');return true;}
 function escape(e:Event){if(back())e.preventDefault();}
 let touchY:number|undefined;
 function swipeEnd(e:TouchEvent){const y=e.changedTouches[0]?.clientY;if(y!==undefined&&touchY!==undefined&&touchY-y>48)lockedScreen.value=false;touchY=undefined;}
@@ -87,12 +88,12 @@ onBeforeUnmount(()=>release?.());
   </div>
 
   <template v-else>
-    <header v-if="page!=='forum' && page!=='peek'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
+    <header v-if="page!=='forum' && page!=='peek' && page!=='worldstock'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <MajorApp v-else-if="(majorAppIds as readonly string[]).includes(page)" :model="model" :actions="actions" :app="page"/>
-    <StockPanel v-else-if="page==='worldstock' && novel" :model="model" :actions="actions" :initial-code="target"/>
+    <PocketStocks v-else-if="page==='worldstock' && novel" ref="stocks" :key="JSON.stringify([model.memoryScope,owner,routeSeq])" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
     <GameApps v-else :page="page" :model="model" :actions="actions" @stock="code=>go('worldstock',code)"/></main>
     <footer v-if="page!=='peek'" class="hs-homebar"><button aria-label="回到手机桌面" title="回到手机桌面" @click="go('home')"><i></i></button></footer>

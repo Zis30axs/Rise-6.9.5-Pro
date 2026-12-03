@@ -29,7 +29,7 @@ import { createFactionFocusState, parseFactionFocusState, type FactionFocusWorld
 import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
-import { fitsMarketSession } from './stock-market/market.mjs';
+import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
 /** Game configuration, not a claim about the original work. Awarded only once. */
@@ -46,7 +46,7 @@ export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
   if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return fail('手机外观无效');
   return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
-export interface DeviceState { appearance?: PhoneAppearance; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
+export interface DeviceState { appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
 export interface ProtagonistTextMessage {
   id: string;
   from: ProtagonistId;
@@ -99,6 +99,7 @@ export interface ProtagonistWorld {
   stockAccounts?: StockAccounts;
 }
 export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
+  | { type: 'stock_watch'; code: string; following: boolean }
   | { type: 'network_follow'; accountId: string; following: boolean }
   | {type:'network_publish'; text:string; parent:string|null; photo?:NetworkPhotoId}
   | {type:'network_update'; items:NetworkDraft[]; parent:string|null}
@@ -149,6 +150,14 @@ const integer = (x: unknown, max = 2000000000, min = 0): number => typeof x === 
 const string = (x: unknown, max = 240): string => typeof x === 'string' && x.trim() && x.length <= max && !/[\u0000-\u001f]/.test(x) ? x : fail('文本无效');
 const messageText = (x: unknown): string => typeof x === 'string' && x.trim() && x.length <= 1000 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x) ? x : fail('短信文本无效');
 const identifier = (x: unknown): string => typeof x === 'string' && /^[A-Za-z0-9][\w:.-]{0,79}$/.test(x) ? x : fail('ID 无效');
+function knownStockCode(value: unknown): string {
+  const code = identifier(value);
+  return stockName(code) ? code : fail('找不到这只股票');
+}
+function parseStockWatchlist(value: unknown): string[] {
+  const codes = array(value, INSTRUMENTS.length, knownStockCode);
+  return new Set(codes).size === codes.length ? codes : fail('关注列表中有重复股票');
+}
 const actor = (x: unknown): ProtagonistId => PROTAGONISTS.includes(x as ProtagonistId) ? x as ProtagonistId : fail('主角无效');
 const card = (x: unknown): FictionalCardId => FICTIONAL_CARDS.includes(x as FictionalCardId) ? x as FictionalCardId : fail('卡片无效');
 const boolean = (x: unknown): boolean => typeof x === 'boolean' ? x : fail('开关无效');
@@ -299,8 +308,10 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
-    const d = exact(x, ['locked','share','calendar','notifications',...(x && typeof x==='object' && Object.hasOwn(x,'appearance')?['appearance']:[])]);
-    return { ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
+    const optional = ['appearance', 'stockWatchlist'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
+    const d = exact(x, ['locked','share','calendar','notifications',...optional]);
+    return { ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
+      ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
       const isStock = !!raw && typeof raw === 'object' && Object.hasOwn(raw,'stockCode');
       const e = exact(raw, ['id','title','locationId','start','duration','reminded',...(isStock?['stockCode','reviewed']:[])]);
       const locationId = savedOutingLocation(string(e.locationId,80));
@@ -563,6 +574,10 @@ export function phoneAccess(s: WorldState, owner: ProtagonistId) {
 }
 function parseCommand(raw: unknown): PhoneCommand {
   const type=(raw as PhoneCommand)?.type;
+  if (type === 'stock_watch') {
+    const c = exact(raw, ['type', 'code', 'following']);
+    return { type, code: knownStockCode(c.code), following: boolean(c.following) };
+  }
   if (type === 'stock_trade') {
     const c=exact(raw,['type','trade','minute','revision']);
     const minute=integer(c.minute,STOCK_MAX_MINUTE), revision=integer(c.revision,1e9);
@@ -609,7 +624,7 @@ function parseCommand(raw: unknown): PhoneCommand {
   }
   if (type === 'band_invite') return parseBandInviteCommand(raw);
   if (type === 'send_npc_message' || type === 'send_group_message' || type === 'group_manage' || type === 'resolve_contact_request' || type === 'peek_pages_save') return parseNpcPhoneCommand(raw);
-  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
+  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
@@ -665,7 +680,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   const previous=p.operations.find(o=>o.id===requestId);
   if(previous){if(previous.actor!==who||previous.owner!==owner||previous.command!==key) fail('重复请求内容不一致');return s;}
   if(p.operations.length>=2000) fail('手机操作记录已满');
-  if (owner!==who && (command.type==='stock_review' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
+  if (owner!==who && (command.type==='stock_review' || command.type==='stock_watch' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
   if (['send_npc_message','send_group_message','group_manage','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
   const access=phoneAccess(s,owner),read=command.type==='inspect';
@@ -673,6 +688,11 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   const target=personState(s,owner),device=p.devices[owner];
   const tx=(cardId:FictionalCardId,delta:number,suffix:string,note:string)=>{p.accounts=applyCardTransaction(p.accounts,{id:`app:${requestId}:${suffix}`,actor:owner,card:cardId,deltaCents:delta,note});};
   switch(command.type){
+    case 'stock_watch': {
+      const saved = device.stockWatchlist ?? [];
+      device.stockWatchlist = command.following ? [...new Set([...saved, command.code])] : saved.filter(code => code !== command.code);
+      break;
+    }
     case 'stock_trade':
     case 'stock_funds': applyStockCommand(s,owner,requestId,command,tx); break;
     case 'stock_review': reviewStockEvent(s,owner,command.id,gameMinute(s)); break;

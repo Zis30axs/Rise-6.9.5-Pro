@@ -14,6 +14,10 @@ import { publicFacts } from '../runtime/network-feed';
 import { canTradeStocks, stockAccount, STOCK_CALENDAR_LOCATION, stockName } from '../runtime/stock-world';
 import { TOKYO_DELIVERY_FEE } from '../runtime/tokyo-world';
 
+type PhoneRequest<C extends PhoneCommand = PhoneCommand> = {
+  binding: string; revision: number; requestId: string; owner: ProtagonistId; command: C;
+};
+
 /** Capability for the embedded phone only. Never exposes the other person's save wholesale. */
 export function createWorldPhoneApi(options: {
   session: string; current(): boolean; busy(): boolean; state(): WorldState;
@@ -78,19 +82,46 @@ export function createWorldPhoneApi(options: {
   // An open inspection can refresh without repeatedly writing audit/journal entries.
   // Its capability is local to this phone session; access is checked on every read.
   const inspections = new Set<string>();
+  function requireStockPhone() {
+    if (!options.current()) throw Error('剧情手机连接已结束');
+    if (options.presentation?.()==='scene') throw Error('请在纯小说模式打开东都证券');
+  }
+  function stockView(s: WorldState) {
+    const owner = activeProtagonist(s);
+    const snapshot = {
+      binding: JSON.stringify([options.session, owner]), phoneRevision: s.protagonists?.revision ?? 0,
+      owner, state: stockAccount(s,owner), canTrade: canTradeStocks(s,owner),
+      favorites: s.protagonists?.devices[owner].stockWatchlist ?? [],
+      cards: s.protagonists?.accounts.people[owner].cards ?? {gpt: Math.round(s.player.balance*100), claude: 0, gemini: 0},
+    };
+    return JSON.parse(JSON.stringify(snapshot)) as typeof snapshot;
+  }
+  function commitPhoneRequest(raw: PhoneRequest) {
+    if(!options.current()||options.busy()) throw Error('请等待当前行动结束后再操作手机');
+    const s=options.state();
+    if(!raw||raw.binding!==JSON.stringify([options.session,activeProtagonist(s)])) throw Error('主角或聊天已经切换，请重新打开应用');
+    if(raw.revision!==(s.protagonists?.revision??0)&&!s.protagonists?.operations.some(o=>o.id===raw.requestId)) throw Error('手机状态已更新，请刷新后重试');
+    if (raw.owner !== activeProtagonist(s)) {
+      // Idempotent replays can skip settlement, but must not reveal a newly locked device.
+      const access = phoneAccess(s,raw.owner);
+      if (raw.command.type === 'inspect' ? !access.read : !access.write) throw Error(access.reason);
+      if (raw.command.type === 'inspect' && s.protagonists?.operations.some(o=>o.id===raw.requestId) && !inspections.has(JSON.stringify([raw.binding,raw.owner]))) throw Error('请重新拿起这台手机');
+    }
+    // Saving a bubble never sends an LLM request. The player can type multiple
+    // consecutive messages before explicitly choosing to request a reply.
+    const next=options.commit({type:'phone_app',requestId:raw.requestId,owner:raw.owner,command:raw.command});
+    if (raw.command.type === 'inspect') inspections.add(JSON.stringify([raw.binding,raw.owner]));
+    return next;
+  }
   return Object.freeze({
     stock() {
-      if (!options.current()) throw Error('剧情手机连接已结束');
-      if (options.presentation?.()==='scene') throw Error('请在纯小说模式打开东都证券');
-      const s = options.state(), owner = activeProtagonist(s);
-      return JSON.parse(JSON.stringify({
-        binding: JSON.stringify([options.session, owner]), phoneRevision: s.protagonists?.revision ?? 0,
-        owner, state: stockAccount(s,owner), canTrade: canTradeStocks(s,owner),
-        cards: s.protagonists?.accounts.people[owner].cards ?? {},
-      })) as {
-        binding: string; phoneRevision: number; owner: ProtagonistId; state: ReturnType<typeof stockAccount>;
-        canTrade: boolean; cards: Partial<Record<import('../runtime/dual-protagonists').FictionalCardId,number>>;
-      };
+      requireStockPhone();
+      return stockView(options.state());
+    },
+    actStock(raw: PhoneRequest<Extract<PhoneCommand, {type:'stock_trade'|'stock_funds'|'stock_watch'}>>) {
+      requireStockPhone();
+      if (!raw || !['stock_trade','stock_funds','stock_watch'].includes(raw.command?.type)) throw Error('证券操作无效');
+      return stockView(commitPhoneRequest(raw));
     },
     queueStockShortcut(code: string) {
       if (!options.current() || !stockName(code)) return;
@@ -154,22 +185,8 @@ export function createWorldPhoneApi(options: {
       if (!access.read) throw Error(access.reason);
       return view(s,raw.owner);
     },
-    async act(raw: {binding:string;revision:number;requestId:string;owner:ProtagonistId;command:PhoneCommand}) {
-      if(!options.current()||options.busy()) throw Error('请等待当前行动结束后再操作手机');
-      const s=options.state();
-      if(!raw||raw.binding!==JSON.stringify([options.session,activeProtagonist(s)])) throw Error('主角或聊天已经切换，请重新打开应用');
-      if(raw.revision!==(s.protagonists?.revision??0)&&!s.protagonists?.operations.some(o=>o.id===raw.requestId)) throw Error('手机状态已更新，请刷新后重试');
-      if (raw.owner !== activeProtagonist(s)) {
-        // Idempotent replays can skip settlement, but must not reveal a newly locked device.
-        const access = phoneAccess(s,raw.owner);
-        if (raw.command.type === 'inspect' ? !access.read : !access.write) throw Error(access.reason);
-        if (raw.command.type === 'inspect' && s.protagonists?.operations.some(o=>o.id===raw.requestId) && !inspections.has(JSON.stringify([raw.binding,raw.owner]))) throw Error('请重新拿起这台手机');
-      }
-      // Saving a bubble never sends an LLM request. The player can type multiple
-      // consecutive messages before explicitly choosing to request a reply.
-      const next=options.commit({type:'phone_app',requestId:raw.requestId,owner:raw.owner,command:raw.command});
-      if (raw.command.type === 'inspect') inspections.add(JSON.stringify([raw.binding,raw.owner]));
-      return view(next,raw.owner);
+    async act(raw: PhoneRequest) {
+      return view(commitPhoneRequest(raw),raw.owner);
     },
     /** Advance actual game time; the saved clock controls delivery/read projection. */
     async waitForRead(raw: {binding:string;revision:number;now:number;minutes:number}) {
