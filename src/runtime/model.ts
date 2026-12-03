@@ -3,7 +3,7 @@ import { parseSavedInnerThoughts } from './inner-thoughts';
 import { academicEquipment, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
-import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, recordNpcEncounter } from './npc-phone';
+import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter } from './npc-phone';
 import { openingNetworkPosts } from './network-posts';
 import { activeProtagonist, enableProtagonists, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
 import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS } from './dual-protagonists';
@@ -1064,6 +1064,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'send_sms':
+      case 'group_chat':
       case 'social_invite':
       case 'social_agenda': break;
       case 'court_docket':
@@ -2409,12 +2410,27 @@ function verifySocialConsentEvidence(state: WorldState, reply: GeneratedStory): 
 function commitNarrativeMessaging(state: WorldState, actions: readonly StoryAction[], turnId: string): WorldState {
   let next = state;
   for (const [index, action] of actions.entries()) {
+    if (action.type === 'group_chat') {
+      // Same phone operation, replay-safe through its stable request ID.
+      const { op, groupId, name, memberIds } = action;
+      next = reduceProtagonistAction(next, { type: 'phone_app', requestId: narrativeOperationId(turnId, index), owner: activeProtagonist(next),
+        command: { type: 'group_manage', op, groupId, name, memberIds } });
+      continue;
+    }
     const targetId = action.type === 'send_sms' ? action.targetId : action.type === 'social_invite' && action.source === 'sms' ? action.targetId : null;
     if (!targetId) continue;
     const text = action.type === 'send_sms' ? action.text : action.type === 'social_invite' ? action.message : '';
     const contact = next.contacts.find(row => row.id === targetId || row.sourcePersonId === targetId);
-    if (!contact) throw new Error('必须先交换联系方式才能发送短信。');
     const owner = activeProtagonist(next);
+    if (!contact && action.type === 'send_sms' && ownPhoneGroups(next).some(group => group.id === targetId)) {
+      const messageId = narrativeMessageId(turnId, index, false);
+      if (next.protagonists?.npcPhone?.messages.some(row => row.id === messageId)) continue;
+      const outgoing: WorldState = JSON.parse(JSON.stringify(next));
+      applyNpcPhoneCommand(outgoing, owner, { type: 'send_group_message', groupId: targetId, text }, narrativeOperationId(turnId, index));
+      next = outgoing;
+      continue;
+    }
+    if (!contact) throw new Error('必须先交换联系方式才能发送短信。');
     const receiver = PROTAGONISTS.find(id => contact.id === 'protagonist-' + id ||
       contact.id === protagonistSceneId(id) || contact.sourcePersonId === protagonistSceneId(id));
     const requestId = narrativeOperationId(turnId, index);
@@ -2457,7 +2473,7 @@ function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[])
 
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','exchange_contact','mutsumi_balance','talk'].includes(action.type));
+  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','mutsumi_balance','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动');
   const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
@@ -2472,7 +2488,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
   const parsed = parseState(state);
   const needsWorld = !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
-    result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','exchange_contact','mutsumi_balance','talk'].includes(action.type)));
+    result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','mutsumi_balance','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly
   // summary; commit its ordinary story/actions first, then atomically apply the

@@ -608,7 +608,7 @@ function parseCommand(raw: unknown): PhoneCommand {
     return {type, accountId: identifier(c.accountId), following: boolean(c.following)};
   }
   if (type === 'band_invite') return parseBandInviteCommand(raw);
-  if (type === 'send_npc_message' || type === 'send_group_message' || type === 'resolve_contact_request' || type === 'peek_pages_save') return parseNpcPhoneCommand(raw);
+  if (type === 'send_npc_message' || type === 'send_group_message' || type === 'group_manage' || type === 'resolve_contact_request' || type === 'peek_pages_save') return parseNpcPhoneCommand(raw);
   const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
@@ -667,7 +667,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   if(p.operations.length>=2000) fail('手机操作记录已满');
   if (owner!==who && (command.type==='stock_review' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
-  if (['send_npc_message','send_group_message','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
+  if (['send_npc_message','send_group_message','group_manage','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
   const access=phoneAccess(s,owner),read=command.type==='inspect';
   if(!(read?access.read:access.write)) fail(access.reason);
   const target=personState(s,owner),device=p.devices[owner];
@@ -685,6 +685,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'peek_chat_append': appendPeekChat(s, owner, command.npcId, command.lines, requestId); break;
     case 'send_npc_message':
     case 'send_group_message':
+    case 'group_manage':
     case 'resolve_contact_request':
     case 'peek_pages_save':
       applyNpcPhoneCommand(s, owner, command, requestId); break;

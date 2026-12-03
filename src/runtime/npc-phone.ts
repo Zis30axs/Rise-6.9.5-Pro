@@ -8,7 +8,7 @@ import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPerso
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { agendaTargetResident, residentSocialAgendaPresence } from './social-agenda';
 import { isCharacterPortraitId } from './characters';
-import { MAJO_GROUP_ID, MAJO_GROUP_NAME, residentById, residentCast, residentGroupById, residentGroupForNpc, residentPresence, WATANARE_GROUP_ID, WATANARE_GROUP_NAME, WATANARE_QUINTET_IDS } from './npc-cast';
+import { MAJO_GROUP_ID, MAJO_GROUP_NAME, residentById, residentCast, residentGroupById, residentGroups, residentGroupForNpc, residentPresence, WATANARE_GROUP_ID, WATANARE_GROUP_NAME, WATANARE_QUINTET_IDS } from './npc-cast';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { mutsumiBalanceStatus, mutsumiBalanceValue } from './mutsumi-balance';
 import { MUTSUMI_OWNER_ID } from './strategy';
@@ -38,6 +38,10 @@ interface Relationship {
 }
 interface PhoneGroup {
   id: string; owner: ProtagonistId; name: string; memberIds: string[]; requestId: string; joinedAt: number; joinedAfter: number;
+  /** A group this protagonist created herself; members are her own NPC contacts. */
+  custom?: true;
+  /** Message count when she left. The record stays so earlier history and indexes remain valid. */
+  leftAfter?: number;
 }
 export interface NpcTextMessage {
   id: string; owner: ProtagonistId;
@@ -61,7 +65,14 @@ export type NpcPhoneCommand =
   | { type: 'resolve_contact_request'; id: string; accept: boolean }
   | { type: 'peek_pages_save'; npcId:string; pages:NpcPeekPages }
   | { type: 'send_npc_message'; npcId: string; text: string }
-  | { type: 'send_group_message'; groupId: string; text: string };
+  | { type: 'send_group_message'; groupId: string; text: string }
+  | { type: 'group_manage'; op: GroupManageOp; groupId: string | null; name: string | null; memberIds: string[] };
+export type GroupManageOp = 'create' | 'rename' | 'add' | 'remove' | 'leave';
+const GROUP_MANAGE_OPS: readonly GroupManageOp[] = ['create', 'rename', 'add', 'remove', 'leave'];
+/** Player-created groups: other members are the creator's own NPC contacts. */
+export const CUSTOM_GROUP_LIMITS = { active: 10, records: 50, members: 20, minMembers: 2, name: 20 } as const;
+const CUSTOM_GROUP_ID = /^mine-(soyo|sakiko|emma|renako)-(\d{1,3})$/;
+export const isCustomGroupId = (id: string) => CUSTOM_GROUP_ID.test(id);
 
 const empty = (): NpcPhoneState => ({ version: 1, meetings: [], evidence: [], requests: [], turns: [], relationships: [], groups: [], messages: [] });
 const controlledPerson = (s: WorldState): string | undefined => PROTAGONIST_PERSON_IDS[activeProtagonist(s)];
@@ -94,13 +105,17 @@ function effectiveGroups(social: NpcPhoneState, who: ProtagonistId): PhoneGroup[
   }
   return social.groups;
 }
+/** Groups this protagonist is in now: left groups keep their record but drop out of every list. */
+function activeGroups(social: NpcPhoneState, who: ProtagonistId): PhoneGroup[] {
+  return effectiveGroups(social, who).filter(g => g.owner === who && g.leftAfter === undefined);
+}
 function groupRecipients(social: NpcPhoneState, groupId: string, except?: ProtagonistId) {
-  return PROTAGONISTS.filter(who => who !== except && effectiveGroups(social,who).some(g => g.owner === who && g.id === groupId && g.joinedAfter <= social.messages.length));
+  return PROTAGONISTS.filter(who => who !== except && activeGroups(social,who).some(g => g.id === groupId && g.joinedAfter <= social.messages.length));
 }
 export function groupUnread(s: WorldState) {
   const who = activeProtagonist(s), social = s.protagonists?.npcPhone;
   if (!social) return [];
-  const joined = new Map(effectiveGroups(social,who).filter(g => g.owner === who).map(g => [g.id,g.joinedAfter]));
+  const joined = new Map(activeGroups(social,who).map(g => [g.id,g.joinedAfter]));
   return social.messages.flatMap((m,i) => m.channel === 'group' && m.unreadFor?.includes(who) && i >= (joined.get(m.targetId) ?? Infinity) ? [{ id:m.id, npcId:'group:'+m.targetId }] : []);
 }
 function safeContact(c: CharacterContact) { return !c.id.startsWith('protagonist-'); }
@@ -118,6 +133,20 @@ export function parseNpcPhoneCommand(raw: unknown): NpcPhoneCommand {
   if (type === 'resolve_contact_request') {
     const row = object(raw, ['type', 'id', 'accept']);
     return { type, id: id(row.id), accept: flag(row.accept) };
+  }
+  if (type === 'group_manage') {
+    const row = object(raw, ['type', 'op', 'groupId', 'name', 'memberIds']);
+    const op = GROUP_MANAGE_OPS.includes(row.op as GroupManageOp) ? row.op as GroupManageOp : fail('群聊操作无效');
+    const groupId = row.groupId === null ? null : id(row.groupId);
+    const name = row.name === null ? null : text(row.name, CUSTOM_GROUP_LIMITS.name).trim();
+    const memberIds = unique(list(row.memberIds, CUSTOM_GROUP_LIMITS.members, id), i => i);
+    const shape = op === 'create' ? groupId === null && name !== null && memberIds.length >= CUSTOM_GROUP_LIMITS.minMembers
+      : op === 'rename' ? groupId !== null && name !== null && !memberIds.length
+        : op === 'add' ? groupId !== null && name === null && memberIds.length > 0
+          : op === 'remove' ? groupId !== null && name === null && memberIds.length === 1
+            : groupId !== null && name === null && !memberIds.length;
+    if (!shape) return fail(op === 'create' && memberIds.length < CUSTOM_GROUP_LIMITS.minMembers ? `建群至少要选 ${CUSTOM_GROUP_LIMITS.minMembers} 位联系人` : '群聊操作字段无效');
+    return { type, op, groupId, name, memberIds };
   }
   if (type !== 'send_npc_message' && type !== 'send_group_message') return fail('不支持的手机操作');
   const key = type === 'send_npc_message' ? 'npcId' : 'groupId';
@@ -169,14 +198,30 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     const r = object(item, ['owner', 'npcId', 'contactId', 'requestId']);
     return { owner: owner(r.owner), npcId: id(r.npcId), contactId: id(r.contactId), requestId: id(r.requestId) };
   }), r => r.owner + ':' + r.npcId);
-  const groups = unique(list(root.groups, 8, item => {
-    const r = object(item, ['id', 'owner', 'name', 'memberIds', 'requestId', 'joinedAt', 'joinedAfter']);
-    const groupDef = residentGroupById(String(r.id));
+  const groups = unique(list(root.groups, 4 * (Object.keys(residentGroups).length + CUSTOM_GROUP_LIMITS.records), (item): PhoneGroup => {
+    const isCustom = !!item && typeof item === 'object' && Object.hasOwn(item, 'custom');
+    const hasLeft = !!item && typeof item === 'object' && Object.hasOwn(item, 'leftAfter');
+    const r = object(item, ['id', 'owner', 'name', 'memberIds', 'requestId', 'joinedAt', 'joinedAfter', ...(isCustom ? ['custom'] : []), ...(hasLeft ? ['leftAfter'] : [])]);
+    const leftAfter = hasLeft ? minute(r.leftAfter) : undefined;
+    const base = { id: id(r.id), owner: owner(r.owner), requestId: id(r.requestId), joinedAt: minute(r.joinedAt), joinedAfter: minute(r.joinedAfter) };
+    if (leftAfter !== undefined && leftAfter < base.joinedAfter) return fail('退群时间无效');
+    if (isCustom) {
+      const match = CUSTOM_GROUP_ID.exec(base.id);
+      if (r.custom !== true || !match || match[1] !== base.owner || base.requestId !== 'created') return fail('自建群无效');
+      const memberIds = unique(list(r.memberIds, CUSTOM_GROUP_LIMITS.members, id), r => r);
+      if (!memberIds.length || memberIds.some(isProtagonistPerson)) return fail('群成员无效');
+      return { ...base, name: text(r.name, CUSTOM_GROUP_LIMITS.name), memberIds, custom: true as const, ...(leftAfter !== undefined ? { leftAfter } : {}) };
+    }
+    const groupDef = residentGroupById(base.id);
     if (!groupDef) return fail('群成员无效');
     const memberIds = unique(list(r.memberIds, groupDef.memberIds.length, id), r => r);
     if (memberIds.length !== groupDef.memberIds.length || memberIds.some(i => !groupDef.memberIds.includes(i) || !residentById(i))) return fail('群成员无效');
-    return { id: id(r.id), owner: owner(r.owner), name: text(r.name, 40), memberIds, requestId: id(r.requestId), joinedAt: minute(r.joinedAt), joinedAfter: minute(r.joinedAfter) };
+    return { ...base, name: text(r.name, 40), memberIds, ...(leftAfter !== undefined ? { leftAfter } : {}) };
   }), r => r.owner + ':' + r.id);
+  for (const who of PROTAGONISTS) {
+    const own = groups.filter(g => g.owner === who && g.custom);
+    if (own.length > CUSTOM_GROUP_LIMITS.records || own.filter(g => g.leftAfter === undefined).length > CUSTOM_GROUP_LIMITS.active) fail('自建群数量超过上限');
+  }
   const messages = unique(list(root.messages, 10000, item => {
     const hasUnread = !!item && typeof item === 'object' && Object.hasOwn(item, 'unreadFor');
     const hasPlan = !!item && typeof item === 'object' && Object.hasOwn(item, 'responsePlan');
@@ -186,7 +231,7 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     if (r.channel !== 'npc' && r.channel !== 'group' || r.direction !== 'outgoing' && r.direction !== 'incoming' || !['pending', 'answered', 'silent'].includes(String(r.status))) return fail('会话字段无效');
     const responsePlan = hasPlan ? unique(list(r.responsePlan, 3, item => {
       const p = object(item, ['id', 'status']);
-      if (!residentById(id(p.id)) || !['pending', 'answered', 'silent'].includes(String(p.status))) return fail('群聊发言计划无效');
+      if (!['pending', 'answered', 'silent'].includes(String(p.status))) return fail('群聊发言计划无效');
       return { id: id(p.id), status: p.status as NpcTextMessage['status'] };
     }), p => p.id) : undefined;
     if (responsePlan && (r.channel !== 'group' || r.direction !== 'outgoing')) return fail('群聊发言计划来源无效');
@@ -201,16 +246,17 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
   }
   for (const r of relationships) if (!requests.some(q => q.id === r.requestId && q.owner === r.owner && q.npcId === r.npcId && q.kind === 'contact' && q.status === 'accepted') ||
     contactFor(s, r.owner, r.npcId)?.id !== r.contactId) fail('关系与联系人不一致');
-  for (const g of groups) if (g.joinedAfter > messages.length || g.joinedAt > gameMinute(s) || (!isBuiltinGroup(g) && !requests.some(q => q.id === g.requestId && q.owner === g.owner && q.kind === 'group' && q.status === 'accepted' && residentGroupForNpc(q.npcId)?.id === g.id))) fail('缺少已接受的群邀请');
+  for (const g of groups) if (g.joinedAfter > messages.length || (g.leftAfter ?? 0) > messages.length || g.joinedAt > gameMinute(s) || (!g.custom && !isBuiltinGroup(g) && !requests.some(q => q.id === g.requestId && q.owner === g.owner && q.kind === 'group' && q.status === 'accepted' && residentGroupForNpc(q.npcId)?.id === g.id))) fail('缺少已接受的群邀请');
   const candidateState: NpcPhoneState = { version: 1, meetings, evidence, requests, turns, relationships, groups, messages };
   for (const [index,m] of messages.entries()) {
-    if (m.unreadFor?.some(who=>!effectiveGroups(candidateState,who).some(g=>g.owner===who && g.id===m.targetId && g.joinedAfter<=index))) return fail('群消息早于收件人入群');
+    if (m.unreadFor?.some(who=>!effectiveGroups(candidateState,who).some(g=>g.owner===who && g.id===m.targetId && g.joinedAfter<=index && (g.leftAfter === undefined || index < g.leftAfter)))) return fail('群消息早于收件人入群');
+    // Preset groups speak only through registered residents; a player's own group may hold any saved contact.
+    if (m.channel === 'group' && !isCustomGroupId(m.targetId) && [m.direction === 'incoming' ? m.speakerId : null, m.responderId, ...(m.responsePlan ?? []).map(p => p.id)].some(i => i !== null && !residentById(i))) return fail('群成员无效');
     if (m.channel === 'npc' ? !contactFor(s, m.owner, m.targetId) : !effectiveGroups(candidateState, m.owner).some(g => g.owner === m.owner && g.id === m.targetId)) fail('短信缺少联系人或群成员资格');
     if (m.direction === 'outgoing') {
       if (m.speakerId !== m.owner || m.replyTo !== null ||
         m.responderId === null && m.status !== 'silent' && !m.responsePlan ||
-        m.channel === 'npc' && m.responderId !== m.targetId ||
-        m.channel === 'group' && m.responderId !== null && !residentById(m.responderId)) fail('发信身份无效');
+        m.channel === 'npc' && m.responderId !== m.targetId) fail('发信身份无效');
       const replies = messages.filter(reply => reply.replyTo === m.id);
       if (m.responsePlan) {
         const pending = m.responsePlan.find(p => p.status === 'pending');
@@ -328,7 +374,7 @@ export function commitNpcDialogue(before: WorldState, after: WorldState, input: 
       continue;
     }
     if (proposal.kind === 'contact' && contactFor(s, who, proposal.npcId) ||
-        proposal.kind === 'group' && targetGroup && effectiveGroups(social, who).some(g => g.owner === who && g.id === targetGroup.id) ||
+        proposal.kind === 'group' && targetGroup && activeGroups(social, who).some(g => g.id === targetGroup.id) ||
         social.requests.some(q => q.owner === who && q.npcId === proposal.npcId && q.kind === proposal.kind && q.status === 'pending')) continue;
     if (social.requests.length >= 500) return fail('联系人申请已满');
     social.requests.push({ id: requestId, owner: who, npcId: proposal.npcId, kind: proposal.kind, evidenceId, quote: proposal.quote, status: 'pending', at: gameMinute(s) });
@@ -377,15 +423,19 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
       } else {
         const targetGroup = residentGroupForNpc(request.npcId);
         if (!targetGroup) return fail('群邀请人不在固定群聊中');
-        if (!effectiveGroups(social, who).some(g => g.owner === who && g.id === targetGroup.id)) {
+        if (!activeGroups(social, who).some(g => g.id === targetGroup.id)) {
           if (!contactFor(s, who, request.npcId)) return fail('群邀请人不再是联系人');
-          social.groups.push({ id: targetGroup.id, owner: who, name: targetGroup.name, memberIds: [...targetGroup.memberIds], requestId: request.id, joinedAt: gameMinute(s), joinedAfter: social.messages.length });
+          const joined: PhoneGroup = { id: targetGroup.id, owner: who, name: targetGroup.name, memberIds: [...targetGroup.memberIds], requestId: request.id, joinedAt: gameMinute(s), joinedAfter: social.messages.length };
+          // Rejoining after leaving replaces the old record; history from before the new join stays hidden.
+          const left = social.groups.findIndex(g => g.owner === who && g.id === targetGroup.id);
+          if (left >= 0) social.groups[left] = joined; else social.groups.push(joined);
         }
       }
     }
     request.status = status;
     return;
   }
+  if (command.type === 'group_manage') return manageGroup(s, social, who, command);
   const channel = command.type === 'send_npc_message' ? 'npc' : 'group';
   const targetId = command.type === 'send_npc_message' ? command.npcId : command.groupId;
   let responderId: string | null;
@@ -396,13 +446,17 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
     responderId = targetId;
   } else {
     let group = social.groups.find(g => g.id === targetId && g.owner === who);
+    if (group?.leftAfter !== undefined) return fail('你已经退出这个群聊');
     if (!group && who === 'renako' && targetId === WATANARE_GROUP_ID) {
       group = { id: WATANARE_GROUP_ID, owner: 'renako', name: WATANARE_GROUP_NAME, memberIds: [...WATANARE_QUINTET_IDS], requestId: RENAKO_BUILTIN_GROUP_REQUEST_ID, joinedAt: 0, joinedAfter: 0 };
       social.groups.push(group);
     }
     if (!group) return fail('尚未接受这个群的邀请');
     // Residents who are controllable protagonists are not sampled as background NPCs.
-    const candidates = group.memberIds.filter(i => i !== controlledPerson(s) && residentPresence(i, s.clock)?.available);
+    const candidates = group.custom
+      // Own groups: members who are still her contacts; someone with no known schedule can still read the phone.
+      ? group.memberIds.filter(i => i !== controlledPerson(s) && !isProtagonistPerson(i) && contactFor(s, who, i) && residentPresence(i, s.clock)?.available !== false)
+      : group.memberIds.filter(i => i !== controlledPerson(s) && residentPresence(i, s.clock)?.available);
     const count = candidates.length ? 1 + hash(requestId + ':count') % Math.min(3, candidates.length) : 0;
     const selected = [...candidates].sort((a, b) => hash(requestId + ':' + a) - hash(requestId + ':' + b) || a.localeCompare(b)).slice(0, count);
     responsePlan = selected.map(id => ({id, status: 'pending'}));
@@ -411,6 +465,60 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
   if (social.messages.length >= 10000) return fail('短信记录已满，请先导出存档');
   social.messages.push({ id: 'npc:' + requestId, owner: who, channel, targetId, direction: 'outgoing', speakerId: who,
     responderId, text: command.text, at: gameMinute(s), ...(channel==='group'?{unreadFor:groupRecipients(social,targetId,who)}:{}), replyTo: null, status: responderId ? 'pending' : 'silent', ...(responsePlan ? {responsePlan} : {}) });
+}
+
+/** Members picked for a reply but no longer in the chat stay silent; answered lines are kept. */
+function silencePending(social: NpcPhoneState, who: ProtagonistId, groupId: string, drop: (personId: string) => boolean): void {
+  for (const m of social.messages) {
+    if (m.owner !== who || m.channel !== 'group' || m.targetId !== groupId || m.direction !== 'outgoing' || !m.responsePlan) continue;
+    for (const p of m.responsePlan) if (p.status === 'pending' && drop(p.id)) p.status = 'silent';
+    const pending = m.responsePlan.find(p => p.status === 'pending');
+    m.responderId = pending?.id ?? null;
+    m.status = pending ? 'pending' : m.responsePlan.some(p => p.status === 'answered') ? 'answered' : 'silent';
+  }
+}
+function groupMemberCandidate(s: WorldState, who: ProtagonistId, personId: string): string {
+  if (personId === controlledPerson(s) || isProtagonistPerson(personId)) return fail('主角之间请直接用短信联系，不能拉进自建群');
+  if (!contactFor(s, who, personId)) return fail('只能拉已保存的联系人进群');
+  return personId;
+}
+function manageGroup(s: WorldState, social: NpcPhoneState, who: ProtagonistId, command: Extract<NpcPhoneCommand, { type: 'group_manage' }>): void {
+  if (command.op === 'create') {
+    const own = social.groups.filter(g => g.owner === who && g.custom);
+    if (own.filter(g => g.leftAfter === undefined).length >= CUSTOM_GROUP_LIMITS.active) return fail(`最多同时保留 ${CUSTOM_GROUP_LIMITS.active} 个自建群`);
+    if (own.length >= CUSTOM_GROUP_LIMITS.records) return fail('自建群记录已满');
+    const memberIds = command.memberIds.map(i => groupMemberCandidate(s, who, i));
+    const next = 1 + Math.max(0, ...own.map(g => Number(CUSTOM_GROUP_ID.exec(g.id)?.[2] ?? 0)));
+    social.groups.push({ id: `mine-${who}-${next}`, owner: who, name: command.name!, memberIds, requestId: 'created',
+      joinedAt: gameMinute(s), joinedAfter: social.messages.length, custom: true });
+    return;
+  }
+  const group = social.groups.find(g => g.owner === who && g.id === command.groupId);
+  const active = group && activeGroups(social, who).some(g => g.id === group.id) ? group : undefined;
+  if (!active && !(command.op === 'leave' && who === 'renako' && command.groupId === WATANARE_GROUP_ID && !group)) return fail('你不在这个群聊里');
+  if (command.op === 'leave') {
+    const at = social.messages.length;
+    if (active) active.leftAfter = at;
+    // The built-in quintet has no stored record until first use; leaving stores one so it stays left.
+    else social.groups.push({ id: WATANARE_GROUP_ID, owner: 'renako', name: WATANARE_GROUP_NAME, memberIds: [...WATANARE_QUINTET_IDS], requestId: RENAKO_BUILTIN_GROUP_REQUEST_ID, joinedAt: 0, joinedAfter: 0, leftAfter: at });
+    for (const m of social.messages) if (m.channel === 'group' && m.targetId === command.groupId && m.unreadFor?.includes(who)) m.unreadFor = m.unreadFor.filter(p => p !== who);
+    silencePending(social, who, command.groupId!, () => true);
+    return;
+  }
+  if (!active!.custom) return fail('这个群的成员和群名由群里的人决定，你只能选择退出');
+  if (command.op === 'rename') { active!.name = command.name!; return; }
+  if (command.op === 'add') {
+    const memberIds = command.memberIds.map(i => groupMemberCandidate(s, who, i));
+    if (memberIds.some(i => active!.memberIds.includes(i))) return fail('这位联系人已经在群里');
+    if (active!.memberIds.length + memberIds.length > CUSTOM_GROUP_LIMITS.members) return fail(`自建群最多 ${CUSTOM_GROUP_LIMITS.members} 位联系人`);
+    active!.memberIds.push(...memberIds);
+    return;
+  }
+  const removed = command.memberIds[0]!;
+  if (!active!.memberIds.includes(removed)) return fail('这位联系人不在群里');
+  if (active!.memberIds.length <= 1) return fail('群里只剩一位联系人了，想结束这个群请直接退出');
+  active!.memberIds = active!.memberIds.filter(i => i !== removed);
+  silencePending(social, who, active!.id, i => i === removed);
 }
 
 export function npcReplySource(s: WorldState, messageId: string): NpcTextMessage {
@@ -434,12 +542,13 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     const person = s.scene && getScenePeople(s.scene, s.contacts, s.clock, hiddenProtagonistPersons(s)).find(p => p.id === actorId);
     return person && a.locationId === person.locationId;
   }) : undefined;
-  const groupDef = source.channel === 'group' ? residentGroupById(source.targetId) : undefined;
+  const ownGroup = source.channel === 'group' && isCustomGroupId(source.targetId) ? social.groups.find(g => g.owner === source.owner && g.id === source.targetId) : undefined;
+  const groupDef = ownGroup ?? (source.channel === 'group' ? residentGroupById(source.targetId) : undefined);
   const baseGroupMembers = source.channel === 'group'
-    ? (groupDef?.memberIds ?? residentCast.map(r => r.id)).map(memberId => ({ id: memberId, name: residentById(memberId)?.name ?? memberId }))
+    ? (groupDef?.memberIds ?? residentCast.map(r => r.id)).map(memberId => ({ id: memberId, name: residentById(memberId)?.name ?? contactFor(s, source.owner, memberId)?.name ?? memberId }))
     : [];
   const extraGroupProtagonists = source.channel === 'group'
-    ? social.groups.filter(g => g.id === source.targetId && !baseGroupMembers.some(m => m.id === PROTAGONIST_PERSON_IDS[g.owner])).map(g => ({ id: g.owner, name: protagonistNames[g.owner] }))
+    ? social.groups.filter(g => g.id === source.targetId && g.leftAfter === undefined && !baseGroupMembers.some(m => m.id === PROTAGONIST_PERSON_IDS[g.owner])).map(g => ({ id: g.owner, name: protagonistNames[g.owner] }))
     : [];
   const mutsumiBalance = actorId === MUTSUMI_OWNER_ID
     ? mutsumiBalanceStatus(mutsumiBalanceValue(s.protagonists?.strategy))
@@ -482,7 +591,10 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     messages: thread,
     group: source.channel === 'group' ? { id: source.targetId, name: groupDef?.name ?? MAJO_GROUP_NAME,
       members: [...baseGroupMembers, ...extraGroupProtagonists],
-      rule: '你只扮演当前指定的这一位成员，其他被选成员会依次单独回复；可以回应本轮前面的群发言，不得冒充他人。群聊内容对成员可见，私聊与其他人物的经历不可见。' } : null,
+      ...(ownGroup ? { createdBy: protagonistNames[source.owner] } : {}),
+      rule: ownGroup
+        ? `这是${protagonistNames[source.owner]}自己建的群，群名和成员都由她决定；成员彼此不一定相熟。你只扮演当前指定的这一位成员，其他被选成员会依次单独回复；可以回应本轮前面的群发言，不得冒充他人。群聊内容对成员可见，私聊与其他人物的经历不可见。`
+        : '你只扮演当前指定的这一位成员，其他被选成员会依次单独回复；可以回应本轮前面的群发言，不得冒充他人。群聊内容对成员可见，私聊与其他人物的经历不可见。' } : null,
     instruction: '玩家手动触发本次回复；发送者可能已经连续发送了多条短信，请结合 messages 中同一会话已存的短消息作自然的一次答复（无需逐条重复）。仅依据本人设定、已知对白、此会话和实际日程；可以用 text:null 表示暂不回复。不得读取玩家内心、其他人的私聊，不得替玩家同意邀请、捏造移动或日程。缺少证据的行程保持未知。',
   };
 }
@@ -600,14 +712,21 @@ export function npcPeekPeople(s:WorldState) {
     (last.get(b.id)?.at??-1)-(last.get(a.id)?.at??-1)||(last.get(b.id)?.order??-1)-(last.get(a.id)?.order??-1));
 }
 
+/** Group chats the active protagonist is in now, for free-text sends and prompts. */
+export function ownPhoneGroups(s: WorldState) {
+  const who = activeProtagonist(s), social = s.protagonists?.npcPhone ?? empty();
+  return activeGroups(social, who).map(g => ({ id: g.id, name: g.name, custom: !!g.custom,
+    members: g.memberIds.map(i => ({ id: i, name: contactFor(s, who, i)?.name ?? residentById(i)?.name ?? i })) }));
+}
 export function npcPhoneView(s: WorldState, who: ProtagonistId) {
   const social = s.protagonists?.npcPhone ?? empty();
-  const ownGroups = effectiveGroups(social, who).filter(g => g.owner === who);
+  const ownGroups = activeGroups(social, who);
   return {
     contacts: personState(s, who).contacts.filter(safeContact).map(c => ({ id: npcIdForContact(c), contactId: c.id, name: c.name })),
     requests: social.requests.filter(q => q.owner === who).map(q => ({ ...q, name: social.meetings.find(m => m.owner === who && m.npcId === q.npcId)?.name ?? q.npcId })),
-    groups: ownGroups.map(g => ({ id: g.id, name: g.name,
-      memberCount: g.memberIds.length + social.groups.filter(member => member.id === g.id && !g.memberIds.includes(PROTAGONIST_PERSON_IDS[member.owner] ?? '')).length })),
+    groups: ownGroups.map(g => ({ id: g.id, name: g.name, custom: !!g.custom,
+      members: g.memberIds.map(i => ({ id: i, name: residentById(i)?.name ?? contactFor(s, who, i)?.name ?? i })),
+      memberCount: g.memberIds.length + social.groups.filter(member => member.id === g.id && member.leftAfter === undefined && !g.memberIds.includes(PROTAGONIST_PERSON_IDS[member.owner] ?? '')).length })),
     messages: social.messages.filter((m, index) => m.owner === who && m.channel === 'npc' || m.channel === 'group' && ownGroups.some(g => g.owner === who && g.id === m.targetId && g.joinedAfter <= index)).map(m => ({ ...m,
       direction: m.direction === 'outgoing' && m.owner === who ? 'outgoing' : 'incoming',
       speakerName: m.direction === 'outgoing' ? (m.owner === who ? '我' : protagonistNames[m.owner]) : residentById(m.speakerId)?.name ?? contactFor(s, who, m.speakerId)?.name ?? m.speakerId })),

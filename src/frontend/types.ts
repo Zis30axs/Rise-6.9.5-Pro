@@ -282,6 +282,8 @@ export type StoryAction =
   | { type: 'talk'; personId: string }
   | { type: 'exchange_contact'; npcId: string; consentQuote: string }
   | { type: 'send_sms'; targetId: string; text: string }
+  /** Same settlement as the phone's 群聊设置: create, rename, add, remove or leave a group. */
+  | { type: 'group_chat'; op: 'create' | 'rename' | 'add' | 'remove' | 'leave'; groupId: string | null; name: string | null; memberIds: string[] }
   | { type: 'social_invite'; targetId: string; source: 'meeting' | 'sms'; locationId: string; day: number; time: string; message: string;
       outcome: 'pending' | 'accepted' | 'declined'; responseQuote?: string;
       agenda?: import('../runtime/social-agenda').SocialAgendaDraft }

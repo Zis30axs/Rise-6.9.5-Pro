@@ -59,7 +59,7 @@ import { atMargoCafe, getCafeMenu } from './margo-cafe-menu';
 import { campusInteriors } from './campus-interiors';
 import { getAdjacentLocations } from './location-links';
 import { buildCharacterIntroductionContext } from './character-context';
-import { contactProposalContext, npcPhoneReplyContext } from './npc-phone';
+import { contactProposalContext, npcPhoneReplyContext, ownPhoneGroups } from './npc-phone';
 import { NPC_PHONE_REPLY_PROTOCOL, PHONE_REPLY_PROTOCOL, phoneReplyContext, parsePhoneReplyWithScene } from './phone-reply';
 import { PHONE_SCENE_PREFIX } from './phone-scene';
 import { storySmsContext } from './phone-sms';
@@ -160,6 +160,7 @@ const STORY_PROTOCOL_PARTS = [
   '装备格式：{"type":"equip","itemId":"stationery-r27et1","slot":"permanent-1"}将背包中的文具放入常驻道具栏；另一个常驻道具栏为 permanent-2，特殊道具栏为 special；slot=null 表示卸下。同栏新道具替换旧道具，旧道具留背包；只可装备自身持有、分类匹配的道具。R-27ET1 是导弹造型的学习用笔，500 日元一支；装备后本专业及跨专业学习点 +25%（按半点取整），多支不叠加。学习的精确结果由程序结算。',
   `便利店货架商品即使说“打包带走”也只用一次 buy，按货架价直接入背包，没有包装费；仅查看商品不执行行动。只有现制餐饮服务外带才用 {"type":"takeaway","serviceId":"食饮服务ID","quantity":1}，每份另收 ${PACKAGING_FEE} 日元，quantity 为整数1–20；检查营业，只收款入包，不立即享用或计算堂食时间。`,
   '【自由文本社交入口】玩家直接说“交换联系方式”“加好友”“发短信”或“邀请谁一起去哪里”，与点击社交或手机按钮完全等效，无需先建档、打开联系人编辑器或指定固定菜单。已有联系人可使用 {"type":"send_sms","targetId":"contacts精确ID","text":"玩家真想发送的话"}，这条短信将真实进入相应角色的手机，不要同时重复写入 phone_messages。尚未交换联系方式而恰好在近距离面对面的人物，若对方本轮明确表示愿意交换号码，使用 {"type":"exchange_contact","npcId":"附近人物的稳定ID","consentQuote":"对方本轮逐字同意的话"}，会自动建立真实联系人，不要求预先经过建档或联系人申请流程；拒绝、含糊不清、人物不在场都不能添加。NPC原有主动好友申请和群聊确认流程继续可用。只交换联系方式不等于默认同意约会、加入乐队或进入群聊。',
+  '【自建群聊】玩家说要自己拉群、给群改名、拉人进群、把人移出群或退群时，与手机“群聊设置”完全等效，使用 {"type":"group_chat","op":"create|rename|add|remove|leave","groupId":"phoneGroups里的群ID，建群时为null","name":"群名，仅建群和改名时填写，否则为null","memberIds":["contacts里的联系人ID"]}。建群至少选2位、最多20位已保存的联系人，不能拉主角；add 填要拉进来的人，remove 只填一人，rename 与 leave 的 memberIds 为空数组。固定群（大家的日常、芦谷五人组、MyGO!!!!!、Ave Mujica）只能 leave。往已在的群里发消息用 send_sms，targetId 填 phoneGroups 里的群ID。被拉进群的人不需要当面同意，但这只是建了群，不代表他们已经读到或回复。',
   '【统一邀约】玩家可以当面或通过短信邀请，提交 {"type":"social_invite","targetId":"目标稳定ID或联系人ID","source":"meeting","locationId":"cafe","day":2,"time":"18:30","message":"下午去咖啡馆坐坐吗？","outcome":"accepted","responseQuote":"对方本轮明确同意的原话"}；此例中的日期地点是格式示例，应根据当前存档实际计划填写。当面来源 meeting 必须现实在场，只有对方确实说出回应时 outcome 才可为 accepted 或 declined 且须提供 responseQuote；否则 pending 且省略 responseQuote。短信来源 source="sms"，只能给已有联系人，必须 outcome="pending" 且省略 responseQuote，程序真实发送邀请短信并保留等待状态，对方以后通过短信回复独立作决定。手机窗口和剧情自由输入共用真实联系人、时间、地点与回执，不因未打开面板而失效。对于尚未确定时间地点的邀约先自然商量，不凭空生成已确认行程。',
   '【NPC私有赴约专线·最高优先级】双方同意当面邀约时，尽可能在 social_invite 同轮附上 agenda：{"rationale":"NPC自主安排的真实动机","steps":[{"kind":"prepare","day":2,"time":"17:30","detail":"换衣服或整理随身物品"},{"kind":"depart","day":2,"time":"18:00","detail":"出发赴约"},{"kind":"arrive","day":2,"time":"18:45","detail":"实际计划到场"},{"kind":"leave","day":2,"time":"20:00","detail":"决定离开"}]}。日期必须使用本存档的游戏日；day、time 为各步骤的真实计划时间，严格递增且未来可执行。以上不是必须打扮或准时的脚本！由人物性格、近期经历、行程、真实路途决定步骤和时刻；出发到场至少需要现实合理的旅行时长。约定 19:30 并不代表角色一定在 19:30 到场；可以计划 19:45。prepare可写准备礼物的念头，但没有库存和付款动作就不能宣称已购买。NPC可以取消、迟到或爽约，但必须有连续的心理与新事件依据。NPC 的计划不是当前主角的知识。没有清晰确认就不能创建日程。',
   '【计划变更】如果社会邀约被正式接受但旧存档没有 agenda，可以输出 {"type":"social_agenda","invitationId":"已保存邀约ID","decision":"plan","triggerId":"该邀约ID","reason":"规划依据","agenda":{"rationale":"计划理由","steps":[...]}}。已经规划的邀约，只在本轮真正发生的新事件或同一人物先前明确保留的决策节点触发时才能修改未执行步骤：{"type":"social_agenda","invitationId":"已保存邀约ID","decision":"revise","triggerId":"current","reason":"本轮实际新事件及人物心理延续","agenda":{"rationale":"计划理由","steps":[...]}}。取消或故意不去把 decision 改为 cancel/no_show，省略 agenda。triggerId="current" 指向本轮已保存的真实剧情，不得以重复读日程、刷新页面、制造灾祸、虚构短信等作为变更依据。同一个触发只可消费一次；已发生的出发、到场、消费和短信不可重写。改期须另一方真实确认，不能通过单方更改私人计划冒充双方重新达成约定。',
@@ -660,6 +661,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(snapshot.locationId === 'livehouse' ? { livehouseBill: livehouseBill(snapshot) } : {}),
         locationDetails: locations.find(location => location.id === snapshot.locationId),
         contactProposal: contactProposalContext(snapshot),
+        phoneGroups: ownPhoneGroups(snapshot),
         scene: scene && {
           ...scene,
           nearbyPeople: scene.nearbyPeople.map(person => ({ ...person, outfit: undefined })),

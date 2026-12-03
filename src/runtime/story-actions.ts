@@ -2,6 +2,7 @@ import { isConfessionStatus } from './affinity-tiers';
 import { MAX_STORY_ITEM_TYPES, parseStoryItemDetails, storyItemId } from './story-items';
 import { MAX_STORY_NPCS, parseStoryNpcDetails, storyNpcId, type StoryNpcDetails } from './npc-world';
 import { allResidentCast } from './npc-cast';
+import { ownPhoneGroups, parseNpcPhoneCommand } from './npc-phone';
 import { protagonistNames } from './protagonist-world';
 import { equipmentCatalog, getEquipmentItem } from './equipment';
 import type { StoryAction, WorldState } from '../frontend/types';
@@ -139,12 +140,23 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
           return invalid(`${path} 已经交换过联系方式`);
         return { type: 'exchange_contact', npcId: person.id, consentQuote: text(item.consentQuote, 300, `${path} 对方的确认`) };
       }
+      case 'group_chat': {
+        const item = record(raw, ['type', 'op', 'groupId', 'name', 'memberIds'], path);
+        try {
+          const command = parseNpcPhoneCommand({ ...item, type: 'group_manage' });
+          if (command.type !== 'group_manage') return invalid(`${path} 群聊操作`);
+          return { type: 'group_chat', op: command.op, groupId: command.groupId, name: command.name, memberIds: command.memberIds };
+        } catch (error) {
+          return invalid(`${path} ${error instanceof Error ? error.message.replace(/^联系人与短信：/, '') : '群聊操作'}`);
+        }
+      }
       case 'send_sms': {
         const item = record(raw, ['type', 'targetId', 'text'], path);
         const justExchanged = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
           (prior as Record<string, unknown>).type === 'exchange_contact' && (prior as Record<string, unknown>).npcId === item.targetId);
-        if (typeof item.targetId !== 'string' || !state.contacts.some(row => row.id === item.targetId || row.sourcePersonId === item.targetId) && !justExchanged)
-          return invalid(`${path} 短信收件人需要已有联系方式`);
+        if (typeof item.targetId !== 'string' || !state.contacts.some(row => row.id === item.targetId || row.sourcePersonId === item.targetId) && !justExchanged &&
+            !(state.protagonists && ownPhoneGroups(state).some(group => group.id === item.targetId)))
+          return invalid(`${path} 短信收件人需要已有联系方式或已在群里`);
         return { type: 'send_sms', targetId: item.targetId, text: text(item.text, 1000, `${path} 短信正文`) };
       }
       case 'social_invite': {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed,onMounted,onBeforeUnmount,ref,watch,nextTick} from 'vue';
-import {groupUnread,npcPhoneView} from '../../runtime/npc-phone';
+import {CUSTOM_GROUP_LIMITS,groupUnread,npcPhoneView,type GroupManageOp} from '../../runtime/npc-phone';
+import {isProtagonistPerson} from '../../runtime/dual-protagonists';
 import {livehousePhoneView} from '../../runtime/livehouse';
 import {gameMinute} from '../../runtime/protagonist-world';
 import {characterForPerson} from '../character-appearance';
@@ -35,7 +36,23 @@ function startEditor(id='') {const c=state.value.contacts.find(c=>c.id===id||c.s
  const nearby=id&&!c?(s.interior?getInteriorPeople(s.interior.roomId,s.contacts,s.clock,hiddenProtagonistPersons(s)):s.scene?getScenePeople(s.scene,s.contacts,s.clock,hiddenProtagonistPersons(s)):[]).find(p=>p.id===id):null;
  profile.value=c?{id:c.id,name:c.name,summary:c.summary,portraitId:c.portraitId,sourcePersonId:c.sourcePersonId}:{name:nearby?.name??'',summary:nearby?.description??'',portraitId:id?characterForPerson(id):'deepseek',sourcePersonId:nearby?.id??null};editing.value=true;}
 if(props.editor)startEditor(props.target);
-function back(){if(editing.value){editing.value=false;return true;}if(selected.value){selected.value='';return true;}return false;}
+/** 群设置：新建（groupId 为空）或查看当前群。只有自建群能改名、加人、移出成员。 */
+const groupForm=ref<{groupId:string|null;name:string;picked:string[];leaving:boolean}|null>(null);
+const currentGroup=computed(()=>group.value?social.value.groups.find(g=>'group:'+g.id===thread.value?.id):undefined);
+const formGroup=computed(()=>groupForm.value?.groupId?social.value.groups.find(g=>g.id===groupForm.value!.groupId):undefined);
+const groupCandidates=computed(()=>social.value.contacts.filter(c=>!isProtagonistPerson(c.id)&&!formGroup.value?.members.some(m=>m.id===c.id)));
+const pickLimit=computed(()=>CUSTOM_GROUP_LIMITS.members-(formGroup.value?.members.length??0));
+function openGroupForm(groupId:string|null=null){const g=groupId?social.value.groups.find(row=>row.id===groupId):undefined;
+  groupForm.value={groupId,name:g?.name??'',picked:[],leaving:false};}
+const manage=(op:GroupManageOp,groupId:string|null,name:string|null,memberIds:string[])=>act({type:'group_manage',op,groupId,name,memberIds});
+async function createGroup(){const f=groupForm.value!,before=new Set(social.value.groups.map(g=>g.id));
+  if(!await run(()=>manage('create',null,f.name.trim(),f.picked)))return;
+  const made=social.value.groups.find(g=>!before.has(g.id));groupForm.value=null;if(made)selected.value='group:'+made.id;}
+async function renameGroup(){const f=groupForm.value!;if(await run(()=>manage('rename',f.groupId,f.name.trim(),[])))groupForm.value=null;}
+async function addMembers(){const f=groupForm.value!;if(await run(()=>manage('add',f.groupId,null,f.picked)))f.picked=[];}
+const removeMember=(id:string)=>run(()=>manage('remove',groupForm.value!.groupId,null,[id]));
+async function leaveGroup(){const f=groupForm.value!;if(await run(()=>manage('leave',f.groupId,null,[]))){groupForm.value=null;selected.value='';}}
+function back(){if(groupForm.value){groupForm.value=null;return true;}if(editing.value){editing.value=false;return true;}if(selected.value){selected.value='';return true;}return false;}
 defineExpose({back});
 async function send(){const t=thread.value; if(!t?.send)return;const id=t.id,text=drafts.value[id]; if(!text?.trim())return;const cmd=t.send(text);if(await run(()=>act(cmd)))drafts.value[id]='';}
 const receiptIds=computed(()=>{const visible=new Set(rows.value.map(m=>m.id));const unread=thread.value?.id.startsWith('group:')?groupUnread(state.value):state.value.phone.filter(m=>!m.read);return unread.filter(m=>m.npcId===thread.value?.contactId&&visible.has(m.id)).map(m=>m.id);});
@@ -54,9 +71,31 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
   <label>姓名<input v-model="profile.name" required maxlength="40"></label><label>形象<select v-model="profile.portraitId"><option value="deepseek">形象一</option><option value="xiaoyang">形象二</option><option value="claude">形象三</option></select></label><label>介绍<textarea v-model="profile.summary" rows="4" maxlength="500"/></label>
   <button type="button" :disabled="model.busy||working" @click="run(async()=>{profile.summary=await actions.generatePhoneIntro!(profile)})">写一段介绍</button><button class="hs-primary" :disabled="model.busy||working">保存名片</button></form>
 
+<form v-else-if="groupForm" class="hs-form hs-card ms-group" @submit.prevent="formGroup?renameGroup():createGroup()">
+  <div class="ms-editor-head"><Avatar :name="groupForm.name||'群'"/><h3>{{formGroup?'群聊设置':'发起群聊'}}</h3></div>
+  <template v-if="!formGroup||formGroup.custom">
+    <label>群名<input v-model="groupForm.name" required :maxlength="CUSTOM_GROUP_LIMITS.name" placeholder="给群起个名字"></label>
+    <button v-if="formGroup" class="hs-primary" :disabled="model.busy||working||!groupForm.name.trim()||groupForm.name.trim()===formGroup.name">保存群名</button>
+  </template>
+  <section v-if="formGroup"><strong>群成员（{{formGroup.memberCount}}）</strong>
+    <p v-for="m in formGroup.members" :key="m.id" class="ms-member"><span>{{m.name}}</span>
+      <button v-if="formGroup.custom" type="button" class="hs-chip" :disabled="model.busy||working||formGroup.members.length<=1" @click="removeMember(m.id)">移出</button></p>
+    <p v-if="!formGroup.custom" class="ms-hint">这个群的成员和群名由群里的人决定。</p></section>
+  <section v-if="!formGroup||formGroup.custom"><strong>{{formGroup?'拉人进群':'选择联系人'}}</strong>
+    <label v-for="c in groupCandidates" :key="c.id" class="ms-pick"><input v-model="groupForm.picked" type="checkbox" :value="c.id" :disabled="!groupForm.picked.includes(c.id)&&groupForm.picked.length>=pickLimit">{{c.name}}</label>
+    <p v-if="!groupCandidates.length" class="ms-hint">没有可以拉进群的联系人。</p>
+    <button v-if="formGroup" type="button" class="hs-primary" :disabled="model.busy||working||!groupForm.picked.length" @click="addMembers">拉进群</button>
+    <button v-else class="hs-primary" :disabled="model.busy||working||!groupForm.name.trim()||groupForm.picked.length<CUSTOM_GROUP_LIMITS.minMembers">建群（已选 {{groupForm.picked.length}} 人）</button>
+    <p v-if="!formGroup" class="ms-hint">至少选 {{CUSTOM_GROUP_LIMITS.minMembers}} 位联系人。</p></section>
+  <section v-if="formGroup"><button v-if="!groupForm.leaving" type="button" class="hs-chip" @click="groupForm.leaving=true">退出群聊</button>
+    <template v-else><p class="ms-hint">{{formGroup.custom?'退出后这个群会从列表里消失，聊天记录也不再显示。':'退出后要等群里的人再邀请你才能回来。'}}</p>
+      <div class="ms-toolbar"><button type="button" class="hs-danger" :disabled="model.busy||working" @click="leaveGroup">确定退出</button><button type="button" class="hs-chip" @click="groupForm.leaving=false">取消</button></div></template></section>
+</form>
+
 <template v-else-if="thread">
   <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)"/><h3>{{thread.name}}</h3>
-    <button v-if="state.contacts.some(c=>c.id===thread!.contactId)" class="hs-chip" @click="startEditor(thread.contactId)">编辑名片</button></header>
+    <button v-if="state.contacts.some(c=>c.id===thread!.contactId)" class="hs-chip" @click="startEditor(thread.contactId)">编辑名片</button>
+    <button v-if="currentGroup" class="hs-chip" @click="openGroupForm(currentGroup.id)">群设置</button></header>
   <div ref="box" class="hs-conversation" role="log">
     <template v-for="(r,i) in rows" :key="r.id"><p v-if="divider(i)" class="ms-time">{{divider(i)}}</p>
       <article class="hs-bubble" :data-message-id="r.id" :data-out="r.outgoing"><small v-if="group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small><p>{{r.text}}</p>
@@ -71,7 +110,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 </template>
 
 <template v-else>
-  <div class="ms-toolbar"><button class="hs-chip" @click="startEditor()"><Glyph name="plus"/>新建名片</button></div>
+  <div class="ms-toolbar"><button class="hs-chip" @click="startEditor()"><Glyph name="plus"/>新建名片</button><button class="hs-chip" @click="openGroupForm()"><Glyph name="plus"/>发起群聊</button></div>
   <label class="hs-search"><Glyph name="search"/><input v-model="search" type="search" maxlength="40" aria-label="搜索联系人" placeholder="搜索联系人"></label>
   <section v-if="notifications.length" class="hs-card ms-record"><strong>通知</strong><p v-for="n in notifications" :key="n.id">{{n.text}}</p><button class="hs-chip" @click="run(()=>act({type:'read_notifications'}))">通知标为已读</button></section>
   <article v-for="r in requests" :key="r.id" class="hs-card ms-record"><strong>{{r.name}}</strong><p>{{r.quote}}</p><div class="ms-toolbar"><button v-for="accept in [true,false]" :key="String(accept)" :class="accept?'hs-primary':''" @click="run(()=>act({type:'resolve_contact_request',id:r.id,accept}))">{{accept?'接受':'婉拒'}}</button></div></article>
