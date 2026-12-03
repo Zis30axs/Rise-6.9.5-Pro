@@ -189,6 +189,8 @@ export interface WorldState {
   npcGiftDaily?: import('../runtime/npc-gift-traits').NpcGiftDailyState;
   /** Canonical clothing details and selected Live2D look, shared across viewpoints. */
   wardrobe?: import('../runtime/wardrobe-state').WardrobeState;
+  /** Story-created people and every NPC's belongings, shared across viewpoints. */
+  npcWorld?: import('../runtime/npc-world').NpcWorldState;
   player: PlayerState;
   /** Quantities count individual uses, not purchased packages. */
   storyItems?: import('../runtime/story-items').RegisteredStoryItem[];
@@ -292,6 +294,8 @@ export type StoryAction =
   | { type: 'takeaway'; serviceId: string; quantity: number }
   | { type: 'gift'; itemId: string; quantity: number; npcId: string; affinityDelta: number; reason: string }
   | { type: 'create_item'; itemId: string; quantity: number; reason: string; definition?: import('../runtime/story-items').StoryItemDetails }
+  | { type: 'create_npc'; npcId: string; reason: string; definition?: import('../runtime/npc-world').StoryNpcDetails }
+  | { type: 'npc_give'; npcId: string; itemId: string; quantity: number; reason: string }
   | { type: 'receive_scene_gift'; npcId: string; itemId: string }
   | { type: 'npc_trait_gift'; npcId: string; itemId: string; quantity: number; traitId: string; reason: string }
   | { type: 'mutsumi_balance'; delta: number; reason: string }

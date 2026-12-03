@@ -10,6 +10,7 @@ import { activeOtherSideNpcLocation } from './other-side';
 import { isNpcUnderCourtRestriction } from './court-legal-effects';
 import { residentSocialAgendaPresence } from './social-agenda';
 import { resolveWeather, weatherNarrative } from './weather';
+import { storyNpcPeople } from './npc-world';
 
 export interface WorldScenePerson extends ScenePerson {
   protagonistId?: ProtagonistId;
@@ -47,6 +48,8 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
   const people: WorldScenePerson[] = state.interior
     ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hidden)
     : scene ? getScenePeople(scene, state.contacts, state.clock, hidden) : [];
+  // Story-created people stand where the narrative placed them, until they leave.
+  people.push(...storyNpcPeople(state, scene));
   // Emma's standing legal partner also attends the actual court when retained
   // for this case, without changing other residents' authored daily schedules.
   const trial = state.courtroom?.active;

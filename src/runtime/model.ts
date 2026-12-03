@@ -52,6 +52,7 @@ import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
   secondMysteryVisitorPresent, MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID } from './mystery-visitor';
 import { storyActionFingerprint, validateStoryActions } from './story-actions';
+import { addToNpcBag, adoptNpcStoryItem, npcBagItem, npcBagOwner, parseNpcWorld, placeStoryNpc, takeFromNpcBag } from './npc-world';
 import { CONTACT_PROFILE_LIMITS, isCharacterPortraitId, legacyCharacterProfile, validateContactProfileInput } from './characters';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { detectIllnessTransition, getIllnessDebuffs } from './illness';
@@ -476,7 +477,8 @@ function parseScenePresence(
     }
   }
   const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
-  if (scene.encounterId && !(deferProtagonists && isProtagonistEncounter(scene.encounterId))) {
+  // Story-created people are checked against the shared registry once the whole save is read.
+  if (scene.encounterId && !(deferProtagonists && isProtagonistEncounter(scene.encounterId)) && !isStoryNpcEncounter(scene.encounterId)) {
     const cafeInterior = interior?.roomId === MARGO_CAFE_ROOM_ID ? interior : null;
     const targetLocationId = cafeInterior?.roomId ?? sceneLocationId(scene.areaId);
     const people = cafeInterior ? getInteriorPeopleForValidation(cafeInterior.roomId) : getScenePeople(scene, [], clock);
@@ -743,6 +745,11 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
     validatePersonalEquipment(personal, owner);
     ensurePersonalKeepsake(personal, owner);
   }
+  for (const view of state.protagonists ? protagonistViews(state) : [state]) {
+    const encounterId = view.scene?.encounterId;
+    if (encounterId && isStoryNpcEncounter(encounterId) && !state.npcWorld?.npcs.some(row => row.npcId === encounterId))
+      return invalid('scene.encounterId 指向未登记的人物');
+  }
   for (const view of protagonistViews(state)) {
     if (!view.scene?.encounterId || !isProtagonistEncounter(view.scene.encounterId)) continue;
     if (view.protagonists && view.scene.encounterId === protagonistSceneId(activeProtagonist(view))) return invalid('scene.encounterId 不能指向当前主角');
@@ -811,13 +818,14 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasMysteryVisitor = version === '1.11.0' && Object.hasOwn(value, 'mysteryVisitor');
   const hasAnthropicVisitor = version === '1.11.0' && Object.hasOwn(value, 'anthropicVisitor');
   const hasStoryItems = version === '1.11.0' && Object.hasOwn(value, 'storyItems');
+  const hasNpcWorld = version === '1.11.0' && Object.hasOwn(value, 'npcWorld');
   const hasMorale = version === '1.8.0' || (version === '1.9.0' || version === '1.10.0' || version === '1.11.0');
   const hasInventory = version === '1.7.0' || hasMorale;
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasAirTraffic = hasInterior || version === '1.2.0';
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasAirTraffic ? ['airTraffic'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasAirTraffic ? ['airTraffic'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -861,6 +869,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     ...(hasWorldChronicle ? { worldChronicle: parseWorldChronicleState(state.worldChronicle) } : {}),
     ...(hasNpcGiftDaily ? { npcGiftDaily: parseNpcGiftDailyState(state.npcGiftDaily) } : {}),
     ...(hasWardrobe ? { wardrobe: parseWardrobeState(state.wardrobe) } : {}),
+    ...(hasNpcWorld ? { npcWorld: parseNpcWorld(state.npcWorld) } : {}),
     locationId,
     scene: version === '1.0.0' || savedScene === null ? null : parseScenePresence(savedScene, parsedInterior, deferProtagonists, parsedClock),
     interior: parsedInterior,
@@ -981,6 +990,13 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   }
   if (!hasYen) migrateHistoricalMoney(result);
   return result;
+}
+
+const isStoryNpcEncounter = (personId: string) => personId.startsWith('npc-');
+/** The bag behind a person or contact ID; null for playable protagonists. */
+function npcPersonBag(state: WorldState, personId: string): string | null {
+  const contact = state.contacts.find(row => row.id === personId || row.sourcePersonId === personId);
+  return npcBagOwner(contact ?? { id: personId, sourcePersonId: null });
 }
 
 /** Apply a validated sequence on a private clone; the caller alone persists it. */
@@ -1109,12 +1125,42 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         note(next, `获得${item.name} ${action.quantity} ${item.useUnit}。${action.reason}`);
         break;
       }
+      case 'create_npc': {
+        if (!next.interior && !next.scene) next.scene = worldScenePresence(next);
+        const npc = placeStoryNpc(next, action.npcId, action.definition);
+        note(next, `${npc.definition.name}（${npc.definition.identity}）出现在身边。${action.reason}`);
+        break;
+      }
+      case 'npc_give': {
+        const authorityState: WorldState = { ...next, protagonists: worldAuthority?.protagonists };
+        const person = worldSceneRoster(authorityState)
+          .find(({ person, canTalk }) => canTalk && !person.protagonistId && person.id === action.npcId)?.person;
+        if (!person) throw new Error('对方必须在身边才能当面递东西。');
+        const holder = npcPersonBag(next, person.id);
+        if (!holder) throw new Error('主角之间请使用各自的背包。');
+        const item = npcBagItem(next, action.itemId);
+        if (!item) throw new Error('这件物品没有登记。');
+        const owned = next.inventory.find(row => row.itemId === action.itemId);
+        if ((owned?.quantity ?? 0) + action.quantity > INVENTORY_ITEM_LIMIT)
+          throw new Error(`${item.name}最多可保存 ${INVENTORY_ITEM_LIMIT} ${item.useUnit}。`);
+        if (takeFromNpcBag(next, holder, action.itemId, action.quantity) !== action.quantity)
+          throw new Error(`${person.name}没有这么多${item.name}。`);
+        adoptNpcStoryItem(next, action.itemId);
+        if (owned) owned.quantity += action.quantity;
+        else next.inventory.push({ itemId: action.itemId, quantity: action.quantity });
+        note(next, `${person.name}递来${item.name} ${action.quantity} ${item.useUnit}。${action.reason}`);
+        break;
+      }
       case 'receive_scene_gift':
       case 'npc_trait_gift': {
         if (action.type === 'receive_scene_gift' && !sceneGiftOffers(courtView(next)).some(
           offer => offer.npcId === action.npcId && offer.itemId === action.itemId)) throw new Error('此时无法当面收下这份礼物。');
         const quantity = action.type === 'receive_scene_gift' ? 1 : action.quantity;
         const item = getStoreItem(action.itemId)!;
+        // Authored gifts come from the giver's own source (garden, shop, home);
+        // anything of the same kind already in the giver's bag is handed over first.
+        const giverBag = npcPersonBag(next, action.npcId);
+        if (giverBag) takeFromNpcBag(next, giverBag, action.itemId, quantity);
         const entry = next.inventory.find(row => row.itemId === action.itemId);
         if (entry) {
           if (entry.quantity + quantity > INVENTORY_ITEM_LIMIT)
@@ -1608,6 +1654,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const owned = next.inventory.find(entry => entry.itemId === action.itemId);
       if (!owned || owned.quantity < action.quantity) throw new Error('背包中的礼物数量不足，无法赠送。');
       next.inventory = next.inventory.flatMap(entry => entry.itemId !== action.itemId ? [entry] : entry.quantity > action.quantity ? [{ ...entry, quantity: entry.quantity - action.quantity }] : []);
+      // The gift now belongs to the recipient; a playable protagonist keeps her own inventory instead.
+      const holder = npcBagOwner(contact);
+      if (holder) addToNpcBag(next, holder, action.itemId, action.quantity);
       const before = contact.affinity;
       contact.affinity = adjustedAffinity(before, action.affinityDelta);
       note(next, `将${item.name} ${action.quantity} ${item.useUnit}送给${contact.name}，关系 +${contact.affinity - before}。${action.reason.trim()}`);
@@ -2338,10 +2387,14 @@ function verifySocialConsentEvidence(state: WorldState, reply: GeneratedStory): 
     const who = action.type === 'exchange_contact' ? action.npcId : action.targetId;
     const contact = state.contacts.find(row => row.id === who || row.sourcePersonId === who);
     const person = people.find(row => row.id === (contact?.sourcePersonId ?? who) || row.contactId === who);
+    // A person created earlier in this same reply speaks under the name the reply gave her.
+    const created = (reply.worldActions ?? []).find((row): row is Extract<StoryAction, { type: 'create_npc' }> =>
+      row.type === 'create_npc' && row.npcId === who);
+    const names = person ? [person.name, person.candidateName]
+      : created ? [created.definition?.name ?? state.npcWorld?.npcs.find(row => row.npcId === who)?.definition.name] : [];
     const statement = action.type === 'exchange_contact' ? action.consentQuote : action.responseQuote;
-    if (!person || !statement || !dialogue.some(line =>
-      (line.speaker === person.name || line.speaker === person.candidateName) &&
-      line.text.trim() === statement.trim())) {
+    if (!names.length || !statement || !dialogue.some(line =>
+      names.includes(line.speaker) && line.text.trim() === statement.trim())) {
       throw new Error('交换联系方式或当面邀约缺少对方本轮明确说出的回应；本轮没有修改状态。');
     }
   }
@@ -2379,7 +2432,8 @@ function commitNarrativeMessaging(state: WorldState, actions: readonly StoryActi
 /** A talk with no move before it opens the turn, exactly as if the talk button had been pressed first. */
 function leadingTalk(actions: readonly StoryAction[]): string | null {
   for (const action of actions) {
-    if (action.type === 'travel' || action.type === 'go_home') return null;
+    // A person created this turn only stands here once the actions settle in order.
+    if (action.type === 'travel' || action.type === 'go_home' || action.type === 'create_npc') return null;
     if (action.type === 'talk') return action.personId;
   }
   return null;

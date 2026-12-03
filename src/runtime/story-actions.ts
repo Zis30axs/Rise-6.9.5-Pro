@@ -1,5 +1,8 @@
 import { isConfessionStatus } from './affinity-tiers';
 import { MAX_STORY_ITEM_TYPES, parseStoryItemDetails, storyItemId } from './story-items';
+import { MAX_STORY_NPCS, parseStoryNpcDetails, storyNpcId, type StoryNpcDetails } from './npc-world';
+import { allResidentCast } from './npc-cast';
+import { protagonistNames } from './protagonist-world';
 import { equipmentCatalog, getEquipmentItem } from './equipment';
 import type { StoryAction, WorldState } from '../frontend/types';
 import { sceneLandmarks } from '../frontend/scene-layout';
@@ -65,6 +68,11 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
   const storyItems = new Map(state.storyItems?.map(row => [row.itemId, row.definition]));
   const knownItem = (itemId: string) => storyItems.has(itemId) || !!getStoreItem(itemId);
   const receivedSceneItems = new Set<string>();
+  const storyNpcs = new Map<string, StoryNpcDetails>(state.npcWorld?.npcs.map(row => [row.npcId, row.definition]));
+  const createdThisTurn = (personId: unknown, before: number) => value.slice(0, before).some(prior => !!prior && typeof prior === 'object' &&
+    (prior as Record<string, unknown>).type === 'create_npc' && (prior as Record<string, unknown>).npcId === personId);
+  const takenNames = () => new Set([...Object.values(protagonistNames), ...state.contacts.map(row => row.name.trim()),
+    ...allResidentCast.flatMap(row => [row.name, ...row.aliases]), ...[...storyNpcs.values()].map(row => row.name)]);
   const seenNpcTraitGifts = new Set<string>();
   const courtObservations = value.filter(item => !!item && typeof item === 'object' &&
     (item as Record<string, unknown>).type === 'service' &&
@@ -112,7 +120,7 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const personId = text(item.personId, 100, `${path} 搭话对象`);
         // After a move in the same turn, presence is checked when the actions settle in order.
         const movedFirst = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
-          ['travel', 'go_home'].includes(String((prior as Record<string, unknown>).type)));
+          ['travel', 'go_home', 'create_npc'].includes(String((prior as Record<string, unknown>).type)));
         if (replayTurnId || movedFirst) return { type: 'talk', personId };
         const person = worldSceneRoster(state).find(row => row.person.id === personId && row.canTalk)?.person;
         if (!person) return invalid(`${path} 搭话对象必须此刻在场且可以交谈`);
@@ -121,6 +129,9 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
       case 'exchange_contact': {
         const item = record(raw, ['type', 'npcId', 'consentQuote'], path);
         if (typeof item.npcId !== 'string') return invalid(`${path} 新联系人身份`);
+        // A person created earlier this turn is checked when the actions settle in order.
+        if (createdThisTurn(item.npcId, index) && !state.contacts.some(contact => contact.id === item.npcId || contact.sourcePersonId === item.npcId))
+          return { type: 'exchange_contact', npcId: item.npcId, consentQuote: text(item.consentQuote, 300, `${path} 对方的确认`) };
         const person = worldSceneRoster(state).find(row => row.person.id === item.npcId && !row.person.protagonistId && row.canTalk)?.person;
         if (!person)
           return invalid(`${path} 双方必须实际见面`);
@@ -251,6 +262,41 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         } else if (!existing) return invalid(path + ' 新物品需要定义');
         return { type: 'create_item', itemId, quantity: number(row.quantity, 1, STORY_ACTION_LIMITS.quantity, path),
           reason: text(row.reason, 240, path), ...(definition ? { definition } : {}) };
+      }
+      case 'create_npc': {
+        const hasDefinition = Object.hasOwn(raw, 'definition');
+        const row = record(raw, ['type', 'npcId', 'reason', ...(hasDefinition ? ['definition'] : [])], path);
+        const npcId = storyNpcId(row.npcId);
+        const existing = storyNpcs.get(npcId);
+        let definition: StoryNpcDetails | undefined;
+        try { definition = hasDefinition ? parseStoryNpcDetails(row.definition) : undefined; }
+        catch (err) { return invalid(`${path} ${err instanceof Error ? err.message : '人物定义'}`); }
+        if (definition) {
+          if (existing && JSON.stringify(existing) !== JSON.stringify(definition)) return invalid(path + ' 不能改写已登记的人物');
+          if (!existing && (storyNpcs.size >= MAX_STORY_NPCS || takenNames().has(definition.name)))
+            return invalid(path + ' 人物已达上限，或与主角、固定角色、联系人、已登记人物同名');
+          storyNpcs.set(npcId, definition);
+        } else if (!existing) return invalid(path + ' 新人物需要定义');
+        if (value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
+          (prior as Record<string, unknown>).type === 'create_npc' && (prior as Record<string, unknown>).npcId === npcId))
+          return invalid(path + ' 同一人物每轮只出现一次');
+        return { type: 'create_npc', npcId, reason: text(row.reason, 240, `${path} 出现依据`), ...(definition ? { definition } : {}) };
+      }
+      case 'npc_give': {
+        const item = record(raw, ['type', 'npcId', 'itemId', 'quantity', 'reason'], path);
+        const npcId = text(item.npcId, 100, `${path} 赠送人`);
+        const itemId = text(item.itemId, 100, `${path} 物品`);
+        const quantity = number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`);
+        const settledLater = !!replayTurnId || value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
+          ['travel', 'go_home', 'create_npc', 'gift'].includes(String((prior as Record<string, unknown>).type)));
+        if (!settledLater) {
+          const person = worldSceneRoster(state).find(row => row.person.id === npcId && row.canTalk && !row.person.protagonistId)?.person;
+          if (!person) return invalid(`${path} 赠送人必须此刻在身边`);
+          const contact = state.contacts.find(row => row.id === person.id || row.sourcePersonId === person.id);
+          const held = state.npcWorld?.bags[contact?.sourcePersonId ?? contact?.id ?? person.id]?.find(row => row.itemId === itemId)?.quantity ?? 0;
+          if (held < quantity) return invalid(`${path} 对方没有这么多该物品`);
+        }
+        return { type: 'npc_give', npcId, itemId, quantity, reason: text(item.reason, 240, `${path} 赠送依据`) };
       }
       case 'receive_scene_gift': {
         const row = record(raw, ['type', 'npcId', 'itemId'], path);

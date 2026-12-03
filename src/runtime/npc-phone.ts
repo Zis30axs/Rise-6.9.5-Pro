@@ -12,6 +12,7 @@ import { MAJO_GROUP_ID, MAJO_GROUP_NAME, residentById, residentCast, residentGro
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { mutsumiBalanceStatus, mutsumiBalanceValue } from './mutsumi-balance';
 import { MUTSUMI_OWNER_ID } from './strategy';
+import { storyNpcPeople } from './npc-world';
 
 export interface ContactProposal {
   kind: 'contact' | 'group';
@@ -262,9 +263,9 @@ function nearbyEncounterPerson(state: WorldState, npcId: string) {
   if (state.protagonists && isProtagonistPerson(npcId)) return null;
   if (!state.scene || state.scene.encounterId !== npcId) return null;
   const targetLocationId = state.interior?.roomId ?? sceneLocationId(state.scene.areaId);
-  const people = state.interior
+  const people = [...(state.interior
     ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hiddenProtagonistPersons(state))
-    : getScenePeople(state.scene, state.contacts, state.clock, hiddenProtagonistPersons(state));
+    : getScenePeople(state.scene, state.contacts, state.clock, hiddenProtagonistPersons(state))), ...storyNpcPeople(state)];
   return people.find(person => person.id === npcId && isSameScenePlace(person, targetLocationId, !!state.interior)) ?? null;
 }
 

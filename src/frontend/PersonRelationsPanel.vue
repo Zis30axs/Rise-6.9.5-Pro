@@ -7,6 +7,7 @@ import mutsumiNeutralUrl from '../../assets/downtown-art/characters/mutsumi/unif
 import sakikoNeutralUrl from '../../assets/downtown-art/characters/sakiko/uniform/neutral.webp';
 import { isProtagonistId, type ProtagonistId } from '../runtime/dual-protagonists';
 import { activeProtagonist as readActiveProtagonist } from '../runtime/protagonist-world';
+import { isProtagonistPerson, npcBagContext, npcBagOwner } from '../runtime/npc-world';
 import {
   buildIdentityRelationshipMesh,
   getIdentityCardCatalog,
@@ -67,6 +68,16 @@ const isAtAnchorZone = computed<boolean>(
 const currentLocationLabel = computed<string>(() =>
   resolveLocationName(props.model.state.locationId)
 );
+
+/** What this person is carrying now; playable protagonists keep their own inventory elsewhere. */
+const heldItems = computed(() => {
+  const card = activeCard.value;
+  if (isProtagonistId(card.id) || isProtagonistPerson(card.personId)) return [];
+  const contact = props.model.state.contacts.find(row =>
+    row.id === card.id || row.id === card.personId || row.sourcePersonId === card.personId);
+  const owner = contact ? npcBagOwner(contact) : card.personId;
+  return owner ? npcBagContext(props.model.state, [owner])[0]?.items ?? [] : [];
+});
 
 const standingPreviewUrl = computed<string | null>(() => {
   if (activeCard.value.id === 'bang-mutsumi') return mutsumiNeutralUrl;
@@ -357,6 +368,12 @@ const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: 
         <p v-if="activeCard.quote" class="person-profile-quote">{{ activeCard.quote }}</p>
         <div class="idcard-trait-list">
           <span v-for="trait in activeCard.traits" :key="trait" class="idcard-trait-chip">{{ trait }}</span>
+        </div>
+        <div v-if="heldItems.length" class="person-held-items" data-person-held-items>
+          <h6>随身物品</h6>
+          <ul>
+            <li v-for="item in heldItems" :key="item.itemId">{{ item.name }} <small>× {{ item.quantity }}{{ item.unit }}</small></li>
+          </ul>
         </div>
         <button
           v-if="standingPreviewUrl"
