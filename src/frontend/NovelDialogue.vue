@@ -23,7 +23,7 @@ const props = defineProps<{
   memoryScope?: string;
   recognizesSpeaker: (speaker: string) => boolean;
   speakerAvatar?: (speaker: string, viewpoint: string) => MapAvatarIdentity;
-  readSpeakerDetails?: (speaker: MapAvatarIdentity, entryId: string, viewpoint: string) => NovelSpeakerDetails;
+  readSpeakerDetails?: (speaker: MapAvatarIdentity, entryId: string, viewpoint: string, label: string) => NovelSpeakerDetails;
   invitationPair?: NovelInvitationPortraitPair | null;
   focusTarget?: { id: string; token: number };
 }>();
@@ -81,7 +81,7 @@ function openSpeakerDetails(event: MouseEvent) {
   const speaker = speakerAvatar.value;
   const dialog = speakerDialog.value;
   if (!row || !speaker || !props.active || !dialog || dialog.open) return;
-  speakerDetails.value = props.readSpeakerDetails?.(speaker, row.entryId, row.viewpoint) ?? {};
+  speakerDetails.value = props.readSpeakerDetails?.(speaker, row.entryId, row.viewpoint, row.speaker.trim()) ?? {};
   (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
   dialog.showModal();
 }

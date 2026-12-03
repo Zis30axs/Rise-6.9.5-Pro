@@ -73,7 +73,7 @@ describe('小说模式逐句阅读（切换角色与切换聊天重进）', () =
     expect(dialog.open).toBe(true);
     expect(dialog.textContent).toContain('米色开衫');
     expect(dialog.textContent).toContain('还是等她先说吧。');
-    expect(readSpeakerDetails).toHaveBeenCalledWith({ name: '素世' }, 'entry-2', '长崎素世');
+    expect(readSpeakerDetails).toHaveBeenCalledWith({ name: '素世' }, 'entry-2', '长崎素世', '素世');
     expect(reader.dataset.segment).toBe(cursor);
 
     host.querySelector<HTMLButtonElement>('button[aria-label="上一句剧情"]')!.click();

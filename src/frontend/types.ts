@@ -205,6 +205,8 @@ export interface WorldState {
     otherSideBeats?: { protagonists: import('../runtime/dual-protagonists').ProtagonistId[]; text: string }[];
     /** Continuation of the current viewpoint following the simultaneous beat. */
     returnStory?: string;
+    /** Unspoken thoughts of the speakers in this entry; readers see them on the person card. */
+    innerThoughts?: import('../runtime/inner-thoughts').InnerThought[];
   }[];
 }
 
@@ -338,6 +340,8 @@ export interface OtherSideEvent {
 }
 
 export interface GeneratedStory {
+  /** Unspoken thoughts of this turn's speakers, saved on the story entry for the person card. */
+  innerThoughts?: import('../runtime/inner-thoughts').InnerThought[];
   /** Structured in-scene clothing changes. These are committed atomically with the story. */
   wardrobeUpdates?: import('../runtime/wardrobe-state').WardrobeUpdate[];
   /** Optional character-authored pages; not world actions or character knowledge grants. */

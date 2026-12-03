@@ -1,4 +1,5 @@
 import { savedOutingLocation } from './legacy-outing-places';
+import { parseSavedInnerThoughts } from './inner-thoughts';
 import { academicEquipment, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
@@ -922,8 +923,11 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       const hasParticipants = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'participantIds');
       const hasSideBeats = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'otherSideBeats');
       const hasReturnStory = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'returnStory');
+      const hasInnerThoughts = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'innerThoughts');
       const item = object(value, ['id', 'role', 'text', ...(hasParticipants ? ['participantIds'] : []),
-        ...(hasSideBeats ? ['otherSideBeats'] : []), ...(hasReturnStory ? ['returnStory'] : [])], path);
+        ...(hasSideBeats ? ['otherSideBeats'] : []), ...(hasReturnStory ? ['returnStory'] : []),
+        ...(hasInnerThoughts ? ['innerThoughts'] : [])], path);
+      if (hasInnerThoughts && item.role !== 'assistant') return invalid(`${path}.innerThoughts`);
       if (item.role !== 'user' && item.role !== 'assistant') return invalid(`${path}.role`);
       let participantIds: string[] | undefined;
       if (hasParticipants) {
@@ -954,7 +958,8 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
         text: text(item.text, `${path}.text`, STATE_LIMITS.storyText),
         ...(participantIds ? { participantIds } : {}),
         ...(otherSideBeats ? { otherSideBeats } : {}),
-        ...(hasReturnStory ? { returnStory: text(item.returnStory, `${path}.returnStory`, 2000) } : {}) };
+        ...(hasReturnStory ? { returnStory: text(item.returnStory, `${path}.returnStory`, 2000) } : {}),
+        ...(hasInnerThoughts ? { innerThoughts: parseSavedInnerThoughts(item.innerThoughts, `${path}.innerThoughts`) } : {}) };
     })),
   };
   if (result.scene?.areaId === 'construction-site' && result.locationId === 'neighborhood') result.locationId = 'construction-site';
@@ -2496,7 +2501,7 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
       ...(requestedMajor !== undefined ? { strategyMajor: requestedMajor } : {}) }
     : validateGeneratedStory(modelResult, before);
   const { weeklySummary, contactRequests, phoneDecision, otherSide, returnStory,
-    strategyUpdates, strategyMajor, wardrobeUpdates, notebookPages: _notebookPages, ...legacyResult } = validated;
+    strategyUpdates, strategyMajor, wardrobeUpdates, notebookPages: _notebookPages, innerThoughts, ...legacyResult } = validated;
   if (alreadyCommitted && wardrobeUpdates?.some(update => before.wardrobe?.[update.person]?.changedTurnId !== ids.assistantId))
     throw new Error('重复剧情 ID 不得补写新的衣着变化');
   const narrativeActions = legacyResult.worldActions ?? [];
@@ -2536,6 +2541,11 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   const withChronicle = acknowledgeWorldChronicle(turnStart, next, alreadyCommitted ? undefined : worldChronicleReceipt);
   const withGiftDaily = acknowledgeNpcGiftDaily(turnStart, withChronicle, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
   const withBalance = applyMutsumiBalanceTurn(turnStart, withGiftDaily, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
+  // A replay keeps the thoughts saved with the original turn.
+  if (!alreadyCommitted && innerThoughts?.length) {
+    const entry = withBalance.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
+    if (entry) entry.innerThoughts = innerThoughts.map(row => ({ ...row }));
+  }
   return parseState(commitWardrobeUpdates(seedWardrobe(withBalance, alreadyCommitted ? undefined : wardrobeBootstrap),
     alreadyCommitted ? [] : wardrobeUpdates ?? [], ids.assistantId));
 }

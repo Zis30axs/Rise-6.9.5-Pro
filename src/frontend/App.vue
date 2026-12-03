@@ -47,6 +47,7 @@ import { isNyamuSpeaker } from './nyamu-art';
 import { hasProtagonistPhonePose } from './protagonist-phone-art';
 import type { NovelSegment, NovelSpeakerDetails } from './novel-dialogue';
 import { novelSpeakerProfile } from './novel-speaker-profile';
+import { innerThoughtFor } from '../runtime/inner-thoughts';
 import { resolveNovelInvitationPortraitPair, type NovelInvitationPortraitFocus } from './novel-invitation-portraits';
 import { readPresentationMode, savePresentationMode, type PresentationMode } from './presentation-mode';
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
@@ -345,8 +346,9 @@ function readNovelSpeakerOutfit(speaker: MapAvatarIdentity, latest: boolean): Pi
   return outfit ? { outfit: [{ label: outfit.label, text: outfit.description }] } : {};
 }
 
-function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, viewpoint: string): NovelSpeakerDetails {
+function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, viewpoint: string, label: string): NovelSpeakerDetails {
   const { state } = props.model;
+  const innerThought = innerThoughtFor(state.story.find(entry => entry.id === entryId)?.innerThoughts, label, speaker.name);
   const viewer = PROTAGONISTS.find(id => protagonistNames[id] === viewpoint) ?? null;
   const latest = state.story.at(-1)?.id === entryId && viewer === currentProtagonist.value;
   const profile = novelSpeakerProfile(state, {
@@ -355,7 +357,7 @@ function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, vi
     viewpoint: viewer,
     ...(latest ? { present: { people: scenePeople.value, place: currentRoom.value ? currentRoom.value.label : currentLocation.value.name } } : {}),
   });
-  return { ...profile, ...readNovelSpeakerOutfit(speaker, latest) };
+  return { ...profile, ...readNovelSpeakerOutfit(speaker, latest), ...(innerThought ? { innerThought } : {}) };
 }
 
 function readDialogueSegment(segment: NovelSegment) { historyPortrait.value = true; novelSegment.value = segment; }
