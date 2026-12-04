@@ -10,8 +10,9 @@ import {appiePayBalance} from '../../runtime/dual-protagonists';
 import {resolveWeather,weatherNarrative} from '../../runtime/weather';
 import {formatGameNumber} from '../format-game-number';
 import type {ShellActions,ShellModel} from '../types';
-import {colorScheme,compoundGrowth,convertBase,evaluateExpression,majorIdForApp,tempoTable,textStats} from './major-tools';
+import {colorScheme,compoundGrowth,evaluateExpression,majorIdForApp,tempoTable,textStats} from './major-tools';
 import Bands from './Bands.vue';
+import CodeTerminal from './CodeTerminal.vue';
 const props=defineProps<{model:ShellModel;actions:ShellActions;app:string}>();
 const state=computed(()=>props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)));
 const owner=computed(()=>activeProtagonist(props.model.state));
@@ -24,6 +25,7 @@ const today=computed(()=>gameWeekday(state.value.clock.day));
 const lessons=computed(()=>major.value?getAcademicTimetable(major.value.id):[]);
 const lecturesStarted=computed(()=>hasStartedAcademicWeek(state.value.clock.day));
 const progress=computed(()=>major.value?major.value.subjects.map(s=>getAcademicProgress(state.value.academics,s.id)).filter(p=>!!p):[]);
+const progressRows=computed(()=>progress.value.filter((p):p is NonNullable<typeof p>=>!!p));
 /** Runs a tool and keeps its message instead of throwing into the page. */
 function attempt<T>(work:()=>T):{ok:T|null;error:string}{try{return {ok:work(),error:''};}catch(e){return {ok:null,error:e instanceof Error?e.message:'无法计算'};}}
 const yen=(n:number)=>'¥'+formatGameNumber(Math.round(n));
@@ -33,8 +35,7 @@ const status=(id:string)=>getLocationStatus(id,state.value.clock);
 const law=computed(()=>lawOwner(state.value)), lawCase=computed(()=>currentLawCase(state.value));
 // 计算机
 const backendJob=locationServiceCatalog.find(s=>s.id===CONSTRUCTION_BACKEND_JOB_ID);
-const baseInput=ref('255'),base=ref<2|8|10|16>(10);
-const baseResult=computed(()=>attempt(()=>convertBase(baseInput.value,base.value)));
+const codeJob=computed(()=>backendJob?{label:backendJob.label,status:status('construction-site')?.statusLabel??'',hours:status('construction-site')?.hoursLabel??'',pay:yen(backendJob.payout ?? 0),minutes:backendJob.minutes}:null);
 // 经济
 const balance=computed(()=>state.value.protagonists?appiePayBalance(state.value.protagonists.accounts,owner.value)/100:null);
 const spent=computed(()=>(state.value.protagonists?.orders??[]).filter(o=>o.owner===owner.value&&o.status!=='cancelled').reduce((sum,o)=>sum+o.totalCents,0)/100);
@@ -60,8 +61,9 @@ const fieldSpots=['asukayama','aquarium','takao-mountain','city-park'];
 // 音乐
 const bpm=ref(120),tempo=computed(()=>attempt(()=>tempoTable(bpm.value)));
 </script>
-<template><div class="hs-page mj" :data-major-app="app">
-<template v-if="major">
+<template><div class="hs-page mj" :class="{'ct-page':studying && app==='code'}" :data-major-app="app">
+<CodeTerminal v-if="major && app==='code'" :major="major" :lessons="lessons" :today="today" :started="lecturesStarted" :progress="progressRows" :job="codeJob"/>
+<template v-else-if="major">
   <section class="hs-card mj-head"><small>星见丘大学 · 主修</small><strong>{{major.name}}</strong><p>{{major.description}}</p></section>
   <h3>本周课表</h3>
   <p v-if="!lecturesStarted" class="hs-empty">还没开始上课，报到后的第一周起按这张课表上课。</p>
@@ -78,17 +80,6 @@ const bpm=ref(120),tempo=computed(()=>attempt(()=>tempoTable(bpm.value)));
     <p><span>当前案件</span><b>{{lawCase?.title ?? '暂无'}}</b></p><p><span>已结案件</span><b>{{law.completedCaseIds.length}} 件</b></p>
     <p><span>办案经验</span><b>{{formatGameNumber(law.experience)}}</b></p><p><span>累计报酬</span><b>{{yen(law.totalPayout)}}</b></p></section>
   <p class="mj-note">学习进度不等于律师执业资格；实务案件到律所接待区办理。</p>
-</template>
-
-<template v-else-if="studying && app==='code'">
-  <h3>进制转换</h3>
-  <div class="hs-form hs-card"><label>输入<input v-model="baseInput" maxlength="40" inputmode="text"></label>
-    <label>按几进制读<select v-model.number="base"><option :value="2">二进制</option><option :value="8">八进制</option><option :value="10">十进制</option><option :value="16">十六进制</option></select></label>
-    <p v-if="baseResult.error" role="alert">{{baseResult.error}}</p>
-    <div v-else-if="baseResult.ok" class="mj-facts"><p><span>二进制</span><b>{{baseResult.ok.bin}}</b></p><p><span>八进制</span><b>{{baseResult.ok.oct}}</b></p><p><span>十进制</span><b>{{baseResult.ok.dec}}</b></p><p><span>十六进制</span><b>{{baseResult.ok.hex}}</b></p></div></div>
-  <template v-if="backendJob"><h3>专业兼职</h3>
-    <section class="hs-card mj-facts"><p><span>{{backendJob.label}}</span><b>{{status('construction-site')?.statusLabel}}</b></p><p><span>地点</span><b>建设工地 · {{status('construction-site')?.hoursLabel}}</b></p><p><span>报酬</span><b>{{yen(backendJob.payout ?? 0)}} · {{backendJob.minutes}} 分钟</b></p></section>
-    <p class="mj-note">只招计算机专业，到工地现场应聘。</p></template>
 </template>
 
 <template v-else-if="studying && app==='econ'">
