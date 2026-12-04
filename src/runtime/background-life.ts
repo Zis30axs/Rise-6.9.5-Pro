@@ -1,3 +1,4 @@
+import { applyTrainingRecovery } from './neighborhood-gym';
 import { savedOutingLocation } from './legacy-outing-places';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { recordWeeklyEvidence } from './weekly-memory';
@@ -247,7 +248,8 @@ function ownedView(state: WorldState, owner: ProtagonistId, at: number): WorldSt
   // Band invitations cite shared messages, which this view omits. Keeping them
   // would make every later validation reject a perfectly good save.
   const { livehouse: _livehouse, ...base } = legacyView(state);
-  return { ...base, ...personalState(personState(state, owner)), clock: clockAt(at) };
+  return { ...base, ...personalState(personState(state, owner)), clock: clockAt(at),
+    ...(base.gymTraining ? { gymTraining: { receipts: base.gymTraining.receipts.filter(row => row.at <= at) } } : {}) };
 }
 
 function pay(state: WorldState, owner: ProtagonistId, id: string, cents: number, note: string) {
@@ -275,13 +277,13 @@ function complete(state: WorldState, owner: ProtagonistId, activity: BackgroundA
       const arrival = activity.arrival!;
       if (!appointment || appointment.locationId !== activity.target || !activity.routeContext) throw new Error('行程与原日程不一致');
       const context = activity.routeContext;
-      const expectedBody = advancePlayerNutrition(context.player, clockAt(activity.start), minutes);
+      const expectedBody = backgroundBodyAfter(state, owner, context.player, activity.start, minutes);
       if ((['energy', 'health', 'stress', 'morale', 'satiety', 'foodEnergy'] as const).some(key => expectedBody[key] !== personal.player[key])) throw new Error('出发条件已改变');
       // Rebuild the deterministic route from its start-time inputs; a stored arrival is never trusted as a state patch.
       const departure = ownedView(state, owner, activity.start);
       departure.player = { ...context.player, balance: personal.player.balance };
       departure.journal = Array.from({ length: context.journalLength }, (_, index) => ({ id: `bg-route-${index}`, text: '出发时的记录占位，用于确定同一条路线。', at: atLabel(activity.start) }));
-      const quote = getNovelTravelQuote(departure, activity.target);
+      const quote = getNovelTravelQuote(departure, activity.target, undefined, owner);
       if (quote.blockedReason || quote.minutes !== minutes || Math.round(quote.fare * 100) !== arrival.fareCents || quote.energyCost !== arrival.energyCost) throw new Error('原路线报价已失效');
       const checked = reduceState(departure, { type: 'novel_travel', locationId: activity.target }, owner);
       if (JSON.stringify([checked.locationId, checked.scene, checked.interior, checked.transit]) !== JSON.stringify([arrival.locationId, arrival.scene, arrival.interior, arrival.transit])) throw new Error('到达记录与实际路线不符');
@@ -324,7 +326,7 @@ function nextReservedAppointmentAt(state: WorldState, owner: ProtagonistId, at: 
   if (!appointment) return fallback;
   const critical = /和解|决裂|告白|分手|结婚|离婚|退学|签约|辞职|借款|贷款|重大|争执/.test(appointment.title);
   if (!appointment.shared && !critical && at < appointment.start + appointment.duration && personal.locationId !== appointment.locationId) {
-    const view = ownedView(state, owner, at), quote = getNovelTravelQuote(view, appointment.locationId);
+    const view = ownedView(state, owner, at), quote = getNovelTravelQuote(view, appointment.locationId, undefined, owner);
     const departureAt = appointment.departAt === undefined ? appointment.start - quote.minutes :
       Math.max(appointment.departAt, appointment.start - quote.minutes);
     return Math.min(fallback, departureAt);
@@ -397,7 +399,7 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
       return;
     }
     if (!appointment.shared && !critical && at < appointment.start + appointment.duration && personal.locationId !== appointment.locationId) {
-      const view = ownedView(state, owner, at), quote = getNovelTravelQuote(view, appointment.locationId);
+      const view = ownedView(state, owner, at), quote = getNovelTravelQuote(view, appointment.locationId, undefined, owner);
       const departureAt=appointment.departAt===undefined ? appointment.start-quote.minutes :
         Math.max(appointment.departAt,appointment.start-quote.minutes);
       if (at >= departureAt) {
@@ -459,7 +461,22 @@ export function settleBackgroundLife(before: WorldState, state: WorldState, rese
 function advanceBackgroundPlayer(state: WorldState, owner: ProtagonistId, from: number, minutes: number) {
   if (minutes <= 0) return;
   const personal = personState(state, owner);
-  personal.player = advancePlayerNutrition(personal.player, clockAt(from), minutes);
+  personal.player = backgroundBodyAfter(state, owner, personal.player, from, minutes);
+}
+
+function backgroundBodyAfter(state: WorldState, owner: ProtagonistId, player: WorldState['player'], from: number, minutes: number) {
+  if (!state.gymTraining?.receipts.some(row => row.owner === owner))
+    return advancePlayerNutrition(player, clockAt(from), minutes);
+  // Split at midnight on the same timeline as the live background simulation
+  // and its route validator, even when a trip spans multiple foreground actions.
+  for (let cursor = from, end = from + minutes; cursor < end;) {
+    const boundary = Math.min(end, (Math.floor(cursor / 1440) + 1) * 1440);
+    const clock = clockAt(cursor);
+    player = advancePlayerNutrition(player, clock, boundary - cursor);
+    applyTrainingRecovery({ ...state, clock }, { ...state, clock: clockAt(boundary) }, owner, player);
+    cursor = boundary;
+  }
+  return player;
 }
 
 function belongsToForegroundScene(state: WorldState, owner: ProtagonistId): boolean {

@@ -3,6 +3,7 @@
  * Four playable owners are bootstrapped today; other registered characters can be added
  * through a catalog without changing the condition/modifier/state machinery.
  */
+import { REGULAR_TRAINING_ID, REGULAR_TRAINING_TITLE, TRAINING_DAILY_ENERGY, TRAINING_DAILY_HEALTH, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER } from './neighborhood-gym';
 import { NPC_CIRCLE_STATS, NPC_FOCUS_CATALOG } from './npc-focuses.ts';
 
 export const MUTSUMI_OWNER_ID = 'bang-mutsumi' as const;
@@ -42,6 +43,10 @@ export type ModifierTarget =
   | 'focus_progress_rate'
   | 'social_xp_rate'
   | 'practice_skill_rate'
+  | 'training_daily_health'
+  | 'training_daily_energy'
+  | 'outdoor_health_risk'
+  | 'self_powered_travel_energy'
   | 'decision_energy_cost'
   | 'decision_stress_relief';
 export interface StrategyModifier {
@@ -61,6 +66,10 @@ export const MODIFIER_TARGET_LABELS: Readonly<Record<ModifierTarget, string>> = 
   focus_progress_rate: '国策推进效率',
   social_xp_rate: '社交经验获取',
   practice_skill_rate: '练琴熟练获取',
+  training_daily_health: '每日健康',
+  training_daily_energy: '每日精力',
+  outdoor_health_risk: '恶劣天气损害健康概率',
+  self_powered_travel_energy: '步行与骑行精力消耗',
   decision_energy_cost: '行动精力消耗',
   decision_stress_relief: '行动减压效果',
 };
@@ -236,6 +245,12 @@ export const TRAIT_CATALOG: readonly TraitDefinition[] = [
   ] },
 ];
 export const SPIRIT_CATALOG: readonly SpiritDefinition[] = [
+  { id: REGULAR_TRAINING_ID, title: REGULAR_TRAINING_TITLE, modifiers: [
+    { target: 'training_daily_health', operation: 'add', amount: TRAINING_DAILY_HEALTH },
+    { target: 'training_daily_energy', operation: 'add', amount: TRAINING_DAILY_ENERGY },
+    { target: 'outdoor_health_risk', operation: 'multiply', amount: TRAINING_EXPOSURE_MULTIPLIER },
+    { target: 'self_powered_travel_energy', operation: 'multiply', amount: TRAINING_TRAVEL_MULTIPLIER },
+  ] },
   { id: 'fragile_resolve', title: '动摇的决心', modifiers: [
     { target: 'focus_progress_rate', operation: 'multiply', amount: 0.8 },
   ] },

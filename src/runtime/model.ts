@@ -1,5 +1,6 @@
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
+import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER, gymTrainingProgress, parseGymTraining, recordGymTraining } from './neighborhood-gym';
 import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
@@ -10,7 +11,7 @@ import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS } from './dual-prot
 import { initializeBackgroundLife } from './background-life';
 import { createWeeklyMemory } from './weekly-memory';
 import { settleStockWorld } from './stock-world';
-import { commitStrategyCommand } from './strategy-world';
+import { commitStrategyCommand, projectTrainingSpirits } from './strategy-world';
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
@@ -129,6 +130,7 @@ export interface NovelTravelQuote {
   baseEnergyMultiplier: 0.1;
   conditionMultiplier: number;
   calculatedEnergyCost: number;
+  regularTraining?: true;
   energyCost: number;
   foodEnergyCost: number;
   satietyCost: number;
@@ -147,7 +149,7 @@ function travelVehicle(locationId: string, destinationId: string, requested?: st
 }
 
 /** Both preview and commit execute the same deterministic plan on a private clone. */
-function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState) {
+function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, allowTraining = true, owner = activeProtagonistId(state, authority)) {
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
   // Capture conditions before any leg consumes nutrition. The rational form
@@ -254,7 +256,10 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     quote.baseEnergyCost = 100 - next.player.energy;
     const scaledEnergyCost = Math.round(quote.baseEnergyCost * conditionNumerator / 30) / 100;
     const weatherDrain = outdoorEnergyDrain(resolveWeather(state).id);
-    quote.calculatedEnergyCost = Math.round((scaledEnergyCost + weatherDrain) * 100) / 100;
+    const fit = gymTrainingProgress(state, owner).active;
+    const trained = allowTraining && quote.rides.length === 0 && quote.minutes > 0 && fit;
+    if (trained) quote.regularTraining = true;
+    quote.calculatedEnergyCost = Math.round((scaledEnergyCost + weatherDrain) * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1) * 100) / 100;
     quote.energyCost = Math.min(energyUnits(departure.energy), energyUnits(quote.calculatedEnergyCost)) / 100;
     quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = state.player.satiety - next.player.satiety;
@@ -267,7 +272,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       balance: departure.balance - quote.fare,
     };
     if (!quote.blockedReason) {
-      const exposed = applyOutdoorHealth(next.player, outdoorHealthExposure(resolveWeather(state), exposureSeed(state.clock, 'travel', `${state.locationId}>${locationId}`)));
+      const exposed = applyOutdoorHealth(next.player, outdoorHealthExposure(resolveWeather(state), exposureSeed(state.clock, 'travel', `${state.locationId}>${locationId}`), fit ? TRAINING_EXPOSURE_MULTIPLIER : 1));
       next.player = exposed.player;
       if (exposed.log) note(next, exposed.log);
     }
@@ -304,9 +309,9 @@ export function isBikeableTrip(fromId: string, toId: string): boolean {
 }
 
 /** Share route validation, arrival and expenditure between walking and cycling. */
-function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk') {
+function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk', owner = activeProtagonistId(state, authority)) {
   const cycling = mode === 'bike';
-  const ride = planNovelTravel(state, locationId, vehicleId, authority);
+  const ride = planNovelTravel(state, locationId, vehicleId, authority, false, owner);
   const base = ride.quote;
   if (!cycling && (base.alreadyThere || (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId))) return ride;
   let next = parseStateCore(state, true);
@@ -324,7 +329,10 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     // A ride with no energy cost still takes time; price that time like a far-city leg.
     const rideEnergy = base.calculatedEnergyCost > 0 ? base.calculatedEnergyCost
       : Math.round(Math.max(2, Math.ceil(base.minutes / 30)) * base.baseEnergyMultiplier * base.conditionMultiplier * 100) / 100;
-    quote.calculatedEnergyCost = Math.round(rideEnergy * WALK_ENERGY_MULTIPLIER * (cycling ? 0.5 : 1) * 100) / 100;
+    const trained = gymTrainingProgress(state, owner).active;
+    if (trained) quote.regularTraining = true;
+    quote.calculatedEnergyCost = Math.round(rideEnergy * WALK_ENERGY_MULTIPLIER * (cycling ? 0.5 : 1)
+      * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1) * 100) / 100;
     quote.energyCost = quote.calculatedEnergyCost;
     if (energyUnits(departure.energy) < energyUnits(quote.energyCost)) throw new Error('精力不足');
     if (next.interior) next = reduceLegacyState(next, { type: 'leave_interior' });
@@ -345,7 +353,7 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = state.player.satiety - next.player.satiety;
     next.player = { ...next.player, energy: dailyEnergyAfter(adjustEnergy(departure.energy, -quote.energyCost), state.clock.day, next.clock.day), balance: departure.balance };
-    const exposed = applyOutdoorHealth(next.player, outdoorHealthExposure(resolveWeather(state), exposureSeed(state.clock, 'travel', `${state.locationId}>${locationId}`)));
+    const exposed = applyOutdoorHealth(next.player, outdoorHealthExposure(resolveWeather(state), exposureSeed(state.clock, 'travel', `${state.locationId}>${locationId}`), trained ? TRAINING_EXPOSURE_MULTIPLIER : 1));
     next.player = exposed.player;
     if (exposed.log) note(next, exposed.log);
   } catch (error) {
@@ -355,8 +363,8 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
 }
 
 /** Viewing a route never writes a save, moves the player or samples rest/study time. */
-export function getNovelTravelQuote(state: WorldState, locationId: string, vehicleId?: string): NovelTravelQuote {
-  return planNovelTravel(legacyView(state), locationId, travelVehicle(state.locationId, locationId, vehicleId), state).quote;
+export function getNovelTravelQuote(state: WorldState, locationId: string, vehicleId?: string, owner?: ProtagonistId): NovelTravelQuote {
+  return planNovelTravel(legacyView(state), locationId, travelVehicle(state.locationId, locationId, vehicleId), state, true, owner).quote;
 }
 
 /** Walking preview: same read-only guarantee as the ride quote. */
@@ -763,6 +771,7 @@ function clearDepartedProtagonistEncounters(state: WorldState): WorldState {
 
 export function parseState(value: unknown, ownerOverride?: ProtagonistId): WorldState {
   const state = parseStateCore(value, true);
+  projectTrainingSpirits(state);
   validateLivehouseLinks(state);
   reconcileEstablishedBands(state);
   validateLivehouseLinks(state);
@@ -833,6 +842,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasLawCareer = version === '1.11.0' && Object.hasOwn(value, 'lawCareer');
   const hasCourtroom = version === '1.11.0' && Object.hasOwn(value, 'courtroom');
   const hasNpcProfessions = version === '1.11.0' && Object.hasOwn(value, 'npcProfessions');
+  const hasGymTraining = version === '1.11.0' && Object.hasOwn(value, 'gymTraining');
   const hasFengjinClinic = version === '1.11.0' && Object.hasOwn(value, 'fengjinClinic');
   const hasWeather = version === '1.11.0' && Object.hasOwn(value, 'weather');
   const hasWorldChronicle = version === '1.11.0' && Object.hasOwn(value, 'worldChronicle');
@@ -851,7 +861,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasAirTraffic = hasInterior || version === '1.2.0';
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasAirTraffic ? ['airTraffic'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasAirTraffic ? ['airTraffic'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -908,6 +918,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     lawCareer: hasLawCareer ? parseLawCareerState(state.lawCareer) : initialLawCareer(),
     courtroom: hasCourtroom ? parseCourtroom(state.courtroom) : initialCourtroom(),
     npcProfessions: hasNpcProfessions ? parseNpcProfessions(state.npcProfessions) : initialNpcProfessions(),
+    ...(hasGymTraining ? { gymTraining: parseGymTraining(state.gymTraining, parsedClock) } : {}),
     ...(hasFengjinClinic ? { fengjinClinic: parseFengjinClinicState(state.fengjinClinic) } : {}),
     ...(hasCooking ? { cooking: parseCookingState(state.cooking) } : {}),
     ...(hasCalifornia ? { california: parseCaliforniaState(state.california) } : {}),
@@ -1127,10 +1138,11 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         note(next, action.type === 'court_docket' ? '事务所公布今日三份委托。' : action.type === 'court_special' ? '特殊委托卷宗已送达。' : action.type === 'court_open' ? '随机委托已受理，庭审开始。' : action.type === 'court_quote' ? '诉前咨询与费用报价已确认。' : action.type === 'court_step' ? '庭审有了新的进展：' + action.summary : action.type === 'court_assist' ? '橘雪莉正式接手庭审。' : action.type === 'court_settlement' ? '双方提出了新的和解条件，等待原告决定。' : action.type === 'court_fulfill' ? '已记录法律义务履行：'+action.description : '庭审已结束：' + action.summary);
         break;
       }
-      case 'travel': next = reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }, worldAuthority); break;
+      case 'travel': next = reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }, worldAuthority, ownerOverride); break;
       case 'service': {
         if (action.serviceId !== COURT_OBSERVE_ID) {
-          next = reduceLegacyState(next, { type: 'location_service', serviceId: action.serviceId });
+          next = reduceLegacyState(next, { type: 'location_service', serviceId: action.serviceId },
+            worldAuthority, ownerOverride);
           break;
         }
         // Same service as the UI, with one real-time settlement for any integer
@@ -1766,7 +1778,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
             throw new Error('法院旁听知识奖励不是有效的整数，或超过安全上限。');
         }
       }
-      const quote = getLocationServiceQuote(next, action.serviceId, worldAuthority, action.minutes);
+      const quote = getLocationServiceQuote(next, action.serviceId, worldAuthority, action.minutes, equipmentOwner);
       if (quote.blockedReason || !quote.service) throw new Error(quote.blockedReason ?? '不存在的地点活动。');
       const before = { ...next.player };
       const status = getLocationStatus(next.locationId, next.clock)!;
@@ -1790,6 +1802,13 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       next.player = applyWeatherForElapsedDays(quote.playerAfter, startDay, next.clock.day);
       if (visitCommit) applyLivehouseVisit(next, visitCommit);
       let knowledgeReceipt = '';
+      if (quote.service.id === 'gym-strength' || quote.service.id === 'gym-cardio') {
+        next.gymTraining = recordGymTraining(next, equipmentOwner);
+        const progress = gymTrainingProgress(next, equipmentOwner);
+        knowledgeReceipt = progress.active
+          ? '「规律训练」已生效，坚持训练可延长效果。'
+          : `近七天训练 ${progress.days}/${TRAINING_DAYS_REQUIRED} 天，同一天只记一次。`;
+      }
       if (quote.service.id === COURT_OBSERVE_ID) {
         const owner = activeProtagonistId(next, worldAuthority);
         const knowledge = next.courtroom?.observationKnowledge;
@@ -1841,8 +1860,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'novel_travel': {
       const vehicleId = travelVehicle(next.locationId, action.locationId, action.vehicleId);
       const planned = action.mode === 'walk' || action.mode === 'bike'
-        ? planNovelSelfPowered(next, action.locationId, vehicleId, worldAuthority, action.mode)
-        : planNovelTravel(next, action.locationId, vehicleId, worldAuthority);
+        ? planNovelSelfPowered(next, action.locationId, vehicleId, worldAuthority, action.mode, equipmentOwner)
+        : planNovelTravel(next, action.locationId, vehicleId, worldAuthority, true, equipmentOwner);
       if (planned.quote.blockedReason) throw new Error(planned.quote.blockedReason);
       return parseStateCore(planned.next, true);
     }
@@ -1899,6 +1918,10 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (next.interior) throw new Error('请先离开当前房间。');
       const room = getCampusInterior(action.roomId);
       if (!room) throw new Error('不存在的室内地点。');
+      if (room.id === GYM_ID) {
+        const status = getLocationStatus(GYM_ID, next.clock);
+        if (!status?.isOpen) throw new Error(`健身房已关闭，开放时间 ${status?.hoursLabel ?? '未设定'}。`);
+      }
       if (room.id === 'clinic' && !getLocationStatus('clinic', next.clock)?.isOpen) throw new Error('门诊开放时间为 08:00–22:00。');
       if (room.id === 'court-hearing') {
         if (next.courtroom?.active) throw new Error('正式庭审进行中，旁听入口暂不可用。');
@@ -2126,6 +2149,7 @@ function syncDebugLocation(next: WorldState, locationId: string): void {
 }
 
 function rewindDebugClockState(next: WorldState, targetMin: number): void {
+  if (next.gymTraining) next.gymTraining.receipts = next.gymTraining.receipts.filter(row => row.at <= targetMin);
   if (next.interactionEventRate) {
     next.interactionEventRate.checks = next.interactionEventRate.checks.filter(item => item.at <= targetMin);
   }
@@ -2384,7 +2408,7 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
     return parseState(clearDepartedProtagonistEncounters(next));
   }
   const next = reduceLegacyState(legacyView(before), action, before, ownerOverride);
-  const candidate = clearDepartedProtagonistEncounters(finishPersonalChange(before, next, `世界行动：${action.type}`));
+  const candidate = clearDepartedProtagonistEncounters(finishPersonalChange(before, next, `世界行动：${action.type}`, undefined, ownerOverride));
   if (action.type === 'interior_interact' && action.booking) syncPerformanceCalendars(candidate, action.booking.id);
   return parseState(action.type === 'encounter' && !(candidate.protagonists && isProtagonistEncounter(action.personId))
     ? recordNpcEncounter(candidate, action.personId) : candidate, ownerOverride);
@@ -2483,7 +2507,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
   const parsed = parseState(state, ownerOverride);
   const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','mutsumi_balance','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
-  const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动');
+  const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
   const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
   const sent = commitNarrativeMessaging(withSkills, actions, turnId);
   const invited = recordSocialInvitations(sent, actions, turnId,

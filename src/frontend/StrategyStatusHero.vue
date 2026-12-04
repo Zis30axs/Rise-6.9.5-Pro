@@ -8,6 +8,8 @@ import {
   FOCUS_CATALOG, MODIFIER_TARGET_LABELS, SPIRIT_CATALOG, TRAIT_CATALOG,
   type StrategyModifier,
 } from '../runtime/strategy';
+import { gameCalendar } from '../runtime/game-calendar';
+import { REGULAR_TRAINING_ID } from '../runtime/neighborhood-gym';
 import { resolveProtagonistPhonePose } from './protagonist-phone-art';
 import { resolveSakikoOutfit } from './sakiko-art-policy';
 import { resolveSakikoIndoorPortrait } from './sakiko-indoor-art';
@@ -143,6 +145,9 @@ function modifierText(item: StrategyModifier): string {
             <div class="tno-spirit-info">
               <strong>{{ spirit.title }} <ins>精神</ins></strong>
               <small v-for="(modifier, index) in spirit.modifiers" :key="index">{{ modifierText(modifier) }}</small>
+              <small v-if="spirit.id === REGULAR_TRAINING_ID && spirit.expiresAt !== null">
+                至 {{ gameCalendar(Math.floor(spirit.expiresAt / 1440) + 1).iso }} 失效
+              </small>
             </div>
           </article>
         </div>

@@ -341,6 +341,7 @@ const catChips = [
   { id: 'shopping', label: '商业' },
   { id: 'food', label: '餐饮' },
   { id: 'culture', label: '演艺文化' },
+  { id: 'sport', label: '运动' },
   { id: 'school', label: '文教' },
   { id: 'home', label: '住宅' },
   { id: 'park', label: '公园' },
@@ -513,10 +514,10 @@ const catChips = [
               </p>
               <p v-else class="fm-quote">观景地标 · 仅供浏览</p>
               <p v-if="walk" class="fm-quote fm-walk-quote" data-walk-quote>
-                {{ walk.blocked === '精力不足' ? '步行需精力 ' + formatGameNumber(walk.energy) + ' · 精力不足' : walk.blocked || ('步行约 ' + walk.minutes + ' 分钟 · 精力 −' + formatGameNumber(walk.energy) + ' · 不花钱') }}
+                {{ walk.blocked === '精力不足' ? '步行需精力 ' + formatGameNumber(walk.energy) + ' · 精力不足' : walk.blocked || ('步行约 ' + walk.minutes + ' 分钟 · 精力 −' + formatGameNumber(walk.energy) + ' · 不花钱') }}<template v-if="walk.regularTraining"> · 规律训练</template>
               </p>
               <p v-if="bike" class="fm-quote fm-bike-quote" data-bike-quote>
-                {{ bike.blocked === '精力不足' ? '骑行需精力 ' + formatGameNumber(bike.energy) + ' · 精力不足' : bike.blocked || ('骑行约 ' + bike.minutes + ' 分钟 · 精力 −' + formatGameNumber(bike.energy) + ' · 不花钱') }}
+                {{ bike.blocked === '精力不足' ? '骑行需精力 ' + formatGameNumber(bike.energy) + ' · 精力不足' : bike.blocked || ('骑行约 ' + bike.minutes + ' 分钟 · 精力 −' + formatGameNumber(bike.energy) + ' · 不花钱') }}<template v-if="bike.regularTraining"> · 规律训练</template>
               </p>
             </div>
             <div class="fm-detail-cta">

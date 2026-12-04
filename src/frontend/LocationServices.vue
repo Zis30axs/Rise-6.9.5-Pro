@@ -9,6 +9,8 @@ import { getCampusInterior } from '../runtime/campus-interiors';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { bookReadingVenueAt } from '../runtime/academics';
 import { locations } from '../runtime/model';
+import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_DAILY_HEALTH, TRAINING_DAILY_ENERGY, TRAINING_EXPOSURE_SAVINGS, TRAINING_TRAVEL_SAVINGS, gymTrainingProgress } from '../runtime/neighborhood-gym';
+import { activeProtagonist } from '../runtime/protagonist-world';
 import { formatGameNumber } from './format-game-number';
 import { completeLocationService, serviceEffects as effects, signedServiceEffect as signed } from './location-service-action';
 import type { ShellActions, ShellModel } from './types';
@@ -26,6 +28,8 @@ const place = computed(() => locations.find(item => item.id === props.model.stat
 const room = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 // Food and drink live in the counter window, so this list only keeps the other activities.
 const services = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
+const gymProgress = computed(() => room.value?.id === GYM_ID
+  ? gymTrainingProgress(props.model.state, activeProtagonist(props.model.state)) : null);
 const margo = computed(() => atMargoCafe(props.model.state));
 const counterAvailable = computed(() => margo.value || getCounterServices(props.model.state).length > 0);
 const store = computed(() => getStoreAvailability(props.model.state));
@@ -87,6 +91,10 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     </header>
     <p v-if="status" class="location-hours" data-location-hours>开放时间{{ localZoneLabel }} · {{ status.hoursLabel }}</p>
     <p class="location-description">{{ status?.description ?? place?.description }}</p>
+    <p v-if="gymProgress" class="location-hours" data-gym-progress>
+      规律训练 · 近七天 {{ gymProgress.days }}/{{ TRAINING_DAYS_REQUIRED }} 天
+      <template v-if="gymProgress.active"> · 生效中：每日健康 +{{ TRAINING_DAILY_HEALTH }}、精力 +{{ TRAINING_DAILY_ENERGY }}，天气损害健康概率 −{{ TRAINING_EXPOSURE_SAVINGS }}%，步行与骑行精力消耗 −{{ TRAINING_TRAVEL_SAVINGS }}%</template>
+    </p>
     <p v-if="status && !status.isOpen" class="location-closed-note" data-location-closed>此刻暂停服务，距离开放还有 {{ status.minutesUntilOpen }} 分钟。可先去其他地点。</p>
     <div v-if="receiptVisible && receipt" class="location-service-receipt" data-location-service-receipt role="status"><ReceiptClose @dismiss="dismissReceipt" /><ActivityReceiptBody :receipt="receipt" /></div>
     <p v-if="attempted && model.notice" class="location-service-error" data-location-service-error role="alert">{{ model.notice }}<span>本次活动尚未保存，可以重试。</span></p>

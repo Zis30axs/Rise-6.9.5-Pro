@@ -1,4 +1,5 @@
 import { getNovelTravelQuote, getNovelWalkQuote, getNovelBikeQuote, isWalkableTrip, isBikeableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
+import { TRAINING_TRAVEL_MULTIPLIER, TRAINING_TRAVEL_SAVINGS } from '../runtime/neighborhood-gym';
 import { bicycleEquipped } from '../runtime/equipment';
 import { internationalConnections, type InternationalLeg } from '../runtime/california';
 import { beijingConnections } from '../runtime/beijing';
@@ -17,10 +18,11 @@ function tripCosts(q:NovelTravelQuote){
   q.foodEnergyCost?`食物能量储备 −${q.foodEnergyCost} kcal`:'',
   q.satietyCost?`饱腹 −${q.satietyCost}`:'',
   q.rides.length>1?'经校园换乘':q.rides.length?'公交出行':'',
+  q.regularTraining?`规律训练 · 精力 −${TRAINING_TRAVEL_SAVINGS}%`:'',
  ].filter(Boolean).join(' · ');
 }
 function tripEnergy(q:NovelTravelQuote){
- const text=`${formatGameNumber(q.baseEnergyCost)} × ${formatGameNumber(q.baseEnergyMultiplier)} × 状态倍率 ${formatGameNumber(q.conditionMultiplier)} ≈ ${formatGameNumber(q.calculatedEnergyCost)} 点精力`;
+ const text=`${formatGameNumber(q.baseEnergyCost)} × ${formatGameNumber(q.baseEnergyMultiplier)} × 状态倍率 ${formatGameNumber(q.conditionMultiplier)}${q.regularTraining ? ` × 规律训练 ${TRAINING_TRAVEL_MULTIPLIER}` : ''} ≈ ${formatGameNumber(q.calculatedEnergyCost)} 点精力`;
  return q.energyCost<q.calculatedEnergyCost?`${text}；精力不足仍可前往，实际扣除 ${formatGameNumber(q.energyCost)}`:text;
 }
 export function mapTrip(m:ShellModel,id:string){
@@ -36,13 +38,13 @@ export function mapWalk(m:ShellModel,id:string){
  if(getNovelTravelQuote(s,id).fare===0)return undefined;
  const q=getNovelWalkQuote(s,id);
  if(!q.blockedReason&&q.minutes===0)return undefined;
- return {blocked:q.blockedReason||'',minutes:q.minutes,fare:0,energy:q.energyCost};
+ return {blocked:q.blockedReason||'',minutes:q.minutes,fare:0,energy:q.energyCost,regularTraining:q.regularTraining===true};
 }
 export function mapBike(m: ShellModel, id: string) {
  const s = m.state;
  if (!known.has(id) || !bicycleEquipped(s) || !isBikeableTrip(s.locationId, id)) return undefined;
  const q = getNovelBikeQuote(s, id);
- return { blocked: q.blockedReason || '', minutes: q.minutes, fare: 0, energy: q.energyCost };
+ return { blocked: q.blockedReason || '', minutes: q.minutes, fare: 0, energy: q.energyCost, regularTraining: q.regularTraining===true };
 }
 export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,mode?: 'walk' | 'bike'){
  if(m.busy)return false;

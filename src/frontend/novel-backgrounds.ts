@@ -67,6 +67,8 @@ import courthouseExteriorDay from '../../assets/backgrounds/courthouse-exterior-
 import wakabaHomeExteriorDay from '../../assets/backgrounds/wakaba-home-exterior-day.webp?inline';
 import { wakabaEntrance } from '../runtime/highland';
 import courtHearingBg from '../../assets/backgrounds/court-hearing-day.avif?inline';
+import shinjukuGymBg from '../../assets/backgrounds/shinjuku-gym-day.webp?inline';
+import { GYM_ID } from '../runtime/neighborhood-gym';
 import legalOfficeDayBg from '../../assets/backgrounds/legal-office-day.avif?inline';
 import legalOfficeNightBg from '../../assets/backgrounds/legal-office-night.avif?inline';
 import margoCafeDayBg from '../../assets/backgrounds/margo-cafe-day.avif?inline';
@@ -348,6 +350,8 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
   // This locally supplied construction photo depicts daylight in every game-time phase.
   if (locationId === 'construction-site') return { id: 'construction-site-day', src: constructionDayBg,
     phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'user-art' };
+  if (locationId === GYM_ID) return { id: 'shinjuku-gym-day', src: shinjukuGymBg,
+    phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   // One indoor courtroom photograph. Dusk and night keep the same picture and only use the existing shade.
   if (locationId === 'court-hearing') return { id: 'court-hearing-day', src: courtHearingBg,
     phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'user-art' };

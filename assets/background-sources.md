@@ -61,3 +61,7 @@
 ## RiNG 大厅与排练室背景（2026-12-03）
 
 用户提供两张 PNG（`素材/Ring/大厅.png`、`素材/Ring/排练室.png`，均为 1672×941），按原尺寸转为 WebP（质量 88、method 6，不裁切），绑定小说模式的 `ring-desk` 与 `ring-studio`。哈希与体积见 [ring-source.json](backgrounds/ring-source.json)。
+
+## 新宿街区健身房（2026-12-04）
+
+原创生成插画，描绘虚构的街区健身房，不复刻任何现实门店。小说模式中仅绑定 `shinjuku-neighborhood-gym`；日景为 1280×720 WebP（107080 字节，SHA-256 `6dcc0902c7089fb09755a6a3532c3bb9fee791c768fe95a8a4c6e3fccf5dae45`），傍晚和夜间沿用已有遮罩。

@@ -16,6 +16,7 @@ import { isCircleVisitService, prepareCircleVisitService } from './circle-visit'
 import { RING_DESK_ID, RING_ENTRANCE_ID, RING_STUDIO_ID, isRingRoom, ringServiceLocationIds, ringVisitServiceId } from './ring-venue';
 import { isRingVisitService, prepareRingVisitService } from './ring-visit';
 import { getIllnessDebuffs } from './illness';
+import { GYM_CLOSES, GYM_DESCRIPTION, GYM_HOURS, GYM_ID, GYM_LABEL, GYM_OPENS, TRAINING_EXPOSURE_MULTIPLIER, gymTrainingProgress } from './neighborhood-gym';
 import { hasUsedWeeklyCounseling, activeProtagonistId } from './fengjin-clinic';
 import { PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_RESALE_YEN, PRO200_GAME_ITEM_ID, pro200ClaimBlocked, californiaLocalClock, isCaliforniaLocalLocation } from './california';
 import { isLivehouseVisitService, livehouseBlockedCode, prepareLivehouseService, type LivehouseServiceFacts, type LivehouseBlockedCode } from './livehouse-visit';
@@ -78,6 +79,7 @@ export const venues: readonly Venue[] = [
   { locationId: 'apple-park', label: 'Apple Park 访客中心', hoursLabel: '10:00–18:00', opens: 10 * 60, closes: 18 * 60, outdoor: false, description: '展示台旁备有平板。展厅另一端的楼梯通向屋顶露台。' },
   { locationId: 'google-canopy', label: 'Google 访客体验中心', hoursLabel: '10:00–17:00', opens: 10 * 60, closes: 17 * 60, outdoor: false, description: '从广场步道可以走进镂空雕塑的拱洞，咖啡馆的门就开在广场边。' },
   { locationId: 'construction-site', label: '建设工地', hoursLabel: '07:00–18:00', opens: 7 * 60, closes: 18 * 60, outdoor: true, description: '围挡内的建设工地正在招临时工。现场备有安全帽与工作手套，可以接短班清理场地，也可以接长班搬运建材。收工后结算工资。' },
+  { locationId: GYM_ID, label: GYM_LABEL, hoursLabel: GYM_HOURS, opens: GYM_OPENS, closes: GYM_CLOSES, outdoor: false, description: GYM_DESCRIPTION },
   { locationId: 'sports', label: '运动场', hoursLabel: '06:00–22:00', opens: 6 * 60, closes: 22 * 60, outdoor: true, description: '在室外跑道慢跑，或在场边做拉伸；运动会消耗精力并改善游戏中的身心状态。' },
   { locationId: asukayamaPark.id, label: '飞鸟山公园', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: asukayamaPark.description },
   { locationId: 'asukayama', label: '飞鸟山公园·喷泉广场', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: '广场边有长椅，石阶与园内的步道相连。' },
@@ -227,6 +229,12 @@ const authoredLocationServices: readonly LocationService[] = Object.freeze([
     minutes: 240, price: 0, payout: CONSTRUCTION_BACKEND_PAY_YEN,
     effects: effects({ energy: -75, morale: -6, stress: 10 }),
   },
+  { id: 'gym-cardio', locationIds: [GYM_ID], label: '跑步机训练', description: '在跑步机上做一段有氧训练，结束后慢走放松。与力量训练共用每日训练记录。',
+    minutes: 20, price: 200, effects: effects({ energy: -8, morale: 7, health: 2, stress: -9 }) },
+  { id: 'gym-strength', locationIds: [GYM_ID], label: '力量训练', description: '近七天在三个不同的日子完成有氧或力量训练，即可获得「规律训练」。',
+    minutes: 35, price: 600, effects: effects({ energy: -18, morale: 8, health: 4, stress: -7 }) },
+  { id: 'gym-stretch', locationIds: [GYM_ID], label: '垫上拉伸', description: '在垫上做一组轻量拉伸；无需使用器械，免费。',
+    minutes: 12, price: 0, effects: effects({ energy: -3, morale: 3, health: 1, stress: -5 }) },
   { id: 'jog', locationIds: ['sports'], label: '慢跑', description: '在室外跑道慢跑一段时间，结束后在场边调整呼吸。', minutes: 20, price: 0, effects: effects({ energy: -10, morale: 8, health: 2, stress: -8 }) },
   { id: 'stretch', locationIds: ['sports'], label: '拉伸', description: '在运动场边做一组轻量拉伸。', minutes: 10, price: 0, effects: effects({ energy: -2, morale: 4, health: 1, stress: -4 }) },
   { id: 'park-rest', locationIds: ['pocket-park', 'city-park', 'asukayama'], label: '长椅小憩', description: '在公园长椅坐下休息，活动结束后仍留在公园。', minutes: 20, price: 0, effects: effects({ energy: 6, morale: 8, stress: -8 }) },
@@ -305,11 +313,12 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
 }
 
 /** Rooms whose own services are listed; other rooms only offer their room activities. */
-const roomsWithServices = new Set<string>([MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'livehouse', 'aquarium', 'asukayama',
+const roomsWithServices = new Set<string>([GYM_ID, MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'livehouse', 'aquarium', 'asukayama',
   'otsuka-diner', 'matcha-shop', 'book-cafe', 'observation-roof', 'manten-planetarium', 'sunshine-shopping',
   'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music']);
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   const roomId = state.interior?.roomId;
+  if (state.locationId === GYM_ID && roomId !== GYM_ID) return [];
   if (roomId && !roomsWithServices.has(roomId) && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
   return locationServiceCatalog.filter(service => service.locationIds.includes(cafeServiceLocation(state.locationId))
     && (service.id !== CONSTRUCTION_BACKEND_JOB_ID || state.academics?.majorId === 'computer-science'));
@@ -358,7 +367,7 @@ export interface LocationServiceQuote {
 }
 
 /** Preview is pure and shares authored costs, hours and nutrition with commit. */
-export function getLocationServiceQuote(state: WorldState, serviceId: string, worldAuthority?: WorldState, requestedMinutes?: number): LocationServiceQuote {
+export function getLocationServiceQuote(state: WorldState, serviceId: string, worldAuthority?: WorldState, requestedMinutes?: number, owner = activeProtagonistId(state, worldAuthority)): LocationServiceQuote {
   const prepared = isLivehouseVisitService(serviceId) ? prepareLivehouseService(state, serviceId, worldAuthority)
     : isCircleVisitService(serviceId) ? prepareCircleVisitService(state, serviceId, worldAuthority)
       : isRingVisitService(serviceId) ? prepareRingVisitService(state, serviceId, worldAuthority) : null;
@@ -381,6 +390,8 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
       blockedReason = debuffs.heavyLaborReason ?? '身体抱恙，无法承担高强度重体力劳动。';
     }
   }
+  if (!blockedReason && (service?.id === 'gym-cardio' || service?.id === 'gym-strength') && getIllnessDebuffs(state.player).prohibitHeavyLabor)
+    blockedReason = '身体不适，今天先休息，暂不进行跑步机或力量训练。';
   if (!blockedReason && service?.id === PRO200_CLAIM_SERVICE_ID)
     blockedReason = pro200ClaimBlocked(state, activeProtagonistId(state, worldAuthority));
   if (!blockedReason && service?.id === PRO200_RESELL_SERVICE_ID &&
@@ -418,7 +429,8 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
     }
     playerAfter.foodEnergy = Math.min(3000, Math.max(0, playerAfter.foodEnergy + service.effects.foodEnergy));
     if (outdoor && service.effects.energy < 0) {
-      const exposed = applyOutdoorHealth(playerAfter, outdoorHealthExposure(resolveWeather(state), exposureSeed(state.clock, 'service', `${service.id}@${state.locationId}`)));
+      const fit = gymTrainingProgress(state, owner).active;
+      const exposed = applyOutdoorHealth(playerAfter, outdoorHealthExposure(resolveWeather(state), exposureSeed(state.clock, 'service', `${service.id}@${state.locationId}`), fit ? TRAINING_EXPOSURE_MULTIPLIER : 1));
       playerAfter.health = exposed.player.health;
       weatherLog = exposed.log;
     }

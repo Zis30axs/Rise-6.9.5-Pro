@@ -44,6 +44,7 @@ export const CAT_COLORS: Record<string, string> = {
   park: '#1ca672',
   school: '#0ea5e9',
   culture: '#8b5cf6',
+  sport: '#0f9d83',
   home: '#64748b',
   medical: '#ef4444',
   office: '#6366f1',
@@ -61,6 +62,7 @@ export function glyph(p: Pin) {
   if (p.cat === 'park' || /公园|山顶|绿道|山麓|花园|山道|森林/.test(p.name)) return '♧';
   if (p.cat === 'school' || /校园|学校|教学|图书/.test(p.name)) return '▤';
   if (p.cat === 'food') return '☕';
+  if (p.cat === 'sport') return '◆';
   if (p.cat === 'shopping' || /店|餐厅|商场|市场|咖啡|小卖/.test(p.name)) return '▣';
   if (p.cat === 'home') return '⌂';
   if (p.cat === 'medical') return '✚';

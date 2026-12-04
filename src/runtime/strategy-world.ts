@@ -1,5 +1,6 @@
 import type { WorldState } from '../frontend/types';
 import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { gymTrainingProgress, REGULAR_TRAINING_ID } from './neighborhood-gym';
 import { adjustEnergy } from './energy';
 import { emptyLivehouseVisit, INSTRUMENT_SKILL_CAP } from './livehouse-visit';
 import { advisorDecisionAdjustments, strategyExternalModifiersByOwner } from './npc-traits';
@@ -83,4 +84,22 @@ export function settleStrategyWorld(before: WorldState, after: WorldState): void
   const saved = after.protagonists.strategy ?? createGameStrategyState(start);
   if (saved.cursor !== start) throw new Error('国策时钟与权威时间不同步');
   after.protagonists.strategy = settleStrategyState(saved, end, strategyExternalModifiersByOwner(after));
+  projectTrainingSpirits(after);
+}
+
+/** The diary receipt is authoritative; this projection reuses the normal spirit UI and expiry. */
+export function projectTrainingSpirits(state: WorldState): void {
+  const strategy = state.protagonists?.strategy;
+  if (!strategy) return;
+  for (const owner of PROTAGONISTS) {
+    const profile = strategy.people[owner];
+    const progress = gymTrainingProgress(state, owner);
+    const existing = profile.spirits.find(row => row.id === REGULAR_TRAINING_ID);
+    if (!progress.active && !existing) continue;
+    if (progress.active && existing?.grantedAt === progress.grantedAt && existing.expiresAt === progress.expiresAt) continue;
+    profile.spirits = profile.spirits.filter(row => row.id !== REGULAR_TRAINING_ID);
+    if (progress.active) profile.spirits.push({
+      id: REGULAR_TRAINING_ID, grantedAt: progress.grantedAt, expiresAt: progress.expiresAt,
+    });
+  }
 }

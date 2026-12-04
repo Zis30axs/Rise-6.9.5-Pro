@@ -177,6 +177,8 @@ export interface WorldState {
   npcProfessions?: import('../runtime/npc-professions').NpcProfessions;
   /** Shared counseling records with Dr. Fengjin; weekly per protagonist. */
   fengjinClinic?: import('../runtime/fengjin-clinic').FengjinClinicState;
+  /** Personal training receipts keyed by owner; old saves omit this. */
+  gymTraining?: import('../runtime/neighborhood-gym').GymTraining;
   /** Per-protagonist cooking sessions. Absent until someone starts a dish. */
   cooking?: import('../runtime/cooking').CookingState;
   /** Shared claim receipts; absent from legacy saves. */

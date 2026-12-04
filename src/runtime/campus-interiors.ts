@@ -5,6 +5,7 @@ import { sceneLandmarks } from '../frontend/scene-layout';
 import type { SceneMovementWorld } from '../frontend/scene-movement';
 import type { InteriorRestRecord, InteriorStudyRecord, WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
+import { GYM_DESCRIPTION, GYM_ID, GYM_LABEL, GYM_PARENT_ID } from './neighborhood-gym';
 import { MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import { CIRCLE_CAFE_ROOM_ID, CIRCLE_LOCATION_ID, CIRCLE_STAFF_NAME, CIRCLE_STUDIO_ROOM_ID, attachCircleBorrowedInteractions } from './circle-venue';
 
@@ -470,6 +471,11 @@ const campusInteriorRooms: readonly CampusInterior[] = [
       { id: 'livehouse-stage-observe', label: '观察舞台音响与灯光', description: '环视舞台灯光轨道、返听音箱与观众池，不消耗时间或精力。',
         x: 0, z: 1.5, minutes: 0, energyDelta: 0, result: '仔细观察了 Live House 的舞台灯光布局与返听系统。', prompt: '你在 Live House 台下观察了舞台与设备布局。' },
     ],
+  },
+  {
+    id: GYM_ID, label: GYM_LABEL, parentLocationId: GYM_PARENT_ID,
+    description: GYM_DESCRIPTION,
+    entrance: { x: -226, z: -153, yaw: 0 }, bounds, spawn, obstacles: [], interactions: [],
   },
   {
     id: 'ktv-lounge', label: 'KTV 娱乐包厢', parentLocationId: 'grand-commercial',

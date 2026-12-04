@@ -1,3 +1,4 @@
+import { applyTrainingRecovery } from './neighborhood-gym';
 import { savedOutingLocation } from './legacy-outing-places';
 import { ensurePersonalKeepsake } from './equipment';
 import { parseBandInviteCommand, sendBandInvitation, musicPersonId, performanceMemberIds, type BandInviteCommand } from './livehouse';
@@ -414,8 +415,11 @@ function parseNpcWallets(raw: unknown): Record<string, number> {
 }
 
 /** Adapt all legacy money paths once, including nested travel legs and model actions. */
-export function finishPersonalChange(before: WorldState, after: WorldState, note: string, reservedOtherSide?: ReadonlySet<ProtagonistId>): WorldState {
-  if (!before.protagonists) return after;
+export function finishPersonalChange(before: WorldState, after: WorldState, note: string, reservedOtherSide?: ReadonlySet<ProtagonistId>, legacyOwner: ProtagonistId = 'soyo'): WorldState {
+  if (!before.protagonists) {
+    applyTrainingRecovery(before, after, legacyOwner, after.player);
+    return after;
+  }
   if (JSON.stringify(legacyView(before)) === JSON.stringify(legacyView(after))) return clone(before);
   const p = clone(before.protagonists), owner = p.accounts.active;
   const delta = money(after.player.balance) - money(before.player.balance);
@@ -432,6 +436,7 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   if (elapsed < 0) invalid('世界时钟不能倒退');
   const next={...after,schema_version:'1.13.0' as const,protagonists:p};
   settleBackgroundLife(before,next,reservedOtherSide);
+  applyTrainingRecovery(before, next, owner, next.player);
   settleStrategyWorld(before,next);
   settleSocietyWorld(before,next);
   settleFactionFocusWorld(before,next);

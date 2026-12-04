@@ -132,11 +132,11 @@ export function exposureRoll(weather: WeatherState, seed: string): number {
   return hashString(`unread-city-weather-exposure-v1|${gameDateISO(weather.day)}|${weather.id}|${seed}`) / 4294967296;
 }
 
-/** Health loss for one outdoor trip or outdoor exertion. A miss returns a zero delta. */
-export function outdoorHealthExposure(weather: WeatherState, seed: string): OutdoorHealthExposure {
+/** Health loss for one outdoor trip or outdoor exertion. Training modifies the threshold, never the stable roll. */
+export function outdoorHealthExposure(weather: WeatherState, seed: string, chanceMultiplier = 1): OutdoorHealthExposure {
   const effects = WEATHER_EFFECTS[weather.id];
   if (effects.outdoorHealthChance <= 0 || !effects.outdoorHealthDelta) return { healthDelta: 0, note: '' };
-  if (exposureRoll(weather, seed) >= effects.outdoorHealthChance) return { healthDelta: 0, note: '' };
+  if (exposureRoll(weather, seed) >= effects.outdoorHealthChance * chanceMultiplier) return { healthDelta: 0, note: '' };
   return { healthDelta: effects.outdoorHealthDelta, note: effects.outdoorHealthNote };
 }
 
