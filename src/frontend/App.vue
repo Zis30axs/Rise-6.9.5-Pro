@@ -61,7 +61,6 @@ import WorldPanels from './WorldPanels.vue';
 import ToolDock from './ToolDock.vue';
 import InvitationBook from './InvitationBook.vue';
 import NotebookPanel from './NotebookPanel.vue';
-import StockPanel from './StockPanel.vue';
 import { invitationCards } from './invitation-book';
 import TransitPanel from './TransitPanel.vue';
 import ConvenienceStore from './ConvenienceStore.vue';
@@ -183,7 +182,6 @@ const meTabNonce = ref(0);
 const meNotebookDocked = ref(false);
 const mobileSnap = ref<'peek' | 'half' | 'full'>('half');
 const drawerDragHeight = ref<number | null>(null);
-const stockInitialCode = ref<string | undefined>();
 const toolDock = ref<{ close(restoreFocus?: boolean): boolean }>();
 const activeIdentityPersonId = ref<string>('bang-mutsumi');
 function openIdentityCard(personId = 'bang-mutsumi') {
@@ -404,7 +402,7 @@ const activeNavId = computed<NavId>(() => {
   if (w === 'map' || w === 'transit') return 'map';
   if (w === 'phone') return 'phone';
   if (w === 'route' || w === 'focus' || w === 'decisions') return 'route';
-  if (['me', 'status', 'inventory', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'stock', 'idcard', 'relations'].includes(w)) return 'me';
+  if (['me', 'status', 'inventory', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'idcard', 'relations'].includes(w)) return 'me';
   return 'story';
 });
 function shortProtagonistName(id: ProtagonistId): string {
@@ -600,7 +598,6 @@ const windowTitle = computed(() => {
     case 'idcard': return '学生证与通行证';
     case 'relations': return '人物关系';
     case 'notebook': return '手账本';
-    case 'stock': return '东都证券';
     case 'settings': return '叙事与界面设置';
     case 'location': return currentRoom.value ? currentRoom.value.label : currentLocation.value.name;
     case 'law': return props.model.state.locationId === 'court-hearing' ? '法院 · 案件' : '律师事务所 · 案件';
@@ -736,6 +733,10 @@ function onMeNotebookModeChange(active: boolean) {
 }
 function openWindow(rawPanel: WindowPanel) {
   menuOpen.value = false;
+  if (rawPanel === 'stock') {
+    void openStockWorkbench('');
+    return;
+  }
   let panel = rawPanel;
   let routedToMe = false;
   if (panel === 'focus' || panel === 'decisions') {
@@ -880,9 +881,13 @@ function retryEmbeddedPhone() {
   openEmbeddedPhone();
   props.actions.retryPhoneSync();
 }
-function openStockWorkbench(code: string) {
-  stockInitialCode.value = code;
-  if (activeWindow.value !== 'stock') openWindow('stock');
+// 东都证券只有手机里这一份：随身、工具栏和日程里的入口都打开手机上的同一个应用。
+async function openStockWorkbench(code: string) {
+  if (activeWindow.value !== 'phone') openWindow('phone');
+  await nextTick();
+  if (unmounting || activeWindow.value !== 'phone') return;
+  openEmbeddedPhone();
+  props.actions.openPhoneStock?.(code);
 }
 async function openContact(npcId: string) {
   if (activeWindow.value !== 'phone') openWindow('phone');
@@ -1241,7 +1246,7 @@ onBeforeUnmount(() => {
     :class="{
       'is-drawer-dragging': drawerDragHeight !== null,
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
-      'is-wide-panel': activeWindow === 'stock' || activeWindow === 'idcard' || activeWindow === 'relations',
+      'is-wide-panel': activeWindow === 'idcard' || activeWindow === 'relations',
     }"
     :data-reading-mode="readingMode"
     :data-active-window="activeWindow ?? ''"
@@ -1629,7 +1634,6 @@ onBeforeUnmount(() => {
           </div>
           <div v-else-if="activeWindow === 'transit'" class="window-content"><TransitPanel :model="model" :stop="nearbyTransitStop" @ride="takeTransit" @approach="approachTransitStop" /></div>
           <div v-else-if="activeWindow === 'notebook'" class="window-content"><NotebookPanel :model="model" :actions="actions" :expanded="notebookExpanded" @toggle-expand="notebookExpanded = !notebookExpanded" /></div>
-          <div v-else-if="activeWindow === 'stock'" class="window-content"><StockPanel :model="model" :actions="actions" :initial-code="stockInitialCode" /></div>
           <div v-else-if="activeWindow === 'law'" class="window-content"><LawCareerPanel :model="model" :actions="actions" @close="closeWindow(false)" /></div>
           <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
