@@ -59,18 +59,18 @@ it('refuses to set out on foot without enough energy', async () => {
   expect(() => reduceState(tired, { type: 'novel_travel', locationId: 'commercial', mode: 'walk' })).toThrow('精力不足');
   const m = model(tired), interact = vi.fn(async () => true);
   expect(mapWalk(m, 'commercial')?.blocked).toBe('精力不足');
-  expect(await submitMapTrip(m, { interact } as unknown as ShellActions, 'commercial', true)).toBe(false);
+  expect(await submitMapTrip(m, { interact } as unknown as ShellActions, 'commercial', 'walk')).toBe(false);
   expect(interact).not.toHaveBeenCalled();
 });
 
 it('sends the walk through the same interaction path as the ride button', async () => {
   const m = model(), interact = vi.fn(async () => true), actions = { interact } as unknown as ShellActions;
   expect(mapTrip(m, 'commercial').blocked).toBe('');
-  expect(await submitMapTrip(m, actions, 'commercial', true)).toBe(true);
+  expect(await submitMapTrip(m, actions, 'commercial', 'walk')).toBe(true);
   expect(interact.mock.calls).toEqual([[{ type: 'novel_travel', locationId: 'commercial', mode: 'walk' }]]);
 });
 
-it('lets the story ask for the same walk, and nothing else as a travel mode', () => {
+it('lets the story ask for the same walk and rejects unsupported travel modes', () => {
   const start = createInitialState();
   const walk = { type: 'travel', locationId: 'commercial', mode: 'walk' };
   expect(validateStoryActions([walk], start)).toEqual([walk]);

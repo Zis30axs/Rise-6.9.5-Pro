@@ -1,6 +1,7 @@
 import type { StoryAction, WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
 import { getStoreItem, R27ET1_ITEM_ID } from './convenience-store';
+import { BICYCLE_ITEM_ID } from './online-shop';
 
 export const CRYCHIC_PHOTO = 'crychic-photo';
 export const equipmentCatalog = Object.freeze([
@@ -119,6 +120,10 @@ export interface EquipmentContextRow {
 export function equipmentContext(state: WorldState): EquipmentContextRow[] {
   const owner = state.protagonists?.accounts.active ?? 'soyo';
   return state.inventory.flatMap((row): EquipmentContextRow[] => {
+    if (row.itemId === BICYCLE_ITEM_ID) return [{
+      itemId: BICYCLE_ITEM_ID, name: '折叠自行车', equipped: bicycleEquipped(state),
+      effects: null, description: '装备后可在东京骑行，步行方案的精力消耗约减半，并可骑到高尾山风景区山脚。',
+    }];
     if (row.itemId === R27ET1_ITEM_ID) return [{
       itemId: R27ET1_ITEM_ID, name: 'R-27ET1', equipped: r27et1Equipped(state),
       effects: r27et1Equipped(state) ? { learning: R27ET1_STUDY_BONUS } : null,
@@ -148,6 +153,10 @@ export function canEquipItem(itemId: string, slot: EquipmentSlot): boolean {
 }
 export function equippedItem(state: Pick<WorldState, 'inventory'>, slot: EquipmentSlot): string | null {
   return state.inventory.find(item => item.equipped === slot || (slot === 'special' && item.equipped === true))?.itemId ?? null;
+}
+export function bicycleEquipped(state: Pick<WorldState, 'inventory'>): boolean {
+  return EQUIPMENT_SLOTS.some(slot => slot !== 'special' && equippedItem(state, slot) === BICYCLE_ITEM_ID)
+    && state.inventory.some(item => item.itemId === BICYCLE_ITEM_ID && item.quantity > 0);
 }
 export function r27et1Equipped(state: Pick<WorldState, 'inventory'>): boolean {
   return state.inventory.some(item => item.itemId === R27ET1_ITEM_ID &&

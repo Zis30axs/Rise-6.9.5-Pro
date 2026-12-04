@@ -7,6 +7,7 @@ import StoreProductImage from './StoreProductImage.vue';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { getUseItemQuote, getInventoryCatalog } from '../runtime/convenience-store';
+import { BICYCLE_ITEM_ID } from '../runtime/online-shop';
 import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
@@ -92,6 +93,7 @@ async function useItem(itemId: string) {
         <p v-if="item.description" class="inventory-serving">{{ item.description }}</p>
         <p v-if="item.category === 'tool'" class="inventory-serving">可重复使用 · 每次 {{ item.useMinutes }} 分钟</p>
         <p v-else-if="item.category === 'supply'" class="inventory-serving">每次消耗 1 {{ item.useUnit }} · 用时 {{ item.useMinutes }} 分钟</p>
+        <p v-else-if="item.id === BICYCLE_ITEM_ID" class="inventory-serving">常驻道具 · 装备后可骑行，减少精力消耗 · 不消耗</p>
         <p v-else-if="item.equipmentKind" class="inventory-serving">常驻道具 · 装备后学习效率 +25% · 多支不叠加 · 不消耗</p>
         <p v-else-if="item.category === 'ingredient'" class="inventory-serving">下厨用食材</p>
         <p v-else-if="item.category !== 'collectible'" class="inventory-serving">每{{ item.useUnit }} {{ item.kcal }} kcal · 用时 {{ item.useMinutes }} 分钟</p>

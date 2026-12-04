@@ -1,6 +1,6 @@
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
-import { academicEquipment, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
+import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
 import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter } from './npc-phone';
@@ -292,21 +292,39 @@ export function isWalkableTrip(fromId: string, toId: string): boolean {
   });
 }
 
-/** Same route checks as a ride, then one walk on foot: no fare and no transit record. */
-function planNovelWalk(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState) {
+const bikeArea = (id: string) => {
+  const area = walkArea(id);
+  return area === 'takao-mountain' || isWalkableTrip(area, area);
+};
+
+/** City streets and the Takao foothill, never the trail to the summit or a cross-city leg. */
+export function isBikeableTrip(fromId: string, toId: string): boolean {
+  return fromId !== toId && walkArea(fromId) !== toId
+    && !getCampusInterior(toId) && bikeArea(fromId) && bikeArea(toId);
+}
+
+/** Share route validation, arrival and expenditure between walking and cycling. */
+function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk') {
+  const cycling = mode === 'bike';
   const ride = planNovelTravel(state, locationId, vehicleId, authority);
   const base = ride.quote;
-  if (base.alreadyThere || (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId)) return ride;
+  if (!cycling && (base.alreadyThere || (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId))) return ride;
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
   const quote: NovelTravelQuote = { ...base, rides: [], events: [], fare: 0, minutes: base.minutes * WALK_TIME_MULTIPLIER, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, blockedReason: null };
   try {
-    if (!isWalkableTrip(state.locationId, locationId)) throw new Error('路程太远，只能乘车前往。');
+    if (cycling) {
+      if (!bicycleEquipped(state)) throw new Error('请先在背包装备自行车。');
+      if (!isBikeableTrip(state.locationId, locationId)) throw new Error('此段不能骑行，请选择其他出行方式。');
+      const outskirts = walkArea(state.locationId) === 'takao-mountain' || locationId === 'takao-mountain';
+      quote.minutes = outskirts ? Math.max(90, Math.ceil(base.minutes * 1.3))
+        : Math.max(1, Math.ceil(base.minutes * (base.fare > 0 ? 1.2 : 0.6)));
+    } else if (!isWalkableTrip(state.locationId, locationId)) throw new Error('路程太远，只能乘车前往。');
     if (base.blockedReason && !base.blockedReason.startsWith('余额不足')) throw new Error(base.blockedReason);
     // A ride with no energy cost still takes time; price that time like a far-city leg.
     const rideEnergy = base.calculatedEnergyCost > 0 ? base.calculatedEnergyCost
       : Math.round(Math.max(2, Math.ceil(base.minutes / 30)) * base.baseEnergyMultiplier * base.conditionMultiplier * 100) / 100;
-    quote.calculatedEnergyCost = Math.round(rideEnergy * WALK_ENERGY_MULTIPLIER * 100) / 100;
+    quote.calculatedEnergyCost = Math.round(rideEnergy * WALK_ENERGY_MULTIPLIER * (cycling ? 0.5 : 1) * 100) / 100;
     quote.energyCost = quote.calculatedEnergyCost;
     if (energyUnits(departure.energy) < energyUnits(quote.energyCost)) throw new Error('精力不足');
     if (next.interior) next = reduceLegacyState(next, { type: 'leave_interior' });
@@ -319,7 +337,7 @@ function planNovelWalk(state: WorldState, locationId: string, vehicleId: string,
     advance(next, quote.minutes);
     next.scene = { ...sceneCoordinates(point.x, point.z, stop?.yaw ?? 0), seed, encounterId: null };
     next.locationId = target;
-    note(next, `步行前往${locations.find(item => item.id === target)?.name ?? '目的地'}，耗时 ${quote.minutes} 分钟，没有花车费。`);
+    note(next, `${cycling ? '骑自行车' : '步行'}前往${locations.find(item => item.id === target)?.name ?? '目的地'}，耗时 ${quote.minutes} 分钟，没有花车费。`);
     if (room) {
       next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
       next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
@@ -331,7 +349,7 @@ function planNovelWalk(state: WorldState, locationId: string, vehicleId: string,
     next.player = exposed.player;
     if (exposed.log) note(next, exposed.log);
   } catch (error) {
-    quote.blockedReason = error instanceof Error ? error.message : '无法规划本次步行。';
+    quote.blockedReason = error instanceof Error ? error.message : (cycling ? '无法规划本次骑行。' : '无法规划本次步行。');
   }
   return { next, quote };
 }
@@ -343,7 +361,11 @@ export function getNovelTravelQuote(state: WorldState, locationId: string, vehic
 
 /** Walking preview: same read-only guarantee as the ride quote. */
 export function getNovelWalkQuote(state: WorldState, locationId: string): NovelTravelQuote {
-  return planNovelWalk(legacyView(state), locationId, travelVehicle(state.locationId, locationId), state).quote;
+  return planNovelSelfPowered(legacyView(state), locationId, travelVehicle(state.locationId, locationId), state).quote;
+}
+
+export function getNovelBikeQuote(state: WorldState, locationId: string): NovelTravelQuote {
+  return planNovelSelfPowered(legacyView(state), locationId, travelVehicle(state.locationId, locationId), state, 'bike').quote;
 }
 
 export interface RouteOutlook {
@@ -1049,7 +1071,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
           const slot = action.type === 'unequip' || action.slot === null ? null : action.slot ?? 'permanent-1';
           if (slot !== null && !isEquipmentSlot(slot)) throw new Error('无效装备栏。');
           setEquipmentSlot(next, action.itemId, slot);
-          note(next, slot === null ? '已卸下随身文具。' : '已装备随身文具。');
+          note(next, `已${slot === null ? '卸下' : '装备'}${getStoreItem(action.itemId)!.name}。`);
         } else throw new Error('无效装备物品。');
         break;
       }
@@ -1105,7 +1127,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         note(next, action.type === 'court_docket' ? '事务所公布今日三份委托。' : action.type === 'court_special' ? '特殊委托卷宗已送达。' : action.type === 'court_open' ? '随机委托已受理，庭审开始。' : action.type === 'court_quote' ? '诉前咨询与费用报价已确认。' : action.type === 'court_step' ? '庭审有了新的进展：' + action.summary : action.type === 'court_assist' ? '橘雪莉正式接手庭审。' : action.type === 'court_settlement' ? '双方提出了新的和解条件，等待原告决定。' : action.type === 'court_fulfill' ? '已记录法律义务履行：'+action.description : '庭审已结束：' + action.summary);
         break;
       }
-      case 'travel': next = reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId, ...(action.mode === 'walk' ? { mode: 'walk' as const } : {}) }, worldAuthority); break;
+      case 'travel': next = reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }, worldAuthority); break;
       case 'service': {
         if (action.serviceId !== COURT_OBSERVE_ID) {
           next = reduceLegacyState(next, { type: 'location_service', serviceId: action.serviceId });
@@ -1525,7 +1547,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         const slot = action.type === 'unequip_item' || action.slot === null ? null : action.slot ?? 'permanent-1';
         if (slot !== null && !isEquipmentSlot(slot)) throw new Error('无效装备栏。');
         setEquipmentSlot(next, action.itemId, slot);
-        note(next, slot === null ? '已卸下随身文具。' : '已装备随身文具。');
+        note(next, `已${slot === null ? '卸下' : '装备'}${getStoreItem(action.itemId)!.name}。`);
       } else throw new Error('无效装备物品。');
       break;
     }
@@ -1817,8 +1839,10 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       break;
     }
     case 'novel_travel': {
-      const plan = action.mode === 'walk' ? planNovelWalk : planNovelTravel;
-      const planned = plan(next, action.locationId, travelVehicle(next.locationId, action.locationId, action.vehicleId), worldAuthority);
+      const vehicleId = travelVehicle(next.locationId, action.locationId, action.vehicleId);
+      const planned = action.mode === 'walk' || action.mode === 'bike'
+        ? planNovelSelfPowered(next, action.locationId, vehicleId, worldAuthority, action.mode)
+        : planNovelTravel(next, action.locationId, vehicleId, worldAuthority);
       if (planned.quote.blockedReason) throw new Error(planned.quote.blockedReason);
       return parseStateCore(planned.next, true);
     }

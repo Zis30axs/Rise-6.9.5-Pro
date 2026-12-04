@@ -209,10 +209,11 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
             decision==='revise' ? (invitation.agenda?.steps.filter(step=>step.done) ?? []) : []) } : {}) };
       }
       case 'travel': {
-        const walking = Object.hasOwn(raw, 'mode');
-        const item = record(raw, ['type', 'locationId', ...(walking ? ['mode'] : [])], path);
-        if (walking && item.mode !== 'walk') return invalid(`${path} 出行方式`);
-        return { type: 'travel', locationId: destination(item.locationId, `${path} 地点`), ...(walking ? { mode: 'walk' as const } : {}) };
+        const hasMode = Object.hasOwn(raw, 'mode');
+        const item = record(raw, ['type', 'locationId', ...(hasMode ? ['mode'] : [])], path);
+        const mode = item.mode;
+        if (hasMode && mode !== 'walk' && mode !== 'bike') return invalid(`${path} 出行方式`);
+        return { type: 'travel', locationId: destination(item.locationId, `${path} 地点`), ...(mode === 'walk' || mode === 'bike' ? { mode } : {}) };
       }
       case 'rest': {
         const item = record(raw, ['type', 'minutes', 'kind'], path);

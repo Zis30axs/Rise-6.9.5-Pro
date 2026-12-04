@@ -1,4 +1,5 @@
-import { getNovelTravelQuote, getNovelWalkQuote, isWalkableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
+import { getNovelTravelQuote, getNovelWalkQuote, getNovelBikeQuote, isWalkableTrip, isBikeableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
+import { bicycleEquipped } from '../runtime/equipment';
 import { internationalConnections, type InternationalLeg } from '../runtime/california';
 import { beijingConnections } from '../runtime/beijing';
 import { formatGameNumber } from './format-game-number';
@@ -37,9 +38,15 @@ export function mapWalk(m:ShellModel,id:string){
  if(!q.blockedReason&&q.minutes===0)return undefined;
  return {blocked:q.blockedReason||'',minutes:q.minutes,fare:0,energy:q.energyCost};
 }
-export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,walk=false){
+export function mapBike(m: ShellModel, id: string) {
+ const s = m.state;
+ if (!known.has(id) || !bicycleEquipped(s) || !isBikeableTrip(s.locationId, id)) return undefined;
+ const q = getNovelBikeQuote(s, id);
+ return { blocked: q.blockedReason || '', minutes: q.minutes, fare: 0, energy: q.energyCost };
+}
+export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,mode?: 'walk' | 'bike'){
  if(m.busy)return false;
- const trip=walk?mapWalk(m,id):mapTrip(m,id);
+ const trip=mode==='bike'?mapBike(m,id):mode==='walk'?mapWalk(m,id):mapTrip(m,id);
  if(!trip||trip.blocked)return false;
- return runInteraction(m,a,{type:'novel_travel',locationId:id,...(walk?{mode:'walk' as const}:{})});
+ return runInteraction(m,a,{type:'novel_travel',locationId:id,...(mode?{mode}:{})});
 }

@@ -28,7 +28,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
     case 'cook_cancel': return '离开厨房';
     case 'cook_settle': return '停下指针';
     case 'gift_item': return `赠送${getStoreItem(action.itemId, owner)?.name ?? '物品'}`;
-    case 'novel_travel': return `前往${locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
+    case 'novel_travel': return `${action.mode === 'bike' ? '骑车' : ''}前往${locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
     case 'enter_interior': return `进入${campusInteriors.find(room => room.id === action.roomId)?.label ?? '室内'}`;
     case 'leave_interior': return '离开房间';
     case 'interior_interact': return campusInteriors.flatMap(room => room.interactions).find(item => item.id === action.interactionId)?.label ?? '室内互动';

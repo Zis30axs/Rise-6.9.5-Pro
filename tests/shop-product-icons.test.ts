@@ -3,15 +3,15 @@ import { shopProductIcon } from '../src/frontend/phone/shop-product-icons';
 import { onlineShopGoods } from '../src/runtime/online-shop';
 
 describe('phone shop product icons', () => {
-  it('maps the 15 catalog items to distinct offline SVGs', () => {
+  it('maps the 16 catalog items to distinct offline SVGs', () => {
     const urls = onlineShopGoods.map(item => shopProductIcon(item.id)).filter(Boolean);
-    expect(urls).toHaveLength(15);
-    expect(new Set(urls).size).toBe(15);
+    expect(urls).toHaveLength(16);
+    expect(new Set(urls).size).toBe(16);
     for (const url of urls) expect(url).toMatch(/^data:image\/svg\+xml[,;]/);
     expect(shopProductIcon('online-earphones')).not.toBe(shopProductIcon('online-handheld'));
   });
 
-  it('leaves uncaptured items available for the category icon fallback', () => {
+  it('leaves items without their own SVG available for the category icon fallback', () => {
     expect(onlineShopGoods.some(item => item.id === 'online-wool-scarf')).toBe(true);
     expect(shopProductIcon('online-wool-scarf')).toBeUndefined();
   });

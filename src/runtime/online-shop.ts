@@ -14,6 +14,8 @@ function item(id: string, name: string, brand: string, category: StoreItem['cate
   });
 }
 
+export const BICYCLE_ITEM_ID = 'online-bicycle';
+
 export const onlineShopGoods: readonly StoreItem[] = Object.freeze([
   // Clothing and accessories: kept or given away.
   item('cardigan', '针织开衫', '织岚', 'collectible', 4900, '件', '软糯的羊毛混纺开衫，配什么都不出错。'),
@@ -38,6 +40,12 @@ export const onlineShopGoods: readonly StoreItem[] = Object.freeze([
   item('power-bank', '移动电源', '声屿', 'collectible', 3980, '个', '一万毫安的轻薄充电宝。'),
   item('instant-camera', '拍立得相机', '光盒', 'collectible', 9800, '台', '奶白色的即时成像相机。'),
   item('keyboard', '机械键盘', '游界', 'collectible', 8900, '把', '茶轴机械键盘，敲起来很有手感。'),
+  // Mobility. This is equipment, not a consumable or a use-once inventory action.
+  Object.freeze({
+    ...item(BICYCLE_ITEM_ID.slice('online-'.length), '折叠自行车', '跃步', 'collectible', 14800, '辆',
+      '轻便的折叠车。从背包的常驻道具栏装备后，可在东京地图骑行。'),
+    equipmentKind: 'permanent' as const,
+  }),
   // Home.
   item('candle', '香薰蜡烛', '暮栖', 'supply', 2200, '罐', '雪松香调，一罐能点好几晚。', { packSize: 4, useUnit: '次', minutes: 30, effects: { stress: -6, morale: 3 } }),
   item('yoga-mat', '瑜伽垫', '跃步', 'tool', 2900, '张', '加厚瑜伽垫，在家也能拉伸一会儿。', { useUnit: '次', minutes: 30, effects: { energy: -6, stress: -5, health: 3 } }),

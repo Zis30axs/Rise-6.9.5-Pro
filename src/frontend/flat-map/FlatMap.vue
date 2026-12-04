@@ -2,7 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { sandboxReady, setMapMode } from './preference';
-import { mapDepartures, mapTrip, mapWalk, submitMapTrip } from '../map-travel';
+import { mapDepartures, mapTrip, mapWalk, mapBike, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
 import MapPersonSearch from '../MapPersonSearch.vue';
@@ -66,6 +66,7 @@ const chosenBg = computed(() => {
 });
 const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
 const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
+const bike = computed(() => chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
 const opening = computed(() => {
   const status = chosen.value?.kind === 'place' ? getLocationStatus(chosen.value.id, props.model.state.clock) : null;
   return status ? `此刻${status.statusLabel} · ${status.hoursLabel}` : '';
@@ -270,12 +271,13 @@ function choose(p: Pin) {
   if (p.kind === 'region') { setRegion(p.id as Region); return; }
   focus(p);
 }
-async function depart(onFoot = false) {
+async function depart(mode?: 'walk' | 'bike') {
   const p = chosen.value;
   if (!p || p.kind !== 'place' || sending.value || props.model.busy) return;
-  if (onFoot ? !walk.value || walk.value.blocked : quote.value?.blocked) return;
+  const option = mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
+  if (!option || option.blocked) return;
   sending.value = true;
-  try { if (await submitMapTrip(props.model, props.actions, p.id, onFoot)) emit('travelled'); }
+  try { if (await submitMapTrip(props.model, props.actions, p.id, mode)) emit('travelled'); }
   finally { sending.value = false; }
 }
 
@@ -501,7 +503,7 @@ const catChips = [
           </div>
         </div>
 
-        <div v-else-if="chosen" class="fm-detail">
+        <div v-else-if="chosen" class="fm-detail" :data-has-bike="bike ? true : undefined">
           <div class="fm-detail-head">
             <div class="fm-detail-titles">
               <small>{{ [chosen.group, chosen.sub || (chosen.kind === 'sight' ? '观景点' : '地点')].filter(Boolean).join(' · ') }}</small>
@@ -513,6 +515,9 @@ const catChips = [
               <p v-if="walk" class="fm-quote fm-walk-quote" data-walk-quote>
                 {{ walk.blocked === '精力不足' ? '步行需精力 ' + formatGameNumber(walk.energy) + ' · 精力不足' : walk.blocked || ('步行约 ' + walk.minutes + ' 分钟 · 精力 −' + formatGameNumber(walk.energy) + ' · 不花钱') }}
               </p>
+              <p v-if="bike" class="fm-quote fm-bike-quote" data-bike-quote>
+                {{ bike.blocked === '精力不足' ? '骑行需精力 ' + formatGameNumber(bike.energy) + ' · 精力不足' : bike.blocked || ('骑行约 ' + bike.minutes + ' 分钟 · 精力 −' + formatGameNumber(bike.energy) + ' · 不花钱') }}
+              </p>
             </div>
             <div class="fm-detail-cta">
               <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
@@ -520,10 +525,12 @@ const catChips = [
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">
-                <button class="fm-go fm-walk" type="button" data-walk :disabled="!!walk.blocked || model.busy || sending" @click="depart(true)">
+                <button class="fm-go fm-walk" type="button" data-walk :disabled="!!walk.blocked || model.busy || sending" @click="depart('walk')">
                   步行前往 <span>→</span>
                 </button>
               </span>
+              <button v-if="bike" class="fm-go fm-bike" type="button" data-bike :title="bike.blocked || undefined"
+                :disabled="!!bike.blocked || model.busy || sending" @click="depart('bike')">骑车前往 <span>→</span></button>
               <button type="button" class="fm-expand-btn" @click="sheetExpanded = !sheetExpanded">
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>
