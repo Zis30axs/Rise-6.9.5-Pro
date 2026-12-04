@@ -5,7 +5,7 @@ import { getLocationStatus, locationServiceCatalog } from './location-services';
 import { cafeInventoryItems } from './margo-cafe-menu';
 import { pro200GameItem } from './california';
 import { mysteryVisitorItems, secondMysteryVisitorItems } from './mystery-visitor';
-import { BICYCLE_ITEM_ID, onlineShopGoods } from './online-shop';
+import { BICYCLE_ITEM_ID, ESP_ULTRATONE_ITEM_ID, onlineShopGoods } from './online-shop';
 
 import { storyInventoryItem } from './story-items';
 
@@ -182,6 +182,8 @@ export const shopFronts: readonly ShopFront[] = Object.freeze([
     categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('乙女路')) },
   { locationId: 'harajuku-pop-up', label: '原宿·表参道', tagline: '街边小店与拍贴机', entry: '逛街边小店',
     categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('原宿') || item.brand.includes('表参道')) },
+  { locationId: 'ochanomizu-music', label: '御茶水乐器街', tagline: '沿街琴行与吉他专卖', entry: '逛琴行',
+    categories: ['tool'], items: onlineShopGoods.filter(item => item.id === ESP_ULTRATONE_ITEM_ID) },
 ]);
 
 /** The shop the character is standing in; rooms are counted only from inside. */

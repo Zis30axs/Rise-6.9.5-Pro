@@ -16,6 +16,7 @@ const allCategories: { id: StoreItem['category']; label: string; description: st
   { id: 'medicine', label: '医药', description: '常备非处方药与急救调理品。' },
   { id: 'ingredient', label: '食材', description: '买回去，在有厨房的住处自己做。' },
   { id: 'collectible', label: '周边', description: '买下放进背包，可以留着，也可以送人。' },
+  { id: 'tool', label: '乐器', description: '买下放进背包，可以反复拿出来用。' },
 ];
 const tiers: Record<StoreItem['tier'], string> = { basic: '基础款', standard: '标准款', premium: '精选款' };
 const shop = computed(() => getShopFront(props.model.state) ?? shopFronts[0]);
@@ -85,6 +86,10 @@ async function buy(itemId: string) {
           <p v-if="item.packSize > 1" class="store-serving">每{{ item.purchaseUnit }} {{ item.packSize }} {{ item.useUnit }}</p>
           <p v-if="item.category === 'ingredient'" class="store-serving">下厨用食材</p>
           <p v-else-if="item.category === 'collectible'" class="store-serving">放进背包留着，也可以送人</p>
+          <template v-else-if="item.category === 'tool'">
+            <p class="store-serving">可重复使用 · 每次 {{ item.useMinutes }} 分钟</p>
+            <ul class="store-effects" :aria-label="`每${item.useUnit}基础效果`"><li v-for="effect in effects(item)" :key="effect.key" :class="{ harmful: effect.harmful }">{{ effect.label }} {{ effect.value > 0 ? '+' : '−' }}{{ Math.abs(effect.value) }}</li></ul>
+          </template>
           <template v-else>
             <p class="store-serving">每{{ item.useUnit }} {{ item.kcal }} kcal · 用时 {{ item.useMinutes }} 分钟</p>
             <ul class="store-effects" :aria-label="`每${item.useUnit}基础效果`"><li v-for="effect in effects(item)" :key="effect.key" :class="{ harmful: effect.harmful }">{{ effect.label }} {{ effect.value > 0 ? '+' : '−' }}{{ Math.abs(effect.value) }}</li></ul>

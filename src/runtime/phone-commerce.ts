@@ -10,13 +10,14 @@ import { onlineShopGoods } from './online-shop';
  */
 export const SHOP_AISLES = {
   clothing: '服饰', beauty: '美妆个护', digital: '数码', home: '家居', books: '书籍文具', gifts: '礼物',
-  merch: '周边', pantry: '零食饮料', health: '药品', groceries: '食材', sports: '运动出行',
+  merch: '周边', pantry: '零食饮料', health: '药品', groceries: '食材', sports: '运动出行', instruments: '乐器',
 } as const;
 export type ShopAisle = keyof typeof SHOP_AISLES;
 
 const onlineAisle = (id: string): ShopAisle => {
   const key = id.slice('online-'.length);
   if (key === 'bicycle') return 'sports';
+  if (key === 'esp-ultratone') return 'instruments';
   if (['cardigan', 'white-shirt', 'wool-scarf', 'silk-scarf', 'tote-bag', 'knit-cap', 'sneakers', 'socks', 'earrings'].includes(key)) return 'clothing';
   if (['sheet-mask', 'bath-salt', 'steam-eye-mask', 'hand-cream', 'lipstick', 'perfume'].includes(key)) return 'beauty';
   if (['earphones', 'handheld', 'power-bank', 'instant-camera', 'keyboard'].includes(key)) return 'digital';

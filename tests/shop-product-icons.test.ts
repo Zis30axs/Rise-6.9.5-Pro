@@ -3,10 +3,10 @@ import { shopProductIcon } from '../src/frontend/phone/shop-product-icons';
 import { onlineShopGoods } from '../src/runtime/online-shop';
 
 describe('phone shop product icons', () => {
-  it('maps the 16 catalog items to distinct offline SVGs', () => {
+  it('maps the 17 catalog items to distinct offline SVGs', () => {
     const urls = onlineShopGoods.map(item => shopProductIcon(item.id)).filter(Boolean);
-    expect(urls).toHaveLength(16);
-    expect(new Set(urls).size).toBe(16);
+    expect(urls).toHaveLength(17);
+    expect(new Set(urls).size).toBe(17);
     for (const url of urls) expect(url).toMatch(/^data:image\/svg\+xml[,;]/);
     expect(shopProductIcon('online-earphones')).not.toBe(shopProductIcon('online-handheld'));
   });
