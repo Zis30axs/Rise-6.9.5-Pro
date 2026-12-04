@@ -438,6 +438,20 @@ export interface ShellModel {
   notebookRevision?: number;
   /** On-demand SMS viewpoint, never a main-story reading cursor jump. */
   phoneSceneJump?: { id: string; token: number; viewpoint: string };
+  /** A model reply the program refused, open for the player to correct and resubmit. */
+  rejectedReply?: RejectedReplyPresentation | null;
+}
+
+export interface RejectedReplyPresentation {
+  /** What the reply was for, e.g. 剧情回复 or 短信回复. */
+  title: string;
+  /** Why it was refused; updated after each failed resubmission. */
+  reason: string;
+  /** The model's original text, or a fill-in shape when nothing usable came back. */
+  text: string;
+  /** True when nothing usable came back and the player writes the reply from scratch. */
+  scratch: boolean;
+  working: boolean;
 }
 
 export interface ShellActions {
@@ -450,6 +464,10 @@ export interface ShellActions {
   send(text: string, mode?: 'story' | 'law_narration'): Promise<void>;
   /** Only replaces the saved story body's text; no world actions are replayed. */
   editStoryEntry?(entryId: string, expectedText: string, revisedText: string): boolean;
+  /** Re-run the same checks on a corrected reply; on success it settles exactly like a normal reply. */
+  submitRejectedReply?(text: string): Promise<boolean>;
+  /** Give up on the refused reply; nothing from it is written. */
+  dismissRejectedReply?(): void;
   exit(): void;
   switchChat(): void;
   phoneApi?: ReturnType<typeof import('./world-phone').createWorldPhoneApi>;

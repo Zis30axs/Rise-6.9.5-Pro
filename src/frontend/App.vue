@@ -20,6 +20,7 @@ import type { MapAvatarIdentity } from './map-character-avatar';
 import StoryEntryContent from './StoryEntryContent.vue';
 import Handset from './phone/Handset.vue';
 import PhonePerspectiveReader from './PhonePerspectiveReader.vue';
+import RejectedReplyEditor from './RejectedReplyEditor.vue';
 import NovelNpcPortrait from './NovelNpcPortrait.vue';
 import NovelInvitationPortraits from './NovelInvitationPortraits.vue';
 import SoyoLive2D from './SoyoLive2D.vue';
@@ -1696,6 +1697,7 @@ onBeforeUnmount(() => {
       </section>
     </div>
     <InteractionOverlay :model="model" :actions="actions" />
+    <RejectedReplyEditor :model="model" :actions="actions" />
     <AcademicSetup v-if="!model.state.academics" :model="model" :actions="actions" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />
     <PhonePerspectiveReader v-if="phonePerspective" :key="phonePerspective.entry.id + ':' + model.phoneSceneJump?.token"

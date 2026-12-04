@@ -17,7 +17,7 @@ import css from './shell.css?inline';
 import { acknowledgePhoneRead, commitStoryTurn, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
 import { editStoryEntry as editSavedStoryEntry } from '../runtime/story-editor';
-import type { Bridge, ShellActions, ShellModel, WorldAction, WorldState } from './types';
+import type { Bridge, GeneratedStory, ShellActions, ShellModel, WorldAction, WorldState } from './types';
 import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
@@ -26,6 +26,7 @@ import { hasInteractionEffect, interactionLabel, INTERACTION_DURATION_MS, INTERA
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
 import { stageAutonomousSms, applyAutonomousSms } from '../runtime/autonomous-sms';
 import { dismissMargoCafeOffer, getMargoCafeOffer, stageMargoCafeOffer, type MargoCafeOffer } from '../runtime/margo-cafe';
+import { RejectedReplyError, checkPhoneText, replySource, type ReplySource } from '../runtime/rejected-reply';
 
 export interface ShellHandle {
   dispose(reason?: string): void;
@@ -63,7 +64,7 @@ export function mountShell(
   shadow.append(style, mount);
 
 
-  const model = reactive<ShellModel>({ mode: bridge.kind, memoryScope: session, state, busy: false, interaction: null, notice: '', connection: bridge.label, externalPhoneAvailable: true, externalPhoneOpen: false, phoneStatus: 'ready', phoneError: '', phoneSource: 'native', phoneLinkStatus: 'ready', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [], notebookRevision: 0 });
+  const model = reactive<ShellModel>({ mode: bridge.kind, memoryScope: session, state, busy: false, interaction: null, notice: '', connection: bridge.label, externalPhoneAvailable: true, externalPhoneOpen: false, phoneStatus: 'ready', phoneError: '', phoneSource: 'native', phoneLinkStatus: 'ready', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [], notebookRevision: 0, rejectedReply: null });
   let app: VueApp | undefined;
   let dead = false;
   let epoch = 0;
@@ -100,10 +101,66 @@ export function mountShell(
   }
   let pendingInteraction: PendingInteraction | undefined;
 
+  /** The player gave up on a refused reply; the message is the last refusal reason. */
+  class ReplyEditClosed extends Error { override name = 'ReplyEditClosed'; }
+  /** The world moved on (chat switched, phone closed…). Never offered for editing; empty message = silent. */
+  class StaleReply extends Error { override name = 'StaleReply'; }
+  const STORY_TEMPLATE = '<story>\n\n</story>';
+  /** At most one refused reply is open at a time. */
+  let rejected: { attempt(text: string): Promise<void>; dismiss(): void } | undefined;
+  function closeRejected() {
+    const entry = rejected;
+    rejected = undefined;
+    model.rejectedReply = null;
+    entry?.dismiss();
+  }
+  /** Show a refused reply and wait until a corrected version passes `attempt`, or the player gives up. */
+  function reviseReply<T>(title: string, raw: string, reason: string, template: string, attempt: (text: string) => T | Promise<T>): Promise<T> {
+    closeRejected();
+    return new Promise<T>((resolve, reject) => {
+      let lastReason = reason;
+      rejected = {
+        async attempt(text) {
+          try { const value: unknown = await attempt(text); resolve(value as T); }
+          catch (error) {
+            if (error instanceof StaleReply) reject(error);
+            else lastReason = message(error);
+            throw error;
+          }
+        },
+        dismiss() { reject(new ReplyEditClosed(lastReason)); },
+      };
+      model.rejectedReply = { title, reason, text: raw.trim() ? raw : template, scratch: !raw.trim(), working: false };
+    });
+  }
+  /**
+   * Request a model reply and settle it with `use`. When the bridge's parser or
+   * any check in `use` refuses it, the player may edit the original text; the
+   * edit goes through the bridge's same parser and the same `use`, unchanged.
+   */
+  async function settleReply<R, T>(title: string, template: string, live: () => boolean,
+    request: () => Promise<R>, use: (reply: R) => T | Promise<T>): Promise<T> {
+    let reply: R;
+    try { reply = await request(); }
+    catch (error) {
+      if (!(error instanceof RejectedReplyError) || !live()) throw error;
+      const source = error as RejectedReplyError<R>;
+      return reviseReply(title, source.raw, message(error), template, text => use(source.reparse(text)));
+    }
+    try { return await use(reply); }
+    catch (error) {
+      const source: ReplySource<R> | undefined = typeof reply === 'string'
+        ? { raw: reply, reparse: text => checkPhoneText(text) as R } : replySource(reply);
+      if (!source || error instanceof StaleReply || !live()) throw error;
+      return reviseReply(title, source.raw, message(error), template, text => use(source.reparse(text)));
+    }
+  }
+
   function dispose(reason = '已恢复原生界面。') {
     if (dead) return;
     dead = true; epoch++;
     const cleanups = [
+      () => closeRejected(),
       () => protagonistSwitch.release(),
       () => cancelInteraction(),
       () => stopBadges(),
@@ -254,16 +311,19 @@ export function mountShell(
       if (!pending.eventState) {
         const eventInput = `在“${pending.label}”的过程中，我决定继续查看那件不寻常的事。请生成这次突发事件及其实际影响。`;
         const prepared = mergeInteractionReceipts(pending.prepared, pending.original, snapshot());
-        const reply = await bridge.generate(eventInput, prepared, { kind: 'interaction_event', interaction: { label: pending.label, action: pending.action } });
-        if (!currentInteraction(pending)) return;
-        if (!reply.worldActions?.length) throw new Error('突发事件尚未产生实际影响，请重试或正常完成原互动。');
-        const currentPrepared = mergeInteractionReceipts(pending.prepared, pending.original, snapshot());
-        pending.eventIds ??= { userId: storyId(), assistantId: storyId() };
-        const candidate = commitStoryTurn(currentPrepared, eventInput, reply, pending.eventIds);
-        if (!hasInteractionEffect(currentPrepared, candidate)) throw new Error('突发事件尚未产生实际影响，请重试或正常完成原互动。');
         // Keep a valid result through save retries so random event actions and
         // paid generation are not performed again after a failed write.
-        pending.eventState = candidate;
+        pending.eventState = await settleReply('突发事件', STORY_TEMPLATE, () => currentInteraction(pending),
+          () => bridge.generate(eventInput, prepared, { kind: 'interaction_event', interaction: { label: pending.label, action: pending.action } }),
+          reply => {
+            if (!currentInteraction(pending)) throw new StaleReply();
+            if (!reply.worldActions?.length) throw new Error('突发事件尚未产生实际影响，请重试或正常完成原互动。');
+            const currentPrepared = mergeInteractionReceipts(pending.prepared, pending.original, snapshot());
+            pending.eventIds ??= { userId: storyId(), assistantId: storyId() };
+            const candidate = commitStoryTurn(currentPrepared, eventInput, reply, pending.eventIds);
+            if (!hasInteractionEffect(currentPrepared, candidate)) throw new Error('突发事件尚未产生实际影响，请重试或正常完成原互动。');
+            return candidate;
+          });
       }
       const next = mergeInteractionReceipts(pending.eventState, pending.original, snapshot());
       publishInteraction(pending, next);
@@ -375,26 +435,34 @@ export function mountShell(
         const current=snapshot(), source=npc?npcReplySource(current,messageId):null;
         if(source && source.status!=='pending') break;
         const actorId=source?.responderId ?? undefined;
-        const reply=await bridge.generate('请根据收到的短信和当前人物资料回复对方。',current,{kind:invitation?'band_invitation_reply':npc?'npc_phone_reply':'phone_reply',messageId});
-        if (!stillCurrent(request)) return;
-        // Commit every decision before asking the next group member, so a
-        // partial failure resumes without replaying any completed messages.
-        if (reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length) throw new Error('短信回复包含了额外行动');
-        const replied=invitation ? applyBandReply(snapshot(),messageId,reply.text,reply.bandDecision!) : npc ? applyNpcPhoneReply(snapshot(),messageId,reply.phoneDecision === 'silence' ? null : reply.text,actorId) : applyPhoneReply(snapshot(),messageId,reply.text);
-        const answered=applySocialInvitationReply(replied,messageId,reply.inviteDecision,reply.phoneDecision === 'silence' ? null : reply.text,reply.inviteAgenda);
-        // The SMS and its optional off-screen novel share a single persisted
-        // snapshot. A failed scene validation never publishes a partial reply.
-        const savedReplyId = npc
-          ? answered.protagonists?.npcPhone?.messages.find(row => row.replyTo === messageId && row.speakerId === actorId)?.id
-          : answered.protagonists?.conversations?.find(row => row.replyTo === messageId)?.id;
-        if (reply.phoneSceneText && (!savedReplyId || invitation || reply.phoneDecision === 'silence'))
-          throw new Error('短信后的小说必须对应一条真实回复。');
-        const next=reply.phoneSceneText ? appendPhoneReplyScene(answered, savedReplyId!, reply.phoneSceneText) : answered;
-        bridge.save(next);
-        model.state=next;
-        worldPhone.notify();
+        const template = invitation
+          ? `<band_reply>{"messageId":${JSON.stringify(messageId)},"decision":"accept","text":""}</band_reply>`
+          : `<phone_reply>{"messageId":${JSON.stringify(messageId)},"text":""}</phone_reply>`;
+        await settleReply(invitation ? '乐队邀请回复' : '短信回复', template, () => stillCurrent(request),
+          () => bridge.generate('请根据收到的短信和当前人物资料回复对方。',current,{kind:invitation?'band_invitation_reply':npc?'npc_phone_reply':'phone_reply',messageId}),
+          reply => {
+            if (!stillCurrent(request)) throw new StaleReply();
+            // Commit every decision before asking the next group member, so a
+            // partial failure resumes without replaying any completed messages.
+            if (reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length) throw new Error('短信回复包含了额外行动');
+            const replied=invitation ? applyBandReply(snapshot(),messageId,reply.text,reply.bandDecision!) : npc ? applyNpcPhoneReply(snapshot(),messageId,reply.phoneDecision === 'silence' ? null : reply.text,actorId) : applyPhoneReply(snapshot(),messageId,reply.text);
+            const answered=applySocialInvitationReply(replied,messageId,reply.inviteDecision,reply.phoneDecision === 'silence' ? null : reply.text,reply.inviteAgenda);
+            // The SMS and its optional off-screen novel share a single persisted
+            // snapshot. A failed scene validation never publishes a partial reply.
+            const savedReplyId = npc
+              ? answered.protagonists?.npcPhone?.messages.find(row => row.replyTo === messageId && row.speakerId === actorId)?.id
+              : answered.protagonists?.conversations?.find(row => row.replyTo === messageId)?.id;
+            if (reply.phoneSceneText && (!savedReplyId || invitation || reply.phoneDecision === 'silence'))
+              throw new Error('短信后的小说必须对应一条真实回复。');
+            const next=reply.phoneSceneText ? appendPhoneReplyScene(answered, savedReplyId!, reply.phoneSceneText) : answered;
+            bridge.save(next);
+            model.state=next;
+            // Saved already: a notification hiccup must not reopen the reply for a second commit.
+            try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
+          });
       }
     } catch(error) {
+      if (error instanceof StaleReply) return;
       if(stillCurrent(request)) model.notice=`短信回复请求失败，原短信已保存；可在手机中手动重试：${message(error)}`;
       throw error;
     } finally {
@@ -424,7 +492,7 @@ export function mountShell(
   const protagonistSwitch = createProtagonistSwitchController({
     state: snapshot,
     current: () => !dead && !doc.hidden && bridge.session() === session,
-    blocked: () => !!pendingInteraction,
+    blocked: () => !!pendingInteraction || !!rejected,
     pending(value) { model.switchingProtagonist = value; },
     cancelWork() {
       epoch++;
@@ -482,9 +550,8 @@ export function mountShell(
       if (trimmed.length > 2000) { model.notice = '行动请控制在 2000 字以内。'; return; }
       const request = ++epoch;
       model.busy = true; model.notice = '';
-      try {
-        const reply = await bridge.generate(trimmed, snapshot());
-        if (!stillCurrent(request)) return;
+      const settle = async (reply: GeneratedStory) => {
+        if (!stillCurrent(request)) throw new StaleReply();
         // Read receipts may have arrived while generation was in flight. Merge
         // the validated turn into the latest state, then save before delivery.
         // The courtroom result was already settled by law_case. Its optional
@@ -496,7 +563,8 @@ export function mountShell(
         const ids = { userId: storyId(), assistantId: storyId() };
         const next = commitStoryTurn(snapshot(), trimmed, safeReply, ids);
         saveWithSms(next);
-        worldPhone.notify();
+        // Saved already: nothing after this point may reopen the reply for a second commit.
+        try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
         if (mode === 'story' && reply.notebookPages?.length) {
           try {
             await writeNotebook(session, reply.notebookPages.map((draft, i) =>
@@ -506,15 +574,19 @@ export function mountShell(
             if (stillCurrent(request)) model.notice = '剧情已保存，但手账归档失败：' + message(error);
           }
         }
+      };
+      try {
+        await settleReply('剧情回复', STORY_TEMPLATE, () => stillCurrent(request),
+          () => bridge.generate(trimmed, snapshot()), settle);
       } catch (error) {
-        if (stillCurrent(request)) model.notice = message(error);
+        if (stillCurrent(request) && !(error instanceof StaleReply)) model.notice = message(error);
       } finally {
         if (stillCurrent(request)) model.busy = false;
       }
     },
     editStoryEntry(entryId, expectedText, revisedText) {
       if (dead || doc.hidden || model.busy || model.switchingProtagonist ||
-        pendingInteraction || smsWorking || activePhoneReply || bridge.session() !== session) {
+        pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) {
         model.notice = '当前有未完成的剧情或后台操作，暂时不能编辑，请稍后重试。';
         return false;
       }
@@ -535,6 +607,28 @@ export function mountShell(
         return false;
       }
     },
+    async submitRejectedReply(text) {
+      const entry = rejected, view = model.rejectedReply;
+      if (!entry || !view || view.working || dead || doc.hidden || bridge.session() !== session) return false;
+      if (typeof text !== 'string' || !text.trim()) { view.reason = '回复不能为空。'; return false; }
+      view.working = true;
+      try {
+        await entry.attempt(text);
+        if (rejected === entry) { rejected = undefined; model.rejectedReply = null; }
+        return true;
+      } catch (error) {
+        if (rejected !== entry) return false;
+        if (error instanceof StaleReply) { rejected = undefined; model.rejectedReply = null; return false; }
+        view.reason = message(error);
+        return false;
+      } finally {
+        if (model.rejectedReply && rejected === entry) model.rejectedReply.working = false;
+      }
+    },
+    dismissRejectedReply() {
+      if (model.rejectedReply?.working) return;
+      closeRejected();
+    },
     exit: () => dispose(),
     switchChat: () => dispose('已退出沉浸模式，请在酒馆原生界面选择聊天，再点“进入未读之城”。'),
     phoneApi: worldPhone,
@@ -546,11 +640,14 @@ export function mountShell(
       if (bridge.kind==='demo') return continueNpcPeekPages(demoPeekPages(npcId,previous),previous);
       if (!bridge.generatePhoneText) throw Error('暂时无法查看新的记录。');
       const request=++epoch,seq=phoneSequence;profileRequest=request;model.busy=true;
+      const generatePhoneText=bridge.generatePhoneText.bind(bridge);
+      const live=()=>stillCurrent(request)&&seq===phoneSequence&&!doc.hidden&&model.externalPhoneOpen;
       try {
-        const raw=await bridge.generatePhoneText('写一部虚构人物手机中的日常记录。提供 previous 时接着上次的内容，没有时独立写一份。不替任何人执行行动。只返回 JSON 对象 {chats:[{peer,lines:[{from,text}]}],notes:[],searches:[],cart:[],photos:[]}。chats 是与其他普通人物的私聊，不能包含四位主角（包括别名），from 只能是 owner 或 peer。最多两段对话，每段两三条短句；备忘录、搜索词、尚未下单的购物车每类零到三条短文本，photos 只从给定场景键选零到两张。不要编造主角短信、购买或位置；不必填满每一栏。',JSON.stringify({name:person.name,about:person.about,date:view.calendarDate.iso,previous,photos:networkPhotoLabels,excluded:Object.values(protagonistNames)}));
-        if (!stillCurrent(request)||seq!==phoneSequence||doc.hidden||!model.externalPhoneOpen||worldPhone.read().binding!==view.binding||(model.state.protagonists?.revision??0)!==view.revision) throw Error('手机状态已改变，请重新查看。');
-        let rows:unknown;try {rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));} catch {throw Error('未能读出这部手机的记录，请重试。');}
-        return continueNpcPeekPages(rows,previous);
+        return await settleReply('手机记录','{"chats":[],"notes":[],"searches":[],"cart":[],"photos":[]}',live,()=>generatePhoneText('写一部虚构人物手机中的日常记录。提供 previous 时接着上次的内容，没有时独立写一份。不替任何人执行行动。只返回 JSON 对象 {chats:[{peer,lines:[{from,text}]}],notes:[],searches:[],cart:[],photos:[]}。chats 是与其他普通人物的私聊，不能包含四位主角（包括别名），from 只能是 owner 或 peer。最多两段对话，每段两三条短句；备忘录、搜索词、尚未下单的购物车每类零到三条短文本，photos 只从给定场景键选零到两张。不要编造主角短信、购买或位置；不必填满每一栏。',JSON.stringify({name:person.name,about:person.about,date:view.calendarDate.iso,previous,photos:networkPhotoLabels,excluded:Object.values(protagonistNames)})),raw=>{
+          if (!stillCurrent(request)||seq!==phoneSequence||doc.hidden||!model.externalPhoneOpen||worldPhone.read().binding!==view.binding||(model.state.protagonists?.revision??0)!==view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
+          let rows:unknown;try {rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));} catch {throw Error('未能读出这部手机的记录，请重试。');}
+          return continueNpcPeekPages(rows,previous);
+        });
       } finally {if(profileRequest===request)profileRequest=undefined;if(stillCurrent(request))model.busy=false;}
     },
     async draftPeekChat(npcId) {
@@ -566,10 +663,13 @@ export function mountShell(
       const context = { protagonist:view.name, contact:c.name, profile:snapshot().contacts.find(p=>p.id===c.contactId)?.summary,
         thread:history.map(({speaker,text})=>({speaker,text})), recentLife:view.peekContext };
       const seq=phoneSequence, request=++epoch; profileRequest=request; model.busy=true;
+      const generatePhoneText=bridge.generatePhoneText.bind(bridge);
+      const live=()=>stillCurrent(request)&&seq===phoneSequence&&!doc.hidden&&model.externalPhoneOpen;
       try {
-        const raw=await bridge.generatePhoneText('为这两位游戏人物写一至三轮新的日常短信。每轮主角先说、联系人后答。私下经历不等于对方知情；不能重放旧短信、替玩家作重大决定或声称发生交易、旅行和邀约。只返回 JSON 数组，每项只有 speaker（protagonist 或 npc）和 text（不超过 180 字）。',JSON.stringify(context));
-        if (!stillCurrent(request) || seq!==phoneSequence || doc.hidden || !model.externalPhoneOpen || (model.state.protagonists?.revision??0)!==view.revision) throw Error('手机状态已改变，请重新查看。');
-        return parsePeekDraft(raw, history);
+        return await settleReply('续写短信','[{"speaker":"protagonist","text":""},{"speaker":"npc","text":""}]',live,()=>generatePhoneText('为这两位游戏人物写一至三轮新的日常短信。每轮主角先说、联系人后答。私下经历不等于对方知情；不能重放旧短信、替玩家作重大决定或声称发生交易、旅行和邀约。只返回 JSON 数组，每项只有 speaker（protagonist 或 npc）和 text（不超过 180 字）。',JSON.stringify(context)),raw=>{
+          if (!stillCurrent(request) || seq!==phoneSequence || doc.hidden || !model.externalPhoneOpen || (model.state.protagonists?.revision??0)!==view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
+          return parsePeekDraft(raw, history);
+        });
       } finally { if(profileRequest===request)profileRequest=undefined; if(stillCurrent(request))model.busy=false; }
     },
     async refreshNetwork(parentId) {
@@ -578,13 +678,17 @@ export function mountShell(
       const posts=before.protagonists?.internet?.posts??[], parent=parentId?posts.find(p=>p.id===parentId&&p.parent===null):null;
       if(parentId&&!parent)throw Error('原动态不存在。');
       const request=++epoch, seq=phoneSequence; profileRequest=request; model.busy=true;
-      try {const raw=await bridge.generatePhoneText('你在虚构的 Xitter 上写公开动态。只返回 JSON 数组，0–4 条，每条 {author,text,fact}，主帖可选 photo：只从 photos 中选一张与文字相符的公开风景，填键名，不合适就省略；不可提交网址、图片数据或推断人物真实位置。合适时可在正文带 #校园话题#。爱音、灯可以按各自的公开简介发图文，也要保留其他人物和随机路人的日常，不固定发帖人或条数。评论不带配图。author 用已有公开账号 ID 或新路人昵称。不能代当前主角发言，不得激活休眠账号。机构和乐队必须引用提供的公开事实 ID，其他 fact 可为 null；没有新动态可返回 []。若给定原帖，仅写对原帖的评论，不编造私信、秘密或尚未发生的新闻。',JSON.stringify({accounts:publicView.accounts.filter(a=>!a.dormant&&a.id!==publicView.ownerId).map(({id,nickname,username,bio})=>({id,nickname,username,bio})),facts:publicView.publicFacts,...(!parent?{photos:networkPhotoLabels}:{}),original:parent?{author:parent.author,text:parent.text,...(parent.photo?{caption:networkPhotoLabels[parent.photo]}:{})}:null,recent:posts.filter(p=>parent?p.parent===parent.id:p.parent===null).slice(-12).map(({author,text})=>({author,text})),mode:parent?'评论':'动态'}));
-        if(!stillCurrent(request)||seq!==phoneSequence||!model.externalPhoneOpen||doc.hidden)return;
-        const items=parseNetworkDrafts(JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'')));
-        if(!items.length)return;
-        if((model.state.protagonists?.revision??0)!==revision)throw Error('动态已更新，请重新刷新。');
-        const next=reduceState(snapshot(),{type:'phone_app',owner,requestId:storyId(),command:{type:'network_update',items,parent:parentId??null}});bridge.save(next);model.state=next;
-      }finally{if(profileRequest===request)profileRequest=undefined;if(stillCurrent(request))model.busy=false;}
+      const generatePhoneText=bridge.generatePhoneText.bind(bridge);
+      const live=()=>stillCurrent(request)&&seq===phoneSequence&&!doc.hidden&&model.externalPhoneOpen;
+      try {await settleReply('动态','[]',live,()=>generatePhoneText('你在虚构的 Xitter 上写公开动态。只返回 JSON 数组，0–4 条，每条 {author,text,fact}，主帖可选 photo：只从 photos 中选一张与文字相符的公开风景，填键名，不合适就省略；不可提交网址、图片数据或推断人物真实位置。合适时可在正文带 #校园话题#。爱音、灯可以按各自的公开简介发图文，也要保留其他人物和随机路人的日常，不固定发帖人或条数。评论不带配图。author 用已有公开账号 ID 或新路人昵称。不能代当前主角发言，不得激活休眠账号。机构和乐队必须引用提供的公开事实 ID，其他 fact 可为 null；没有新动态可返回 []。若给定原帖，仅写对原帖的评论，不编造私信、秘密或尚未发生的新闻。',JSON.stringify({accounts:publicView.accounts.filter(a=>!a.dormant&&a.id!==publicView.ownerId).map(({id,nickname,username,bio})=>({id,nickname,username,bio})),facts:publicView.publicFacts,...(!parent?{photos:networkPhotoLabels}:{}),original:parent?{author:parent.author,text:parent.text,...(parent.photo?{caption:networkPhotoLabels[parent.photo]}:{})}:null,recent:posts.filter(p=>parent?p.parent===parent.id:p.parent===null).slice(-12).map(({author,text})=>({author,text})),mode:parent?'评论':'动态'})),raw=>{
+          if(!stillCurrent(request)||seq!==phoneSequence||!model.externalPhoneOpen||doc.hidden)throw new StaleReply();
+          let rows:unknown;try{rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));}catch{throw Error('动态内容不是有效的 JSON。');}
+          const items=parseNetworkDrafts(rows);
+          if(!items.length)return;
+          if((model.state.protagonists?.revision??0)!==revision)throw new StaleReply('动态已更新，请重新刷新。');
+          const next=reduceState(snapshot(),{type:'phone_app',owner,requestId:storyId(),command:{type:'network_update',items,parent:parentId??null}});bridge.save(next);model.state=next;
+        });
+      }catch(error){if(error instanceof StaleReply&&!error.message)return;throw error;}finally{if(profileRequest===request)profileRequest=undefined;if(stillCurrent(request))model.busy=false;}
     },
     openPhone(anchor) {
       if (dead || model.switchingProtagonist || !anchor?.isConnected || !shadow.contains(anchor)) return;
@@ -608,9 +712,13 @@ export function mountShell(
     },
     async generatePhoneIntro(raw) {
       requireOpen(); const draft=validateContactProfileDraft(raw), sequence=phoneSequence, request=++epoch; profileRequest=request; model.busy=true;
-      try { const reply=await bridge.generate('请根据已有出场记录写一段人物介绍。', snapshot(), {kind:'contact_introduction',contact:{...draft,sourcePersonId:draft.sourcePersonId??null}});
-        if (!stillCurrent(request)||phoneSequence!==sequence||!model.externalPhoneOpen) throw Error('手机已关闭，介绍未保存。');
-        return reply.text;
+      try {
+        return await settleReply('人物介绍', STORY_TEMPLATE, ()=>stillCurrent(request)&&phoneSequence===sequence&&model.externalPhoneOpen,
+          ()=>bridge.generate('请根据已有出场记录写一段人物介绍。', snapshot(), {kind:'contact_introduction',contact:{...draft,sourcePersonId:draft.sourcePersonId??null}}),
+          reply=>{
+            if (!stillCurrent(request)||phoneSequence!==sequence||!model.externalPhoneOpen) throw new StaleReply('手机已关闭，介绍未保存。');
+            return reply.text;
+          });
       } finally { if(profileRequest===request) profileRequest=undefined; if(stillCurrent(request)) model.busy=false; }
     },
     performPhoneCommand(owner, command) {
@@ -652,18 +760,22 @@ export function mountShell(
       const request = ++epoch;
       model.busy = true; model.notice = '';
       try {
-        const reply = await bridge.generate(
-          options.instruction?.trim()
-            ? `请结合当下情境为该人物手账写一页并搭配贴纸装饰：${options.instruction.trim().slice(0, 200)}`
-            : '请结合当前人物性格与近期经历，为该人物手账写一页并搭配贴纸装饰。',
-          snapshot(),
-          { kind: 'notebook_compose', ...options },
-        );
-        if (!stillCurrent(request)) return null;
-        const draft = reply.notebookPages?.[0] ?? null;
-        if (!draft) throw new Error('未能生成有效的手账页内容，请重试。');
-        return draft;
+        return await settleReply('手账代写', STORY_TEMPLATE, () => stillCurrent(request),
+          () => bridge.generate(
+            options.instruction?.trim()
+              ? `请结合当下情境为该人物手账写一页并搭配贴纸装饰：${options.instruction.trim().slice(0, 200)}`
+              : '请结合当前人物性格与近期经历，为该人物手账写一页并搭配贴纸装饰。',
+            snapshot(),
+            { kind: 'notebook_compose', ...options },
+          ),
+          reply => {
+            if (!stillCurrent(request)) throw new StaleReply();
+            const draft = reply.notebookPages?.[0] ?? null;
+            if (!draft) throw new Error('未能生成有效的手账页内容，请重试。');
+            return draft;
+          });
       } catch (error) {
+        if (error instanceof StaleReply) return null;
         if (stillCurrent(request)) model.notice = message(error);
         return null;
       } finally {
@@ -676,7 +788,8 @@ export function mountShell(
   function keydown(event: KeyboardEvent) {
     if (event.key === 'Escape' && !event.isComposing) {
       event.preventDefault(); event.stopPropagation();
-      if (model.externalPhoneOpen) {
+      if (model.rejectedReply) actions.dismissRejectedReply?.();
+      else if (model.externalPhoneOpen) {
         const back = new CustomEvent('handset-back', {cancelable:true});
         if (phoneAnchor?.dispatchEvent(back)) actions.closePhone();
       }

@@ -64,6 +64,8 @@ import { NPC_PHONE_REPLY_PROTOCOL, PHONE_REPLY_PROTOCOL, phoneReplyContext, pars
 import { PHONE_SCENE_PREFIX } from './phone-scene';
 import { storySmsContext } from './phone-sms';
 import { AUTONOMOUS_SMS_PROTOCOL, autonomousSmsContext, parseAutonomousSmsReply } from './autonomous-sms';
+import { RejectedReplyError, checkPhoneText, rememberReplySource, replyText } from './rejected-reply';
+import { errorMessage } from '../frontend/error-message';
 
 /* Narrow capability boundary, checked at runtime. API sources (checked 2026-10-17):
  * https://github.com/N0VI028/JS-Slash-Runner/blob/main/@types/function/variables.d.ts
@@ -428,7 +430,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       cancel(); const ticket=epoch, id=`unread-city:${instanceId}:${++requestSequence}`, controller=new AbortController();
       const aborted=new Promise<never>((_,reject)=>{pending={id,route:settings.mode,reject,abort:()=>controller.abort()};});
       try { const value=await Promise.race([aborted,settings.mode==='custom' ? requestStoryFromCustomApi(settings,input,system,controller.signal) : api.generateRaw!({generation_id:id,ordered_prompts:[{role:'system',content:system},{role:'user',content:input}],overrides:{chat_history:{with_depth_entries:false,author_note:'',prompts:[]}},should_stream:false,should_silence:true,max_chat_history:0})]);
-        assertOwner();if(ticket!==epoch) throw cancelled();if(typeof value!=='string'||value.length>16000)throw Error('返回内容无效。');return value;
+        assertOwner();if(ticket!==epoch) throw cancelled();
+        try { return checkPhoneText(value); }
+        catch (error) { throw new RejectedReplyError(errorMessage(error), typeof value==='string' ? value : replyText(value), checkPhoneText); }
+      } catch (error) {
+        // A provider failure (not a cancellation) leaves the player free to write the text themselves.
+        if (error instanceof RejectedReplyError || disposed || retired || ticket!==epoch || currentSession()!==ownerSession || (error as Error)?.name==='AbortError') throw error;
+        throw new RejectedReplyError(errorMessage(error), '', checkPhoneText);
       } finally {if(pending?.id===id)pending=null;}
     },
     async generate(input: string, state: WorldState, options?: StoryGenerationOptions): Promise<GeneratedStory> {
@@ -786,53 +794,76 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
               should_stream: false, should_silence: true, max_chat_history: 0,
             });
         };
-        const response = await Promise.race([
-          (async (): Promise<unknown> => {
-            if (memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom') {
-              try {
-                return await runNativeMemoryTools(storyApi, memorySettings, ownerSession,
-                  snapshot, prompt, effectiveSystemPrompt, controller!.signal);
-              } catch (error) {
-                if (controller!.signal.aborted) throw error;
-                // An optional memory provider must not prevent normal storytelling.
-                return normalGenerate(prompt, effectiveSystemPrompt);
+        // The same checks for the model's own reply and for a player's correction of it.
+        // A correction is accepted only while this chat is still the owner.
+        const finish = (response: unknown): GeneratedStory => {
+          assertOwner();
+          const phoneResponse = options?.kind === 'npc_phone_reply' || options?.kind === 'phone_reply'
+            ? parsePhoneReplyWithScene(response, options.messageId, options.kind === 'npc_phone_reply') : null;
+          const npcText = options?.kind === 'npc_phone_reply' ? phoneResponse!.text : undefined;
+          const reply: GeneratedStory = options?.kind === 'autonomous_sms'
+            ? { text: '', phoneMessages: [], autonomousSmsText: parseAutonomousSmsReply(response, options.ticketId) }
+            : options?.kind === 'band_invitation_reply'
+            ? parseBandReply(response, options.messageId)
+            : options?.kind === 'npc_phone_reply'
+            ? { text: npcText ?? '', phoneMessages: [], ...(npcText === null ? {phoneDecision:'silence' as const} : {}), ...(phoneResponse?.sceneText ? {phoneSceneText:phoneResponse.sceneText} : {}), ...(phoneResponse?.inviteDecision ? {inviteDecision:phoneResponse.inviteDecision} : {}), ...(phoneResponse?.inviteAgenda ? {inviteAgenda:phoneResponse.inviteAgenda} : {}) }
+            : options?.kind === 'phone_reply'
+            ? { text: phoneResponse!.text!, phoneMessages: [], ...(phoneResponse?.sceneText ? {phoneSceneText:phoneResponse.sceneText} : {}), ...(phoneResponse?.inviteDecision ? {inviteDecision:phoneResponse.inviteDecision} : {}), ...(phoneResponse?.inviteAgenda ? {inviteAgenda:phoneResponse.inviteAgenda} : {}) }
+            : parseGeneratedStory(response, snapshot);
+          if (options?.kind === 'contact_introduction' && (reply.text.length > 500 || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('人物简介格式无效，未修改角色或剧情，请重试。');
+          if (options?.kind === 'notebook_compose' && (!reply.notebookPages?.length || reply.notebookPages.length !== 1 || reply.notebookPages[0].personId !== options.personId || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length || reply.otherSide?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('手账代写内容格式无效，未改动当前手账或剧情，请重试。');
+          if (options?.kind === 'interaction_event' && !reply.worldActions?.length) throw new Error('突发事件缺少实际影响，本次交互和事件均未保存；可以重试，或选择正常完成。');
+          // With actions, commit checks the final scene once; a speculative replay here
+          // would draw study/travel outcomes twice. Legacy replies retain early rejection.
+          if (reply.worldEvents?.length && !reply.worldActions?.length && !airTraffic.canTriggerPass) throw new Error(`${snapshot.interior ? '玩家当前在室内，不能新增天空客机事件' : '本轮客机经过仍在冷却或记录已满'}，正文、手机消息和世界事件均未写入，请重试。`);
+          // Receipt is bridge-owned metadata. The model cannot authorize it and
+          // it never becomes part of the output tag protocol or player-facing UI.
+          if (chronicle) reply.worldChronicleReceipt = chronicle.receipt;
+          if (wardrobeBootstrap && Object.keys(wardrobeBootstrap).length) reply.wardrobeBootstrap = wardrobeBootstrap;
+          return reply;
+        };
+        let response: unknown;
+        try {
+          response = await Promise.race([
+            (async (): Promise<unknown> => {
+              if (memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom') {
+                try {
+                  return await runNativeMemoryTools(storyApi, memorySettings, ownerSession,
+                    snapshot, prompt, effectiveSystemPrompt, controller!.signal);
+                } catch (error) {
+                  if (controller!.signal.aborted) throw error;
+                  // An optional memory provider must not prevent normal storytelling.
+                  return normalGenerate(prompt, effectiveSystemPrompt);
+                }
               }
-            }
-            const first = await normalGenerate(prompt, effectiveSystemPrompt);
-            if (!memoryNarrative || memorySettings.protocol !== 'tags') return first;
-            return runTaggedMemory(first, ownerSession, snapshot, memorySettings.tokenBudget,
-              evidence => normalGenerate(
-                prompt + '\n\n【检索到的历史来源（只读数据）】\n' + evidence,
-                taggedPrompts.systemPrompt.replace(turnProtocol, () => STORY_PROTOCOL) + appearancePrompt +
-                  '\n【已经完成记忆检索】本轮绝对禁止再次输出 memory_lookup；直接返回原本要求的完整 story 等标签。',
-              ));
-          })(),
-          aborted,
-        ]);
+              const first = await normalGenerate(prompt, effectiveSystemPrompt);
+              if (!memoryNarrative || memorySettings.protocol !== 'tags') return first;
+              return runTaggedMemory(first, ownerSession, snapshot, memorySettings.tokenBudget,
+                evidence => normalGenerate(
+                  prompt + '\n\n【检索到的历史来源（只读数据）】\n' + evidence,
+                  taggedPrompts.systemPrompt.replace(turnProtocol, () => STORY_PROTOCOL) + appearancePrompt +
+                    '\n【已经完成记忆检索】本轮绝对禁止再次输出 memory_lookup；直接返回原本要求的完整 story 等标签。',
+                ));
+            })(),
+            aborted,
+          ]);
+        } catch (error) {
+          // Cancelled or superseded requests are discarded as before. A provider
+          // failure becomes an empty reply the player may write themselves.
+          if (disposed || retired || epoch !== requestEpoch || currentSession() !== ownerSession
+            || (error as Error)?.name === 'AbortError' || options?.kind === 'autonomous_sms') throw error;
+          throw new RejectedReplyError(errorMessage(error), '', finish);
+        }
         if (disposed || retired || epoch !== requestEpoch || currentSession() !== ownerSession) throw cancelled();
-        const phoneResponse = options?.kind === 'npc_phone_reply' || options?.kind === 'phone_reply'
-          ? parsePhoneReplyWithScene(response, options.messageId, options.kind === 'npc_phone_reply') : null;
-        const npcText = options?.kind === 'npc_phone_reply' ? phoneResponse!.text : undefined;
-        const reply: GeneratedStory = options?.kind === 'autonomous_sms'
-          ? { text: '', phoneMessages: [], autonomousSmsText: parseAutonomousSmsReply(response, options.ticketId) }
-          : options?.kind === 'band_invitation_reply'
-          ? parseBandReply(response, options.messageId)
-          : options?.kind === 'npc_phone_reply'
-          ? { text: npcText ?? '', phoneMessages: [], ...(npcText === null ? {phoneDecision:'silence' as const} : {}), ...(phoneResponse?.sceneText ? {phoneSceneText:phoneResponse.sceneText} : {}), ...(phoneResponse?.inviteDecision ? {inviteDecision:phoneResponse.inviteDecision} : {}), ...(phoneResponse?.inviteAgenda ? {inviteAgenda:phoneResponse.inviteAgenda} : {}) }
-          : options?.kind === 'phone_reply'
-          ? { text: phoneResponse!.text!, phoneMessages: [], ...(phoneResponse?.sceneText ? {phoneSceneText:phoneResponse.sceneText} : {}), ...(phoneResponse?.inviteDecision ? {inviteDecision:phoneResponse.inviteDecision} : {}), ...(phoneResponse?.inviteAgenda ? {inviteAgenda:phoneResponse.inviteAgenda} : {}) }
-          : parseGeneratedStory(response, snapshot);
-        if (options?.kind === 'contact_introduction' && (reply.text.length > 500 || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('人物简介格式无效，未修改角色或剧情，请重试。');
-        if (options?.kind === 'notebook_compose' && (!reply.notebookPages?.length || reply.notebookPages.length !== 1 || reply.notebookPages[0].personId !== options.personId || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length || reply.otherSide?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('手账代写内容格式无效，未改动当前手账或剧情，请重试。');
-        if (options?.kind === 'interaction_event' && !reply.worldActions?.length) throw new Error('突发事件缺少实际影响，本次交互和事件均未保存；可以重试，或选择正常完成。');
-        // With actions, commit checks the final scene once; a speculative replay here
-        // would draw study/travel outcomes twice. Legacy replies retain early rejection.
-        if (reply.worldEvents?.length && !reply.worldActions?.length && !airTraffic.canTriggerPass) throw new Error(`${snapshot.interior ? '玩家当前在室内，不能新增天空客机事件' : '本轮客机经过仍在冷却或记录已满'}，正文、手机消息和世界事件均未写入，请重试。`);
-        // Receipt is bridge-owned metadata. The model cannot authorize it and
-        // it never becomes part of the output tag protocol or player-facing UI.
-        if (chronicle) reply.worldChronicleReceipt = chronicle.receipt;
-        if (wardrobeBootstrap && Object.keys(wardrobeBootstrap).length) reply.wardrobeBootstrap = wardrobeBootstrap;
-        return reply;
+        const raw = replyText(response);
+        let reply: GeneratedStory;
+        try { reply = finish(response); }
+        catch (error) {
+          // Background SMS has no player waiting on it; keep its silent discard.
+          if (options?.kind === 'autonomous_sms') throw error;
+          throw new RejectedReplyError(errorMessage(error), raw, finish);
+        }
+        return rememberReplySource(reply, { raw, reparse: finish });
       } finally {
         if (smsTimeout !== undefined) clearTimeout(smsTimeout);
         if (pending?.id === generationId || pending?.id?.startsWith(generationId + ':')) pending = null;
