@@ -37,15 +37,23 @@ function transfer(){const cents=Math.round(Number(amount.value)*100);
   propose(payee.value?{type:'send_transfer',to:payee.value,from:card.value,cents}:{type:'transfer',from:card.value,to:toCard.value,cents},
     '从'+cards[card.value]+'向'+(payee.value?[...data.value.others,...data.value.npcPhone.contacts].find(p=>p.id===payee.value)?.name:cards[toCard.value])+'转账 '+money(cents));}
 
-// Shop and delivery.
-const categories:Record<string,string>={meal:'餐食',snack:'零食',drink:'饮料',cigarette:'香烟',medicine:'药品',ingredient:'食材',stationery:'文具',collectible:'收藏',tool:'工具',supply:'用品'};
-const tab=ref<'goods'|'orders'>('goods'),category=ref('');
-const goods=computed(()=>data.value.catalog.filter(i=>props.page==='worldshop'||i.category!=='cigarette'));
-const shownCategories=computed(()=>Object.keys(categories).filter(key=>goods.value.some(i=>i.category===key)));
-const shownGoods=computed(()=>goods.value.filter(i=>!category.value||i.category===category.value));
-const openOrders=computed(()=>data.value.orders.filter(o=>o.status==='paid'||o.status==='delivered').length);
+// Shopping ships goods home by the next morning; delivery brings a meal from an open eatery.
+type Product=(typeof data.value.shop)[number]|(typeof data.value.delivery)[number]['items'][number];
+const tab=ref<'goods'|'orders'>('goods'),aisle=ref(''),storeId=ref('');
+const shownAisles=computed(()=>(Object.keys(data.value.aisles) as (keyof typeof data.value.aisles)[]).filter(key=>data.value.shop.some(i=>i.aisle===key)));
+const shownShop=computed(()=>data.value.shop.filter(i=>!aisle.value||i.aisle===aisle.value));
+// Open eateries first; closed ones stay visible with their hours.
+const eateries=computed(()=>[...data.value.delivery].sort((a,b)=>Number(b.isOpen)-Number(a.isOpen)));
+const eatery=computed(()=>eateries.value.find(e=>e.id===storeId.value)??null);
+const kind=computed(()=>props.page==='worldshop'?'shop' as const:'delivery' as const);
+const myOrders=computed(()=>data.value.orders.filter(o=>o.kind===kind.value));
+const openOrders=computed(()=>myOrders.value.filter(o=>o.status==='paid'||o.status==='delivered').length);
 const orderStatus={paid:'配送中',delivered:'已送达',received:'已领取',cancelled:'已取消'},orderTone={paid:'warn',delivered:'ok',received:'muted',cancelled:'danger'};
-const order=(i:(typeof goods.value)[number])=>propose({type:'order',kind:props.page==='worldshop'?'shop':'delivery',itemId:i.id,quantity:1,card:card.value,address:address.value},i.name+' · 含配送费 ¥'+(i.price+(props.page==='worlddelivery'?data.value.deliveryFee:0)));
+const storeName=(id:string)=>data.value.delivery.find(e=>e.id===id)?.label??'';
+function order(i:Product){
+  if(kind.value==='shop') propose({type:'order',kind:'shop',storeId:data.value.shopId,itemId:i.id,quantity:1,card:card.value,address:data.value.home.id},`${i.name} · ¥${i.price} · 明天上午送到${data.value.home.name}`);
+  else if(eatery.value) propose({type:'order',kind:'delivery',storeId:eatery.value.id,itemId:i.id,quantity:1,card:card.value,address:address.value},`${eatery.value.label} · ${i.name} · ¥${i.price+data.value.deliveryFee}（含配送费 ¥${data.value.deliveryFee}）`);
+}
 
 // Calendar.
 const monthOffset=ref(0),selected=ref(data.value.calendarDate.iso),adding=ref(false);
@@ -81,18 +89,27 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
 </template>
 
 <template v-else-if="page==='worldshop'||page==='worlddelivery'">
-  <div class="hs-segment"><button :aria-pressed="tab==='goods'" @click="tab='goods'">{{page==='worldshop'?'逛商品':'点外卖'}}</button><button :aria-pressed="tab==='orders'" @click="tab='orders'">我的订单<b v-if="openOrders" class="hs-badge">{{openOrders}}</b></button></div>
-  <template v-if="tab==='goods'">
+  <div class="hs-segment"><button :aria-pressed="tab==='goods'" @click="tab='goods'">{{kind==='shop'?'逛商品':'点外卖'}}</button><button :aria-pressed="tab==='orders'" @click="tab='orders'">我的订单<b v-if="openOrders" class="hs-badge">{{openOrders}}</b></button></div>
+  <template v-if="tab==='goods'&&kind==='shop'">
+    <div class="hs-form hs-card ga-delivery"><p class="ga-fee">免配送费，明天上午送到{{data.home.name}}</p><label>付款卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}} · {{money(data.cards[key])}}</option></select></label></div>
+    <nav class="ga-chips" aria-label="商品分类"><button class="hs-chip" :aria-pressed="!aisle" @click="aisle=''">全部</button><button v-for="key in shownAisles" :key="key" class="hs-chip" :aria-pressed="aisle===key" @click="aisle=key">{{data.aisles[key]}}</button></nav>
+    <ul class="ga-goods"><li v-for="i in shownShop" :key="i.id" class="hs-card"><i class="ga-thumb" :data-category="i.category"><Glyph :name="i.category"/></i><strong>{{i.name}}</strong><small v-if="i.description">{{i.description}}</small><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" @click="order(i)">下单</button></footer></li></ul>
+  </template>
+  <template v-else-if="tab==='goods'&&!eatery">
     <div class="hs-form hs-card ga-delivery"><label>送到<select v-model="address"><option v-for="p in data.destinations" :key="p.id" :value="p.id">{{p.name}}</option></select></label><label>付款卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}} · {{money(data.cards[key])}}</option></select></label></div>
-    <nav class="ga-chips" aria-label="商品分类"><button class="hs-chip" :aria-pressed="!category" @click="category=''">全部</button><button v-for="key in shownCategories" :key="key" class="hs-chip" :aria-pressed="category===key" @click="category=key">{{categories[key]}}</button></nav>
-    <p v-if="page==='worlddelivery'" class="ga-fee">每单配送费 ¥{{data.deliveryFee}}</p>
-    <ul class="ga-goods"><li v-for="i in shownGoods" :key="i.id" class="hs-card"><i class="ga-thumb" :data-category="i.category"><Glyph :name="i.category"/></i><strong>{{i.name}}</strong><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" @click="order(i)">下单</button></footer></li></ul>
+    <p class="ga-fee">每单配送费 ¥{{data.deliveryFee}} · 约 30 分钟送达</p>
+    <ul class="hs-list"><li v-for="e in eateries" :key="e.id"><button type="button" class="ga-eatery" :disabled="!e.isOpen" @click="storeId=e.id"><div><b>{{e.label}}</b><small>{{e.hoursLabel}} · {{e.items.length}} 种</small></div><span class="hs-tag" :data-tone="e.isOpen?'ok':'muted'">{{e.isOpen?'营业中':'休息中'}}</span></button></li></ul>
+  </template>
+  <template v-else-if="tab==='goods'&&eatery">
+    <header class="ga-day"><button class="hs-chip" @click="storeId=''"><Glyph name="back"/>全部店铺</button><strong>{{eatery.label}}</strong><span>{{eatery.isOpen?'营业中':'休息中'}} · {{eatery.hoursLabel}}</span></header>
+    <p class="ga-fee">送到 {{place(address)}} · 配送费 ¥{{data.deliveryFee}}</p>
+    <ul class="ga-goods"><li v-for="i in eatery.items" :key="i.id" class="hs-card"><i class="ga-thumb" :data-category="i.category"><Glyph :name="i.category"/></i><strong>{{i.name}}</strong><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" :disabled="!eatery.isOpen" @click="order(i)">下单</button></footer></li></ul>
   </template>
   <template v-else>
-    <article v-for="o in [...data.orders].reverse()" :key="o.id" class="hs-card ga-order"><header><strong>{{data.catalog.find(i=>i.id===o.itemId)?.name}}</strong><span class="hs-tag" :data-tone="orderTone[o.status]">{{orderStatus[o.status]}}</span></header>
-      <p>{{money(o.totalCents)}} · {{place(o.address)}}</p><p><small>送达时间 {{stamp(o.due)}}</small></p>
+    <article v-for="o in [...myOrders].reverse()" :key="o.id" class="hs-card ga-order"><header><strong>{{data.catalog.find(i=>i.id===o.itemId)?.name}}</strong><span class="hs-tag" :data-tone="orderTone[o.status]">{{orderStatus[o.status]}}</span></header>
+      <p>{{money(o.totalCents)}}<template v-if="o.kind==='delivery'&&storeName(o.storeId)"> · {{storeName(o.storeId)}}</template> · 送到{{place(o.address)}}</p><p><small>{{o.kind==='shop'?'预计送达':'送达时间'}} {{stamp(o.due)}}</small></p>
       <button v-if="o.status==='paid'" class="hs-chip" @click="run(()=>act({type:'cancel_order',id:o.id}))">取消并退款</button><button v-if="o.status==='delivered'" class="hs-primary" @click="run(()=>act({type:'receive_order',id:o.id}))">领取</button></article>
-    <p v-if="!data.orders.length" class="hs-empty">还没有订单。</p>
+    <p v-if="!myOrders.length" class="hs-empty">还没有订单。</p>
   </template>
 </template>
 

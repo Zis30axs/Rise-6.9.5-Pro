@@ -4,7 +4,8 @@ import { recordWeeklyEvidence } from './weekly-memory';
 import { adjustEnergy } from './energy';
 import { getActivityEffects } from './activity-effects';
 import { TOKYO_DELIVERY_FEE } from './tokyo-world';
-import { advancePlayerNutrition, getInventoryCatalog, getStoreItem, storeCatalog } from './convenience-store';
+import { advancePlayerNutrition, getInventoryCatalog, getStoreItem } from './convenience-store';
+import { deliveryListings, deliveryStoreStatus } from './phone-commerce';
 import { appiePayBalance, applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { getAcademicTimetable } from './academics';
 import { gameWeekday, hasStartedAcademicWeek } from './game-calendar';
@@ -352,15 +353,19 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
       && item.category !== 'cigarette' && item.category !== 'tool' && item.category !== 'supply');
     const food = foods.find(item => item.category === 'meal') ?? foods[0];
     if (food) { plan('meal', food.useMinutes, `吃了自己背包中的${food.name}`, food.id); return true; }
-    const outstanding = p.orders.some(order => order.owner === owner && (order.status === 'paid' || order.status === 'delivered') && storeCatalog.some(item => item.id === order.itemId && item.category !== 'cigarette' && item.category !== 'ingredient'));
+    const outstanding = p.orders.some(order => order.owner === owner && order.kind === 'delivery' && (order.status === 'paid' || order.status === 'delivered'));
     if (!outstanding && p.devices[owner].notifications.length < 198 && p.orders.length < 500 && p.operations.length < 1998) {
-      const preference = owner === 'soyo' ? ['meal-standard', 'meal-basic'] : ['meal-basic', 'meal-standard'];
-      const item = preference.map(itemId => storeCatalog.find(item => item.id === itemId)!).find(item => FICTIONAL_CARDS.some(card => p.accounts.people[owner].cards[card] >= Math.round((item.price + TOKYO_DELIVERY_FEE) * 100)));
-      if (item) {
-        const card = FICTIONAL_CARDS.find(card => p.accounts.people[owner].cards[card] >= Math.round((item.price + TOKYO_DELIVERY_FEE) * 100))!;
+      // A meal from an eatery open at that minute; Soyo picks the fuller meal, the others the cheapest.
+      const affordable = (price: number) => FICTIONAL_CARDS.find(card => p.accounts.people[owner].cards[card] >= Math.round((price + TOKYO_DELIVERY_FEE) * 100));
+      const clock = clockAt(at);
+      const meals = deliveryListings().filter(row => row.item.category === 'meal' && deliveryStoreStatus(row.storeId, clock).isOpen && affordable(row.item.price))
+        .sort((a, b) => owner === 'soyo' ? b.item.price - a.item.price : a.item.price - b.item.price);
+      const choice = meals[0];
+      if (choice) {
+        const { item, storeId } = choice, card = affordable(item.price)!;
         try {
-          ownPhone(state, owner, at, id('order'), { type: 'order', kind: 'delivery', itemId: item.id, quantity: 1, card, address: current.locationId });
-          record(state, owner, { id: id('order'), at, kind: 'order', text: `用自己的 Appie Pay 订了${item.name}，支付 ${item.price + TOKYO_DELIVERY_FEE} 日元（含配送费），送到自己当前的地点。` });
+          ownPhone(state, owner, at, id('order'), { type: 'order', kind: 'delivery', storeId, itemId: item.id, quantity: 1, card, address: current.locationId });
+          record(state, owner, { id: id('order'), at, kind: 'order', text: `用自己的 Appie Pay 点了${deliveryStoreStatus(storeId, clock).label}的${item.name}外卖，支付 ${item.price + TOKYO_DELIVERY_FEE} 日元（含配送费），送到自己当前的地点。` });
           return true;
         } catch { /* An unavailable address or balance remains a local pending choice. */ }
       }

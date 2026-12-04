@@ -10,8 +10,9 @@ import {
 } from '../src/runtime/cooking';
 import { getInventoryCatalog, getUseItemQuote, storeCatalog } from '../src/runtime/convenience-store';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
-import { enableProtagonists, personState, protagonistNames } from '../src/runtime/protagonist-world';
-import { TOKYO_DELIVERY_FEE } from '../src/runtime/tokyo-world';
+import { enableProtagonists, gameMinute, personState, protagonistNames } from '../src/runtime/protagonist-world';
+import { ONLINE_SHOP_ID, shopArrivalMinute } from '../src/runtime/phone-commerce';
+import { protagonistHomeRooms } from '../src/runtime/natural-interactions';
 
 function pantry(quantity = 2): WorldState['inventory'] {
   return cookingIngredientItems.map(item => ({ itemId: item.id, quantity }));
@@ -238,18 +239,23 @@ describe('cooking catalog balance', () => {
 
   it('loads previous phone orders and delivers the package size paid for', () => {
     const state = parseState(enableProtagonists(createInitialState()));
+    const home = protagonistHomeRooms.soyo;
     const placed = reduceState(state, { type: 'phone_app', owner: 'soyo', requestId: 'egg-order',
-      command: { type: 'order', kind: 'delivery', itemId: 'ingredient-egg', card: 'gpt', quantity: 2, address: state.locationId } });
-    expect(placed.protagonists!.orders[0]?.totalCents).toBe((144 * 2 + TOKYO_DELIVERY_FEE) * 100);
+      command: { type: 'order', kind: 'shop', storeId: ONLINE_SHOP_ID, itemId: 'ingredient-egg', card: 'gpt', quantity: 2, address: home } });
+    expect(placed.protagonists!.orders[0]?.totalCents).toBe(144 * 2 * 100);
+    expect(placed.protagonists!.orders[0]?.due).toBe(shopArrivalMinute(gameMinute(state)));
     const saved = JSON.stringify(placed);
     const previous = JSON.parse(saved) as WorldState;
-    previous.protagonists!.orders[0]!.totalCents = (150 * 2 + TOKYO_DELIVERY_FEE) * 100;
+    previous.protagonists!.orders[0]!.totalCents = 150 * 2 * 100;
     const invalid = JSON.parse(saved) as WorldState;
     invalid.protagonists!.orders[0]!.totalCents += 1;
     expect(() => parseState(invalid)).toThrow(/订单金额/);
-    const receive = (input: WorldState) => reduceState(reduceState(parseState(input), { type: 'wait', minutes: 30 }), {
-      type: 'phone_app', owner: 'soyo', requestId: 'egg-receive', command: { type: 'receive_order', id: 'egg-order' },
-    });
+    const receive = (input: WorldState) => {
+      const waited = reduceState(parseState(input), { type: 'wait', minutes: shopArrivalMinute(gameMinute(state)) - gameMinute(state) });
+      return reduceState(reduceState(waited, { type: 'novel_travel', locationId: home }), {
+        type: 'phone_app', owner: 'soyo', requestId: 'egg-receive', command: { type: 'receive_order', id: 'egg-order' },
+      });
+    };
     expect(receive(JSON.parse(saved)).inventory).toContainEqual({ itemId: 'ingredient-egg', quantity: 12 });
     expect(receive(previous).inventory).toContainEqual({ itemId: 'ingredient-egg', quantity: 2 });
   });

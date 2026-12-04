@@ -7,7 +7,8 @@ import {appendNetworkPosts, parseNetworkDrafts, postText, type NetworkDraft} fro
 import {networkPhoto, type NetworkPhotoId} from './network-media';
 import { changeNetworkFollow, networkOwnerId, parseInternetState, registerNetworkGuests, type InternetState } from './network-identities';
 import { appiePayBalance, applyCardTransaction, EMMA_START_CENTS, FICTIONAL_CARDS, makeDualLedger, PROTAGONISTS, PROTAGONIST_PERSON_IDS, PROTAGONIST_PERSON_ID_LIST, protagonistForPerson, recordPhoneAccess, RENAKO_START_CENTS, type DualProtagonistLedger, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
-import { initialPlayerNeeds, INVENTORY_ITEM_LIMIT, storeCatalog, type StoreItem } from './convenience-store';
+import { initialPlayerNeeds, INVENTORY_ITEM_LIMIT, type StoreItem } from './convenience-store';
+import { DELIVERY_MINUTES, deliveryStoreStatus, phoneOrderItem, shopArrivalMinute } from './phone-commerce';
 import { legacyCookingIngredientPrices } from './cooking-catalog';
 import { emmaInitialFriendContacts, knownProtagonistContact, renakoInitialFriendContacts, sakikoInitialBandContacts, sakikoInitialFamilyContacts } from './initial-contacts';
 import { protagonistOpening, protagonistOpeningJournal } from './viewpoint-openings';
@@ -19,7 +20,7 @@ import { initializeBackgroundLife, parseBackgroundLife, settleBackgroundLife, su
 import { residentById } from './npc-cast';
 import { captureNewJournalEvidence, createWeeklyMemory, parseWeeklyMemory, settleWeeklyMemory, type WeeklyMemory } from './weekly-memory';
 import { createSocialSkills, parseSocialSkills, type SocialSkillState } from './social-skills';
-import { parseSocialInvitations, type SocialInvitation } from './natural-interactions';
+import { parseSocialInvitations, protagonistHomeRooms, type SocialInvitation } from './natural-interactions';
 import { settleSocialAgendas } from './social-agenda';
 import { createGameStrategyState, parseStrategyState, type StrategyState } from './strategy';
 import { settleStrategyWorld } from './strategy-world';
@@ -57,7 +58,7 @@ export interface ProtagonistTextMessage {
   /** Only player-originated messages require a model response. */
   expectsReply: boolean;
 }
-export interface PhoneOrder { id: string; owner: ProtagonistId; actor: ProtagonistId; kind: 'shop' | 'delivery'; itemId: string; quantity: number; card: FictionalCardId; totalCents: number; address: string; due: number; status: 'paid' | 'delivered' | 'received' | 'cancelled' }
+export interface PhoneOrder { id: string; owner: ProtagonistId; actor: ProtagonistId; kind: 'shop' | 'delivery'; storeId: string; itemId: string; quantity: number; card: FictionalCardId; totalCents: number; address: string; due: number; status: 'paid' | 'delivered' | 'received' | 'cancelled' }
 export interface ProtagonistWorld {
   revision: number;
   npcPhone?: NpcPhoneState;
@@ -110,7 +111,7 @@ export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
   | { type: 'device'; locked: boolean; share: DeviceState['share'] }
   | { type: 'transfer'; from: FictionalCardId; to: FictionalCardId; cents: number }
   | { type: 'send_transfer'; to: string; from: FictionalCardId; cents: number }
-  | { type: 'order'; kind: PhoneOrder['kind']; itemId: string; quantity: number; card: FictionalCardId; address: string }
+  | { type: 'order'; kind: PhoneOrder['kind']; storeId: string; itemId: string; quantity: number; card: FictionalCardId; address: string }
   | { type: 'cancel_order'; id: string }
   | { type: 'receive_order'; id: string }
   | { type: 'calendar_save'; id: string; title: string; locationId: string; start: number; duration: number; stockCode?: string }
@@ -333,12 +334,13 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const devices: Record<ProtagonistId, DeviceState> = { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() };
   for (const owner of deviceKeys as ProtagonistId[]) devices[owner] = parseDevice(rawDevices[owner]);
   const orders = distinct(array(p.orders,500,raw => {
-    const o = exact(raw,['id','owner','actor','kind','itemId','quantity','card','totalCents','address','due','status']);
-    const item = storeCatalog.find(x => x.id === o.itemId); if (!item || !['shop','delivery'].includes(String(o.kind)) || !['paid','delivered','received','cancelled'].includes(String(o.status))) return invalid('订单无效');
+    const o = exact(raw,['id','owner','actor','kind','storeId','itemId','quantity','card','totalCents','address','due','status']);
+    const item = (o.kind === 'shop' || o.kind === 'delivery') ? phoneOrderItem(o.kind, string(o.itemId,80), string(o.storeId,80)) : null;
+    if (!item || !['paid','delivered','received','cancelled'].includes(String(o.status))) return invalid('订单无效');
     const quantity = integer(o.quantity,20,1), totalCents = integer(o.totalCents);
     const kind = o.kind as PhoneOrder['kind'];
     orderPackSize(item, { kind, quantity, totalCents }, legacyMoney);
-    return {id:identifier(o.id),owner:actor(o.owner),actor:actor(o.actor),kind,itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
+    return {id:identifier(o.id),owner:actor(o.owner),actor:actor(o.actor),kind,storeId:identifier(o.storeId),itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
   }));
   const operations = distinct(array(p.operations,2000,raw => {
     const r=exact(raw,['id','actor','owner','command']); return {id:identifier(r.id),actor:actor(r.actor),owner:actor(r.owner),command:string(r.command,2000)};
@@ -553,7 +555,7 @@ function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, a
 }
 export function settlePhoneTime(s: WorldState) {
   const p=s.protagonists!;
-  for(const o of p.orders) if(o.status==='paid'&&o.due<=gameMinute(s)){o.status='delivered';notify(s,o.owner,`order:${o.id}:arrived`,'订单已送达，请到收货地点领取。',o.due);}
+  for(const o of p.orders) if(o.status==='paid'&&o.due<=gameMinute(s)){o.status='delivered';notify(s,o.owner,`order:${o.id}:arrived`,o.kind==='delivery'?'外卖已送达，请到收货地点领取。':'购物包裹已送到住处，回家后可以领取。',o.due);}
   for(const owner of PROTAGONISTS) for(const e of p.devices[owner].calendar) if(!e.reminded && e.start<=gameMinute(s)) {e.reminded=true;notify(s,owner,`calendar:${e.id}:${e.start}`,`日程提醒：${e.title}`,e.start);}
 }
 export function protagonistNearby(s: WorldState, owner: ProtagonistId): boolean {
@@ -627,7 +629,7 @@ function parseCommand(raw: unknown): PhoneCommand {
   }
   if (type === 'band_invite') return parseBandInviteCommand(raw);
   if (type === 'send_npc_message' || type === 'send_group_message' || type === 'group_manage' || type === 'resolve_contact_request' || type === 'peek_pages_save') return parseNpcPhoneCommand(raw);
-  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
+  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
@@ -655,7 +657,7 @@ function parseCommand(raw: unknown): PhoneCommand {
     case 'device': return {type,locked:boolean(c.locked),share:share(c.share)};
     case 'transfer': return {type,from:card(c.from),to:card(c.to),cents:integer(c.cents,2000000000,1)};
     case 'send_transfer': return {type,to:string(c.to,120),from:card(c.from),cents:integer(c.cents,2000000000,1)};
-    case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return invalid('订单类型无效');return {type,kind:c.kind,itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address)};
+    case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return invalid('订单类型无效');return {type,kind:c.kind,storeId:identifier(c.storeId),itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address)};
     case 'read_notifications':return {type};
     default:return {type,id:identifier(c.id)};
   }
@@ -737,13 +739,17 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       break;
     }
     case 'order': {
-      const item=storeCatalog.find(x=>x.id===command.itemId);if(!item||command.kind==='delivery'&&item.category==='cigarette') fail('商品不可配送');
-      if(!isKnownLocation(command.address)) fail('这个地点不能收货');
+      const delivery=command.kind==='delivery',item=phoneOrderItem(command.kind,command.itemId,command.storeId);
+      if(!item) fail(delivery?'这家店不送这道菜':'购物里没有这件商品');
+      // Shopping parcels go to the owner's home; delivery comes to any place the owner names.
+      if(delivery?!isKnownLocation(command.address):command.address!==protagonistHomeRooms[owner]) fail(delivery?'这个地点不能收货':'购物只能送到住处');
+      if(delivery){const store=deliveryStoreStatus(command.storeId,s.clock);if(!store.isOpen) fail(`${store.label}已打烊，营业时间 ${store.hoursLabel}`);}
       if(p.orders.length>=500) fail('订单数量已满');
-      const totalCents=money(item.price*command.quantity+(command.kind==='delivery'?TOKYO_DELIVERY_FEE:0));
-      tx(command.card,-totalCents,'pay',`${command.kind==='delivery'?'外卖':'购物'}：${item.name}`);
-      p.orders.push({id:requestId,owner,actor:who,kind:command.kind,itemId:item.id,quantity:command.quantity,card:command.card,totalCents,address:command.address,due:gameMinute(s)+(command.kind==='delivery'?30:60),status:'paid'});
-      notify(s,owner,`order:${requestId}:paid`,`已支付 ${(totalCents/100).toFixed(2)} 日元，等待配送。`);break;
+      const totalCents=money(item.price*command.quantity+(delivery?TOKYO_DELIVERY_FEE:0));
+      tx(command.card,-totalCents,'pay',`${delivery?'外卖':'购物'}：${item.name}`);
+      const due=delivery?gameMinute(s)+DELIVERY_MINUTES:shopArrivalMinute(gameMinute(s));
+      p.orders.push({id:requestId,owner,actor:who,kind:command.kind,storeId:command.storeId,itemId:item.id,quantity:command.quantity,card:command.card,totalCents,address:command.address,due,status:'paid'});
+      notify(s,owner,`order:${requestId}:paid`,`已支付 ${(totalCents/100).toFixed(2)} 日元，${delivery?'骑手正在取餐':'包裹明天上午送到住处'}。`);break;
     }
     case 'cancel_order': {
       const order=p.orders.find(x=>x.id===command.id&&x.owner===owner);if(!order) fail('订单不存在');if(order.status==='cancelled') break;
@@ -753,7 +759,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'receive_order': {
       const order=p.orders.find(x=>x.id===command.id&&x.owner===owner);if(!order) fail('订单不存在');if(order.status==='received') break;
       if(order.status!=='delivered'||s.locationId!==order.address) fail('请在配送完成后到收货地点领取');
-      const item=storeCatalog.find(x=>x.id===order.itemId)!,existing=s.inventory.find(x=>x.itemId===item.id),quantity=(existing?.quantity??0)+orderPackSize(item,order)*order.quantity;
+      const item=phoneOrderItem(order.kind,order.itemId,order.storeId)!,existing=s.inventory.find(x=>x.itemId===item.id),quantity=(existing?.quantity??0)+orderPackSize(item,order)*order.quantity;
       if(quantity>INVENTORY_ITEM_LIMIT) fail('背包容量不足');if(existing) existing.quantity=quantity;else s.inventory.push({itemId:item.id,quantity});
       order.status='received';notify(s,owner,`order:${order.id}:received`,`${protagonistNames[who]}已领取订单。`);break;
     }

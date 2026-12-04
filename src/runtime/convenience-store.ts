@@ -5,6 +5,7 @@ import { getLocationStatus, locationServiceCatalog } from './location-services';
 import { cafeInventoryItems } from './margo-cafe-menu';
 import { pro200GameItem } from './california';
 import { mysteryVisitorItems, secondMysteryVisitorItems } from './mystery-visitor';
+import { onlineShopGoods } from './online-shop';
 
 import { storyInventoryItem } from './story-items';
 
@@ -139,7 +140,7 @@ export const sceneGiftItems = [
 ] as const;
 
 export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'>): readonly StoreItem[] {
-  return [...storeCatalog, ...goodsCatalog, ...stationeryCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
+  return [...storeCatalog, ...goodsCatalog, ...onlineShopGoods, ...stationeryCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
 }
 
 /** Goods sold by the street shops; kept as collectibles that can be held or given away. */
