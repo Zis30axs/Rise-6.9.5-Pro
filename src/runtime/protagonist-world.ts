@@ -43,7 +43,7 @@ export const defaultPhoneAppearance = (owner: ProtagonistId): PhoneAppearance =>
 export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
   const hasLock = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'lockOnOpen');
   const a=exact(raw,['wallpaper','theme','layout',...(hasLock?['lockOnOpen']:[])]);
-  if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return fail('手机外观无效');
+  if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return invalid('手机外观无效');
   return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
 export interface DeviceState { appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
@@ -133,23 +133,26 @@ export function personalState(s: PersonalState): PersonalState {
 export function legacyView(s: WorldState): WorldState { const { protagonists: _p, ...base } = s; return { ...base, schema_version: '1.11.0' }; }
 export function personState(s: WorldState, owner: ProtagonistId): PersonalState {
   const p = s.protagonists;
-  if (!p) fail('尚未启用主角世界');
+  if (!p) invalid('尚未启用主角世界');
   if (owner === p.accounts.active) return s;
   const others = otherProtagonists(p.accounts.active);
   if (owner === others[0]) return p.inactive;
   if (owner === others[1]) return p.third;
   if (owner === others[2]) return p.fourth;
-  return fail('主角状态缺失');
+  return invalid('主角状态缺失');
 }
-function fail(message: string): never { throw new Error(`三主角状态：${message}`); }
+/** A rule the player can act on: the message is shown as is. */
+function fail(message: string): never { throw new Error(message); }
+/** Internal data checks: players see one plain sentence, the technical detail stays on `cause`. */
+function invalid(detail: string): never { throw new Error('手机里的记录对不上，这次操作没有完成。', { cause: detail }); }
 const exact = (x: unknown, fields: string[]): Record<string, unknown> => {
-  if (!x || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== fields.length || Object.keys(x).some(k => !fields.includes(k))) return fail('字段无效');
+  if (!x || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).length !== fields.length || Object.keys(x).some(k => !fields.includes(k))) return invalid('字段无效');
   return x as Record<string, unknown>;
 };
-const integer = (x: unknown, max = 2000000000, min = 0): number => typeof x === 'number' && Number.isSafeInteger(x) && x >= min && x <= max ? x : fail('数值无效');
-const string = (x: unknown, max = 240): string => typeof x === 'string' && x.trim() && x.length <= max && !/[\u0000-\u001f]/.test(x) ? x : fail('文本无效');
-const messageText = (x: unknown): string => typeof x === 'string' && x.trim() && x.length <= 1000 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x) ? x : fail('短信文本无效');
-const identifier = (x: unknown): string => typeof x === 'string' && /^[A-Za-z0-9][\w:.-]{0,79}$/.test(x) ? x : fail('ID 无效');
+const integer = (x: unknown, max = 2000000000, min = 0): number => typeof x === 'number' && Number.isSafeInteger(x) && x >= min && x <= max ? x : invalid('数值无效');
+const string = (x: unknown, max = 240): string => typeof x === 'string' && x.trim() && x.length <= max && !/[\u0000-\u001f]/.test(x) ? x : invalid('文本无效');
+const messageText = (x: unknown): string => typeof x === 'string' && x.trim() && x.length <= 1000 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x) ? x : fail('短信内容不能为空，也不能超过 1000 字');
+const identifier = (x: unknown): string => typeof x === 'string' && /^[A-Za-z0-9][\w:.-]{0,79}$/.test(x) ? x : invalid('ID 无效');
 function knownStockCode(value: unknown): string {
   const code = identifier(value);
   return stockName(code) ? code : fail('找不到这只股票');
@@ -158,12 +161,12 @@ function parseStockWatchlist(value: unknown): string[] {
   const codes = array(value, INSTRUMENTS.length, knownStockCode);
   return new Set(codes).size === codes.length ? codes : fail('关注列表中有重复股票');
 }
-const actor = (x: unknown): ProtagonistId => PROTAGONISTS.includes(x as ProtagonistId) ? x as ProtagonistId : fail('主角无效');
-const card = (x: unknown): FictionalCardId => FICTIONAL_CARDS.includes(x as FictionalCardId) ? x as FictionalCardId : fail('卡片无效');
-const boolean = (x: unknown): boolean => typeof x === 'boolean' ? x : fail('开关无效');
-const array = <T>(x: unknown, max: number, parse: (x: unknown) => T): T[] => Array.isArray(x) && x.length <= max ? x.map(parse) : fail('列表无效');
-const distinct = <T extends {id: string}>(rows: T[]): T[] => new Set(rows.map(x => x.id)).size === rows.length ? rows : fail('重复 ID');
-const share = (x: unknown): DeviceState['share'] => x === 'none' || x === 'read' || x === 'write' ? x : fail('共享范围无效');
+const actor = (x: unknown): ProtagonistId => PROTAGONISTS.includes(x as ProtagonistId) ? x as ProtagonistId : invalid('主角无效');
+const card = (x: unknown): FictionalCardId => FICTIONAL_CARDS.includes(x as FictionalCardId) ? x as FictionalCardId : invalid('卡片无效');
+const boolean = (x: unknown): boolean => typeof x === 'boolean' ? x : invalid('开关无效');
+const array = <T>(x: unknown, max: number, parse: (x: unknown) => T): T[] => Array.isArray(x) && x.length <= max ? x.map(parse) : invalid('列表无效');
+const distinct = <T extends {id: string}>(rows: T[]): T[] => new Set(rows.map(x => x.id)).size === rows.length ? rows : invalid('重复 ID');
+const share = (x: unknown): DeviceState['share'] => x === 'none' || x === 'read' || x === 'write' ? x : invalid('共享范围无效');
 const money = (x: number) => { const result = Math.round(x * 100); if (Math.abs(result / 100 - x) > 1e-7) fail('金额最多两位小数'); return integer(result); };
 
 function orderPackSize(item: StoreItem, order: Pick<PhoneOrder, 'quantity' | 'kind' | 'totalCents'>, legacyMoney = false): number {
@@ -173,7 +176,7 @@ function orderPackSize(item: StoreItem, order: Pick<PhoneOrder, 'quantity' | 'ki
   if (order.totalCents === totalAt(item.price)) return item.packSize;
   const legacyPrice = legacyCookingIngredientPrices.get(item.id);
   if (legacyPrice !== undefined && order.totalCents === totalAt(legacyPrice)) return 1;
-  return fail('订单金额无效');
+  return invalid('订单金额无效');
 }
 
 function defaultDevice(): DeviceState { return { locked: false, share: 'none', calendar: [], notifications: [] }; }
@@ -258,7 +261,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const accounts = makeDualLedger(0, 0, 0, 0); accounts.active = who;
   for (const owner of accountKeys as ProtagonistId[]) {
     const row = exact(rawPeople[owner], ['id','deviceId','theme','cards']), cards = exact(row.cards, ['gpt','claude','gemini']);
-    if (row.id !== owner || row.deviceId !== accounts.people[owner].deviceId || row.theme !== accounts.people[owner].theme) fail('设备身份无效');
+    if (row.id !== owner || row.deviceId !== accounts.people[owner].deviceId || row.theme !== accounts.people[owner].theme) invalid('设备身份无效');
     for (const name of FICTIONAL_CARDS) accounts.people[owner].cards[name] = integer(cards[name]);
     if (appiePayBalance(accounts, owner) > 2000000000) fail('余额超过上限');
   }
@@ -268,7 +271,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   }));
   accounts.phoneAccess = distinct(array(a.phoneAccess, 10000, raw => {
     const e = exact(raw, ['id','actor','owner','operation','authorized','detail','at']);
-    if (!['inspect','send_message','change_calendar','order_delivery','buy'].includes(String(e.operation))) return fail('手机审计操作无效');
+    if (!['inspect','send_message','change_calendar','order_delivery','buy'].includes(String(e.operation))) return invalid('手机审计操作无效');
     return {id:identifier(e.id),actor:actor(e.actor),owner:actor(e.owner),operation:e.operation as 'inspect'|'send_message'|'change_calendar'|'order_delivery'|'buy',authorized:boolean(e.authorized),detail:string(e.detail),at:string(e.at,80)};
   }));
   function readPersonal(value: unknown): PersonalState {
@@ -304,7 +307,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   if (money(base.player.balance) !== appiePayBalance(accounts, who)
     || money(inactive.player.balance) !== appiePayBalance(accounts, others[0])
     || money(third.player.balance) !== appiePayBalance(accounts, others[1])
-    || money(fourth.player.balance) !== appiePayBalance(accounts, others[2])) fail('余额投影与 Appie Pay 不一致');
+    || money(fourth.player.balance) !== appiePayBalance(accounts, others[2])) invalid('余额投影与 Appie Pay 不一致');
   const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
@@ -321,7 +324,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
         validateStockCalendar(event, stockCode);
         return { ...event, stockCode, reviewed: boolean(e.reviewed) };
       }
-      if (!isKnownLocation(locationId)) fail('日历地点无效');
+      if (!isKnownLocation(locationId)) invalid('日历地点无效');
       return event;
     })), notifications: distinct(array(d.notifications,200,raw => {
       const n = exact(raw, ['id','text','at','read']); return {id:string(n.id,128),text:string(n.text),at:integer(n.at,525600000),read:boolean(n.read)};
@@ -331,7 +334,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   for (const owner of deviceKeys as ProtagonistId[]) devices[owner] = parseDevice(rawDevices[owner]);
   const orders = distinct(array(p.orders,500,raw => {
     const o = exact(raw,['id','owner','actor','kind','itemId','quantity','card','totalCents','address','due','status']);
-    const item = storeCatalog.find(x => x.id === o.itemId); if (!item || !['shop','delivery'].includes(String(o.kind)) || !['paid','delivered','received','cancelled'].includes(String(o.status))) return fail('订单无效');
+    const item = storeCatalog.find(x => x.id === o.itemId); if (!item || !['shop','delivery'].includes(String(o.kind)) || !['paid','delivered','received','cancelled'].includes(String(o.status))) return invalid('订单无效');
     const quantity = integer(o.quantity,20,1), totalCents = integer(o.totalCents);
     const kind = o.kind as PhoneOrder['kind'];
     orderPackSize(item, { kind, quantity, totalCents }, legacyMoney);
@@ -343,14 +346,14 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const conversations: ProtagonistTextMessage[] = Object.hasOwn(p,'conversations') ? distinct(array(p.conversations,10000,raw => {
     const item=exact(raw,['id','from','to','at','text','replyTo','expectsReply']);
     const from=actor(item.from),to=actor(item.to);
-    if(from===to) fail('短信双方不能是同一主角');
+    if(from===to) invalid('短信双方不能是同一主角');
     const replyTo=item.replyTo===null?null:identifier(item.replyTo);
     const expectsReply=boolean(item.expectsReply);
-    if(replyTo!==null&&expectsReply) fail('自动回复不能再触发自动回复');
+    if(replyTo!==null&&expectsReply) invalid('自动回复不能再触发自动回复');
     return {id:identifier(item.id),from,to,at:integer(item.at,525600000),text:messageText(item.text),replyTo,expectsReply};
   })) : [];
   if(conversations.some(row => row.replyTo!==null && !conversations.some(parent =>
-    parent.id===row.replyTo && parent.from===row.to && parent.to===row.from && parent.expectsReply))) fail('短信回复来源无效');
+    parent.id===row.replyTo && parent.from===row.to && parent.to===row.from && parent.expectsReply))) invalid('短信回复来源无效');
   const narrativeTurn = Object.hasOwn(p, 'narrativeTurn') ? integer(p.narrativeTurn, Number.MAX_SAFE_INTEGER) : 0;
   const now = gameMinute(base);
   const otherSideHistory = Object.hasOwn(p, 'otherSideHistory') ? distinct(array(p.otherSideHistory, 100, raw => {
@@ -358,23 +361,23 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
     const row = exact(raw, ['id', 'at', 'turn', 'protagonists', ...(hasHash ? ['payloadHash'] : [])]);
     const at = integer(row.at, now), turn = integer(row.turn, narrativeTurn);
     const protagonists = array(row.protagonists, 3, actor);
-    if (!protagonists.length || new Set(protagonists).size !== protagonists.length) fail('旁线主角集合无效');
+    if (!protagonists.length || new Set(protagonists).size !== protagonists.length) invalid('旁线主角集合无效');
     return { id: identifier(row.id), at, turn, protagonists,
       ...(hasHash ? { payloadHash: string(row.payloadHash, 16) } : {}) };
   })) : [];
   if (otherSideHistory.some((row, index) => index > 0 && (row.at < otherSideHistory[index - 1]!.at || row.turn < otherSideHistory[index - 1]!.turn)))
-    fail('旁线事件记录顺序无效');
+    invalid('旁线事件记录顺序无效');
   const otherSideNpc: NonNullable<ProtagonistWorld['otherSideNpc']> = {};
   if (Object.hasOwn(p, 'otherSideNpc')) {
     if (!p.otherSideNpc || typeof p.otherSideNpc !== 'object' || Array.isArray(p.otherSideNpc)
-      || Object.keys(p.otherSideNpc).length > 40) fail('NPC旁线变量列表无效');
+      || Object.keys(p.otherSideNpc).length > 40) invalid('NPC旁线变量列表无效');
     for (const [id, raw] of Object.entries(p.otherSideNpc)) {
-      if (!id.startsWith('majo-') && !id.startsWith('watanare-') && !id.startsWith('bang-')) fail('NPC旁线身份无效');
-      if (PROTAGONIST_PERSON_ID_LIST.includes(id) || !residentById(id)) fail('NPC旁线身份无效');
+      if (!id.startsWith('majo-') && !id.startsWith('watanare-') && !id.startsWith('bang-')) invalid('NPC旁线身份无效');
+      if (PROTAGONIST_PERSON_ID_LIST.includes(id) || !residentById(id)) invalid('NPC旁线身份无效');
       const row = exact(raw, ['locationId', 'at', 'until', 'status']);
       const locationId = savedOutingLocation(string(row.locationId, 80)), at = integer(row.at, now), until = integer(row.until, 525599999);
       if (!(isKnownLocation(locationId) || sceneAreas.some(area => sceneLocationId(area.id) === locationId))
-        || until <= at || until > at + 1440) fail('NPC旁线地点或有效期无效');
+        || until <= at || until > at + 1440) invalid('NPC旁线地点或有效期无效');
       otherSideNpc[id] = { locationId, at, until, status: string(row.status, 120) };
     }
   }
@@ -395,16 +398,16 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
 }
 function validateStockCalendar(event: Pick<CalendarEvent,'title'|'locationId'|'start'|'duration'>, code: string) {
   const name = stockName(code);
-  if (!name || event.locationId !== STOCK_CALENDAR_LOCATION || event.title !== `回顾${name}行情`) fail('行情回顾日程无效');
+  if (!name || event.locationId !== STOCK_CALENDAR_LOCATION || event.title !== `回顾${name}行情`) invalid('行情回顾日程无效');
   if (!fitsMarketSession(event.start,event.duration)) fail('请选择交易时段内的回顾时间');
 }
 function isKnownLocation(locationId: string): boolean {
   return !!getCampusInterior(locationId) || sceneLandmarks.some(x=>x.id===locationId) || ['gate','library','cafe','dorm','teaching','sports','junction','bookshop','convenience','street-cafe','pocket-park','bus-stop'].includes(locationId);
 }
 function parseNpcWallets(raw: unknown): Record<string, number> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('联系人钱包无效');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) invalid('联系人钱包无效');
   const rows = Object.entries(raw);
-  if (rows.length > 200) fail('联系人钱包条目超过上限');
+  if (rows.length > 200) invalid('联系人钱包条目超过上限');
   return Object.fromEntries(rows.map(([npcId, balance]) => [identifier(npcId), integer(balance, 2000000000)] as const));
 }
 
@@ -424,7 +427,7 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
     if (remaining) fail('余额不足');
   }
   const elapsed=gameMinute(after)-gameMinute(before);
-  if (elapsed < 0) fail('世界时钟不能倒退');
+  if (elapsed < 0) invalid('世界时钟不能倒退');
   const next={...after,schema_version:'1.13.0' as const,protagonists:p};
   settleBackgroundLife(before,next,reservedOtherSide);
   settleStrategyWorld(before,next);
@@ -481,8 +484,8 @@ export function resolveTransferParty(s: WorldState, who: ProtagonistId, raw: unk
  */
 export function applyPartyTransfer(s: WorldState, transferId: string, from: TransferParty, to: TransferParty, cents: number, reason = '', fromCard?: FictionalCardId): void {
   const p = s.protagonists!;
-  if (!/^[a-zA-Z0-9][\w:.-]{0,110}$/.test(transferId)) fail('转账记录 ID 无效');
-  if (!Number.isSafeInteger(cents) || cents < 1) fail('转账金额无效');
+  if (!/^[a-zA-Z0-9][\w:.-]{0,110}$/.test(transferId)) invalid('转账记录 ID 无效');
+  if (!Number.isSafeInteger(cents) || cents < 1) fail('请输入有效的转账金额');
   if (from.kind === 'protagonist' && from.id === to.id) fail('不能转给自己');
   if (from.kind === 'protagonist') {
     const available = fromCard ? p.accounts.people[from.id].cards[fromCard] : appiePayBalance(p.accounts, from.id);
@@ -588,13 +591,13 @@ function parseCommand(raw: unknown): PhoneCommand {
     }
     const trade=exact(c.trade,['type','code','side','kind','quantity','limit']);
     if (trade.type!=='submit' || (trade.side!=='buy'&&trade.side!=='sell') ||
-      (trade.kind!=='limit'&&trade.kind!=='market') || (trade.kind==='market'&&trade.limit!==null)) fail('证券委托无效');
+      (trade.kind!=='limit'&&trade.kind!=='market') || (trade.kind==='market'&&trade.limit!==null)) invalid('证券委托无效');
     return {type,minute,revision,trade:{type:'submit',code:identifier(trade.code),side:trade.side,
       kind:trade.kind,quantity:integer(trade.quantity,9999,1),limit:trade.kind==='limit'?integer(trade.limit,1000000,1):null}};
   }
   if (type === 'stock_funds') {
     const c=exact(raw,['type','direction','card','yen','minute','revision']);
-    if (c.direction!=='deposit'&&c.direction!=='withdraw') fail('资金划转方向无效');
+    if (c.direction!=='deposit'&&c.direction!=='withdraw') invalid('资金划转方向无效');
     return {type,direction:c.direction,card:card(c.card),yen:integer(c.yen,20000000,1),minute:integer(c.minute,STOCK_MAX_MINUTE),revision:integer(c.revision,1e9)};
   }
   if (type === 'stock_review') {
@@ -629,30 +632,30 @@ function parseCommand(raw: unknown): PhoneCommand {
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
       const row=exact(item,['speaker','text']);
-      if(row.speaker!=='protagonist'&&row.speaker!=='npc')fail('短信发言者无效');
+      if(row.speaker!=='protagonist'&&row.speaker!=='npc')invalid('短信发言者无效');
       const value=messageText(row.text);
-      if(value.length>180)fail('生成短信长度超限');
+      if(value.length>180)invalid('生成短信长度超限');
       return {speaker:row.speaker as 'protagonist'|'npc',text:value};
     });
     if(lines.length<2||lines.length%2!==0||lines.some((row,i)=>row.speaker!==(i%2===0?'protagonist':'npc')))
-      fail('双方短信必须轮流发言并以主角开头');
+      invalid('双方短信必须轮流发言并以主角开头');
     return {type,npcId:identifier(c.npcId),lines};
   }
   if(type==='send_message'){
     const keys=Object.keys(raw as object).sort().join(',');
     if(keys==='text,type') return {type,text:messageText((raw as {text:unknown}).text)};
     if(keys==='text,to,type') return {type,to:actor((raw as {to:unknown}).to),text:messageText((raw as {text:unknown}).text)};
-    return fail('短信字段无效');
+    return invalid('短信字段无效');
   }
-  if(!Object.hasOwn(fields,type)) return fail('手机操作无效');
+  if(!Object.hasOwn(fields,type)) return invalid('手机操作无效');
   const c=exact(raw,['type',...fields[type]]);
   switch(type){
-    case 'inspect': if(!['messages','calendar','orders','wallet'].includes(String(c.section))) return fail('读取范围无效');return {type,section:c.section as 'messages'};
+    case 'inspect': if(!['messages','calendar','orders','wallet'].includes(String(c.section))) return invalid('读取范围无效');return {type,section:c.section as 'messages'};
     case 'appearance': return {type,appearance:parsePhoneAppearance(c.appearance)};
     case 'device': return {type,locked:boolean(c.locked),share:share(c.share)};
     case 'transfer': return {type,from:card(c.from),to:card(c.to),cents:integer(c.cents,2000000000,1)};
     case 'send_transfer': return {type,to:string(c.to,120),from:card(c.from),cents:integer(c.cents,2000000000,1)};
-    case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return fail('订单类型无效');return {type,kind:c.kind,itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address)};
+    case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return invalid('订单类型无效');return {type,kind:c.kind,itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address)};
     case 'read_notifications':return {type};
     default:return {type,id:identifier(c.id)};
   }
@@ -678,7 +681,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   exact(action,['type','requestId','owner','command']);
   const requestId=identifier(action.requestId),owner=actor(action.owner),command=parseCommand(action.command),key=JSON.stringify(command);
   const previous=p.operations.find(o=>o.id===requestId);
-  if(previous){if(previous.actor!==who||previous.owner!==owner||previous.command!==key) fail('重复请求内容不一致');return s;}
+  if(previous){if(previous.actor!==who||previous.owner!==owner||previous.command!==key) invalid('重复请求内容不一致');return s;}
   if(p.operations.length>=2000) fail('手机操作记录已满');
   if (owner!==who && (command.type==='stock_review' || command.type==='stock_watch' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
@@ -686,7 +689,9 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   const access=phoneAccess(s,owner),read=command.type==='inspect';
   if(!(read?access.read:access.write)) fail(access.reason);
   const target=personState(s,owner),device=p.devices[owner];
-  const tx=(cardId:FictionalCardId,delta:number,suffix:string,note:string)=>{p.accounts=applyCardTransaction(p.accounts,{id:`app:${requestId}:${suffix}`,actor:owner,card:cardId,deltaCents:delta,note});};
+  const tx=(cardId:FictionalCardId,delta:number,suffix:string,note:string)=>{
+    const short=-(p.accounts.people[owner].cards[cardId]+delta);if(delta<0&&short>0) fail(`这张卡余额不足，还差 ¥${(short/100).toFixed(2)}`);
+    p.accounts=applyCardTransaction(p.accounts,{id:`app:${requestId}:${suffix}`,actor:owner,card:cardId,deltaCents:delta,note});};
   switch(command.type){
     case 'stock_watch': {
       const saved = device.stockWatchlist ?? [];
@@ -733,7 +738,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     }
     case 'order': {
       const item=storeCatalog.find(x=>x.id===command.itemId);if(!item||command.kind==='delivery'&&item.category==='cigarette') fail('商品不可配送');
-      if(!isKnownLocation(command.address)) fail('收货地点无效');
+      if(!isKnownLocation(command.address)) fail('这个地点不能收货');
       if(p.orders.length>=500) fail('订单数量已满');
       const totalCents=money(item.price*command.quantity+(command.kind==='delivery'?TOKYO_DELIVERY_FEE:0));
       tx(command.card,-totalCents,'pay',`${command.kind==='delivery'?'外卖':'购物'}：${item.name}`);
@@ -815,15 +820,15 @@ export function applyPhoneReply(state: WorldState, messageId: string, replyText:
   const s=enableProtagonists(state),p=s.protagonists!,rows=p.conversations??[];
   const source=rows.find(row=>row.id===messageId);
   if(!source||!source.expectsReply||source.replyTo!==null||source.from!==activeProtagonist(s)||source.to===source.from) {
-    fail('短信回复来源与当前主角不一致');
+    invalid('短信回复来源与当前主角不一致');
   }
   const replyId=`${source.id}:reply`;
   const existing=rows.find(row=>row.replyTo===source.id||row.id===replyId);
   if(existing){
-    if(existing.id!==replyId||existing.text!==replyText||existing.replyTo!==source.id) fail('重复短信回复内容不一致');
+    if(existing.id!==replyId||existing.text!==replyText||existing.replyTo!==source.id) invalid('重复短信回复内容不一致');
     return s;
   }
-  if(typeof replyText!=='string'||!replyText.trim()||replyText.length>1000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(replyText)) fail('短信回复正文无效');
+  if(typeof replyText!=='string'||!replyText.trim()||replyText.length>1000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(replyText)) invalid('短信回复正文无效');
   if(rows.length>=10000) fail('短信历史达到存档上限');
   const recipient=personState(s,source.from),responder=personState(s,source.to);
   if(recipient.phone.length>=200) fail('当前手机收件箱已满');

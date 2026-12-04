@@ -70,7 +70,7 @@ export function initializeBackgroundLife(state: WorldState): BackgroundLife {
 }
 
 export function parseBackgroundLife(value: unknown, base: WorldState, parseLegacy: (value: unknown) => WorldState, allowMissingOptional = false): BackgroundLife {
-  const fail = (): never => { throw new Error('三主角状态：后台生活记录无效'); };
+  const fail = (): never => { throw new Error('同伴的日常记录对不上，这次操作没有完成。', { cause: 'background life record invalid' }); };
   const object = (value: unknown, keys: string[]) => {
     if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== keys.length || Object.keys(value).some(key => !keys.includes(key))) return fail();
     return value as Record<string, unknown>;
@@ -443,7 +443,7 @@ export function settleBackgroundLife(before: WorldState, state: WorldState, rese
   const p = state.protagonists!;
   const start = gameMinute(before), end = gameMinute(state), activeId = activeProtagonist(state);
   const life = p.backgroundLife ?? (p.backgroundLife = initializeBackgroundLife(before));
-  if (end < start || life.cursor !== start) throw new Error('三主角状态：后台时钟与世界时钟不一致');
+  if (end < start || life.cursor !== start) throw new Error('同伴的日常进度和当前时间对不上，这次操作没有完成。', { cause: 'background clock mismatch' });
   if (end === start) return;
   const foreground = life.people[activeId];
   foreground.pending = null; foreground.nextDecisionAt = nextQuarter(end);

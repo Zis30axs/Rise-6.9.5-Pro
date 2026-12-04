@@ -41,7 +41,7 @@ const timePattern = /^第 (\d+) 天 (\d{2}):(\d{2})$/;
 export function createWeeklyMemory(at: number): WeeklyMemory {
   return { version: 1, startedAt: at, openWeek: weekAt(at), entries: [], closed: [] };
 }
-function error(): never { throw new Error('双主角状态：七日记忆无效，原存档已保留。'); }
+function error(): never { throw new Error('近七日的记忆记录对不上，原存档已保留。', { cause: 'weekly memory invalid' }); }
 function object(x: unknown, keys: string[]): Record<string, unknown> {
   if (!x || typeof x !== 'object' || Array.isArray(x)
     || Object.keys(x).length !== keys.length || Object.keys(x).some(k => !keys.includes(k))) return error();
