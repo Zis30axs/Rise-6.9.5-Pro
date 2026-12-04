@@ -92,6 +92,20 @@ export const venues: readonly Venue[] = [
   { locationId: RING_ENTRANCE_ID, label: 'Livehouse RiNG 门口', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '沿街的入口贴着节目单，门内偶有试音声。可以在门口买当晚的演出票。' },
   { locationId: RING_DESK_ID, label: 'Livehouse RiNG 前台', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '挑高的大厅里，木楼梯绕着绿植通向楼上。前台可以买当晚的演出票，也可以按小时租排练室。' },
   { locationId: RING_STUDIO_ID, label: 'Livehouse RiNG 排练室', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '木墙围起的隔音排练室。蓝色鼓组摆在地毯上，音箱和谱架靠着墙，右侧是一整面镜子。按小时租用。' },
+  { locationId: 'otsuka-diner', label: '大塚站前家庭餐厅', hoursLabel: '07:00–次日 01:00', opens: 7 * 60, closes: 1 * 60, outdoor: false, description: '大塚站北口的家庭餐厅，可以点套餐，也可以开一份饮料吧慢慢坐。' },
+  { locationId: 'matcha-shop', label: '茶寮翠泉', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: false, description: '东武百货里的茶寮，供应抹茶饮品、抹茶蕨饼和抹茶芭菲。' },
+  { locationId: 'book-cafe', label: '书架咖啡馆', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '南池袋公园里的咖啡馆，二楼整面书架上的书可以随手取来读。' },
+  { locationId: 'observation-roof', label: '阳光60展望台', hoursLabel: '10:00–22:00', opens: 10 * 60, closes: 22 * 60, outdoor: false, description: '买票登上展望层，隔着落地窗看池袋的街道和远处的天际线。' },
+  { locationId: 'manten-planetarium', label: '满天天文馆', hoursLabel: '10:30–21:00', opens: 10 * 60 + 30, closes: 21 * 60, outdoor: false, description: '圆顶星幕下每天排有几场星空放映，买票入场。' },
+  { locationId: 'sunshine-shopping', label: 'alpa 商场', hoursLabel: '10:00–21:00', opens: 10 * 60, closes: 21 * 60, outdoor: false, description: '服装店和杂货店沿通道排开，可以随意逛逛。' },
+  { locationId: 'cosplay-convention', label: '文化会馆展厅', hoursLabel: '10:00–18:00', opens: 10 * 60, closes: 18 * 60, outdoor: false, description: '今天的展会在楼上的展厅，买票入场。' },
+  { locationId: 'onigawara-laundry', label: '鬼瓦洗衣店', hoursLabel: '09:00–19:00', opens: 9 * 60, closes: 19 * 60, outdoor: false, description: '街边的洗衣店，可以送洗衣物，也可以请店里熨好衬衫。' },
+  { locationId: 'residential-supermarket', label: '杂司谷二丁目超市', hoursLabel: '09:00–23:00', opens: 9 * 60, closes: 23 * 60, outdoor: false, description: '住宅区里的超市，货架上有生鲜食材、便当和饮料。' },
+  { locationId: 'jinbocho-books', label: '神保町旧书店街', hoursLabel: '10:00–19:00', opens: 10 * 60, closes: 19 * 60, outdoor: true, description: '旧书店一家接一家，营业时可以在店里挑书读一会儿。' },
+  { locationId: 'ochanomizu-music', label: '御茶水乐器街', hoursLabel: '10:30–19:30', opens: 10 * 60 + 30, closes: 19 * 60 + 30, outdoor: true, description: '沿街的琴行可以试奏乐器，也能请店员换琴弦。' },
+  { locationId: 'akihabara-games', label: '秋叶原电器街', hoursLabel: '10:00–21:00', opens: 10 * 60, closes: 21 * 60, outdoor: true, description: '中古游戏店和配件店沿街排开，门口还有一排扭蛋机。' },
+  { locationId: 'otome-road', label: '池袋乙女路', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: true, description: '周边店和同人书店沿街排开，可以挑立牌、徽章和同人志。' },
+  { locationId: 'harajuku-pop-up', label: '原宿·表参道', hoursLabel: '11:00–20:00', opens: 11 * 60, closes: 20 * 60, outdoor: true, description: '沿街的小店卖手作饰品和杂货，街角有拍贴机。' },
   { locationId: 'aquarium', label: '阳光水族馆', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: false, description: '位于东池袋高层顶部的知名水族馆，拥有弧形全景大水槽、水母发光长廊与露天空中企鹅展区，适合散心与约会同游。' },
 ];
 
@@ -223,6 +237,23 @@ const authoredLocationServices: readonly LocationService[] = Object.freeze([
   { id: 'aquarium-visit', locationIds: ['commercial', 'aquarium'], label: '游览全景水槽与水母馆', description: '购票漫步于幽蓝深邃的弧形全景大水槽与发光水母回廊，在静谧水光中仰望魔鬼鱼与银色鱼群游弋，大幅舒缓压力、提振精神。', minutes: 40, price: 2400, effects: effects({ energy: 10, morale: 20, stress: -35 }) },
   { id: 'aquarium-penguin', locationIds: ['commercial', 'aquarium'], label: '观赏空中企鹅展区', description: '在顶层露台的悬挑透明水槽下驻足，看企鹅在城市天际线与晴空背景中自在畅游，心情随之轻快明亮。', minutes: 20, price: 0, effects: effects({ energy: 5, morale: 16, stress: -18 }) },
   { id: 'aquarium-soda', locationIds: ['commercial', 'aquarium'], label: '品尝海蓝气泡饮与甜点', description: '在水族馆主题吧台点一杯蔚蓝柑橘气泡饮与海豹造型甜点，坐在水光映照的窗边享用。', minutes: 15, price: 680, effects: effects({ energy: 15, morale: 10, stress: -10, satiety: 15, foodEnergy: 240 }) },
+  { id: 'diner-hamburg', locationIds: ['otsuka-diner'], label: '吃汉堡排套餐', description: '点一份汉堡排套餐，配米饭和沙拉，坐下吃完。', minutes: 25, price: 890, effects: effects({ energy: 26, morale: 6, health: 1, stress: -6, satiety: 50, foodEnergy: 750 }) },
+  { id: 'diner-drink-bar', locationIds: ['otsuka-diner'], label: '开饮料吧坐一会儿', description: '点一份饮料吧，续几杯饮料，在卡座里慢慢坐。', minutes: 45, price: 350, effects: effects({ energy: 8, morale: 5, stress: -10, satiety: 4, foodEnergy: 160 }) },
+  { id: 'matcha-latte', locationIds: ['matcha-shop'], label: '喝抹茶拿铁', description: '点一杯抹茶拿铁，坐下慢慢喝完。', minutes: 15, price: 620, effects: effects({ energy: 12, morale: 6, stress: -6, satiety: 6, foodEnergy: 180 }) },
+  { id: 'matcha-warabi', locationIds: ['matcha-shop'], label: '吃抹茶蕨饼', description: '点一份撒着抹茶粉的蕨饼，配一小杯煎茶。', minutes: 15, price: 780, effects: effects({ energy: 10, morale: 8, stress: -6, satiety: 12, foodEnergy: 260 }) },
+  { id: 'matcha-parfait', locationIds: ['matcha-shop'], label: '吃抹茶芭菲', description: '点一份层层叠起的抹茶芭菲，坐在茶寮里吃完。', minutes: 25, price: 1480, effects: effects({ energy: 14, morale: 12, stress: -10, satiety: 20, foodEnergy: 480 }) },
+  { id: 'bookcafe-coffee', locationIds: ['book-cafe'], label: '喝手冲咖啡', description: '点一杯手冲咖啡，坐在书架旁喝完。', minutes: 15, price: 520, effects: effects({ energy: 16, morale: 4, stress: -4, foodEnergy: 10 }) },
+  { id: 'bookcafe-sandwich', locationIds: ['book-cafe'], label: '吃三明治', description: '点一份烤三明治，坐在窗边吃完。', minutes: 20, price: 780, effects: effects({ energy: 20, morale: 4, stress: -4, satiety: 35, foodEnergy: 520 }) },
+  { id: 'observation-roof-view', locationIds: ['observation-roof'], label: '登上展望台眺望', description: '买票上到展望层，沿落地窗走一圈，看池袋的街道延伸到天边。', minutes: 30, price: 1200, effects: effects({ energy: -2, morale: 14, stress: -14 }) },
+  { id: 'planetarium-show', locationIds: ['manten-planetarium'], label: '看一场星空放映', description: '买票入场，靠在座椅上看圆顶星幕上的一场星空放映。', minutes: 40, price: 1500, effects: effects({ energy: 6, morale: 16, stress: -20 }) },
+  { id: 'sunshine-window-shopping', locationIds: ['sunshine-shopping'], label: '逛商场', description: '沿着商场通道逛服装店和杂货店，看看橱窗。', minutes: 30, price: 0, effects: effects({ energy: -4, morale: 8, stress: -6 }) },
+  { id: 'cosplay-expo-visit', locationIds: ['cosplay-convention'], label: '买票逛展', description: '买票进展厅，逛一圈摊位，看看今天的角色扮演。', minutes: 60, price: 1500, effects: effects({ energy: -8, morale: 14, stress: -10 }) },
+  { id: 'laundry-drop-off', locationIds: ['onigawara-laundry'], label: '送洗衣物', description: '把攒下的衣物交给店里清洗，约好取衣时间。', minutes: 10, price: 600, effects: effects({ morale: 3, stress: -3 }) },
+  { id: 'laundry-press', locationIds: ['onigawara-laundry'], label: '熨好一件衬衫', description: '请店里用蒸汽熨斗熨平一件衬衫，在一旁等着取。', minutes: 15, price: 400, effects: effects({ morale: 4, stress: -2 }) },
+  { id: 'ochanomizu-try-instrument', locationIds: ['ochanomizu-music'], label: '在琴行试奏', description: '在琴行里挑一把乐器接上音箱试奏几段。', minutes: 30, price: 0, effects: effects({ energy: -4, morale: 8, stress: -6 }) },
+  { id: 'ochanomizu-restring', locationIds: ['ochanomizu-music'], label: '请店员换琴弦', description: '买一套琴弦，请店员当场换好、调好音。', minutes: 20, price: 1200, effects: effects({ morale: 5, stress: -3 }) },
+  { id: 'anthropic-exhibit', locationIds: ['california-anthropic'], label: '看研究展板', description: '沿展示区看一圈研究展板。', minutes: 20, price: 0, effects: effects({ energy: -2, morale: 6, stress: -4 }) },
+  { id: 'anthropic-lounge', locationIds: ['california-anthropic'], label: '在休息区坐一会儿', description: '在访客休息区找个位子坐下歇脚。', minutes: 15, price: 0, effects: effects({ energy: 3, stress: -4 }) },
 ].map(service => Object.freeze({ ...service, locationIds: Object.freeze(service.locationIds) })));
 
 const circleCafeMenu = new Set<string>(CIRCLE_CAFE_MENU_IDS);
@@ -273,9 +304,13 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
   return { ...base, minutes, effects: adjusted };
 }
 
+/** Rooms whose own services are listed; other rooms only offer their room activities. */
+const roomsWithServices = new Set<string>([MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'livehouse', 'aquarium', 'asukayama',
+  'otsuka-diner', 'matcha-shop', 'book-cafe', 'observation-roof', 'manten-planetarium', 'sunshine-shopping',
+  'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music']);
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   const roomId = state.interior?.roomId;
-  if (roomId && roomId !== MARGO_CAFE_ROOM_ID && roomId !== 'court-hearing' && roomId !== 'clinic' && roomId !== 'livehouse' && roomId !== 'aquarium' && roomId !== 'asukayama' && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
+  if (roomId && !roomsWithServices.has(roomId) && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
   return locationServiceCatalog.filter(service => service.locationIds.includes(cafeServiceLocation(state.locationId))
     && (service.id !== CONSTRUCTION_BACKEND_JOB_ID || state.academics?.majorId === 'computer-science'));
 }

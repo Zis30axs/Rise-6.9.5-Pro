@@ -5,6 +5,7 @@ import { PRO200_RESELL_SERVICE_ID } from '../runtime/california';
 import { canManageLivehouseAndBand, getCampusInterior, getMlmWorkBlockedReason, isStudyInteraction } from '../runtime/campus-interiors';
 import { activeProtagonist } from '../runtime/protagonist-world';
 import { getStoreAvailability } from '../runtime/convenience-store';
+import { bookReadingVenueAt } from '../runtime/academics';
 import { kitchenAt } from '../runtime/cooking';
 import { getAdjacentLocations } from '../runtime/location-links';
 import { getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
@@ -24,9 +25,11 @@ const takeaways = computed(() => otherServices.value.map(service => ({ service, 
 const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCounterServices(props.model.state).length > 0);
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : status.value?.label ?? '');
 const adjacent = computed(() => getAdjacentLocations(props.model.state).map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
-const storeAvailable = computed(() => getStoreAvailability(props.model.state).available);
+const store = computed(() => getStoreAvailability(props.model.state));
+const storeAvailable = computed(() => !!store.value.shop);
 const kitchen = computed(() => kitchenAt(props.model.state));
-const atBookshop = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
+const atStationery = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
+const atBookshop = computed(() => !!bookReadingVenueAt(props.model.state));
 const activityBlockedReason = (id: string): string | null => {
   if (id === 'livehouse-booking' || id === 'livehouse-create-band') {
     const who = activeProtagonist(props.model.state);
@@ -50,8 +53,8 @@ const activityDisabled = (id: string) => {
       <span class="place-row-label">此地<br><small v-if="status && !status.isOpen">休息中</small><small v-else>可做</small></span>
       <div class="place-action-options" tabindex="0" aria-label="此地活动，可左右滚动">
         <button v-if="counterAvailable" type="button" class="place-action-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="emit('counter')"><span>点单 ↗</span><small>{{ counterVenue ? `${counterVenue} · ` : '' }}堂食 · 打包{{ counterVenue === '玛格咖啡馆' ? ' · 杯装' : '' }}</small></button>
-        <button v-if="storeAvailable" type="button" class="place-action-shop" data-place-store data-store-entry :disabled="model.busy" @click="emit('store')"><span>逛便利店 ↗</span><small>货架 · 买入背包</small></button>
-        <button v-if="atBookshop" type="button" class="place-action-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="emit('stationery')"><span>逛文具店 ↗</span><small>R-27ET1 · ¥500 / 支</small></button>
+        <button v-if="store.shop" type="button" class="place-action-shop" data-place-store data-store-entry :disabled="model.busy || !store.available" :title="store.blockedReason ?? undefined" @click="emit('store')"><span>{{ store.shop.entry }} ↗</span><small>{{ store.available ? '货架 · 买入背包' : `开放 ${status?.hoursLabel ?? ''}` }}</small></button>
+        <button v-if="atStationery" type="button" class="place-action-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="emit('stationery')"><span>逛文具店 ↗</span><small>R-27ET1 · ¥500 / 支</small></button>
         <button v-for="{ service, quote } in services" :key="service.id" type="button" :data-quick-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" :title="service.reveal ? service.description : quote.blockedReason ?? service.description" @click="emit('service', service.id)"><span>{{ service.label }}</span><small>{{ service.reveal ? '两人招聘 · 点击查看完整条件' : quote.blockedReason ? (status && !status.isOpen ? `开放 ${status.hoursLabel}` : quote.blockedReason) : service.id === PRO200_RESELL_SERVICE_ID ? `收购 ¥${formatGameNumber(service.payout ?? 0)} · 精力 −${-service.effects.energy} · ${quote.minutes} 分钟` : service.payout ? `工资 ¥${formatGameNumber(service.payout)} · 精力 −${-service.effects.energy} · ${quote.minutes} 分钟` : `${quote.price ? `¥${formatGameNumber(quote.price)}` : '免费'} · ${quote.minutes} 分钟` }}</small></button>
         <button v-for="{ service, quote } in takeaways" :key="`pack-${service.id}`" type="button" :data-quick-package-service="service.id" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? '含打包费，放入背包；稍后可使用或送人'" @click="emit('package', service.id)"><span>{{ quote.item?.name }}</span><small>{{ quote.blockedReason ?? `¥${formatGameNumber(quote.totalPrice)} · 含打包费 ¥${quote.packagingFee}` }}</small></button>
         <button v-if="kitchen" type="button" data-place-cook :disabled="model.busy" title="指针来回摆，看准再停" @click="emit('cook')"><span>下厨</span><small>指针来回摆，看准再停</small></button>

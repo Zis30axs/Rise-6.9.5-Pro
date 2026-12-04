@@ -133,6 +133,15 @@ const normalOutcomes: readonly AcademicStudyOutcome[] = Object.freeze([
 ]);
 export interface AcademicStudyRequest { subjectId: string; optionId: string; interactionId?: string }
 /** Read-only eligibility and worst-case cost; random draws belong only to committed actions. */
+/** Places where a book can be picked off the shelf and read; all settle as the bookshop reading channel. */
+export const BOOK_READING_VENUE_IDS = ['bookshop', 'jinbocho-books', 'book-cafe'] as const;
+/** The reading venue the character is in, or null. The corner bookshop is read from the street; the others from inside. */
+export function bookReadingVenueAt(state: Pick<WorldState, 'locationId' | 'interior'>): string | null {
+  if (state.locationId === 'bookshop') return state.interior ? null : 'bookshop';
+  if (!(BOOK_READING_VENUE_IDS as readonly string[]).includes(state.locationId)) return null;
+  return state.interior?.roomId === state.locationId ? state.locationId : null;
+}
+
 export function getAcademicStudyQuote(state: WorldState, request: AcademicStudyRequest, owner: ProtagonistId = state.protagonists?.accounts.active ?? 'soyo') {
   const subject = getAcademicSubjectById(request.subjectId);
   const option = studyDurationOptions.find(item => item.id === request.optionId) ?? null;
@@ -148,12 +157,12 @@ export function getAcademicStudyQuote(state: WorldState, request: AcademicStudyR
     else if (!option) blockedReason = '请选择有效的学习时长。';
     else if (Math.hypot(state.interior.x - interaction.x, state.interior.z - interaction.z) > INTERIOR_INTERACTION_RANGE) blockedReason = '请先走到学习设施附近再学习。';
     else if (room.id === 'classroom' && isCrossMajor) blockedReason = '教室仅学习本专业课程；跨专业阅读请去图书馆或书店。';
-  } else if (state.locationId !== 'bookshop' || state.interior) blockedReason = '请先到书店再选择阅读。';
+  } else if (!bookReadingVenueAt(state)) blockedReason = '请先到书店再选择阅读。';
   if (!blockedReason && request.interactionId === undefined) {
-    const venue = getLocationStatus('bookshop', state.clock)!;
+    const venue = getLocationStatus(bookReadingVenueAt(state)!, state.clock)!;
     if (!venue.isOpen) blockedReason = `${venue.label}已打烊，营业时间 ${venue.hoursLabel}。`;
     else if (option && venue.minutesUntilClose !== null && option.maxMinutes > venue.minutesUntilClose) {
-      blockedReason = `距离书店关门还有 ${venue.minutesUntilClose} 分钟，无法完成此档最长 ${option.maxMinutes} 分钟的阅读，请选择更短时长。`;
+      blockedReason = `距离${venue.label}关门还有 ${venue.minutesUntilClose} 分钟，无法完成此档最长 ${option.maxMinutes} 分钟的阅读，请选择更短时长。`;
     }
   }
   if (!blockedReason && !state.academics) blockedReason = '请先选择专业，再开始学习。';

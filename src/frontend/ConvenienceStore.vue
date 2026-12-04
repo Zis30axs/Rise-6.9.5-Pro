@@ -4,20 +4,24 @@ import InventoryPanel from './InventoryPanel.vue';
 import StoreProductImage from './StoreProductImage.vue';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
-import { getPurchaseQuote, getStoreAvailability, storeCatalog, type StoreItem } from '../runtime/convenience-store';
+import { getPurchaseQuote, getShopFront, getStoreAvailability, shopFronts, type StoreItem } from '../runtime/convenience-store';
 import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
-const categories: { id: StoreItem['category']; label: string; description: string }[] = [
+const allCategories: { id: StoreItem['category']; label: string; description: string }[] = [
   { id: 'meal', label: '饭食', description: '带上一份热量，继续今天的行程。' },
   { id: 'snack', label: '零食', description: '课间与路上的小小补给。' },
   { id: 'drink', label: '饮品', description: '在货架前挑一瓶喜欢的饮品。' },
   { id: 'cigarette', label: '香烟', description: '按盒购买，按支使用；效果包含健康损失。' },
   { id: 'medicine', label: '医药', description: '常备非处方药与急救调理品。' },
   { id: 'ingredient', label: '食材', description: '买回去，在有厨房的住处自己做。' },
+  { id: 'collectible', label: '周边', description: '买下放进背包，可以留着，也可以送人。' },
 ];
 const tiers: Record<StoreItem['tier'], string> = { basic: '基础款', standard: '标准款', premium: '精选款' };
-const selectedCategory = ref<StoreItem['category']>('meal');
+const shop = computed(() => getShopFront(props.model.state) ?? shopFronts[0]);
+const categories = computed(() => allCategories.filter(category => shop.value.categories.includes(category.id)));
+const selectedCategory = ref<StoreItem['category']>(shop.value.categories[0]);
+watch(shop, value => { if (!value.categories.includes(selectedCategory.value)) selectedCategory.value = value.categories[0]; });
 const expandedItemId = ref<string | null>(null);
 watch(selectedCategory, () => { expandedItemId.value = null; });
 function toggleDetails(itemId: string) {
@@ -34,8 +38,8 @@ const currentStats = computed(() => [
   { id: 'satiety', label: '饱腹', value: props.model.state.player.satiety, unit: '/ 100' },
   { id: 'foodEnergy', label: '食物能量储备', value: props.model.state.player.foodEnergy, unit: 'kcal' },
 ]);
-const currentCategory = computed(() => categories.find(category => category.id === selectedCategory.value)!);
-const products = computed(() => storeCatalog.filter(item => item.category === selectedCategory.value)
+const currentCategory = computed(() => categories.value.find(category => category.id === selectedCategory.value) ?? categories.value[0]);
+const products = computed(() => shop.value.items.filter(item => item.category === selectedCategory.value)
   .map(item => ({ item, quote: getPurchaseQuote(props.model.state, item.id, quantity.value) })));
 const effectLabels: Record<keyof StoreItem['effects'], string> = {
   energy: '精力', morale: '精神', satiety: '饱腹', stress: '压力', health: '健康',
@@ -55,11 +59,11 @@ async function buy(itemId: string) {
 </script>
 
 <template>
-  <section class="convenience-store" data-convenience-store aria-label="便利店货架">
-    <header class="store-heading"><div><small>街角的一点补给</small><h2>便利店</h2></div><div class="store-wallet"><span>可用余额</span><strong data-store-balance>¥{{ model.state.player.balance.toFixed(2) }}</strong></div></header>
+  <section class="convenience-store" data-convenience-store :data-shop="shop.locationId" :aria-label="`${shop.label}货架`">
+    <header class="store-heading"><div><small>{{ shop.tagline }}</small><h2>{{ shop.label }}</h2></div><div class="store-wallet"><span>可用余额</span><strong data-store-balance>¥{{ model.state.player.balance.toFixed(2) }}</strong></div></header>
     <p v-if="!availability.available" class="store-unavailable" role="status">{{ availability.blockedReason }}</p>
     <p v-if="receipt" class="store-receipt" role="status" data-purchase-receipt>{{ receipt }}</p>
-    <nav class="store-categories" aria-label="商品分类"><button v-for="category in categories" :key="category.id" type="button" :data-store-category="category.id" :aria-pressed="selectedCategory === category.id" @click="selectedCategory = category.id">{{ category.label }}</button></nav>
+    <nav v-if="categories.length > 1" class="store-categories" aria-label="商品分类"><button v-for="category in categories" :key="category.id" type="button" :data-store-category="category.id" :aria-pressed="selectedCategory === category.id" @click="selectedCategory = category.id">{{ category.label }}</button></nav>
     <div class="store-shelf-heading"><p>{{ currentCategory.description }}</p><fieldset class="store-quantity"><legend>每次购买数量</legend><button v-for="amount in [1, 3, 5]" :key="amount" type="button" :data-store-quantity="amount" :aria-pressed="quantity === amount" @click="quantity = amount">{{ amount }} 件</button></fieldset></div>
     <div class="store-products">
       <article v-for="{ item, quote } in products" :key="item.id" class="store-product" :data-product-id="item.id">
@@ -80,6 +84,7 @@ async function buy(itemId: string) {
           <p v-if="item.description">{{ item.description }}</p>
           <p v-if="item.packSize > 1" class="store-serving">每{{ item.purchaseUnit }} {{ item.packSize }} {{ item.useUnit }}</p>
           <p v-if="item.category === 'ingredient'" class="store-serving">下厨用食材</p>
+          <p v-else-if="item.category === 'collectible'" class="store-serving">放进背包留着，也可以送人</p>
           <template v-else>
             <p class="store-serving">每{{ item.useUnit }} {{ item.kcal }} kcal · 用时 {{ item.useMinutes }} 分钟</p>
             <ul class="store-effects" :aria-label="`每${item.useUnit}基础效果`"><li v-for="effect in effects(item)" :key="effect.key" :class="{ harmful: effect.harmful }">{{ effect.label }} {{ effect.value > 0 ? '+' : '−' }}{{ Math.abs(effect.value) }}</li></ul>

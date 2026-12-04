@@ -251,8 +251,8 @@ function courseTravelBlocked(locationId: string) {
         <button v-if="storeAvailability.available" type="button" class="me-row-card" data-open-store :disabled="model.busy" @click="emit('store')">
           <div class="me-rc-ic" style="color:#e7c584">🏪</div>
           <div class="me-rc-main">
-            <div class="me-rc-t">逛便利店</div>
-            <div class="me-rc-s">选购餐食、饮品与日用品</div>
+            <div class="me-rc-t">{{ storeAvailability.shop?.entry ?? '逛商店' }}</div>
+            <div class="me-rc-s">{{ storeAvailability.shop?.tagline ?? '选购餐食、饮品与日用品' }}</div>
           </div>
           <span class="me-rc-chev">›</span>
         </button>

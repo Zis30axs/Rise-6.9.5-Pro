@@ -40,7 +40,7 @@ import { loadStoryApiSettings, requestStoryFromCustomApi } from './story-api';
 import { applyMandatoryStoryTagContract } from './story-tag-contract';
 import { getAirTrafficContext } from './air-traffic';
 import { getTransitContext } from './transit';
-import { getStoreAvailability, getStationeryAvailability, getStoreItem, PACKAGING_FEE, storeCatalog, stationeryCatalog } from './convenience-store';
+import { getStoreAvailability, getStationeryAvailability, getStoreItem, PACKAGING_FEE, retailCatalog, stationeryCatalog } from './convenience-store';
 import { EQUIPMENT_SLOTS, equippedItem } from './equipment';
 import { cookingLlmPayload } from './cooking';
 import { academicMajors, getAcademicOverview, getAcademicTimetable } from './academics';
@@ -156,7 +156,7 @@ const STORY_PROTOCOL_PARTS = [
   `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
   '行动格式：{"type":"travel","locationId":"目的地ID"}，支持室外、进入或离开房间及城市交通联程，路线费用与时间由程序结算；东京市内步行前往加 "mode":"walk"，不花车费，精力为乘车的 3 倍、耗时为 2 倍，高尾山和其他城市不能步行；{"type":"rest","kind":"sleep或rest或wait","minutes":600}，整数1–10080分钟，可在当前地点直接执行，不强制回床铺；sleep满7小时恢复精力，其余休息按时长恢复，等待恢复较少。不得只在正文跳时间而遗漏行动。',
   COURT_PROMPT_RULES.observation,
-  '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店买日用品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用；不得重复收费、增加学习点。',
+  '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店、超市或街边商店（store.shop 是当前所在的店）按货架买商品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业；每家店只卖自己货架上的商品。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用；不得重复收费、增加学习点。',
   '装备格式：{"type":"equip","itemId":"stationery-r27et1","slot":"permanent-1"}将背包中的文具放入常驻道具栏；另一个常驻道具栏为 permanent-2，特殊道具栏为 special；slot=null 表示卸下。同栏新道具替换旧道具，旧道具留背包；只可装备自身持有、分类匹配的道具。R-27ET1 是导弹造型的学习用笔，500 日元一支；装备后本专业及跨专业学习点 +25%（按半点取整），多支不叠加。学习的精确结果由程序结算。',
   `便利店货架商品即使说“打包带走”也只用一次 buy，按货架价直接入背包，没有包装费；仅查看商品不执行行动。只有现制餐饮服务外带才用 {"type":"takeaway","serviceId":"食饮服务ID","quantity":1}，每份另收 ${PACKAGING_FEE} 日元，quantity 为整数1–20；检查营业，只收款入包，不立即享用或计算堂食时间。`,
   '【自由文本社交入口】玩家直接说“交换联系方式”“加好友”“发短信”或“邀请谁一起去哪里”，与点击社交或手机按钮完全等效，无需先建档、打开联系人编辑器或指定固定菜单。已有联系人可使用 {"type":"send_sms","targetId":"contacts精确ID","text":"玩家真想发送的话"}，这条短信将真实进入相应角色的手机，不要同时重复写入 phone_messages。尚未交换联系方式而恰好在近距离面对面的人物，若对方本轮明确表示愿意交换号码，使用 {"type":"exchange_contact","npcId":"附近人物的稳定ID","consentQuote":"对方本轮逐字同意的话"}，会自动建立真实联系人，不要求预先经过建档或联系人申请流程；拒绝、含糊不清、人物不在场都不能添加。NPC原有主动好友申请和群聊确认流程继续可用。只交换联系方式不等于默认同意约会、加入乐队或进入群聊。',
@@ -185,7 +185,7 @@ const STORY_PROTOCOL_PARTS = [
   'travel沿用纯小说路线：基础精力消耗为原路线的0.1倍，再由出发时健康、饱腹和压力调整。精力不足不会阻止场景切换，只扣到0；学习、整理等耗能交互仍受资源限制。父地点与对应房间进出不重复计算长途旅行。',
   'venue提供当前地点营业时间和确定的营业状态，locationServices提供此地实际支持的菜单、活动、费用、时长及blockedReason。营业与否以这些数据为准，不再用灯光猜测或说不清是否营业；打烊时自然说明营业时间，临近关门无法完成的服务也不接受。serviceAlternatives是有同类服务的其他地点此刻状态，可提示由地图前往，但不承诺到达时仍营业。未配置服务的地点不杜撰店铺、商品或可用操作。唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。到达门外仍可观察，不因闭店禁止旅行。',
   '玩家要求点咖啡、吃饭或运动时，直接选择当前地点相符的service；不要把咖啡馆需求统一赶到便利店。当前已打烊或服务不可用则说明原因和可行去处，除非玩家表达出行意图，不自动带去另一家店。服务描述为门前窗口或露台取用时，不写成已进入未实现的店内。',
-  'store.available仅表示便利店货架可购买，不能据此否认其他地点的locationServices。inventory是实际持有物品，持有食物可从常驻背包使用。便利店 buy 直接入包；餐饮服务的 service 是堂食，不生成库存，takeaway 是外带。商品品牌、品质、菜单与价格以目录为准，不自行增加商品、折扣、赠品或库存。书店阅读须遵守venue营业时间和本轮学习时长。',
+  'store.available仅表示当前所在商店（store.shop）的货架可购买，不能据此否认其他地点的locationServices。inventory是实际持有物品，持有食物可从常驻背包使用。商店 buy 直接入包；餐饮服务的 service 是堂食，不生成库存，takeaway 是外带。商品品牌、品质、菜单与价格以目录为准，不自行增加商品、折扣、赠品或库存。书店阅读（街角书店、神保町旧书店街、书架咖啡馆）须遵守venue营业时间和本轮学习时长。',
   'player.energy是行动精力，foodEnergy是游戏中的食物能量储备（kcal），satiety是饱腹，stress越高压力越大，health越低健康状况越差。食物能量与饱腹随游戏中已结算的时间消耗；普通对话不推进。香烟的短时提神和减压伴随健康下降，不把高价品牌写成无害，也不把游戏数值解释为现实疗效。',
   '当健康过低、过度疲劳、空腹饥饿或严重压力时，角色可能处于感冒、胃痛、重度疲劳或神经衰弱等不适状态（详见illnesses字段）。生病时行动消耗加剧、休息质量受损且无法从事重体力搬运兼职。可在便利店购买对应非处方药、前往校医室或向街区全科诊所的风堇医生问诊、或按时休息与补充饮食逐渐恢复；叙事中应自然流露身体不适与疗愈过程，避免违背角色的虚弱状态。风堇医生有着浑然天成如母亲般的包容与温柔，对主角格外体贴宠溺，她本人对此早已习惯甚至乐在其中。主角在疲惫烦恼时每周可前往全科诊所找风堇医生谈一次心（clinic-counseling），在温柔抚慰中彻底清空压力值并恢复全部精力。',
   '城市交通包括都营巴士与东京Metro联程，玩家作为乘客出行；街道上是普通的民用车辆。',
@@ -497,12 +497,14 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       }));
       const cooking = cookingLlmPayload(snapshot);
       const alreadyInNarrative = new Set([...narrative.recentLife, ...narrative.knownExchanges].map(entry => entry.id));
-      const storeAvailability = getStoreAvailability(snapshot);
+      const shopAvailability = getStoreAvailability(snapshot);
+      const storeAvailability = { available: shopAvailability.available, blockedReason: shopAvailability.blockedReason,
+        ...(shopAvailability.shop ? { shop: shopAvailability.shop.label } : {}) };
       const minimalStore = storeAvailability.available || topics.shopping
-        ? storeCatalog.map(({ id, name, price, category, packSize }) => ({ id, name, price, category, ...(packSize > 1 ? { packSize } : {}) })) : [];
+        ? (storeAvailability.available ? shopAvailability.shop!.items : retailCatalog).map(({ id, name, price, category, packSize }) => ({ id, name, price, category, ...(packSize > 1 ? { packSize } : {}) })) : [];
       // Small permanent ID/name index keeps natural-language shopping possible
       // even when an indirect request doesn't match the topic hint regex.
-      const storeNameIndex = storeCatalog.map(({ id, name }) => ({ id, name }));
+      const storeNameIndex = retailCatalog.map(({ id, name }) => ({ id, name }));
       const strategyFocus = options?.kind === 'contact_introduction' ? null : strategyPromptContext(snapshot.protagonists?.strategy);
       const npcGiftOffer = options?.kind === 'contact_introduction'
         ? { allowed: false, firstMeetingInRange: false, offers: [] }

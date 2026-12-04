@@ -44,7 +44,7 @@ import { applySocialSkillTurn, socialSkillQuote } from './social-skills';
 import { narrativeMessageId, narrativeOperationId, protagonistHomeRooms, recordSocialInvitations } from './natural-interactions';
 import { applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
 import { getActivityEffects, type ActivityKind } from './activity-effects';
-import { getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
+import { bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
 import { californiaPlaces, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
@@ -1219,14 +1219,15 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       case 'study': {
         const subject = getAcademicSubjectById(action.subjectId)!;
         if (!next.academics) throw new Error('请先选择专业，再开始学习。');
-        const channel = next.locationId;
+        const readingVenue = bookReadingVenueAt(next);
+        const channel = readingVenue ? 'bookshop' : next.locationId;
         if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
         const crossMajor = !getAcademicSubject(next.academics.majorId, action.subjectId);
         if (channel === 'classroom' && crossMajor) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');
         if (channel === 'bookshop') {
-          const venue = getLocationStatus(channel, next.clock)!;
-          if (!venue.isOpen) throw new Error(`书店已打烊，营业时间 ${venue.hoursLabel}。`);
-          if (venue.minutesUntilClose !== null && action.minutes > venue.minutesUntilClose) throw new Error('这段阅读无法在书店关门前完成。');
+          const venue = getLocationStatus(readingVenue!, next.clock)!;
+          if (!venue.isOpen) throw new Error(`${venue.label}已打烊，营业时间 ${venue.hoursLabel}。`);
+          if (venue.minutesUntilClose !== null && action.minutes > venue.minutesUntilClose) throw new Error(`这段阅读无法在${venue.label}关门前完成。`);
         }
         // A stable draw makes previews/retries agree, while preserving the
         // existing 25% inspiration / 25% confusion / 50% ordinary distribution.
@@ -2015,7 +2016,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
       next.academics.lastGain = { ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: subject.subjectId, minutes, points, totalPoints: subject.points, at,
         outcome: outcome.id, channel, interactionId: action.type === 'interior_study' ? action.interactionId : null, energyConsumed, moraleChange: next.player.morale - playerBefore.morale, stressChange: next.player.stress - playerBefore.stress };
-      const place = channel === 'bookshop' ? '书店' : getCampusInterior(channel)!.label;
+      const place = channel === 'bookshop' ? (getLocationStatus(bookReadingVenueAt(next) ?? 'bookshop', next.clock)?.label ?? '书店') : getCampusInterior(channel)!.label;
       note(next, `在${place}学习${quote.subject.name} ${minutes} 分钟，消耗 ${energyConsumed} 点精力。${quote.isCrossMajor ? `跨专业阅读：${outcome.label}。` : ''}${activityChangeNote(playerBefore, next.player)}${quote.subject.name}学习进度 +${points}，累计 ${subject.points} 点。`);
       break;
     }

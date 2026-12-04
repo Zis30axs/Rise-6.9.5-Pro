@@ -7,6 +7,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, isCounterService } from '../runtime/location-services';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { getStoreAvailability } from '../runtime/convenience-store';
+import { bookReadingVenueAt } from '../runtime/academics';
 import { locations } from '../runtime/model';
 import { formatGameNumber } from './format-game-number';
 import { completeLocationService, serviceEffects as effects, signedServiceEffect as signed } from './location-service-action';
@@ -27,8 +28,10 @@ const room = computed(() => getCampusInterior(props.model.state.interior?.roomId
 const services = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
 const margo = computed(() => atMargoCafe(props.model.state));
 const counterAvailable = computed(() => margo.value || getCounterServices(props.model.state).length > 0);
-const storeAvailable = computed(() => getStoreAvailability(props.model.state).available);
-const atBookshop = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
+const store = computed(() => getStoreAvailability(props.model.state));
+const storeAvailable = computed(() => !!store.value.shop);
+const atStationery = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
+const atBookshop = computed(() => !!bookReadingVenueAt(props.model.state));
 const receipt = shallowRef<ActivityReceipt | null>(null);
 const { visible: receiptVisible, dismiss: dismissReceipt } = useReceipt(receipt);
 const attempted = ref(false);
@@ -45,8 +48,8 @@ const guidance = computed(() => {
   if (room.value?.id === RING_STUDIO_ID) return '可以按小时租下排练室。花费、时间和乐器熟练度当场结算。';
   if (isRingRoom(room.value?.id)) return '可以买票看排期演出，或按小时租排练室。花费、时间和乐器熟练度当场结算。';
   if (room.value?.id === MARGO_CAFE_ROOM_ID || margo.value) return '可以向在场的店主与来客打招呼，从菜单买一杯带走，或在窗边坐一会儿。';
-  if (room.value) return '上方可直接选择房间里的学习、整理与休息。';
-  if (atBookshop.value) return '可选择本专业学科巩固，也可探索其他专业；选科后查看耗时与学习代价。';
+  if (room.value?.interactions.length) return '上方可直接选择房间里的学习、整理与休息。';
+  if (atBookshop.value) return '可以从书架上选书读一会儿：选本专业学科巩固，也可探索其他专业；选科后查看耗时与学习代价。';
   if (services.value.length || counterAvailable.value || storeAvailable.value) return '';
   if (props.model.state.locationId === 'dorm' || props.model.state.locationId === 'teaching' || props.model.state.locationId === 'library') return '学习与休息在建筑内进行。点击上方“进入”可直接走进房间。';
   return '这里可以停留、观察环境，或打开地图继续探索。此处暂未提供可结算的消费或活动。';
@@ -89,7 +92,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     <p v-if="attempted && model.notice" class="location-service-error" data-location-service-error role="alert">{{ model.notice }}<span>本次活动尚未保存，可以重试。</span></p>
     <div v-if="counterAvailable || storeAvailable" class="location-shop-entries">
       <button v-if="counterAvailable" type="button" class="location-shop-entry" data-location-counter :disabled="model.busy" @click="emit('counter')"><span><strong>看菜单点单</strong><small>{{ margo ? '堂食、打包，或买一杯装进背包' : '坐下享用或打包带走' }}</small></span><span aria-hidden="true">↗</span></button>
-      <button v-if="storeAvailable" type="button" class="location-shop-entry" data-location-store :disabled="model.busy" @click="emit('store')"><span><strong>打开便利店货架</strong><small>买入背包，使用时才结算效果</small></span><span aria-hidden="true">↗</span></button>
+      <button v-if="store.shop" type="button" class="location-shop-entry" data-location-store :disabled="model.busy || !store.available" @click="emit('store')"><span><strong>打开{{ store.shop.label }}货架</strong><small>{{ store.blockedReason ?? (store.shop.categories.includes('collectible') ? '买入背包，可以留着或送人' : '买入背包，使用时才结算效果') }}</small></span><span aria-hidden="true">↗</span></button>
     </div>
     <div v-if="services.length" class="location-service-list">
       <article v-for="{ service, quote } in services" :key="service.id" class="location-service-card" :data-location-service="service.id">
@@ -115,9 +118,9 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
       <p>{{ guidance }}</p>
       <button v-if="!room && model.state.locationId === 'courthouse'" type="button" data-location-court-enter :disabled="model.busy || !status?.isOpen" @click="emit('enter', 'court-hearing')">进入公开法庭 ↗</button>
       <button v-if="room?.id === LAW_OFFICE_ID" type="button" data-location-law :disabled="model.busy" @click="emit('law')">打开案件卷宗 ↗</button>
-      <button v-if="atBookshop" type="button" data-stationery-entry data-location-stationery :disabled="model.busy" @click="emit('stationery')">逛文具店 ↗</button>
+      <button v-if="atStationery" type="button" data-stationery-entry data-location-stationery :disabled="model.busy" @click="emit('stationery')">逛文具店 ↗</button>
       <button v-if="atBookshop" type="button" data-location-books :disabled="model.busy || !status?.isOpen" @click="emit('books')">选书阅读 ↗</button>
-      <button v-if="room" type="button" :disabled="model.busy" @click="emit('activities')">查看上方房间活动 ↑</button>
+      <button v-if="room?.interactions.length" type="button" :disabled="model.busy" @click="emit('activities')">查看上方房间活动 ↑</button>
     </div>
     <footer class="location-service-footer"><small>账户余额 ¥{{ model.state.player.balance.toFixed(2) }}</small><button type="button" data-location-map @click="emit('map')">打开地图 ↗</button></footer>
   </section>

@@ -81,7 +81,7 @@ import { completeLocationService, packageLocationService } from './location-serv
 import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import AcademicSetup from './AcademicSetup.vue';
-import { academicMajors, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
+import { academicMajors, bookReadingVenueAt, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { r27et1Equipped, studyPointsWithEquipment } from '../runtime/equipment';
 import { getActivityEffects } from '../runtime/activity-effects';
@@ -454,8 +454,10 @@ const currentLocation = computed(() => locations.find(item => item.id === props.
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const academicProgress = computed(() => getAcademicProgress(props.model.state.academics, studySubjectId.value));
-const bookReadingAvailable = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
-const storeAvailable = computed(() => getStoreAvailability(props.model.state).available);
+const bookReadingAvailable = computed(() => !!bookReadingVenueAt(props.model.state));
+const stationeryAvailable = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
+const hereStore = computed(() => getStoreAvailability(props.model.state));
+const storeAvailable = computed(() => hereStore.value.available);
 const kitchenAvailable = computed(() => kitchenAt(props.model.state));
 const hereLocationStatus = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 // Food and drink are ordered from the counter window; only other activities stay as chips.
@@ -529,7 +531,7 @@ const persistedBookReceipt = computed((): ReceiptContent => {
   const subject = gain ? getAcademicSubjectById(gain.subjectId) : null;
   if (!bookReadingAvailable.value || gain?.channel !== 'bookshop' || !subject) return '';
   return buildActivityReceipt({
-    title: '书店阅读完成',
+    title: `${hereLocationStatus.value?.label ?? '书店'}阅读完成`,
     minutes: gain.minutes,
     highlights: [studyPointsChip(subject.name, gain.points)],
     stats: {
@@ -583,7 +585,7 @@ const hasHereActions = computed(() =>
     counterAvailable.value ||
     hereServices.value.length ||
     hereTakeaways.value.length ||
-    storeAvailable.value ||
+    !!hereStore.value.shop ||
     bookReadingAvailable.value ||
     nearbyTransitStop.value ||
     hereAdjacent.value.length,
@@ -591,7 +593,7 @@ const hasHereActions = computed(() =>
 );
 const windowTitle = computed(() => {
   switch (activeWindow.value) {
-    case 'store': return '便利店';
+    case 'store': return hereStore.value.shop?.label ?? '商店';
     case 'counter': return `${counterVenue.value} · 点单`;
     case 'stationery': return '文具店';
     case 'transit': return '城市交通';
@@ -713,7 +715,7 @@ function showCounterReceipt(receipt: ReceiptContent | null) {
 }
 function openStationery() {
   if (props.model.busy) return;
-  if (!bookReadingAvailable.value) return;
+  if (!stationeryAvailable.value) return;
   openWindow('stationery');
 }
 function openBookReading() {
@@ -1488,8 +1490,8 @@ onBeforeUnmount(() => {
           <span class="here-l">此处</span>
           <div class="here-chips">
             <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
-            <button v-if="storeAvailable" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>逛便利店<small>货架</small></button>
-            <button v-if="bookReadingAvailable" type="button" class="hchip hchip-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="openStationery"><span class="hchip-icon" aria-hidden="true">✒</span>逛文具店</button>
+            <button v-if="hereStore.shop" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy || !storeAvailable" :title="hereStore.blockedReason ?? undefined" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>{{ hereStore.shop.entry }}<small>{{ storeAvailable ? '货架' : '已打烊' }}</small></button>
+            <button v-if="stationeryAvailable" type="button" class="hchip hchip-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="openStationery"><span class="hchip-icon" aria-hidden="true">✒</span>逛文具店</button>
             <button v-if="bookReadingAvailable" type="button" class="hchip hchip-shop" data-place-books data-book-reading-entry :disabled="model.busy || !hereLocationStatus?.isOpen" @click="openBookReading"><span class="hchip-icon" aria-hidden="true">▤</span>选书阅读</button>
 
             <button v-if="model.state.locationId === 'court-hearing' && !!model.state.courtroom?.active"

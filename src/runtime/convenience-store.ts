@@ -1,7 +1,7 @@
 import type { PlayerState, WorldState } from '../frontend/types';
 import { cookingDishItems, cookingIngredientItems } from './cooking-catalog';
 import { adjustEnergy, energyDifference } from './energy';
-import { locationServiceCatalog } from './location-services';
+import { getLocationStatus, locationServiceCatalog } from './location-services';
 import { cafeInventoryItems } from './margo-cafe-menu';
 import { pro200GameItem } from './california';
 import { mysteryVisitorItems, secondMysteryVisitorItems } from './mystery-visitor';
@@ -84,6 +84,11 @@ const takeawayProducts = [
   { serviceId: 'eat-dessert', name: '打包甜点', category: 'snack', unit: '份' },
   { serviceId: 'eat-meal', name: '打包简餐', category: 'meal', unit: '份' },
   { serviceId: 'eat-noodles', name: '打包热汤面', category: 'meal', unit: '份' },
+  { serviceId: 'diner-hamburg', name: '打包汉堡排便当', category: 'meal', unit: '份' },
+  { serviceId: 'matcha-latte', name: '打包抹茶拿铁', category: 'drink', unit: '杯' },
+  { serviceId: 'matcha-warabi', name: '打包抹茶蕨饼', category: 'snack', unit: '份' },
+  { serviceId: 'bookcafe-coffee', name: '打包手冲咖啡', category: 'drink', unit: '杯' },
+  { serviceId: 'bookcafe-sandwich', name: '打包三明治', category: 'meal', unit: '份' },
 ] as const;
 
 /** Derive packaged food from the service facts; buying it never consumes it. */
@@ -134,16 +139,76 @@ export const sceneGiftItems = [
 ] as const;
 
 export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'>): readonly StoreItem[] {
-  return [...storeCatalog, ...stationeryCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
+  return [...storeCatalog, ...goodsCatalog, ...stationeryCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
 }
 
-export function getStoreAvailability(state: Pick<WorldState, 'locationId' | 'interior'>) {
-  const available = state.locationId === 'convenience' && !state.interior;
-  return { available, blockedReason: available ? null : '请先到达便利店门前再购买。' };
+/** Goods sold by the street shops; kept as collectibles that can be held or given away. */
+function goods(id: string, name: string, brand: string, price: number, unit: string, description: string): StoreItem {
+  return Object.freeze({ id, name, brand, tier: 'standard' as const, category: 'collectible' as const, price, packSize: 1,
+    purchaseUnit: unit, useUnit: unit, kcal: 0, useMinutes: 0, description,
+    effects: Object.freeze({ energy: 0, satiety: 0, stress: 0, health: 0 }) });
 }
+export const goodsCatalog: readonly StoreItem[] = Object.freeze([
+  goods('goods-retro-cartridge', '旧款掌机游戏卡带', '秋叶原中古店', 2800, '盒', '带原装说明书的中古卡带，盒角有一点磨损。'),
+  goods('goods-game-controller', '复刻版游戏手柄', '秋叶原电器街', 4200, '个', '复刻老主机配色的有线手柄，按键手感很扎实。'),
+  goods('goods-capsule-toy', '扭蛋小摆件', '电器街扭蛋机', 300, '个', '随机掉出的小摆件，拆开前不知道是哪一款。'),
+  goods('goods-acrylic-stand', '角色亚克力立牌', '乙女路周边店', 1500, '个', '能立在书桌上的透明立牌。'),
+  goods('goods-doujinshi', '同人志', '乙女路同人书店', 800, '本', '薄薄一册，封面是手绘的。'),
+  goods('goods-badge-blind', '徽章盲盒', '乙女路周边店', 550, '个', '拆开前不知道是哪个角色的徽章。'),
+  goods('goods-handmade-clip', '手工发夹', '表参道小店', 1800, '个', '小店手作的发夹，每只的配色都略有不同。'),
+  goods('goods-print-handkerchief', '印花手帕', '原宿杂货店', 1200, '条', '棉质手帕，印着小花图案。'),
+  goods('goods-photo-sticker', '大头贴', '原宿拍贴机', 500, '张', '在拍贴机里拍下的一小张贴纸，可以和同行的人一起拍。'),
+]);
+
+export interface ShopFront {
+  readonly locationId: string;
+  readonly label: string;
+  readonly tagline: string;
+  /** Short entry wording used on place buttons. */
+  readonly entry: string;
+  readonly categories: readonly StoreItem['category'][];
+  readonly items: readonly StoreItem[];
+}
+const groceryCategories = ['meal', 'snack', 'drink', 'ingredient'] as const;
+export const shopFronts: readonly ShopFront[] = Object.freeze([
+  { locationId: 'convenience', label: '便利店', tagline: '街角的一点补给', entry: '逛便利店',
+    categories: ['meal', 'snack', 'drink', 'cigarette', 'medicine', 'ingredient'], items: storeCatalog },
+  { locationId: 'residential-supermarket', label: '杂司谷二丁目超市', tagline: '住宅区里的日常采买', entry: '逛超市',
+    categories: [...groceryCategories], items: storeCatalog.filter(item => (groceryCategories as readonly string[]).includes(item.category)) },
+  { locationId: 'akihabara-games', label: '秋叶原电器街', tagline: '中古游戏与配件', entry: '逛游戏店',
+    categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('秋叶原') || item.brand.includes('电器街')) },
+  { locationId: 'otome-road', label: '池袋乙女路', tagline: '角色周边与同人作品', entry: '逛周边店',
+    categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('乙女路')) },
+  { locationId: 'harajuku-pop-up', label: '原宿·表参道', tagline: '街边小店与拍贴机', entry: '逛街边小店',
+    categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('原宿') || item.brand.includes('表参道')) },
+]);
+
+/** The shop the character is standing in; rooms are counted only from inside. */
+export function getShopFront(state: Pick<WorldState, 'locationId' | 'interior'>): ShopFront | null {
+  const shop = shopFronts.find(entry => entry.locationId === state.locationId) ?? null;
+  if (!shop) return null;
+  return state.interior ? (state.interior.roomId === shop.locationId ? shop : null) : shop;
+}
+
+export function getStoreAvailability(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'clock'>>) {
+  const shop = getShopFront(state);
+  if (!shop) return { available: false, shop: null, blockedReason: '请先到达商店再购买。' };
+  const status = state.clock ? getLocationStatus(shop.locationId, state.clock) : null;
+  if (status && !status.isOpen) return { available: false, shop, blockedReason: `${shop.label}已打烊，营业时间 ${status.hoursLabel}。` };
+  return { available: true, shop, blockedReason: null };
+}
+
+/** Every item a shop shelf can sell, across all shops. */
+export const retailCatalog: readonly StoreItem[] = Object.freeze([...storeCatalog, ...goodsCatalog]);
 
 export function getConvenienceShelfItem(itemId: string) {
-  return storeCatalog.find(item => item.id === itemId);
+  return retailCatalog.find(item => item.id === itemId);
+}
+
+function storeBlockedReason(state: WorldState, itemId: string): string | null {
+  const availability = getStoreAvailability(state);
+  if (!availability.available) return availability.blockedReason;
+  return availability.shop!.items.some(item => item.id === itemId) ? null : `${availability.shop!.label}不卖这件商品。`;
 }
 
 export function getPurchaseQuote(state: WorldState, itemId: string, quantity = 1) {
@@ -152,7 +217,7 @@ export function getPurchaseQuote(state: WorldState, itemId: string, quantity = 1
   const validQuantity = Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_PURCHASE_QUANTITY;
   const totalPrice = item && validQuantity ? item.price * quantity : 0;
   const unitsAdded = item && validQuantity ? item.packSize * quantity : 0;
-  let blockedReason = !item ? '不存在的商品。' : !validQuantity ? `购买数量必须是 1–${MAX_PURCHASE_QUANTITY} 的整数。` : (item?.category === 'stationery' ? getStationeryAvailability(state).blockedReason : getStoreAvailability(state).blockedReason);
+  let blockedReason = !item ? '不存在的商品。' : !validQuantity ? `购买数量必须是 1–${MAX_PURCHASE_QUANTITY} 的整数。` : (item?.category === 'stationery' ? getStationeryAvailability(state).blockedReason : storeBlockedReason(state, item!.id));
   if (!blockedReason && owned + unitsAdded > INVENTORY_ITEM_LIMIT) blockedReason = `每种商品最多保存 ${INVENTORY_ITEM_LIMIT} 个使用单位。`;
   if (!blockedReason && state.player.balance < totalPrice) blockedReason = '余额不足，无法购买这些商品。';
   return { item, quantity, totalPrice, unitsAdded, owned, blockedReason };
