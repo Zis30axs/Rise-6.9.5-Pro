@@ -275,7 +275,7 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
 
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   const roomId = state.interior?.roomId;
-  if (roomId && roomId !== MARGO_CAFE_ROOM_ID && roomId !== 'court-hearing' && roomId !== 'livehouse' && roomId !== 'aquarium' && roomId !== 'asukayama' && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
+  if (roomId && roomId !== MARGO_CAFE_ROOM_ID && roomId !== 'court-hearing' && roomId !== 'clinic' && roomId !== 'livehouse' && roomId !== 'aquarium' && roomId !== 'asukayama' && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
   return locationServiceCatalog.filter(service => service.locationIds.includes(cafeServiceLocation(state.locationId))
     && (service.id !== CONSTRUCTION_BACKEND_JOB_ID || state.academics?.majorId === 'computer-science'));
 }
