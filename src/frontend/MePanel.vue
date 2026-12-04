@@ -14,7 +14,6 @@ import { invitationCards } from './invitation-book';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { locations, getNovelTravelQuote } from '../runtime/model';
-import { getCampusInterior } from '../runtime/campus-interiors';
 import { getAcademicOverview } from '../runtime/academics';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
@@ -34,7 +33,6 @@ export type MeNoteView = 'book' | 'journal';
 const props = defineProps<{
   model: ShellModel;
   actions: ShellActions;
-  novelMode?: boolean;
   initialTab?: MeTab;
   initialNoteView?: MeNoteView;
   tabNonce?: number;
@@ -98,11 +96,9 @@ const pendingInviteCount = computed(() => invitations.value.filter(i => i.shelf 
 const calendarLabel = computed(() => `${formatGameDate(props.model.state.clock.day)} · ${gameCalendar(props.model.state.clock.day).weekdayLabel}`);
 const todayOccasions = computed(() => gameCalendarOccasions(props.model.state.clock.day));
 const upcomingOccasions = computed(() => upcomingGameCalendarOccasions(props.model.state.clock.day, 30).slice(0, 6));
-const stockReviews = computed(() => props.novelMode
-  ? props.model.state.protagonists?.devices[protagonist.value].calendar
-    .filter(event => event.stockCode && Math.floor(event.start / 1440) === props.model.state.clock.day - 1)
-    .sort((a, b) => a.start - b.start) ?? []
-  : []);
+const stockReviews = computed(() => props.model.state.protagonists?.devices[protagonist.value].calendar
+  .filter(event => event.stockCode && Math.floor(event.start / 1440) === props.model.state.clock.day - 1)
+  .sort((a, b) => a.start - b.start) ?? []);
 const reviewTime = (start: number) => `${String(Math.floor(start / 60) % 24).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
 const recentChanges = computed(() => props.model.state.journal.slice(-6).reverse());
 const lifeRecap = computed(() => protagonistRecap(props.model.state));
@@ -110,16 +106,11 @@ const lawProgress = computed(() => lawOwner(props.model.state));
 const locationName = (id: string) => locations.find(item => item.id === id)?.name ?? '约定地点';
 
 async function travelToPlan(locationId: string) {
-  const destination = props.novelMode ? locationId : getCampusInterior(locationId)?.parentLocationId ?? locationId;
-  if (await runInteraction(props.model, props.actions, { type: props.novelMode ? 'novel_travel' : 'travel', locationId: destination })) {
-    if (props.novelMode) emit('travelled');
-  }
+  if (await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId })) emit('travelled');
 }
 
 function courseTravelBlocked(locationId: string) {
-  if (props.novelMode) return getNovelTravelQuote(props.model.state, locationId).blockedReason;
-  if (props.model.state.interior && props.model.state.locationId !== locationId) return '先离开当前房间，再前往建筑入口。';
-  return null;
+  return getNovelTravelQuote(props.model.state, locationId).blockedReason;
 }
 </script>
 
@@ -266,7 +257,7 @@ function courseTravelBlocked(locationId: string) {
           <span class="me-rc-chev">›</span>
         </button>
 
-        <WardrobePanel v-if="novelMode" :model="model" :actions="actions" />
+        <WardrobePanel :model="model" :actions="actions" />
 
         <div class="me-sec">背包物品</div>
         <InventoryPanel :model="model" :actions="actions" />
@@ -287,7 +278,6 @@ function courseTravelBlocked(locationId: string) {
           <InvitationBook
             :key="protagonist"
             :model="model"
-            :novel-mode="!!novelMode"
             :nearby-person-ids="nearbyPersonIds ?? []"
             @compose="emit('composeInvitation', $event)"
             @travel="emit('travelInvitation', $event)"
@@ -339,7 +329,7 @@ function courseTravelBlocked(locationId: string) {
             :minute="model.state.clock.minute"
             :busy="model.busy"
             :current-location-id="model.state.locationId"
-            :travel-label="novelMode ? '前往课程地点' : '前往建筑入口'"
+            travel-label="前往课程地点"
             :blocked-reason="courseTravelBlocked"
             @travel="travelToPlan"
           />

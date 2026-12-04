@@ -1,5 +1,22 @@
 # Live House 登记、预约与手机邀请
 
+## RiNG 大厅与排练室背景（2026-12-03）
+
+| 地点 | 图片 | 时段 |
+| --- | --- | --- |
+| `ring-desk`（前台） | `ring-lobby-day.webp`，来自 `素材/Ring/大厅.png` | 全天同图，夜间只加现有遮罩 |
+| `ring-studio`（排练室，新增） | `ring-studio-day.webp`，来自 `素材/Ring/排练室.png` | 同上 |
+
+`ring-entrance`（门口）没有专图，仍用街道三时段图。`ring-studio` 写在 `affinity-venues.json`，从池袋接驳站进入，也能与前台直接往返；二维地图与前台同一标记，沙盘归入原 RiNG 建筑。竖屏取景偏左，保留前台招牌和鼓组。图片加载失败沿用 `NovelBackdrop` 的渐变底。
+
+两图大于 30 KB，构建时随其他 `?inline` 图片移入 Lite 素材 ZIP。来源与哈希见 `assets/backgrounds/ring-source.json`。
+
+### RiNG 购票与租排练室
+
+沿用 Live House 的结算（`ring-visit.ts`、`ring-venue.ts`），票价和租金与 CiRCLE 相同，营业 11:00–22:00。门口和前台卖 18:00、19:30 两场票，前台和排练室按一小时或两小时出租，可与熟人合练。当天排在新宿 Live House 或 CiRCLE 的乐队不会再排进 RiNG。场次记为 `ring-d<天>-<场>`，存进原有的 `livehouseVisit.watched`，没有新增存档字段。打烊后仍可进入前台和排练室，但不能买票或租用。
+
+2026-12-03 本地类型检查通过；相关 20 个测试文件中，改动前就有的 6 项失败是测试期望过时，更新后均通过。未构建，未做浏览器与真机验收。
+
 ## 既有乐队与素世路线（2026-11-08）
 
 新档和缺少正式名册的旧档均具有两支已成立乐队：MyGO!!!!! 的 Leader 是千早爱音，素世为贝斯手；Ave Mujica 的 Leader 是丰川祥子，兼任键盘手。双方原有五名成员直接登记为成立时的历史成员，无需再建队或制造邀请短信。手机、阵营和人物卡共用此名册并显示 Leader。

@@ -51,7 +51,6 @@ async function mountShell(page: Page, state: WorldState) {
   await page.route('**/scripts/extensions/regex/engine.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const regex_placement = {}; export const getRegexedString = value => value;' }));
   page.on('pageerror', error => errors.push(error.message));
   await page.evaluate(() => {
-    localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
     document.body.innerHTML = '<main><label>原生输入<input id="native-phone-input"></label><div id="chat"></div><div id="extensions_settings"></div><div id="extensionsMenu"></div></main>';
     document.querySelector<HTMLInputElement>('#native-phone-input')!.focus();
     const host = window as unknown as Record<string, unknown>;

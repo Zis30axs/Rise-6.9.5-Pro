@@ -19,8 +19,10 @@ const local: Plugin = {
       )
     )
       return '\0tokyo-only';
-    if (from?.includes('WorldMap.vue') && id === './atlas-data.json')
-      return '\0tokyo-scope';
+    if (from?.includes('sandbox-dev-assets')) {
+      if (id === './atlas-data.json') return '\0tokyo-scope';
+      if (/(beijing|california|paris)-sandbox/.test(id)) return '\0tokyo-only';
+    }
   },
   load(id) {
     if (id === '\0tokyo-crops')
@@ -92,7 +94,9 @@ const local: Plugin = {
 };
 export default defineConfig({
   ...base,
-  plugins: [local, ...base.plugins!],
+  // The viewer is one self-contained file, so it embeds the Tokyo sandbox instead of reading a pack.
+  plugins: [local, ...base.plugins!.filter(plugin => (plugin as Plugin).name !== 'unread-city-sandbox-sources')],
+  define: { ...base.define, __UC_SANDBOX_SOURCES__: 'true' },
   build: {
     ...base.build,
     outDir: 'dist/tokyo-viewer',

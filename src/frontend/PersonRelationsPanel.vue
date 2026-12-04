@@ -296,7 +296,7 @@ function travelToAnchorLocation() {
     return;
   }
   props.actions.dispatch({
-    type: 'travel',
+    type: 'novel_travel',
     locationId: targetZone
   });
   actionFeedback.value = `已动身前往${activeCard.value.anchorZoneLabel}。`;

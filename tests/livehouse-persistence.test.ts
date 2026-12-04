@@ -143,7 +143,13 @@ describe('phone band invitations and ability roster',()=>{
     expect(accepted.livehouse!.profiles.find(p=>p.personId==='taki-contact')!.source).toBe('fixed');
     expect(parseState(JSON.parse(JSON.stringify(accepted))).livehouse).toEqual(accepted.livehouse);
     expect(applyBandReply(accepted,'npc:invite-one','好，一起练。','accept')).toEqual(accepted);
-    expect(()=>invite(accepted,'already-member')).toThrow(/已经是/);
+    expect(()=>invite(accepted,'already-drummer')).toThrow(/已担任鼓/);
+    const secondRole=reduceState(accepted,{type:'phone_app',requestId:'second-role',owner:'soyo',command:{type:'band_invite',bandId:'band-one',contactId:'taki-contact',role:'guitar'}});
+    expect(secondRole.protagonists!.npcPhone!.messages.at(-1)!.text).toContain('兼任吉他');
+    const roster=(state:WorldState)=>state.livehouse!.bands.find(b=>b.id==='band-one')!.members;
+    expect(roster(secondRole).map(m=>m.roles)).toEqual([['bass'],['drums']]);
+    const bothRoles=applyBandReply(secondRole,'npc:second-role','吉他也可以。','accept');
+    expect(roster(parseState(JSON.parse(JSON.stringify(bothRoles)))).map(m=>m.roles)).toEqual([['bass'],['drums','guitar']]);
     expect(sent.livehouse!.bands.find(b=>b.id==='band-one')!.members).toHaveLength(1);
     accepted.contacts.find(c=>c.id==='taki-contact')!.name='改名后的联系人';
     expect(parseState(accepted).livehouse!.profiles.find(p=>p.personId==='taki-contact')!.skills.drums).toBe(94);

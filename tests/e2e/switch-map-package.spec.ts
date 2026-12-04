@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { mountSwitchHost, noOverflow, counts } from './switch-map-fixture';
+import { enableSandbox } from './sandbox-pack';
 
-// This suite exercises the legacy 3D controls/graphics explicitly. New devices default to 2D.
-test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('unread-city.map.view.v1','3d'));});
+// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
+test.beforeEach(({ page }) => enableSandbox(page));
 
 test('320x568 packaged Lite ZIP supplies images for progressive switch and district map', async ({ page }) => {
   test.setTimeout(150_000);

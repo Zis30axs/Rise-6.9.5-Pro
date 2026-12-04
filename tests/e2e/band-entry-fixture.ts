@@ -22,7 +22,6 @@ const context={
 };
 host.SillyTavern={getContext:()=>context};
 host.toastr={info(){},warning(){},error(){},success(){}};
-localStorage.setItem('unread-city.presentation-mode.v1','novel');
 const iframe=document.createElement('iframe');iframe.id='band-entry-helper';iframe.hidden=true;
 iframe.srcdoc='<!doctype html><html><body></body></html>';
 iframe.addEventListener('load',()=>{

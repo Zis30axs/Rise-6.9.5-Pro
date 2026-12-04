@@ -4,7 +4,7 @@ import type { ProtagonistId } from '../src/runtime/dual-protagonists';
 import { commitStoryTurn, createInitialState, getNovelTravelQuote, parseState, reduceState } from '../src/runtime/model';
 import { activeProtagonist, enableProtagonists, gameMinute, personState } from '../src/runtime/protagonist-world';
 import { narrativeContext } from '../src/runtime/protagonist-narrative';
-import { getScenePeople } from '../src/runtime/scene-context';
+import { getSceneArea, getScenePeople, sceneLocationId } from '../src/runtime/scene-context';
 import { worldSceneRoster } from '../src/runtime/world-presence';
 import { contactProposalContext } from '../src/runtime/npc-phone';
 
@@ -22,6 +22,12 @@ function meetAt(locationId = 'sports', first: ProtagonistId = 'soyo', second: Pr
   expect(state.locationId).toBe(locationId);
   expect(personState(state, first).locationId).toBe(locationId);
   return state;
+}
+
+/** Put the saved position beside a person, in whichever place those coordinates belong to. */
+function standAt(scene: NonNullable<WorldState['scene']>, point: { x: number; z: number }) {
+  const area = getSceneArea(point.x, point.z)!;
+  return { locationId: sceneLocationId(area.id), scene: { ...scene, x: point.x, z: point.z, areaId: area.id } };
 }
 
 const spokenReply: GeneratedStory = {
@@ -126,13 +132,13 @@ describe('saved protagonist encounters', () => {
     expect(() => reduceState(state, { type: 'encounter', personId: personIds.sakiko })).toThrow();
   });
 
-  it('keeps an encounter inside the same location and clears it after walking to another district', () => {
+  it('keeps an encounter inside the same location and clears it after leaving for another place', () => {
     const before = reduceState(meetAt(), { type: 'encounter', personId: personIds.soyo });
     const position = before.scene!;
-    const stayed = reduceState(before, { type: 'walk', x: position.x, z: position.z + 8, yaw: position.yaw, seed: position.seed });
+    const stayed = parseState({ ...before, scene: { ...position, z: position.z + 8 } });
     expect(stayed.locationId).toBe('sports');
     expect(stayed.scene?.encounterId).toBe(personIds.soyo);
-    const walkedOut = reduceState(before, { type: 'walk', x: -2, z: 15, yaw: 0, seed: position.seed });
+    const walkedOut = reduceState(before, { type: 'novel_travel', locationId: 'promenade' });
     expect(walkedOut.locationId).toBe('promenade');
     expect(walkedOut.scene?.encounterId).toBeNull();
     expect(() => reduceState(walkedOut, { type: 'encounter', personId: personIds.soyo })).toThrow();
@@ -172,7 +178,7 @@ describe('saved protagonist encounters', () => {
     let state = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'emma' });
     const oldScene = { x: 0, z: 18, yaw: 0, areaId: 'promenade', seed: 'emma-self', encounterId: null };
     const emma = getScenePeople(oldScene, [], state.clock).find(person => person.id === personIds.emma)!;
-    state = reduceState(state, { type: 'walk', x: emma.x, z: emma.z, yaw: 0, seed: oldScene.seed });
+    state = parseState({ ...state, ...standAt(oldScene, emma), interior: null });
     state.scene!.encounterId = personIds.emma;
     expect(() => parseState(state)).toThrow(/encounter|相遇|自己|主角/);
   });
@@ -221,7 +227,7 @@ describe('saved protagonist encounters', () => {
     const oldScene = { x: 0, z: 18, yaw: 0, areaId: 'promenade', seed: 'historical-emma', encounterId: null };
     const emma = getScenePeople(oldScene, legacy.contacts, legacy.clock).find(person => person.id === personIds.emma)!;
     expect(emma).toBeDefined();
-    const old = enableProtagonists(reduceState(legacy, { type: 'walk', x: emma.x, z: emma.z, yaw: 0, seed: oldScene.seed }));
+    const old = enableProtagonists(parseState({ ...legacy, ...standAt(oldScene, emma) }));
     old.scene!.encounterId = emma.id;
     old.protagonists!.npcPhone = {
       version: 1, meetings: [{ id: 'met:soyo:majo-emma', owner: 'soyo', npcId: emma.id, name: emma.name,

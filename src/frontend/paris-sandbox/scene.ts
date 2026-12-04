@@ -5,11 +5,10 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import modelUrl from '../../../assets/paris-sandbox/sandbox.glb.gz.bin?url&inline';
 import city from '../../../assets/paris-sandbox/places.json';
 import airportPlaces from '../../../assets/paris-sandbox/airport.json';
-import airportUrl from '../../../assets/paris-sandbox/airport.glb.gz.bin?url&inline';
 import { readLocalAssetBytes } from '../local-asset-buffer';
+import { sandboxAsset } from '../sandbox-assets';
 
 export type ParisArea = 'city' | 'airport';
 export type Pin = { id: string; x: number; y: number };
@@ -165,7 +164,7 @@ export function createParisScene(
   apply(HOME);resize();
 
   async function load() {
-    const bytes=await unpackModel(area === 'airport' ? airportUrl : modelUrl);
+    const bytes=await unpackModel(await sandboxAsset(area === 'airport' ? 'paris-airport' : 'paris'));
     if (disposed) return;
     const gltf=await new GLTFLoader().parseAsync(bytes,'');
     if (disposed) {freeMeshes(gltf.scene);return;}

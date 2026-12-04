@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, onBeforeUnmount, reactive, ref, type App } from 'vue';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import CitySandboxScene, { createSandboxCache, sandboxCacheKey } from '../src/frontend/CitySandboxScene.vue';
 import { readLocalAssetBytes } from '../src/frontend/local-asset-buffer';
+import { sandboxAsset } from '../src/frontend/sandbox-assets';
 
 const fake = vi.hoisted(() => ({ renderers: [] as { dispose: ReturnType<typeof vi.fn>; forceContextLoss: ReturnType<typeof vi.fn> }[] }));
 vi.mock('three', async original => {
@@ -17,6 +18,8 @@ vi.mock('three', async original => {
 });
 vi.mock('../src/frontend/local-asset-buffer', () => ({ readLocalAssetBytes: vi.fn() }));
 const apps: App[] = [];
+// Read the model files once up front, so each case only waits for the scene itself.
+beforeAll(async () => { await Promise.all([sandboxAsset('tokyo'), sandboxAsset('toyokawa')]); }, 30_000);
 beforeEach(() => {
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   vi.stubGlobal('crypto', webcrypto);

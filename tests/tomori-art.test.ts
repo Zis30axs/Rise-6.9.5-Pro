@@ -6,7 +6,6 @@ import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar'
 import { isMutsumiSpeaker } from '../src/frontend/mutsumi-art-policy';
 import { isRaanaSpeaker } from '../src/frontend/raana-art-policy';
 import { isSakikoSpeaker } from '../src/frontend/sakiko-art-policy';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 import { isTakiSpeaker } from '../src/frontend/taki-art-policy';
 import { isTomoriSpeaker, selectTomoriSprite, tomoriPoses } from '../src/frontend/tomori-art-policy';
 import worldbook from '../src/worldbook/bang-dream-canon.json';
@@ -93,20 +92,7 @@ describe('Tomori uniform art', () => {
     expect(getSakikoArt(pack, { speaker: '高松灯', expression: 'smile' })).toBeNull();
   });
 
-  it('resolves installed art for those names from the scene, novel pack and map', () => {
-    expect(resolveSceneCharacterArt('高松灯', '开心')).toMatchObject({
-      id: 'tomori_uniform_smile', pose: 'smile', expression: 'smile', outfit: 'uniform',
-      width: 768, height: 1344, anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('灯', '生气')?.id).toBe('tomori_uniform_sad');
-    expect(resolveSceneCharacterArt('燈', '惊讶')?.id).toBe('tomori_uniform_surprised');
-    expect(resolveSceneCharacterArt('高松燈', '难过')?.id).toBe('tomori_uniform_sad');
-    expect(resolveSceneCharacterArt('Takamatsu Tomori', '害羞')?.id).toBe('tomori_uniform_surprised');
-    expect(resolveSceneCharacterArt('Tomori')?.id).toBe('tomori_uniform_neutral');
-    expect(resolveSceneCharacterArt('椎名立希', 'neutral')?.id).toBe('taki_uniform_neutral');
-    expect(resolveSceneCharacterArt('要乐奈', '开心')?.id).toBe('raana_uniform_smile');
-    expect(resolveSceneCharacterArt('若叶睦', 'neutral')?.id).toBe('mutsumi_uniform_neutral');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('resolves installed art for those names from the novel pack and map', () => {
     const installed = getTomoriArt(downtownArtPack, { speaker: '高松灯', expression: 'neutral' });
     expect(installed).toMatchObject({ id: 'tomori_uniform_neutral', outfit: 'uniform', pose: 'neutral', width: 768, height: 1344, anchor: [384, 1280] });
     expect(installed?.src.startsWith('data:image/webp;base64,')).toBe(true);

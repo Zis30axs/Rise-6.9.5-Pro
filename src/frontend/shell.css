@@ -7,14 +7,6 @@
 @import './livehouse.css';
 @import './panels.css';
 @import './social-skills.css';
-@import './scene.css';
-@import './world-map.css';
-@import './sandbox-zone-overlay.css';
-@import './beijing-sandbox.css';
-@import './california-sandbox.css';
-@import './campus-map.css';
-@import './atlas-scene.css';
-@import './interior.css';
 @import './novel-mode.css';
 @import './novel-backdrop.css';
 @import './soyo-live2d.css';
@@ -208,21 +200,13 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 .tg.on { background:var(--teal); }
 .tg.on::after { left:21px; background:#fff; }
 
-/* Notices & Contextual 3D Free-Walk Chips */
+/* Notices */
 .notice {
   position:absolute; top:64px; left:18px; z-index:90;
   max-width:min(520px, calc(100% - 36px)); padding:9px 14px!important;
   background:rgba(48,40,24,.95); border:1px solid rgba(231,197,132,.35);
   color:#ffe3a8; box-shadow:0 8px 28px rgba(0,0,0,.45); border-radius:11px; font-size:12.5px;
 }
-.uc-shell .campus-entrance {
-  position:absolute; z-index:24; top:72px; left:18px;
-  display:flex; align-items:center; gap:12px; min-height:48px; max-width:calc(100% - 36px);
-  padding:9px 15px; border:1px solid rgba(231,197,132,.4); border-radius:12px;
-  color:#f5e5bd; background:rgba(18,26,28,.92); box-shadow:0 8px 24px rgba(0,0,0,.4); font-size:13px;
-}
-.campus-entrance small { display:block; color:var(--muted); font-size:12px; text-align:left; }
-
 .uc-shell .room-activity-receipt {
   flex-shrink:0; margin:6px 18px 2px; padding:7px 11px;
   border-left:2px solid var(--gold); border-radius:0 8px 8px 0;
@@ -395,13 +379,6 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
   font-size:12px; background:var(--gold); color:#1d1911; font-weight:600;
   padding:5px 11px; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,.35);
 }
-.uc-shell .resume-reading {
-  position:absolute; left:50%; bottom:24px; transform:translateX(-50%); z-index:25;
-  display:flex; align-items:center; gap:12px; padding:10px 20px; min-height:44px;
-  border:1px solid rgba(231,197,132,.4); border-radius:999px;
-  color:var(--gold2); background:rgba(16,22,24,.92); box-shadow:0 8px 32px rgba(0,0,0,.45); font-size:13px;
-}
-.resume-dot { font-size:12px; color:var(--gold); }
 
 /* Right Book Column Panel Host & Full-Stage Map & Spatial Phone */
 .floating-window {
@@ -458,8 +435,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 .phone-controls svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
 .phone-slot { flex:1; min-height:0; position:relative; width:100%; overflow:hidden; border-radius:0; background:transparent; pointer-events:none; }
 .phone-window .phone-waiting, .phone-window .phone-sync-error, .phone-window > .window-content { pointer-events:auto; }
-.uc-shell[data-active-window=phone] .reading-layer,
-.uc-shell[data-active-window=phone] .resume-reading { visibility:hidden; pointer-events:none; }
+.uc-shell[data-active-window=phone] .reading-layer { visibility:hidden; pointer-events:none; }
 
 .phone-sync-error { flex-shrink:0; display:flex; align-items:center; gap:8px; max-height:110px; overflow:auto; padding:8px 12px; color:#f4d2a5; background:#3b2f1d; border-radius:10px; font-size:12px; }
 .phone-sync-error p { flex:1; min-width:0; }
@@ -538,7 +514,6 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
   .composer { margin:4px 12px 10px; padding:4px 5px 4px 12px; align-items:center; }
   .uc-shell .composer textarea { font-size:15.5px; line-height:1.4; min-height:34px; height:34px; padding:6px 0; }
   .composer-error { padding:0 12px 8px!important; }
-  .uc-shell .resume-reading { bottom:calc(var(--navh) + env(safe-area-inset-bottom, 0px) + 14px); }
 
   .notice { top:56px; left:10px; right:10px; width:auto; max-width:none; }
 
@@ -600,7 +575,6 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 .bed-rest-options small { font-size:12px; color:var(--muted); line-height:1.45; }
 .uc-shell .bed-rest-note { font-size:12px; color:var(--muted); line-height:1.6; }
 .uc-shell .bed-rest-cancel { display:block; width:100%; min-height:42px; margin-top:14px; border:1px solid var(--line2); border-radius:10px; color:var(--text); background:rgba(255,255,255,.04); }
-.uc-shell .bed-rest-receipt { position:absolute; left:18px; top:112px; z-index:24; max-width:min(420px, calc(100% - 36px)); padding:10px 14px; border:1px solid rgba(231,197,132,.35); border-radius:12px; color:var(--gold2); background:rgba(18,24,26,.94); font-size:12.5px; pointer-events:none; }
 @media(max-width:390px) { .bed-rest-dialog { padding:16px 14px; } .bed-rest-options { grid-template-columns:1fr; } .uc-shell .bed-rest-options button { min-height:76px; } }
 
 /* HUD Layout Editor Handles */

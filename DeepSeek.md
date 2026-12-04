@@ -40,7 +40,7 @@
 - 译名以项目既有中文为准：Nagasaki Soyo → 长崎素世，Yutenji Nyamu → 祐天寺若麦（昵称 → 喵梦），Sakuraba Ema → 樱羽艾玛，Nikaido Hiro → 二阶堂希罗，Watanare → 渡奈，Chou Kaguya-hime → 超辉夜姬，Tsukuyomi Fantasy → 月读幻想曲。舞台名 Mortis / Timoris / Amoris 保留拉丁写法，中文只作括注。需要读音时用拼音或罗马字括注，不写回日文。
 - 防回归：`tests/no-japanese.test.ts` 扫描源码、文档与演示页，`npm run check:no-ja` 出现假名即失败。
 - 验收：`vue-tsc --noEmit` 通过，27 个文件 261 项 Vitest 通过，演示页按 1440×900 / 1280×800 / 390×844 / 320×568 实际渲染，可见文本无假名、无页面错误；320×568 有 35px 横向溢出，属既有手机机身几何，改动前后一致。记录见 `outputs/no-japanese-verification.json`。
-- 明确例外（检查放行，不再要求改名）：`assets/kaguya-live/manifest.json` 与 `scripts/prepare_kaguya_live_model.mjs` 的第三方署名、许可标题与 `素材/` 真实文件路径；`src/frontend/scene-character-assets.ts` 的 VRM 骨骼节点名（必须与模型一致）。`.worktrees/`、`dist/`、`src/frontend/generated/` 属历史工作树与生成物，重建后自动跟随。
+- 明确例外（检查放行，不再要求改名）：`assets/kaguya-live/manifest.json` 与 `scripts/prepare_kaguya_live_model.mjs` 的第三方署名、许可标题与 `素材/` 真实文件路径。`.worktrees/`、`dist/`、`src/frontend/generated/` 属历史工作树与生成物，重建后自动跟随。
 - 本轮只改文案与别名，未改存档字段、协议 ID 或素材哈希；未重跑完整构建，也未做 TauriTavern 真机验收。
 
 ## 随机主动短信与手动回复边界（2026-10-26）
@@ -70,9 +70,9 @@
 
 用户确认：Gemini 在 `watanare-integration` 工作树完成的渡奈（watanare）接入按兼容方式合并进 `lite`，**该工作树保留**供追溯。甘织玲奈子成为第四位可操作主角：独立账本槽（`fourth`，旧三主角存档自动补建、无需迁移）、设备与 `renako-soft` 粉紫折叠手机 Peach Flip（初始 ¥9,500）；渡奈常驻人物世界书（芦谷五人组与各家亲属）、玲奈子 9 表情与真唯等 3 表情立绘、超辉夜姬 Twiitch 直播频道（本地展示，不调用模型）、渡奈住宅与直播间室内一并接入。用户随后提供玲奈子看手机 CG，已按无损管线接入 `assets/protagonist-phone/`（逐像素校验通过），四主角打开手机均有专属 CG。合并保留转账功能与既有行为。验证为桌面类型检查/生产构建/28 项单元与四视口系统 Chrome 立绘 e2e；渡奈世界书与室内内容尚未做受控浏览器场景验收，真实模型、TauriTavern 真机与远程 CI 均未做。
 
-## 3D 场景无限期延后，默认只维护纯小说（2026-10-25）
+## 只有小说模式
 
-用户明确指示：**3D 场景（漫游、自由行走、室内 3D 等 Three.js 场景工作）无限期延后；此后没有明确要求就不做，默认只维护纯小说模式**。后续新功能、修复与素材接入默认只以纯小说为验收与维护界面，不为 3D 场景做适配、修复或新特性。已交付且用户确认过的功能维持现状、不主动删除或回退（含切换动画、三人 3D 手机机身展示这类已确认交付）；只有用户当次点名要求的 3D 工作才做。
+漫游、自由行走和室内 3D 已全部移除，只有小说模式。3D 沙盘是可选附加包，默认不加载；没有用户当次点名，不做新的 3D 工作。手机机身展示与手机内的月读舞台不受影响。
 
 ## 同地主角搭话（2026-10-25）
 

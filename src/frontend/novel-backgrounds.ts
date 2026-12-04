@@ -79,6 +79,8 @@ import aquariumDay from '../../assets/backgrounds/aquarium-day.webp?inline';
 import hanedaAirportDay from '../../assets/backgrounds/haneda-airport-day.webp?inline';
 import hanedaAirportDusk from '../../assets/backgrounds/haneda-airport-dusk.webp?inline';
 import hanedaAirportNight from '../../assets/backgrounds/haneda-airport-night.webp?inline';
+import ringLobbyBg from '../../assets/backgrounds/ring-lobby-day.webp?inline';
+import ringStudioBg from '../../assets/backgrounds/ring-studio-day.webp?inline';
 import { majoDistrictArt, majoInteriorArt } from './majo-art';
 
 export type NovelBackgroundPhase = 'day' | 'dusk' | 'night';
@@ -352,6 +354,11 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
   if (locationId === 'circle-studio') return { id: 'circle-studio-fallback', src: livehouseBg,
     phase: novelBackgroundPhase(hour), imagePhase: 'night', source: 'legacy' };
   if (locationId === 'aquarium') return { id: 'aquarium-day', src: aquariumDay,
+    phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'user-art' };
+  // One supplied picture per RiNG room; dusk and night keep it under the existing shade.
+  if (locationId === 'ring-desk') return { id: 'ring-lobby-day', src: ringLobbyBg,
+    phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'user-art' };
+  if (locationId === 'ring-studio') return { id: 'ring-studio-day', src: ringStudioBg,
     phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'user-art' };
   const housing = housingForInterior(locationId);
   const artKey = housing?.visit ? interiorByHousingType[housing.type] : locationId;

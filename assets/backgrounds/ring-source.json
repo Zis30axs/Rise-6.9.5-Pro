@@ -1,0 +1,56 @@
+{
+  "kind": "user-provided-images",
+  "imagePhase": "day",
+  "encoding": {
+    "format": "WebP",
+    "quality": 88,
+    "method": 6,
+    "resize": false,
+    "crop": false,
+    "pillowVersion": "11.3.0"
+  },
+  "images": [
+    {
+      "locationId": "ring-desk",
+      "source": {
+        "file": "素材/Ring/大厅.png",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 3502688,
+        "sha256": "de2694f125821f987eaae59885b6d9b545c9b9db3278709f28d7f64c7477b09c"
+      },
+      "derived": {
+        "file": "ring-lobby-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 249708,
+        "sha256": "4600c90f42599bbaf96925b26ebc1e4c4accc6c19953b2dafd4b937feeee38e5"
+      }
+    },
+    {
+      "locationId": "ring-studio",
+      "source": {
+        "file": "素材/Ring/排练室.png",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 3132666,
+        "sha256": "1dd45a5872f497af0625d7b56f82d9a81737aee3fe54bdda556b25f57f264208"
+      },
+      "derived": {
+        "file": "ring-studio-day.webp",
+        "size": [
+          1672,
+          941
+        ],
+        "bytes": 158072,
+        "sha256": "5546b4d5236fec7ab0a2184bc4c3327b18ab297b10886c115c7c2a93cf92c7df"
+      }
+    }
+  ]
+}

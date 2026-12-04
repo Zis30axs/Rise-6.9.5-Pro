@@ -47,7 +47,6 @@ import SoyoLive2D from '../src/frontend/SoyoLive2D.vue';
 import { live2dContext } from '../src/frontend/live2d-context';
 import { createLive2dPortraitCache, live2dPortraitCacheKey } from '../src/frontend/live2d-portrait-cache';
 import { clearNovelReadingProgressCache } from '../src/frontend/novel-reading-progress';
-import { savePresentationMode } from '../src/frontend/presentation-mode';
 import { createInitialState } from '../src/runtime/model';
 import { enableProtagonists, gameMinute } from '../src/runtime/protagonist-world';
 import { MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from '../src/runtime/margo-cafe-venue';
@@ -173,7 +172,6 @@ describe('live2d dual dialogue standby cache', () => {
       makeOutfit('soyo', 'soyo-casual', '日常便服'),
       makeOutfit('sakiko', 'sakiko-uniform', '校服'),
     ]);
-    savePresentationMode('novel');
 
     const state = createSceneWithCast();
     state.story = [{
@@ -258,7 +256,6 @@ describe('live2d dual dialogue standby cache', () => {
       makeOutfit('sakiko', 'sakiko-uniform', '校服'),
       makeOutfit('mutsumi', 'mutsumi-uniform', '校服'),
     ]);
-    savePresentationMode('novel');
 
     const state = createSceneWithCast();
     state.story = [{

@@ -58,6 +58,7 @@ jobs:
         run: |
           python scripts/validate_card.py
           node --check scripts/lite_asset_loader.js
+          node --check scripts/sandbox_asset_loader.js
           python scripts/check_downtown_art_status.py
           node --test tests/*.node.mjs
       - name: Build existing phone, artwork, frontend and Lite card
@@ -79,10 +80,8 @@ jobs:
           assert r['status'] == 'passed-build-only-not-tested-on-iphone'
           assert r['sha256Verification'] == 'not-required'
           assert r['approvedNewArtExternalized'] == len(manifest['assets'])
-          assert r['tokyoSandboxSeparatePack'] is False and r['tokyoSandboxInCoreZip'] is True
-          assert r['tokyoSandboxArchive'] == 'unread-city-lite-assets.zip'
-          assert rep['californiaSandboxSeparatePack'] is False and rep['californiaSandboxInCoreZip'] is True
-          assert rep['californiaSandboxArchive'] == 'unread-city-lite-assets.zip'
+          assert r['sandboxInCoreZip'] is False and r['sandboxArchive'] == 'unread-city-sandbox.zip'
+          assert r['sandboxPackBytes'] == rep['sandboxPackBytes']
           print('PASS', r['liteCardBytes'], 'PNG bytes;', r['zipBytes'], 'ZIP bytes;', r['externalAssets'], 'resources;', r['approvedNewArtExternalized'], 'downtown art')
           PY
       - name: Preserve built PNG, ZIP and audit as CI artifacts
@@ -94,6 +93,7 @@ jobs:
             dist/unread-city-lite-tauri.verification.json
             dist/unread-city-lite.png
             dist/unread-city-lite-assets.zip
+            dist/unread-city-sandbox.zip
             dist/lite-verification.json
             dist/lite-assets-report.json
           if-no-files-found: error
@@ -134,6 +134,7 @@ jobs:
           canon_dst = out / f'unread-city-{tag}.png'
           zip_dst = out / f'unread-city-{tag}-assets.zip'
           live2d_dst = out / 'unread-city-live2d.zip'
+          sandbox_dst = out / 'unread-city-sandbox.zip'
           ver_dst = out / f'unread-city-{tag}-verification.json'
           readme_dst = out / 'README.txt'
           sums_dst = out / 'SHA256SUMS.txt'
@@ -143,6 +144,7 @@ jobs:
           shutil.copy2(dist / 'unread-city-lite.png', canon_dst)
           shutil.copy2(dist / 'unread-city-lite-assets.zip', zip_dst)
           shutil.copy2(Path('assets/live2d-ensemble/unread-city-live2d.zip'), live2d_dst)
+          shutil.copy2(dist / 'unread-city-sandbox.zip', sandbox_dst)
 
           def sha256_of(p: Path) -> str:
               h = hashlib.sha256()
@@ -189,21 +191,24 @@ jobs:
               f'2. {canon_dst.name} ({canon_dst.stat().st_size} B)',
               '   SillyTavern 规范 tEXt 角色卡',
               f'3. {zip_dst.name} ({zip_dst.stat().st_size} B)',
-              f'   核心离线素材包（必装，共 {lite_ver["externalAssets"]} 项资源，含东京/加州/北京 3D 沙盘、36 张市区立绘、离线二维底图与贴纸）',
+              f'   核心离线素材包（必装，共 {lite_ver["externalAssets"]} 项资源，含 36 张市区立绘、离线二维底图与贴纸）',
               f'4. {live2d_dst.name} ({live2d_dst.stat().st_size} B)',
               '   可选十人 Live2D 衣橱扩展包（选装，共 94 套造型，不装时保留现有立绘回退）',
+              f'5. {sandbox_dst.name} ({sandbox_dst.stat().st_size} B)',
+              '   可选 3D 立体沙盘包（选装，不装时地图为二维）',
               '',
               '安装步骤:',
               '1. 按客户端选择导入 -tauri.png（TauriTavern / 手机端）或规范 .png（桌面酒馆）。',
               f'2. 打开聊天后，点击页面上的「安装 Lite 素材 ZIP」按钮，选择 {zip_dst.name} 并刷新页面。建议新建聊天。',
               '3. 进入《未读之城》，打开「更多选项（⋯）→ 叙事与界面设置 → Live2D 素材」，选择 unread-city-live2d.zip。',
+              '   立体沙盘同样在此页的「立体沙盘」处安装 unread-city-sandbox.zip，安装后地图上出现“立体”按钮。',
               '注意: .zip 是离线素材包，不是角色卡，请勿用“导入角色卡”功能打开。',
               '',
               '说明: 尚未进行 iPhone / TauriTavern 真机实际导入验收；SHA256SUMS.txt 仅供校验参考，非安装前置条件。',
           ]
           readme_dst.write_text('\n'.join(readme_lines) + '\n', encoding='utf-8')
 
-          sum_files = [tauri_dst, canon_dst, zip_dst, live2d_dst, ver_dst, readme_dst]
+          sum_files = [tauri_dst, canon_dst, zip_dst, live2d_dst, sandbox_dst, ver_dst, readme_dst]
           sums_dst.write_text(''.join(f'{sha256_of(p)}  {p.name}\n' for p in sum_files), encoding='utf-8')
 
           notes = f"""# 未读之城 Lite v{ver_num}
@@ -218,6 +223,7 @@ jobs:
           | `{canon_dst.name}` | {canon_dst.stat().st_size:,} B | 桌面 SillyTavern 规范 `tEXt` 角色卡 |
           | `{zip_dst.name}` | {zip_dst.stat().st_size:,} B | **必装** 核心离线素材包（{lite_ver['externalAssets']} 项资产） |
           | `unread-city-live2d.zip` | {live2d_dst.stat().st_size:,} B | **选装** 十人 Live2D 衣橱扩展包（94 套造型 / 1,931 项资产） |
+          | `unread-city-sandbox.zip` | {sandbox_dst.stat().st_size:,} B | **选装** 3D 立体沙盘包（不装时地图为二维） |
           | `{ver_dst.name}` | - | 构建与资源核验报告 |
           | `SHA256SUMS.txt` | - | 文件 SHA-256 校验值（仅供参考，非安装门槛） |
           | `README.txt` | - | 离线安装说明 |
@@ -225,7 +231,7 @@ jobs:
           **安装步骤：**
           1. 按客户端导入对应角色卡 PNG（TauriTavern / 手机端用 `-tauri.png`，桌面 SillyTavern 用规范 `.png`）。
           2. 打开聊天后，点击页面中的「安装 Lite 素材 ZIP」按钮，选择 `{zip_dst.name}`，导入完成后刷新页面。建议新建聊天。
-          3. 如需 Live2D，进入《未读之城》，打开 **更多选项（⋯）→ 叙事与界面设置 → Live2D 素材**，选择 `unread-city-live2d.zip`。安装后可在同处更换、停用、启用或移除。
+          3. 如需 Live2D，进入《未读之城》，打开 **更多选项（⋯）→ 叙事与界面设置 → Live2D 素材**，选择 `unread-city-live2d.zip`。安装后可在同处更换、停用、启用或移除。3D 立体沙盘在同页 **立体沙盘** 处选择 `unread-city-sandbox.zip`。
           4. `.zip` 文件是离线素材包，不是角色卡，请勿用“导入角色卡”功能导入。
 
           ## 构建与校验边界
@@ -242,6 +248,7 @@ jobs:
             "dist/release-bundle/unread-city-${RELEASE_TAG}.png" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-assets.zip" \
             "dist/release-bundle/unread-city-live2d.zip" \
+            "dist/release-bundle/unread-city-sandbox.zip" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-verification.json" \
             "dist/release-bundle/SHA256SUMS.txt" \
             "dist/release-bundle/README.txt" \

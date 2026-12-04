@@ -6,10 +6,21 @@ import type {
   ShellActions,
   WorldAction,
 } from '../../src/frontend/types';
-import mapStyle from '../../src/frontend/world-map.css?inline';
-import campusStyle from '../../src/frontend/campus-map.css?inline';
-import zoneStyle from '../../src/frontend/sandbox-zone-overlay.css?inline';
+import { setMapMode } from '../../src/frontend/flat-map/preference';
+import type { SandboxPackApi } from '../../src/runtime/sandbox-pack';
 import style from './viewer.css?inline';
+
+// The sandbox files are part of this page: always on, nothing to install.
+(globalThis as typeof globalThis & { __UC_SANDBOX__?: SandboxPackApi }).__UC_SANDBOX__ = {
+  status: () => ({ installed: true, enabled: true, hydrating: false, generation: 0, bundled: true }),
+  async restore() {},
+  subscribe: () => () => {},
+  async install() {},
+  async setEnabled() {},
+  async remove() {},
+  async getAsset() { throw new Error('embedded'); },
+};
+setMapMode('3d');
 
 const key = 'unread-city-tokyo-diorama-v1';
 function initial() {
@@ -41,7 +52,7 @@ const actions = {
   },
 } as ShellActions;
 const css = document.createElement('style');
-css.textContent = [mapStyle, campusStyle, zoneStyle, style].join('\n');
+css.textContent = style;
 document.head.append(css);
 createApp(
   defineComponent({
@@ -67,7 +78,7 @@ createApp(
                 String(model.state.clock.minute).padStart(2, '0')
             ),
           ]),
-          h(WorldMap, { model, actions, novelMode: true, tokyoOnly: true }),
+          h(WorldMap, { model, actions, tokyoOnly: true }),
           model.notice ? h('p', { role: 'status' }, model.notice) : null,
         ]);
     },

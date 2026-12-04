@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import { defineAsyncComponent, inject, watch } from 'vue';
+import { inject, watch } from 'vue';
 import FlatMap from './flat-map/FlatMap.vue';
-import { mapMode } from './flat-map/preference';
+import { mapMode, watchSandboxPack } from './flat-map/preference';
 import { sandboxCacheKey } from './sandbox-cache';
+import { SandboxMap } from './sandbox-loader';
 import type { ShellModel, ShellActions } from './types';
 import style from './flat-map/map.css?inline';
 
 const props = defineProps<{
   model: ShellModel;
   actions: ShellActions;
-  novelMode?: boolean;
   tokyoOnly?: boolean;
   refreshToken?: number;
   closable?: boolean;
 }>();
 const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
-const WorldMap = defineAsyncComponent(() => import('./WorldMap.vue').then(m => m.default));
+watchSandboxPack();
 const cache = inject(sandboxCacheKey, undefined);
 // The old component parks its scene during unmount. Clear it after Vue swaps branches.
 watch(mapMode, v => { if (v === '2d') cache?.clear(); }, { flush: 'post' });
@@ -30,7 +30,7 @@ watch(mapMode, v => { if (v === '2d') cache?.clear(); }, { flush: 'post' });
       @close="emit('close')"
       @transit="emit('transit')"
     />
-    <WorldMap
+    <SandboxMap
       v-else
       v-bind="props"
       @travelled="emit('travelled')"

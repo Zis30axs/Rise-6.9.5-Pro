@@ -7,7 +7,6 @@ import { stageAutonomousSms } from '/src/runtime/autonomous-sms.ts';
 
 const storageKey = 'unread-city.autonomous-sms.native-browser-fixture.v1';
 if (new URL(location.href).searchParams.has('fresh')) { localStorage.removeItem(storageKey); history.replaceState({}, '', location.pathname); }
-localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
 let record = JSON.parse(localStorage.getItem(storageKey) || 'null');
 if (!record) {
   let state = createInitialState();

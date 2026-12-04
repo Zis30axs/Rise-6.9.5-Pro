@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { majoArtStatus, majoExpressionFor, majoExpressionSets, resolveMajoExpressionPortrait, resolveMajoSpeaker } from '../src/frontend/majo-art';
 import { majoTrioPoseForExpression, selectMajoTrioSprite } from '../src/frontend/majo-trio-art';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 import type { NovelNpcEmotion } from '../src/frontend/novel-npc-emotions';
 
 const root = process.cwd();
@@ -89,22 +88,6 @@ describe('魔裁 casual trio standing art', () => {
     });
     expect(resolveMajoExpressionPortrait('米莉亚', 'relieved')?.src).toBe(milia.expressions.happy);
     expect(milia.expressions.neutral?.startsWith('data:image/webp;base64,')).toBe(true);
-  });
-
-  it('resolves scene art by name and keeps unrelated people on their own paths', () => {
-    expect(resolveSceneCharacterArt('黑部奈叶香', 'smile')).toMatchObject({
-      id: 'nanoka_casual_smile', pose: 'smile', expression: 'smile', outfit: 'casual', width: 396, height: 960,
-    });
-    expect(resolveSceneCharacterArt('奈叶香', 'annoyed')?.id).toBe('nanoka_casual_thinking');
-    expect(resolveSceneCharacterArt('紫藤亚里沙', 'troubled')?.pose).toBe('thinking');
-    expect(resolveSceneCharacterArt('亚里沙', 'surprised')?.id).toBe('arisa_casual_neutral');
-    expect(resolveSceneCharacterArt('佐伯米莉亚', 'sad')).toMatchObject({
-      id: 'milia_casual_neutral', pose: 'neutral', expression: 'sad', outfit: 'casual',
-    });
-    expect(resolveSceneCharacterArt('majo-milia', '开心')?.id).toBe('milia_casual_smile');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
-    expect(resolveSceneCharacterArt('长崎素世')).toBeNull();
-    expect(resolveSceneCharacterArt('若叶睦', 'neutral')?.id).toBe('mutsumi_uniform_neutral');
   });
 
   it('uses the neutral casual sprite for map avatars by id or Chinese name', () => {

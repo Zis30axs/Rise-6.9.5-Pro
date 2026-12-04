@@ -9,6 +9,8 @@ import ParisSandbox from '../src/frontend/ParisSandbox.vue';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 import { internationalConnections } from '../src/runtime/california';
 
+vi.mock('../src/frontend/sandbox-dev-assets', () => ({ readSandboxSource: async () => 'data:application/octet-stream;base64,AA==' }));
+
 describe('Paris city and airport exhibits', () => {
   it.each([{file:'sandbox',places:city},{file:'airport',places:airport}])('keeps $file focus points attached to the packaged models',({file,places})=>{
     const root=resolve('assets/paris-sandbox');

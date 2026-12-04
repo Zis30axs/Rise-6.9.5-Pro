@@ -21,7 +21,6 @@ for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.addInitScript(() => localStorage.setItem('unread-city.presentation-mode.v1', 'novel'));
       await page.route('http://127.0.0.1:5178/', route => route.fulfill({ contentType: 'text/html', body: host }));
       await page.route('http://127.0.0.1:5178/unread-city-lite-assets.zip', route => route.continue({ url: 'http://127.0.0.1:5178/dist/unread-city-lite-assets.zip' }));
       await page.route('**/api/**', route => route.abort());

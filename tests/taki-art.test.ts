@@ -5,7 +5,6 @@ import { getAnonArt, getMutsumiArt, getSakikoArt, getTakiArt, type DowntownArtAs
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
 import { isMutsumiSpeaker } from '../src/frontend/mutsumi-art-policy';
 import { isSakikoSpeaker } from '../src/frontend/sakiko-art-policy';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 import { isTakiSpeaker, selectTakiSprite } from '../src/frontend/taki-art-policy';
 
 function sprite(id: DowntownArtId, sha = 'ab'.repeat(32)): DowntownArtAsset {
@@ -74,18 +73,7 @@ describe('Taki uniform art', () => {
     expect(getSakikoArt(pack, { speaker: '椎名立希', expression: 'smile' })).toBeNull();
   });
 
-  it('resolves installed art for those names from the scene, novel pack and map', () => {
-    expect(resolveSceneCharacterArt('椎名立希', '开心')).toMatchObject({
-      id: 'taki_uniform_drumsticks', pose: 'drumsticks', expression: 'smile', outfit: 'uniform',
-      width: 768, height: 1344, anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('立希', '生气')?.id).toBe('taki_uniform_crossed');
-    expect(resolveSceneCharacterArt('椿名立希', '害羞')?.id).toBe('taki_uniform_embarrassed');
-    expect(resolveSceneCharacterArt('Taki Shiina', '惊讶')?.id).toBe('taki_uniform_embarrassed');
-    expect(resolveSceneCharacterArt('Taki')?.id).toBe('taki_uniform_neutral');
-    expect(resolveSceneCharacterArt('若叶睦', 'neutral')?.id).toBe('mutsumi_uniform_neutral');
-    expect(resolveSceneCharacterArt('千早爱音', '开心')?.id).toBe('anon_uniform_cheerful');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('resolves installed art for those names from the novel pack and map', () => {
     const installed = getTakiArt(downtownArtPack, { speaker: '椎名立希', expression: 'neutral' });
     expect(installed).toMatchObject({ id: 'taki_uniform_neutral', outfit: 'uniform', pose: 'neutral', width: 768, height: 1344, anchor: [384, 1280] });
     expect(installed?.src.startsWith('data:image/webp;base64,')).toBe(true);

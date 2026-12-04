@@ -9,7 +9,6 @@ import {
   isMarinaSpeaker, resolveMarinaExpressionPortrait,
 } from '../src/frontend/marina-art';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 
 describe('月岛麻里奈', () => {
   it('uses the corrected name and keeps a new acquaintance off the opening phone book', () => {
@@ -28,9 +27,10 @@ describe('月岛麻里奈', () => {
     expect(getInteriorPeople('circle-cafe', [], { day: 1, hour: 8, minute: 0 })).toEqual([]);
     expect(residentPresence('bang-marina', { day: 7, hour: 17, minute: 0 })?.available).toBe(false);
     expect(marinaOnDuty({ day: 7, hour: 17, minute: 0 })).toBe(false);
-    expect(residentPresence('bang-marina', { day: 4, hour: 16, minute: 0 })?.locationId).toBe('livehouse');
-    expect(getInteriorPeople('livehouse', [], { day: 4, hour: 16, minute: 0 }).map(person => person.id)).toEqual(['bang-taki', 'bang-marina']);
-    expect(getInteriorPeople('livehouse', [], { hour: 17, minute: 20 }).map(person => person.id)).toEqual(['bang-taki']);
+    expect(residentPresence('bang-marina', { day: 4, hour: 16, minute: 0 })?.locationId).toBe('ring-desk');
+    expect(getInteriorPeople('ring-desk', [], { day: 4, hour: 16, minute: 0 }).map(person => person.id)).toEqual(['bang-taki', 'bang-marina']);
+    expect(getInteriorPeople('livehouse', [], { day: 4, hour: 16, minute: 0 })).toEqual([]);
+    expect(getInteriorPeople('ring-desk', [], { hour: 17, minute: 20 }).map(person => person.id)).toEqual(['bang-taki']);
   });
 
   it('shows the cut-out sprites for the four supplied moods', () => {
@@ -52,7 +52,6 @@ describe('月岛麻里奈', () => {
     expect(portrait('surprised')!.src).not.toBe(portrait('relieved')!.src);
     expect(resolveMarinaExpressionPortrait('月岛麻里奈', 'angry')?.exact).toBe(false);
     expect(resolveMarinaExpressionPortrait('月岛麻里奈', 'angry')?.src).toBe(portrait('neutral')!.src);
-    expect(resolveSceneCharacterArt('月岛麻里奈', '开心')?.src).toBe(portrait('happy')!.src);
     expect(resolveMapCharacterAvatar({ name: '月岛麻里奈', personId: 'bang-marina' })).toEqual({
       kind: 'sprite', src: portrait('neutral')!.src,
     });

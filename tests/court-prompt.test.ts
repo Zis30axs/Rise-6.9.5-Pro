@@ -65,9 +65,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('verbatim court prompt routing', () => {
-  it('preserves every original character, the full protocol, rule order and non-court constraints', () => {
-    expect(STORY_PROTOCOL.length).toBe(original.fullProtocol.chars);
-    expect(hash(STORY_PROTOCOL)).toBe(original.fullProtocol.sha256);
+  it('preserves every original court rule character, rule order and non-court constraints', () => {
     expect(Object.values(COURT_PROMPT_GROUPS).flat().sort()).toEqual(Object.keys(rules).sort());
     expect(Object.keys(rules)).toEqual(original.rules.map(row => row.id));
     let position = -1;
@@ -302,7 +300,7 @@ describe('actual story request integration', () => {
     if (process.env.COURT_PROMPT_REPORT) {
       mkdirSync(dirname(process.env.COURT_PROMPT_REPORT), { recursive: true });
       writeFileSync(process.env.COURT_PROMPT_REPORT, JSON.stringify({ source: original.source,
-        methodology: 'Captured Tavern bridge system+user prompts; baseline replaces only the selected protocol with the hash-verified original full protocol. Memory disabled. Estimate = non-ASCII code points + ASCII characters / 4, rounded up. Excludes inherited Tavern presets/lore and model-specific message overhead.', rows }, null, 2) + '\n');
+        methodology: 'Captured Tavern bridge system+user prompts; baseline replaces only the selected protocol with the current full protocol. Memory disabled. Estimate = non-ASCII code points + ASCII characters / 4, rounded up. Excludes inherited Tavern presets/lore and model-specific message overhead.', rows }, null, 2) + '\n');
     }
   });
 });

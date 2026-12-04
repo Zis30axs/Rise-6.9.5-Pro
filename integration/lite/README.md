@@ -5,7 +5,8 @@
 ## 发布物
 
 - unread-city-lite-tauri.png：可导入 TauriTavern 的轻量 Character Card V2 PNG。角色设定、完整世界书、剧情逻辑、内嵌手机运行时保留。
-- unread-city-lite-assets.zip：离线本地资源包，只包含图片、模型（含东京 3D 沙盘）、Live2D 等数据，不包含需安装的插件或需要执行的脚本。
+- unread-city-lite-assets.zip：离线本地资源包，只包含图片、Live2D 等数据，不包含需安装的插件或需要执行的脚本。
+- unread-city-sandbox.zip：选装的 3D 沙盘附加包，不装时地图为二维，见 [沙盘附加包](../tokyo-sandbox/README.md)。
 - lite-verification.json：体积、移出资源数、市区立绘清单数量及世界书校验。发布校验不需要验证 SHA-256。
 
 轻量卡在 ZIP 尚未安装时不启动游戏前端，而是保留原生角色聊天界面。首次在该卡聊天中执行角色脚本，右上角会显示“📦 安装 Lite 素材 ZIP”。点按钮从 iPhone“文件”中选取配套 ZIP，校验并缓存完成后刷新页面重新进入角色；同源环境后续从 IndexedDB 按 SHA-256 恢复素材 Blob URL，不访问素材服务器。
@@ -44,6 +45,6 @@ GitHub Actions 的 .github/workflows/lite-prerelease.yml 在 push lite 分支时
 
 - 预发行并非 iPhone 真机验收：IndexedDB 配额、文件选择权限、WebKit Blob URL 资源解析需要手机确认。
 - ZIP 使用不压缩的 STORE 格式，避免额外解压库和一次性展开压缩 ZIP 的内存峰值。
-- 只把静态资源文本移出 IIFE 并在导入后替换成 Blob URL，不执行 ZIP 内容；Lite 分支已适配人物/车辆/飞机 GLB 与素世 Live2D 的本地 Blob URL 读取。仍须在 iPhone 上验证实际渲染。
-- PR #4 尚未完成全部视觉与模拟需求：双主角手机只有不同配色，银行卡使用 CSS，应用仍是通用占位图标；祥子没有独立 3D 主角模型。后台自主日程、LLM 手机补充、完整知情边界、全部旧笔记／相册设备分区等仍待后续实现。
+- 只把静态资源文本移出 IIFE 并在导入后替换成 Blob URL，不执行 ZIP 内容；Lite 分支已适配素世 Live2D 的本地 Blob URL 读取。仍须在 iPhone 上验证实际渲染。
+- PR #4 尚未完成全部视觉与模拟需求：双主角手机只有不同配色，银行卡使用 CSS，应用仍是通用占位图标。后台自主日程、LLM 手机补充、完整知情边界、全部旧笔记／相册设备分区等仍待后续实现。
 - 本次仅纠正 RC2 的发布说明，不修改已发布的 PNG、ZIP、校验文件、标签或已有存档。游戏原有模型调用流程不被扩展为在线素材下载。

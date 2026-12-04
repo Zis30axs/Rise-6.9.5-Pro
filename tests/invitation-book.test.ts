@@ -19,7 +19,7 @@ function mount(state: WorldState) {
   const model = reactive({ state, busy: false, notice: '', memoryScope: 'book-test' } as ShellModel);
   const compose = vi.fn(), travel = vi.fn();
   const host = document.createElement('div'); document.body.append(host);
-  app = createApp(InvitationBook, { model, novelMode: true, nearbyPersonIds: [], onCompose: compose, onTravel: travel });
+  app = createApp(InvitationBook, { model, nearbyPersonIds: [], onCompose: compose, onTravel: travel });
   app.mount(host);
   return { host, model, compose, travel };
 }

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the regular Lite PNG + its ONE matching offline asset ZIP.
+"""Build the regular Lite PNG, its matching offline asset ZIP and the optional 3D sandbox ZIP.
 
 No extra GLB input is needed: the canonical source lives at assets/models/.
 The first build produces the Lite card + ZIP; this command also produces the
 optional Tauri import PNG and validates the final offline package.
-The Tokyo sandbox model is packaged directly inside dist/unread-city-lite-assets.zip.
+The sandbox models are packaged only in dist/unread-city-sandbox.zip.
 No network downloads, CI, or GitHub Actions.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from build_lite_release import TOKYO_SANDBOX_BYTES
-from build_tokyo_single_card import read_model, ROOT, MODEL_RELATIVE
+from build_sandbox_pack import PACK_PATH, SOURCES
+from verify_tokyo_model import read_model, ROOT, MODEL_RELATIVE
 
 
 def run(*args: str) -> None:
@@ -44,17 +44,19 @@ def ensure_tokyo_model(source: Path | None = None) -> None:
 
 
 def check_zip() -> None:
-    core = ROOT / "dist/unread-city-lite-assets.zip"
-    report = json.loads((ROOT / "dist/lite-assets-report.json").read_text("utf-8"))
-    if not report.get("tokyoSandboxInCoreZip") or report.get("sha256Verification") not in (None, "not-required"):
-        raise ValueError("Lite 构建报告缺少东京沙盘记录，或仍把 SHA-256 当作发布门槛")
-    with zipfile.ZipFile(core) as bundle:
-        rows = json.loads(bundle.read("manifest.json"))["assets"]
-        match = [row for row in rows if row["bytes"] == TOKYO_SANDBOX_BYTES and row["mime"] in (
-            "model/gltf-binary", "application/octet-stream")]
-        if len(match) != 1 or len(bundle.read(match[0]["path"])) != TOKYO_SANDBOX_BYTES:
-            raise ValueError("主 Lite ZIP 中的东京沙盘模型缺失或长度不正确")
-    print(f"已核实：东京 GLB 位于主 Lite ZIP，长度 {TOKYO_SANDBOX_BYTES}。不验证 SHA-256。")
+    sizes = {name: (ROOT / path).stat().st_size for name, (path, mime) in SOURCES.items() if mime == "model/gltf-binary"}
+    with zipfile.ZipFile(ROOT / "dist/unread-city-lite-assets.zip") as bundle:
+        core = {row["bytes"] for row in json.loads(bundle.read("manifest.json"))["assets"]}
+    with zipfile.ZipFile(PACK_PATH) as bundle:
+        rows = {row["id"]: row for row in json.loads(bundle.read("manifest.json"))["assets"]}
+        if set(rows) != set(SOURCES):
+            raise ValueError("立体沙盘素材包的内容与登记不一致")
+        for name, size in sizes.items():
+            if rows[name]["bytes"] != size or bundle.getinfo(rows[name]["path"]).file_size != size:
+                raise ValueError("立体沙盘素材包里的模型长度不正确：" + name)
+            if size in core:
+                raise ValueError("立体沙盘模型混进了主素材包：" + name)
+    print(f"已核实：沙盘模型只在可选包 {PACK_PATH.name}，主素材包不含沙盘。")
 
 
 def build(source: Path | None = None, install_only: bool = False, skip_tauri: bool = False) -> None:
@@ -67,7 +69,7 @@ def build(source: Path | None = None, install_only: bool = False, skip_tauri: bo
         raise RuntimeError("无法找到本地 Node/npm")
 
     # package.json prebuild verifies the canonical model; postbuild creates
-    # the ONE Lite ZIP and canonical PNG automatically, even on plain npm build.
+    # the Lite ZIP, the sandbox ZIP and canonical PNG automatically, even on plain npm build.
     run(npm, "run", "build")
     check_zip()
 
@@ -84,7 +86,8 @@ def build(source: Path | None = None, install_only: bool = False, skip_tauri: bo
         run(sys.executable, "scripts/verify_lite_release.py")
 
     print("Lite 角色卡：dist/unread-city-lite.png")
-    print("Lite 离线资源 ZIP（含东京沙盘）：dist/unread-city-lite-assets.zip")
+    print("Lite 离线资源 ZIP：dist/unread-city-lite-assets.zip")
+    print("可选立体沙盘 ZIP：dist/unread-city-sandbox.zip")
     if not skip_tauri:
         print("Tauri 导入卡：dist/unread-city-lite-tauri.png")
     print("后续构建自动使用仓库内的同一份东京 GLB，不再要求手动指定模型文件。")

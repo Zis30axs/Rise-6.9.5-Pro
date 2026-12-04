@@ -6,9 +6,10 @@ import { personState } from '../../src/runtime/protagonist-world';
 import { getScenePeople } from '../../src/runtime/scene-context';
 import type { CharacterContact } from '../../src/frontend/types';
 import { mountSwitchHost as mountBaseHost, switchState, viewports, readState, noOverflow } from './switch-map-fixture';
+import { enableSandbox } from './sandbox-pack';
 
-// This suite exercises the legacy 3D controls/graphics explicitly. New devices default to 2D.
-test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('unread-city.map.view.v1','3d'));});
+// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
+test.beforeEach(({ page }) => enableSandbox(page));
 
 const out = 'outputs/protagonist-presence-qa';
 const tool = (page: Page, name: string) => ({ click: () => selectDockAction(page, name) });
@@ -87,23 +88,6 @@ for (const viewport of viewports) {
     await noOverflow(page);
     expect(errors).toEqual([]);
     writeFileSync(`${out}/${size}.json`, JSON.stringify({ viewport, scenario: 'sports at 7 metres', nearbyProtagonist: true, actualSprite: true, mapAvatar: true, explicitDialogue: true, modelCalls: 'one controlled local reply', overflow: false, errors }, null, 2));
-  });
-  test(`${size} sports 3D shortcut keeps the protagonist at seven metres`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    const { helper, errors } = await mountSwitchHost(page, { state: sportsState(), mode: 'scene' });
-    await expect(page.locator('[data-unread-city-scene]')).toHaveAttribute('data-renderer', 'webgl');
-    await page.getByRole('button', { name: '收起正文', exact: true }).click();
-    const shortcut = page.getByRole('button', { name: '与丰川祥子搭话', exact: true });
-    await expect(shortcut).toBeVisible();
-    await expect(shortcut).toContainText('同在此地');
-    await page.screenshot({ path: `${out}/${size}-sports-3d.png` });
-    await shortcut.click();
-    // Talking only chooses whom to face; the input stays the player's own words.
-    await expect(page.locator('textarea')).toHaveValue('');
-    await expect(page.locator('textarea')).toHaveAttribute('placeholder', '对丰川祥子说…');
-    expect((await readState(helper)).unread_city.scene?.encounterId).toBe('protagonist-sakiko');
-    await noOverflow(page);
-    expect(errors).toEqual([]);
   });
 }
 

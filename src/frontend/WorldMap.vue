@@ -1,12 +1,12 @@
 <script lang="ts">
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
-import rawAtlasData from './atlas-data.json';
+import { atlasData } from './sandbox-assets';
 import { withAntarcticaCountry } from './atlas-globe';
 import { TOKYO_COUNTRY_ID, TOKYO_REGION_NAME } from '../runtime/tokyo-world';
 
 type Properties = { name: string; id: string; countryId?: string; parentId?: string; sourceCountryId?: string };
 type Region = Feature<Geometry, Properties>;
-const atlasRaw = rawAtlasData as unknown as {
+const atlasRaw = atlasData as {
   countries: FeatureCollection<Geometry, Properties>;
   subdivisions: FeatureCollection<Geometry, Properties>;
   chinaCities?: FeatureCollection<Geometry, Properties>;
@@ -27,8 +27,7 @@ let cachedViewportSize = { width: 620, height: 420 };
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { getRouteOutlook, getNovelTravelQuote, novelDestinations, locations as allLocations, mapLocations } from '../runtime/model';
-import { getTransitRoutes, requiresTransitReturn } from '../runtime/transit';
+import { getRouteOutlook, getNovelTravelQuote, novelDestinations, locations as allLocations, mapLocations as locations } from '../runtime/model';
 import { californiaPlaces, internationalConnections, isInternationalLocation, isCaliforniaLocalLocation } from '../runtime/california';
 import { beijingPlaces, beijingConnections, isBeijingLocation } from '../runtime/beijing';
 import { worldMapRadarPeople, worldScenePosition } from '../runtime/world-presence';
@@ -46,7 +45,6 @@ import BeijingSandbox from './BeijingSandbox.vue';
 import { isParisLocation, parisLocalClock } from '../runtime/paris';
 import ParisSandbox from './ParisSandbox.vue';
 import { formatGameNumber } from './format-game-number';
-import { runInteraction } from './interaction-action';
 import { submitMapTrip } from './map-travel';
 import { ATLAS_LANDMARKS } from './atlas-landmarks';
 import type { TokyoAtmosphereMode } from './tokyo-sandbox-vfx';
@@ -56,7 +54,7 @@ import tokyoAtlasCss from './tokyo-diorama/atlas.css?inline';
 import openAiMark from '../../assets/openai-mark.svg?inline';
 import { setMapMode } from './flat-map/preference';
 
-const props = withDefaults(defineProps<{ model: ShellModel; actions: ShellActions; novelMode?: boolean; tokyoOnly?: boolean; refreshToken?: number; closable?: boolean }>(), { novelMode: false });
+const props = defineProps<{ model: ShellModel; actions: ShellActions; tokyoOnly?: boolean; refreshToken?: number; closable?: boolean }>();
 const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
 const parisOpened = ref(isParisLocation(props.model.state.locationId));
 const showParis = ref(parisOpened.value);
@@ -81,7 +79,6 @@ function openParis() {
 const showBeijing = ref(isBeijingLocation(props.model.state.locationId));
 watch(() => props.model.state.locationId, id => { showBeijing.value = isBeijingLocation(id); });
 function beijingQuote(id: string) { return getNovelTravelQuote(props.model.state, id); }
-const locations = mapLocations;
 type Layer = 'district' | 'city' | 'province' | 'country' | 'world';
 const layers: { id: Layer; name: string; depth: number }[] = [
   { id: 'city', name: '城市', depth: 2 }, { id: 'province', name: '所在区域', depth: 3 },
@@ -155,13 +152,11 @@ const activeEventId = ref('');
 const selectedCity = ref<MapDistrictId>(locationDistrict(props.model.state.locationId));
 const detailDistrict = ref<MapDistrictId | null>(null);
 let cityView: { zoom: number; bearing: number; pan: { x: number; y: number }; overhead: number } | undefined;
-const itineraryDraft = ref('');
 const localLayer = computed(() => layer.value === 'district');
 const geographicLayer = computed(() => layerIndex.value >= 3);
 const currentLocation = computed(() => allLocations.find(place => place.id === props.model.state.locationId));
 const currentMapPosition = computed(() => props.model.state.interior
   ? mapLocationPoint(props.model.state.interior.roomId) : worldScenePosition(props.model.state));
-const needsTransitReturn = computed(() => requiresTransitReturn(props.model.state.locationId, props.model.state.scene));
 const localZoomScale = computed(() => depth.value < 0 ? 2 ** -depth.value : 1 - .46 * smooth(depth.value / 2));
 const campusMetersPerPixel = ref(4);
 const cityMetersPerPixel = ref(4);
@@ -253,7 +248,6 @@ function showRoute(){const id=inspected.value;if(!id||!tokyoSite.has(routeFrom.v
 function clearSelection(){inspected.value='';focused.value='';routeTo.value='';}
 const cityPlaces = mapDistricts;
 const cityDetail = computed(() => cityPlaces.find(place => place.id === selectedCity.value) ?? cityPlaces[0]);
-const cityRoute = computed(() => getTransitRoutes('campus', selectedCity.value === 'downtown' ? 'zbd04a' : 'btr82a').find(route => route.stop.id === selectedCity.value));
 const novelQuotes = computed(() => new Map(novelDestinations.map(place => [place.id, getNovelTravelQuote(props.model.state, place.id)])));
 const internationalRoutes = computed(() => internationalConnections(props.model.state.locationId));
 const parisRoutes = computed(() => internationalRoutes.value.filter(leg => isParisLocation(leg.from) || isParisLocation(leg.to)));
@@ -266,14 +260,10 @@ function venueStatusText(locationId: string) {
 const localDestinations = computed(() => districtMapPlaces(detailDistrict.value ?? 'campus').map(place => ({ ...place, subtitle: place.id === 'haneda-airport' ? '国际航站楼' : place.kind === 'interior' ? '室内入口' : '室外地点' })));
 function destinationDisabled(id: string) {
   if (props.model.busy) return true;
-  if (props.novelMode || isInternationalLocation(id) || isInternationalLocation(props.model.state.locationId) || isBeijingLocation(id) || isBeijingLocation(props.model.state.locationId)) {
-    const quote = novelQuotes.value.get(id);
-    return !quote || quote.alreadyThere || !!quote.blockedReason;
-  }
-  return !!props.model.state.interior || needsTransitReturn.value || id === props.model.state.locationId || !locations.some(place => place.id === id);
+  const quote = novelQuotes.value.get(id);
+  return !quote || quote.alreadyThere || !!quote.blockedReason;
 }
 function destinationNote(id: string) {
-  if (!props.novelMode) return `预计 ${travelMinutes(id)} 分钟 · ${routeOutlooks.value.get(id)?.event?.title ?? '路线通畅'}`;
   const quote = novelQuotes.value.get(id);
   if (!quote) return '';
   if (quote.alreadyThere) return '当前地点';
@@ -288,7 +278,7 @@ function energyCalculationNote(id: string) {
 }
 async function travelTo(id: string) {
   if (destinationDisabled(id)) return;
-  if (await submitMapTrip(props.model, props.actions, id, !!props.novelMode)) emit('travelled');
+  if (await submitMapTrip(props.model, props.actions, id)) emit('travelled');
 }
 
 function setTokyoMapScale(value: { metersPerPixel: number }) {
@@ -632,13 +622,13 @@ function onAtlasView(view: AtlasView) { if (view.countryId) { countryId.value = 
 function selectCountry(id: string) {
   if (!mapData.countries.features.some(item => item.properties.id === id)) return;
   countryId.value = id; regionId.value = id === TOKYO_COUNTRY_ID ? TOKYO_REGION_ID : '';
-  selectedKind.value = 'country'; selectedId.value = id; itineraryDraft.value = ''; search.value = '';
+  selectedKind.value = 'country'; selectedId.value = id; search.value = '';
   clearCameraOffset(); const view = atlasScene.value?.focusFeature('country:' + id); focusZoom.value = view?.zoom ?? 1; moveDepth(view?.depth ?? 4, 360);
 }
 function selectDivision(id: string) {
   const feature = mapData.subdivisions.features.find(item => item.properties.id === id);
   if (!feature?.properties.countryId) return;
-  countryId.value = feature.properties.countryId; regionId.value = id; selectedId.value = id; selectedKind.value = 'division'; itineraryDraft.value = ''; search.value = '';
+  countryId.value = feature.properties.countryId; regionId.value = id; selectedId.value = id; selectedKind.value = 'division'; search.value = '';
   clearCameraOffset(); const view = atlasScene.value?.focusFeature('division:' + id); focusZoom.value = view?.zoom ?? 1; moveDepth(view?.depth ?? 3, 360);
 }
 function selectFeature(feature: Region) { if (feature.properties.countryId) selectDivision(feature.properties.id); else selectCountry(feature.properties.id); }
@@ -723,10 +713,6 @@ function keydown(event: KeyboardEvent) {
   else return;
   event.preventDefault(); event.stopPropagation();
 }
-function draftJourney(kind: 'visit' | 'study') {
-  const name = selectedFeature.value?.properties.name ?? activeLandmark.value?.name;
-  if (name) itineraryDraft.value = `${name} · 已暂存${kind === 'visit' ? '访问' : '留学'}意向，尚未启程。`;
-}
 watch(layer, () => { search.value = ''; personSearchOpen.value = false; activeEventId.value = ''; });
 onMounted(() => {
   if (!viewport.value) return;
@@ -784,7 +770,7 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
                 :atmosphere-mode="atmosphereMode" :clock-minutes="model.state.clock.hour * 60 + model.state.clock.minute"
                 :width="size.width" :height="size.height"
                 :location-id="model.state.locationId" :position="currentMapPosition"
-                :busy="model.busy || (!novelMode && (!!model.state.interior || needsTransitReturn))"
+                :busy="model.busy"
                 :selected-id="inspected || selectedCity" :focused-place="focused" :route-from="routeFrom" :route-to="routeTo"
                 :disabled-ids="localLayer ? localDestinations.filter(place => destinationDisabled(place.id)).map(place => place.id) : []"
                 :player-name="protagonistNames[activeProtagonist(model.state)]"
@@ -840,12 +826,9 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
         </section>
         <template v-if="localLayer">
           <div class="wm-location-now"><small>当前地点</small><h3>{{ currentLocation?.name }}</h3></div>
-          <div v-if="model.state.interior && !novelMode" class="wm-detail-note"><p>你在室内，离开房间后可以继续出行。</p><button type="button" class="wm-outline-button" :disabled="model.busy" @click="runInteraction(model, actions, { type: 'leave_interior' })">离开房间，回到入口</button></div>
-          <p v-if="novelMode" class="wm-detail-note" data-novel-energy-rule>健康、饱腹和压力各 50% 为中性线。高健康、高饱腹减耗，高压力增耗；以出发时状态计算。</p>
-          <button v-for="(place, index) in localDestinations" :key="place.id" type="button" class="wm-destination" :data-destination="place.id" @click="inspectPlace(place.id)"><span class="wm-list-number">{{ String(index + 1).padStart(2, '0') }}</span><span><b>{{ place.name }}</b><small>{{ place.subtitle }}</small><small v-if="venueStatusText(place.id)" :data-destination-hours="place.id">{{ venueStatusText(place.id) }}</small><small v-if="place.id !== model.state.locationId" class="wm-route-outlook">{{ destinationNote(place.id) }}</small><small v-if="novelMode && place.id !== model.state.locationId" data-novel-energy-quote>{{ energyCalculationNote(place.id) }}</small></span><span>{{ place.id === model.state.locationId ? '当前' : '↗' }}</span></button>
-          <p v-if="!novelMode" class="wm-detail-note">基础 15 分钟 · 5 点精力；遇到路段事件时按预告耗时。</p><p v-else class="wm-detail-note">选择地点后按预告结算，再继续阅读；跨区使用现有公交路线。</p>
-          <p v-if="!novelMode" class="wm-detail-note">到达学生公寓、教学楼或图书馆后，收起地图，靠近楼门可进入室内。</p><p v-if="needsTransitReturn && !novelMode" class="wm-detail-note">当前在校园外，请在附近公交站乘车返回校园。</p>
-          <p v-if="!novelMode && !roadEvents.length" class="wm-detail-note">当前路线暂无特殊情况。</p>
+          <p class="wm-detail-note" data-novel-energy-rule>健康、饱腹和压力各 50% 为中性线。高健康、高饱腹减耗，高压力增耗；以出发时状态计算。</p>
+          <button v-for="(place, index) in localDestinations" :key="place.id" type="button" class="wm-destination" :data-destination="place.id" @click="inspectPlace(place.id)"><span class="wm-list-number">{{ String(index + 1).padStart(2, '0') }}</span><span><b>{{ place.name }}</b><small>{{ place.subtitle }}</small><small v-if="venueStatusText(place.id)" :data-destination-hours="place.id">{{ venueStatusText(place.id) }}</small><small v-if="place.id !== model.state.locationId" class="wm-route-outlook">{{ destinationNote(place.id) }}</small><small v-if="place.id !== model.state.locationId" data-novel-energy-quote>{{ energyCalculationNote(place.id) }}</small></span><span>{{ place.id === model.state.locationId ? '当前' : '↗' }}</span></button>
+          <p class="wm-detail-note">选择地点后按预告结算，再继续阅读；跨区使用现有公交路线。</p>
           <div v-if="districtPeople.length" class="wm-people-summary"><h3>{{ detailDistrict === locationDistrict(model.state.locationId) ? '此处与熟人' : '熟人动向' }}</h3><p v-for="person in districtPeople" :key="person.contactId">{{ person.name }}<small>{{ person.kind === 'person' ? '人物' : '行人' }} · {{ person.atCurrentPlace ? '同在此地' : (person.place?.name ? `在 ${person.place.name}` : '其他地点') }}</small></p></div>
         </template>
         <template v-else-if="layer === 'city'">
@@ -853,11 +836,10 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
           <p v-if="venueStatusText(selectedCity)" class="wm-detail-note" :data-destination-hours="selectedCity">{{ venueStatusText(selectedCity) }}</p>
           <nav class="wm-district-list" aria-label="城市片区"><button v-for="place in cityPlaces" :key="place.id" type="button" :aria-pressed="selectedCity === place.id" @click="enterDistrict(place.id)">{{ place.name }}</button></nav>
           <template v-if="selectedCity !== 'campus'">
-            <p v-if="novelMode" class="wm-detail-note">{{ destinationNote(selectedCity) }}</p>
-            <p v-if="novelMode" class="wm-detail-note" data-novel-energy-quote>{{ energyCalculationNote(selectedCity) }}</p>
-            <p v-if="novelMode" class="wm-detail-note" data-novel-energy-rule>健康、饱腹和压力各 50% 为中性线。高健康、高饱腹减耗，高压力增耗；以出发时状态计算。</p>
-            <button v-if="novelMode" type="button" class="wm-outline-button" :disabled="destinationDisabled(selectedCity)" @click="travelTo(selectedCity)">前往{{ cityDetail.name }}</button>
-            <template v-else><p v-if="cityRoute" class="wm-detail-note">高田接驳站往返 · {{ cityRoute.minutes }} 分钟 · ¥{{ cityRoute.fare }} · {{ selectedCity === 'downtown' ? '东京Metro联程' : '都营巴士 / 东京Metro' }}</p><button v-if="!needsTransitReturn" type="button" class="wm-outline-button" :disabled="destinationDisabled('bus-stop')" @click="travelTo('bus-stop')">前往南门公交站</button><p class="wm-detail-note">收起地图，到公交站牌选择车辆与目的地。远郊之间经校园换乘。</p></template>
+            <p class="wm-detail-note">{{ destinationNote(selectedCity) }}</p>
+            <p class="wm-detail-note" data-novel-energy-quote>{{ energyCalculationNote(selectedCity) }}</p>
+            <p class="wm-detail-note" data-novel-energy-rule>健康、饱腹和压力各 50% 为中性线。高健康、高饱腹减耗，高压力增耗；以出发时状态计算。</p>
+            <button type="button" class="wm-outline-button" :disabled="destinationDisabled(selectedCity)" @click="travelTo(selectedCity)">前往{{ cityDetail.name }}</button>
           </template>
           <p class="wm-detail-note">可在地图上点选建筑，双击聚焦。</p>
         </template>
@@ -870,25 +852,23 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
           <div v-if="activeLandmark" class="wm-selected-region"><small class="wm-kicker">地标 · 微缩模型</small><h3>{{ activeLandmark.name }}</h3><p class="wm-detail-note">{{ activeLandmark.detail }}</p></div>
           <div v-else-if="selectedFeature" class="wm-selected-region"><small class="wm-kicker">{{ isUnion(selectedFeature) ? '架空世界设定' : '地图浏览' }}</small><h3>{{ featureName(selectedFeature) }}</h3><p v-if="isUnion(selectedFeature)" class="wm-detail-note">本架空世界保留苏维埃社会主义共和国联盟。</p><p v-if="selectedFeature.properties.id === '330000'" class="wm-detail-note">主角所在省份；标记为省域示意，城市尚未命名。</p></div>
           <button v-if="selectedFeature?.properties.id === 'FRA' || activeLandmark?.countryId === 'FRA' || (layer !== 'world' && countryId === 'FRA')" type="button" class="wm-outline-button" data-paris-preview @click="openParis">打开巴黎展示沙盘</button>
-          <div v-if="selectedFeature || activeLandmark" class="wm-journey-actions"><button type="button" @click="draftJourney('visit')">计划访问</button><button type="button" @click="draftJourney('study')">留学意向</button></div>
-          <p v-if="itineraryDraft" class="wm-draft" role="status">{{ itineraryDraft }}</p>
           <div v-if="nearbyLandmarks.length && layer !== 'world'" class="wm-landmark-list"><h3>区域地标</h3><button v-for="item in nearbyLandmarks" :key="item.id" type="button" @click="activateTarget('landmark:' + item.id)">{{ item.name }}<span aria-hidden="true">↗</span></button></div>
           <p v-if="regionCities.length && layer === 'province'" class="wm-detail-note">省内地名：{{ regionCities.map(item => item.properties.name).join(' · ') }}。所在城市尚未指定。</p>
           <p class="wm-detail-note">地形为艺术化浅起伏，地标为微缩示意。浏览不会推进时间。</p>
         </template>
-        <section v-if="!tokyoOnly && (novelMode || overseasRoutes.length)" class="wm-overseas-routes" aria-label="国际航线">
+        <section v-if="!tokyoOnly" class="wm-overseas-routes" aria-label="国际航线">
           <small class="wm-kicker">海外旅行</small><h3>东京 · 旧金山</h3>
           <p class="wm-detail-note">前往南门交通站，再经羽田国际机场飞往旧金山。在旧金山的访客大厅领取 Pro200 收藏券，可在湾区市场转让。</p>
           <button v-if="!isInternationalLocation(model.state.locationId) && !overseasRoutes.length" type="button" class="wm-outline-button" :disabled="destinationDisabled('bus-stop')" @click="travelTo('bus-stop')">前往南门交通站</button>
           <button v-for="leg in overseasRoutes" :key="leg.to" type="button" class="wm-outline-button" :data-overseas-to="leg.to" :disabled="destinationDisabled(leg.to)" @click="travelTo(leg.to)">{{ leg.method }} · {{ novelDestinations.find(place => place.id === leg.to)?.name ?? leg.to }} · {{ leg.minutes }} 分钟 · ¥{{ leg.fare }}</button>
         </section>
-        <section v-if="!tokyoOnly && (novelMode || parisRoutes.length)" class="wm-overseas-routes" aria-label="巴黎旅行">
+        <section v-if="!tokyoOnly" class="wm-overseas-routes" aria-label="巴黎旅行">
           <h3>东京 · 巴黎</h3>
           <p class="wm-detail-note">从羽田飞抵戴高乐机场，在 Roissypôle 换乘 RER B 前往塞纳河市区。</p>
           <button type="button" class="wm-outline-button" @click="openParis">查看巴黎市区与机场</button>
           <button v-for="leg in parisRoutes" :key="leg.to" type="button" class="wm-outline-button" :data-paris-route="leg.to" :disabled="destinationDisabled(leg.to)" @click="travelTo(leg.to)">{{ novelDestinations.find(p => p.id === leg.to)?.name }} · {{ leg.method }} · {{ leg.minutes }} 分钟 · ¥{{ leg.fare }}</button>
         </section>
-        <section v-if="!tokyoOnly && (novelMode || beijingRoutes.length || isBeijingLocation(model.state.locationId))" class="wm-overseas-routes" aria-label="北京旅行">
+        <section v-if="!tokyoOnly" class="wm-overseas-routes" aria-label="北京旅行">
           <small class="wm-kicker">中国 · 北京</small><h3>北京城市沙盘</h3>
           <p class="wm-detail-note">可先预览故宫、水立方、央视总部、南锣鼓巷和方庄街区。出行必须沿开放的旅行连接逐站进行，预览不会结算。</p>
           <button type="button" class="wm-outline-button" data-bj-preview @click="showBeijing = true">打开北京沙盘{{ isBeijingLocation(model.state.locationId) ? '' : '（预览）' }}</button>

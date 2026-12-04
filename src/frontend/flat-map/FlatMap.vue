@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
-import { setMapMode } from './preference';
-import { mapTrip, mapWalk, submitMapTrip } from '../map-travel';
+import { sandboxReady, setMapMode } from './preference';
+import { mapDepartures, mapTrip, mapWalk, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
 import MapPersonSearch from '../MapPersonSearch.vue';
@@ -11,12 +11,13 @@ import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
 import { travelLocalClock } from '../../runtime/california';
+import { beijingLocalTime, isBeijingLocation } from '../../runtime/beijing';
+import { getLocationStatus } from '../../runtime/location-services';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
 const props = defineProps<{
   model: ShellModel;
   actions: ShellActions;
-  novelMode?: boolean;
   tokyoOnly?: boolean;
   closable?: boolean;
 }>();
@@ -36,9 +37,9 @@ const regionOpen = ref(false), catOpen = ref(false);
 const openMacro = ref<Record<string, boolean>>({ asia: true, europe: true, america: false, global: false });
 const openGroupFold = ref<Record<string, boolean>>({});
 const macroGroups = [
-  { id: 'asia', label: '东亚沙盘', items: ['tokyo', 'beijing'] as Region[] },
-  { id: 'europe', label: '欧洲沙盘', items: ['london', 'moscow', 'paris'] as Region[] },
-  { id: 'america', label: '北美沙盘', items: ['california'] as Region[] },
+  { id: 'asia', label: '东亚', items: ['tokyo', 'beijing'] as Region[] },
+  { id: 'europe', label: '欧洲', items: ['london', 'moscow', 'paris'] as Region[] },
+  { id: 'america', label: '北美', items: ['california'] as Region[] },
   { id: 'global', label: '全球总览', items: ['world'] as Region[] },
 ];
 const showBuildings = ref(true), showRoads = ref(true);
@@ -62,8 +63,24 @@ const chosenBg = computed(() => {
   const view = cardViews[chosen.value.id];
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
-const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id, !!props.novelMode) : undefined);
-const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id, !!props.novelMode) : undefined);
+const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
+const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
+const opening = computed(() => {
+  const status = chosen.value?.kind === 'place' ? getLocationStatus(chosen.value.id, props.model.state.clock) : null;
+  return status ? `此刻${status.statusLabel} · ${status.hoursLabel}` : '';
+});
+const localTime = computed(() => {
+  if (chosen.value?.kind !== 'place') return '';
+  const clock = props.model.state.clock, id = chosen.value.id;
+  const local = isBeijingLocation(id) ? beijingLocalTime(clock) : travelLocalClock(id, clock);
+  return local.hour === clock.hour && local.minute === clock.minute ? ''
+    : `当地 ${String(local.hour).padStart(2, '0')}:${String(local.minute).padStart(2, '0')}`;
+});
+/** Airports, stations and other long-distance stops list what leaves from here. */
+const departures = computed(() => chosen.value?.kind === 'place' && chosen.value.id === here.value
+  ? mapDepartures(props.model.state.locationId).map(leg => ({ ...leg, name: positionOf(leg.to)?.pin.name ?? leg.to })) : []);
+const legToChosen = computed(() => chosen.value?.kind === 'place'
+  ? mapDepartures(props.model.state.locationId).find(leg => leg.to === chosen.value!.id) : undefined);
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
 
@@ -165,9 +182,13 @@ const screenRoads = computed(() => {
   return out.slice(0, 18);
 });
 
+/** Browsing only: a route may be previewed from another place, the trip itself still leaves from here. */
+const routeFrom = ref('');
+const routeOrigin = computed(() => routeFrom.value && positionOf(routeFrom.value)?.region === region.value ? positionOf(routeFrom.value) : actual.value);
 const routeSvgPath = computed(() => {
-  if (!chosen.value || chosen.value.id === here.value || actual.value?.region !== region.value) return '';
-  const pts = solveRoutePath(region.value, actual.value.pin.id, chosen.value.id);
+  const origin = routeOrigin.value;
+  if (!chosen.value || !origin || origin.region !== region.value || chosen.value.id === origin.pin.id || (!routeFrom.value && chosen.value.id === here.value)) return '';
+  const pts = solveRoutePath(region.value, origin.pin.id, chosen.value.id);
   if (pts.length < 2) return '';
   return 'M' + pts.map(([x, y]) => `${(x - center.value.x) * scale.value + size.value.w / 2},${(y - center.value.y) * scale.value + size.value.h / 2}`).join(' L');
 });
@@ -176,7 +197,7 @@ const peopleOpen = ref(false);
 const nearby = computed(() => peopleOpen.value && chosen.value
   ? worldMapRadarPeople(props.model.state)
       .filter(r => r.locationId === chosen.value!.id || (r.atCurrentPlace && chosen.value!.id === here.value))
-      .map(r => ({ id: r.person.id, name: scenePersonLabel(r.person), near: r.canTalk }))
+      .map(r => ({ id: r.person.id, name: scenePersonLabel(r.person), where: !r.atCurrentPlace ? '在这里' : r.canTalk ? '近处' : '远处' }))
   : []);
 watch(selected, () => { peopleOpen.value = false; });
 
@@ -193,7 +214,7 @@ function reset() {
 }
 function setRegion(r: Region) {
   if (!choices.value.includes(r)) return;
-  region.value = r; regionOpen.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; reset();
+  region.value = r; regionOpen.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
 }
 function focus(pin: Pin) {
   selected.value = pin.id; bounded(pin.x, pin.y);
@@ -251,7 +272,7 @@ async function depart(onFoot = false) {
   if (!p || p.kind !== 'place' || sending.value || props.model.busy) return;
   if (onFoot ? !walk.value || walk.value.blocked : quote.value?.blocked) return;
   sending.value = true;
-  try { if (await submitMapTrip(props.model, props.actions, p.id, !!props.novelMode, onFoot)) emit('travelled'); }
+  try { if (await submitMapTrip(props.model, props.actions, p.id, onFoot)) emit('travelled'); }
   finally { sending.value = false; }
 }
 
@@ -366,7 +387,7 @@ const catChips = [
             筛选{{ cat ? '·1' : '' }}
           </button>
           <button v-if="!tokyoOnly" type="button" class="fm-bar-btn fm-transit-desktop" @click="emit('transit')">公交</button>
-          <button type="button" class="fm-bar-btn" aria-label="切换立体沙盘" @click="setMapMode('3d')">立体</button>
+          <button v-if="sandboxReady" type="button" class="fm-bar-btn" aria-label="切换立体沙盘" @click="setMapMode('3d')">立体</button>
           <button v-if="closable" type="button" class="fm-bar-close" aria-label="关闭地图" @click="emit('close')">×</button>
         </div>
 
@@ -511,15 +532,33 @@ const catChips = [
               <img :src="chosenBg.src" :alt="chosen.name + chosenBg.caption">
             </div>
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
+            <p v-if="opening || localTime" class="fm-desc" data-place-hours>{{ [opening, localTime].filter(Boolean).join(' · ') }}</p>
+            <p v-if="legToChosen" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>
+            <p v-if="quote?.costs" class="fm-desc" data-trip-costs>{{ quote.costs }}</p>
+            <p v-for="event in quote?.events" :key="event.title" class="fm-desc" data-trip-event>路况 · {{ event.title }}：{{ event.description }}</p>
+            <details v-if="quote?.energyNote" class="fm-energy">
+              <summary>精力消耗</summary>
+              <p class="fm-desc">{{ quote.energyNote }}</p>
+              <p class="fm-desc">健康、饱腹和压力各 50% 为中性线。高健康、高饱腹减耗，高压力增耗；以出发时状态计算。</p>
+            </details>
+            <div v-if="departures.length" class="fm-siblings fm-departures" aria-label="从这里出发">
+              <span>从这里出发</span>
+              <button v-for="leg in departures" :key="leg.to" type="button" :data-departure="leg.to" @click="locatePlace(leg.to)">{{ leg.name }} · {{ leg.method }} · {{ leg.minutes }} 分钟 · ¥{{ leg.fare }}</button>
+            </div>
+            <div v-if="chosen.kind === 'place'" class="fm-siblings">
+              <span>路线起点</span>
+              <button v-if="routeOrigin?.pin.id !== chosen.id" type="button" data-route-origin @click="routeFrom = chosen.id">设为起点</button>
+              <template v-if="routeFrom"><b>{{ routeOrigin?.pin.name }}</b><button type="button" data-route-origin-reset @click="routeFrom = ''">改回当前位置</button></template>
+            </div>
             <div v-if="siblings.length" class="fm-siblings">
               <span>同址</span>
               <button type="button" v-for="p in siblings" :key="p.id" @click="choose(p)">{{ p.name }}</button>
             </div>
-            <template v-if="quote && chosen.id === here">
+            <template v-if="quote">
               <button class="fm-people" type="button" :aria-expanded="peopleOpen" @click="peopleOpen = !peopleOpen">此处人物</button>
               <div v-if="peopleOpen" class="fm-people-list">
-                <p v-for="p in nearby" :key="p.id">{{ p.name }} · {{ p.near ? '近处' : '远处' }}</p>
-                <p v-if="!nearby.length">此刻没有看到其他人。</p>
+                <p v-for="p in nearby" :key="p.id">{{ p.name }} · {{ p.where }}</p>
+                <p v-if="!nearby.length">{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
               </div>
             </template>
           </div>
@@ -529,7 +568,7 @@ const catChips = [
           <div class="fm-detail-head">
             <div class="fm-detail-titles">
               <small>{{ region === 'world' ? '世界图集' : '地点导航' }}</small>
-              <h3>{{ region === 'world' ? '选择一座沙盘城市' : '探索' + sheet.name }}</h3>
+              <h3>{{ region === 'world' ? '选择一座城市' : '探索' + sheet.name }}</h3>
               <p class="fm-desc">点选地图上的彩色地标，或在上方搜索框查找地点与路线。</p>
             </div>
           </div>

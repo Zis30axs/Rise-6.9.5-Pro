@@ -5,6 +5,9 @@ import { getLocationServiceQuote, getLocationServices } from '../src/runtime/loc
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { instrumentSkill, liveBill, livehouseBill, PRACTICE_AFFINITY_MIN } from '../src/runtime/livehouse-visit';
+import { CIRCLE_BILL_SHIFT } from '../src/runtime/circle-visit';
+import { circleBorrowedPrice } from '../src/runtime/circle-venue';
+import { ringBill } from '../src/runtime/ring-visit';
 import type { WorldState } from '../src/frontend/types';
 
 function inside(hour: number, minute = 0, day = 4): WorldState {
@@ -124,5 +127,56 @@ describe('live house tickets and practice rooms', () => {
     const quote = getLocationServiceQuote(parseState(JSON.parse(JSON.stringify(watched))), 'livehouse-watch-1800');
     expect(quote.blockedCode).toBe('already_watched');
     expect(quote.livehouse?.commit).toBeNull();
+  });
+});
+
+describe('RiNG tickets and practice room', () => {
+  function atRing(roomId: 'ring-entrance' | 'ring-desk' | 'ring-studio', hour = 17, day = 4): WorldState {
+    const seeded = createInitialState();
+    seeded.clock = { day, hour, minute: 0 };
+    seeded.player = { ...seeded.player, balance: 20000, energy: 100 };
+    const room = getCampusInterior(roomId)!;
+    const state = enableProtagonists(seeded);
+    state.locationId = roomId;
+    state.scene = { x: room.entrance.x, z: room.entrance.z, yaw: 0, areaId: room.parentLocationId, seed: 'ring-visit', encounterId: null };
+    state.interior = { roomId, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
+    return parseState(state);
+  }
+  const ids = (state: WorldState) => getLocationServices(state).map(service => service.id);
+
+  it('sells tickets at the door and desk, and rents the room at the desk and inside it', () => {
+    expect(ids(atRing('ring-entrance'))).toEqual(['ring-watch-1800', 'ring-watch-1930']);
+    expect(ids(atRing('ring-desk'))).toHaveLength(6);
+    expect(ids(atRing('ring-studio'))).toEqual(['ring-practice-1h', 'ring-practice-2h', 'ring-practice-1h-band', 'ring-practice-2h-band']);
+    expect(getLocationServiceQuote(atRing('ring-studio'), 'ring-watch-1800').blockedReason).toMatch(/不提供/);
+    expect(getLocationServiceQuote(atRing('ring-desk', 10), 'ring-practice-1h').blockedCode).toBe('closed');
+  });
+
+  it('settles both at CiRCLE prices and stores its own show id', () => {
+    const desk = atRing('ring-desk');
+    const ticket = getLocationServiceQuote(desk, 'ring-watch-1800');
+    expect(ticket.blockedReason).toBeNull();
+    expect(ticket.price).toBe(circleBorrowedPrice(2800));
+    expect(ticket.livehouse).toMatchObject({ takiOnDuty: true, marinaOnDuty: true });
+    const watched = parseState(reduceState(desk, { type: 'location_service', serviceId: 'ring-watch-1800' }));
+    expect(watched.player.balance).toBe(desk.player.balance - ticket.price);
+    expect(watched.livehouseVisit?.watched).toEqual([{ owner: 'soyo', showId: 'ring-d4-1800' }]);
+    expect(getLocationServiceQuote(watched, 'ring-watch-1800').blockedCode).toBe('already_watched');
+    const studio = atRing('ring-studio');
+    const rent = getLocationServiceQuote(studio, 'ring-practice-1h');
+    expect(rent.price).toBe(circleBorrowedPrice(1600));
+    const practiced = reduceState(studio, { type: 'location_service', serviceId: 'ring-practice-1h' });
+    expect(practiced.locationId).toBe('ring-studio');
+    expect(instrumentSkill(practiced)).toBe(6);
+    expect(practiced.player.balance).toBe(studio.player.balance - rent.price);
+  });
+
+  it('never books an act that is on stage in Shinjuku that day', () => {
+    for (let day = 1; day <= 60; day++) {
+      const busy = [...liveBill(day), ...liveBill(day + CIRCLE_BILL_SHIFT)].map(row => row.act.id);
+      const acts = ringBill(day).map(row => row.act.id);
+      expect(new Set(acts).size).toBe(2);
+      expect(acts.some(id => busy.includes(id))).toBe(false);
+    }
   });
 });

@@ -18,7 +18,7 @@
 
 - 玩家可见界面只放世界内文字和必要的操作、结果、错误反馈，不出现开发说明、提示词、模型调用或协议术语。
 - 源码、世界书、演示页、文档不写日文假名，日文名用中文译名。
-- 只维护纯小说模式。3D 模式不再维护：新功能不做 3D 入口、适配或验收，3D 相关代码不改也不修；沙盘按当次要求做。
+- 只有小说模式，没有漫游或任何场景行走。3D 沙盘是可选附加包（`unread-city-sandbox.zip`，默认不加载）：默认二维地图必须功能完整，沙盘只换看地图的方式，不承载独有操作或结算，其代码与素材不进默认加载路径和主素材包。
 - 游戏手机在 `src/frontend/phone/` 维护，不接回 ST-iPhonie 的源码、生成包或数据。
 - 四位可操作主角（长崎素世、丰川祥子、樱羽艾玛、甘织玲奈子）都不是在读高中生；各自的钱包、手机和私人经历互相隔离。
 
@@ -53,11 +53,11 @@ npx vitest run tests/<文件>          # 定向测试
 npm run test                         # 全部单元测试
 npm run check:no-ja                  # 假名扫描
 npm run test:e2e                     # 会先构建
-npm run lite:build                   # Lite 卡 + Tauri 卡 + 核心素材 ZIP
+npm run lite:build                   # Lite 卡 + Tauri 卡 + 核心素材 ZIP + 沙盘附加包
 python scripts/validate_card.py      # 卡片数据校验
 ```
 
-`npm run build` 的 postbuild 同样会往 `dist/` 写 Lite 产物。产物为 `unread-city-lite.png`（桌面）、`unread-city-lite-tauri.png`（移动端）和 `unread-city-lite-assets.zip`。
+`npm run build` 的 postbuild 同样会往 `dist/` 写 Lite 产物。产物为 `unread-city-lite.png`（桌面）、`unread-city-lite-tauri.png`（移动端）、`unread-city-lite-assets.zip` 和选装的 `unread-city-sandbox.zip`。
 
 ## 按需查阅
 

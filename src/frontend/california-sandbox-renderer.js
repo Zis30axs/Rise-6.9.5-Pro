@@ -26,7 +26,7 @@ function constrainCamera(view, f) {
   view.y = -(x*f.sin+z*f.cos)*f.zoom*f.pitch;
 }
 
-export function mountCaliforniaMap(root, data, glbDataUrl, options = {}) {
+export function mountCaliforniaMap(root, data, modelSource, options = {}) {
 const map = root;
 const doc = root.ownerDocument;
 const win = doc.defaultView;
@@ -758,6 +758,8 @@ function destroy() {
 }
 async function loadModel() {
   try {
+    const glbDataUrl = await modelSource;
+    if (destroyed) return;
     let bytes;
     if (glbDataUrl.startsWith('data:') && glbDataUrl.slice(0, glbDataUrl.indexOf(',')).endsWith(';base64')) {
       const raw = win.atob(glbDataUrl.slice(glbDataUrl.indexOf(',') + 1));

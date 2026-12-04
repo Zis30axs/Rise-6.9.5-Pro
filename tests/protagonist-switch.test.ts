@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as THREE from 'three';
 import { createProtagonistSwitchController, switchEndpoint } from '../src/frontend/protagonist-switch';
-import { createSwitchCamera } from '../src/frontend/switch-camera';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { activeProtagonist, enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
@@ -75,21 +73,5 @@ describe('protagonist switch transaction', () => {
     const lease = controller.begin('sakiko')!;
     expect(lease.commit()).toBe(false); expect(lease.commit()).toBe(false);
     expect(save).toHaveBeenCalledOnce(); expect(state).toEqual(original); lease.release();
-  });
-});
-
-describe('display camera', () => {
-  it('rises continuously and restores every camera property without moving the player', () => {
-    const eye = new THREE.Vector3(4, 1.7, 29), originalEye = eye.clone();
-    const camera = new THREE.PerspectiveCamera(68, 1.6, .1, 360);
-    camera.position.set(4, 3, 34); camera.lookAt(eye);
-    const originalPosition = camera.position.clone(), originalRotation = camera.quaternion.clone();
-    const display = createSwitchCamera(camera, eye);
-    display.apply(.5); expect(camera.position.y).toBeGreaterThan(3); expect(camera.position.y).toBeLessThan(145);
-    display.apply(1); expect(camera.position.y).toBe(145); expect(camera.far).toBe(800);
-    expect(eye).toEqual(originalEye);
-    display.restore(); expect(camera.position.toArray()).toEqual(originalPosition.toArray());
-    expect(camera.quaternion.toArray()).toEqual(originalRotation.toArray());
-    expect(camera.fov).toBe(68); expect(camera.far).toBe(360);
   });
 });

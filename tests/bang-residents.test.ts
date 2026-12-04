@@ -26,17 +26,18 @@ describe('band residents', () => {
       'protagonist-sakiko', 'bang-tomori', 'bang-anon', 'bang-taki', 'bang-rana', 'bang-mutsumi', 'nagasaki-mother',
     ]);
     expect(personState(state, 'sakiko').contacts.map(contact => contact.id)).toEqual([
-      'protagonist-soyo', 'bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu',
+      'protagonist-soyo', 'bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu', 'toyokawa-mizuho',
     ]);
     for (const owner of ['emma', 'renako'] as const) {
       expect(personState(state, owner).contacts.some(contact => contact.id.startsWith('bang-'))).toBe(false);
     }
   });
 
-  it('places Taki at the live house during her shift and the others on authored anchors', () => {
-    expect(residentPresence('bang-taki', { hour: 17, minute: 20 })?.locationId).toBe('livehouse');
-    expect(getInteriorPeople('livehouse', [], { hour: 17, minute: 20 }).map(person => person.id)).toEqual(['bang-taki']);
-    expect(getInteriorPeople('livehouse', [], { hour: 12, minute: 0 })).toEqual([]);
+  it('places Taki at the RiNG front desk during her shift and the others on authored anchors', () => {
+    expect(residentPresence('bang-taki', { hour: 17, minute: 20 })?.locationId).toBe('ring-desk');
+    expect(getInteriorPeople('ring-desk', [], { hour: 17, minute: 20 }).map(person => person.id)).toEqual(['bang-taki']);
+    expect(getInteriorPeople('livehouse', [], { hour: 17, minute: 20 })).toEqual([]);
+    expect(getInteriorPeople('ring-desk', [], { hour: 12, minute: 0 })).toEqual([]);
     expect(residentPresence('bang-taki', { hour: 15, minute: 0 })?.anchorId).toBe('bus-west');
     const outside = getScenePeople(
       { x: 40, z: 80, yaw: 0, areaId: 'pocket-park', seed: 'band', encounterId: null },

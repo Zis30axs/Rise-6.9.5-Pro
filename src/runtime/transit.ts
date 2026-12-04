@@ -54,6 +54,12 @@ export function getNearbyTransitStop(scene: ScenePresence | null, interior: Inte
   return transitStops.find(stop => Math.hypot(scene.x - stop.x, scene.z - stop.z) <= TRANSIT_STOP_RANGE) ?? null;
 }
 
+/** Boarding starts at the stop of the player's own district; stepping up to its sign is free. */
+export function getBoardingStop(state: { locationId: string; scene: ScenePresence | null; interior?: InteriorPresence | null }): TransitStop | null {
+  if (state.interior) return null;
+  return getNearbyTransitStop(state.scene) ?? transitStops.find(stop => stop.locationId === state.locationId) ?? null;
+}
+
 /** Each outer district has a direct return service; changing outer lines takes place at campus. */
 export function getTransitRoutes(stopId: string, vehicleId: TransitVehicleId = 'btr82a'): TransitRoute[] {
   if (stopId === 'campus') return cityRoutes.filter(route => route.stopId !== 'downtown' || vehicleId === 'zbd04a')

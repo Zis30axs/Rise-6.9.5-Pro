@@ -3,7 +3,7 @@ import { bindShellLayout, layoutStorageKey } from '../src/frontend/shell-layout'
 import { bindShellViewport } from '../src/frontend/shell-viewport';
 
 const reading = { x: 0.05, y: 0.46, w: 0.9, h: 0.38 };
-const mode = { x: 0.03, y: 0.12, w: 0.6, h: 0.05 };
+const notice = { x: 0.03, y: 0.12, w: 0.6, h: 0.05 };
 
 function mount(width: number, height: number) {
   const visual = Object.assign(new EventTarget(), { width, height, scale: 1, offsetLeft: 0, offsetTop: 0 });
@@ -48,8 +48,8 @@ function mount(width: number, height: number) {
   const root = document.createElement('div');
   root.dataset.unreadCityRoot = '';
   const shadow = root.attachShadow({ mode: 'open' });
-  shadow.innerHTML = `<main class="uc-shell" data-presentation-mode="novel">
-    <nav class="presentation-switch"></nav>
+  shadow.innerHTML = `<main class="uc-shell">
+    <p class="notice"></p>
     <section class="reading-layer"><textarea></textarea></section>
   </main>`;
   document.body.append(root);
@@ -59,15 +59,15 @@ function mount(width: number, height: number) {
     clientWidth: { get: () => parseFloat(root.style.width) || window.innerWidth },
     clientHeight: { get: () => parseFloat(root.style.height) || window.innerHeight },
   });
-  const key = layoutStorageKey(width <= 760, 'novel');
-  const saved = JSON.stringify({ reading, mode });
+  const key = layoutStorageKey(width <= 760);
+  const saved = JSON.stringify({ reading, notice });
   localStorage.setItem(key, saved);
   const layout = bindShellLayout(shell);
   const viewport = bindShellViewport(window, '');
   return {
     key, saved, root, runFrame,
     reader: shadow.querySelector<HTMLElement>('.reading-layer')!,
-    switcher: shadow.querySelector<HTMLElement>('.presentation-switch')!,
+    notice: shadow.querySelector<HTMLElement>('.notice')!,
     input: shadow.querySelector('textarea')!,
     resizeVisualViewport(height: number) {
       visual.height = height;
@@ -94,7 +94,7 @@ describe('novel shell layout', () => {
       shell.input.focus();
       shell.input.value = '未发送的草稿';
       expect(shell.reader.style.top).toBe('388.2px');
-      expect(shell.switcher.style.top).toBe('101.3px');
+      expect(shell.notice.style.top).toBe('101.3px');
 
       for (const height of [520, 455]) {
         shell.resizeVisualViewport(height);
@@ -106,7 +106,7 @@ describe('novel shell layout', () => {
         shell.resizeVisualViewport(844);
         expect(shell.root.style.height).toBe('844px');
         expect(shell.reader.style.top).toBe('388.2px');
-        expect(shell.switcher.style.top).toBe('101.3px');
+        expect(shell.notice.style.top).toBe('101.3px');
         expect(shell.input.getRootNode()).toHaveProperty('activeElement', shell.input);
         expect(shell.input.value).toBe('未发送的草稿');
       }

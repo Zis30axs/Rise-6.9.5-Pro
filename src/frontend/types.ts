@@ -240,14 +240,11 @@ export type WorldAction =
   | { type: 'air_traffic_tick'; now: number }
   | { type: 'enter_interior'; roomId: string }
   | { type: 'leave_interior' }
-  | { type: 'interior_walk'; x: number; z: number; yaw: number }
   | { type: 'interior_interact'; interactionId: string; registration?: import('../runtime/livehouse').BandRegistrationInput; booking?: import('../runtime/livehouse').BookingInput }
   | { type: 'interior_rest'; optionId: string }
   | { type: 'interior_study'; interactionId: string; optionId: string; subjectId: string }
   | { type: 'read_subject'; subjectId: string; optionId: string }
   | { type: 'ride_transit'; vehicleId: string; stopId: string }
-  | { type: 'travel'; locationId: string }
-  | { type: 'walk'; x: number; z: number; yaw: number; seed: string }
   | { type: 'encounter'; personId: string }
   /** Stop talking face to face; the person stays where they are. */
   | { type: 'end_encounter' }

@@ -20,7 +20,7 @@ it('参观回执显示湾区当地的日期和时间，并只在能打包时显�
   const model = reactive({ state, busy: false, notice: '' } as ShellModel);
   const actions = { dispatch(action: WorldAction) { model.state = reduceState(toRaw(model.state), action); } } as ShellActions;
   const root = document.createElement('div');
-  app = createApp(LocationServices, { model, actions, novelMode: true });
+  app = createApp(LocationServices, { model, actions });
   app.mount(root);
   expect(root.textContent).not.toContain('打包带走');
   root.querySelector<HTMLButtonElement>('[data-use-location-service="apple-park-ar-model"]')!.click();
@@ -37,7 +37,6 @@ it('连续吃同一道菜以及街边用餐后，手动和定时收起提示都�
   vi.useFakeTimers();
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
   const start = createInitialState();
   start.clock = { day: 4, hour: 12, minute: 0 };
   const dish = cookingDishId('egg-fried-rice', 'normal');

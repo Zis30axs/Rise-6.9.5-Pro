@@ -28,6 +28,8 @@ describe('高原住宅区与启航商贸探班', () => {
     expect(getNovelTravelQuote(state, home).blockedReason).toBeNull();
     const otherGuest = reduceState(state, { type: 'switch_protagonist', target: 'sakiko' });
     expect(getNovelTravelQuote(otherGuest, home).blockedReason ?? '').not.toContain('约好');
+    // Mutsumi spends the late afternoon by the river and is home again after 18:30.
+    state = reduceState(state, { type: 'wait', minutes: 18 * 60 + 30 - (state.clock.hour * 60 + state.clock.minute) });
     state = reduceState(state, { type: 'novel_travel', locationId: home });
     expect(state.interior?.roomId).toBe(home);
     expect(prompt(state)).not.toContain('到高原住宅区的若叶家做客，陪睦');

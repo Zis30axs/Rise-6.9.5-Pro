@@ -13,11 +13,12 @@ import { completeLocationService, serviceEffects as effects, signedServiceEffect
 import type { ShellActions, ShellModel } from './types';
 import { MARGO_CAFE_ROOM_ID } from '../runtime/margo-cafe-venue';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
+import { RING_ENTRANCE_ID, RING_STUDIO_ID, isRingRoom } from '../runtime/ring-venue';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
 import { isParisLocation } from '../runtime/paris';
 import { PRO200_RESELL_SERVICE_ID, isCaliforniaLocalLocation, travelLocalClock } from '../runtime/california';
 
-const props = defineProps<{ model: ShellModel; actions: ShellActions; novelMode: boolean }>();
+const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const emit = defineEmits<{ map: []; store: []; counter: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string] }>();
 const status = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 const place = computed(() => locations.find(item => item.id === props.model.state.locationId));
@@ -40,11 +41,14 @@ const guidance = computed(() => {
   if (room.value?.id === 'court-hearing') return '旁听席在法庭后方，开庭时请安静就座。';
   if (!room.value && props.model.state.locationId === 'courthouse') return '从广场东侧的公开入口可以进入旁听席。';
   if (room.value?.id === 'livehouse') return '可以买票看排期演出，或按小时租练习室。花费、时间和乐器熟练度当场结算。';
+  if (room.value?.id === RING_ENTRANCE_ID) return '可以在门口买当晚的演出票，也可以进去到前台问问。';
+  if (room.value?.id === RING_STUDIO_ID) return '可以按小时租下排练室。花费、时间和乐器熟练度当场结算。';
+  if (isRingRoom(room.value?.id)) return '可以买票看排期演出，或按小时租排练室。花费、时间和乐器熟练度当场结算。';
   if (room.value?.id === MARGO_CAFE_ROOM_ID || margo.value) return '可以向在场的店主与来客打招呼，从菜单买一杯带走，或在窗边坐一会儿。';
-  if (room.value) return '上方可直接选择房间里的学习、整理与休息，也可在 3D 中靠近桌椅、书架或床铺探索。';
+  if (room.value) return '上方可直接选择房间里的学习、整理与休息。';
   if (atBookshop.value) return '可选择本专业学科巩固，也可探索其他专业；选科后查看耗时与学习代价。';
   if (services.value.length || counterAvailable.value || storeAvailable.value) return '';
-  if (props.model.state.locationId === 'dorm' || props.model.state.locationId === 'teaching' || props.model.state.locationId === 'library') return '学习与休息在建筑内进行。点击上方“进入”可直接走进房间；3D 漫游时也可走到门前进入。';
+  if (props.model.state.locationId === 'dorm' || props.model.state.locationId === 'teaching' || props.model.state.locationId === 'library') return '学习与休息在建筑内进行。点击上方“进入”可直接走进房间。';
   return '这里可以停留、观察环境，或打开地图继续探索。此处暂未提供可结算的消费或活动。';
 });
 
@@ -102,7 +106,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
             <button type="button" class="location-service-cancel" :data-cancel-backend-job="service.id" @click="revealingJob = null">不接了</button>
           </div>
         </div>
-        <button v-else type="button" :data-use-location-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" @click="useService(service.id)">{{ service.reveal ? '前去应聘' : service.id === PRO200_RESELL_SERVICE_ID ? '确认出售' : service.payout ? '开始打工' : service.id.startsWith('livehouse-watch') ? '买票入场' : service.id.startsWith('livehouse-practice') ? '租下练习室' : service.price ? '购买并享用' : '开始活动' }} <span aria-hidden="true">↗</span></button>
+        <button v-else type="button" :data-use-location-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" @click="useService(service.id)">{{ service.reveal ? '前去应聘' : service.id === PRO200_RESELL_SERVICE_ID ? '确认出售' : service.payout ? '开始打工' : /^(?:livehouse|circle|ring)-watch-/.test(service.id) ? '买票入场' : /^(?:livehouse|circle|ring)-practice-/.test(service.id) ? '租下练习室' : service.price ? '购买并享用' : '开始活动' }} <span aria-hidden="true">↗</span></button>
       </article>
     </div>
     <p v-if="services.some(({ service }) => !!service.payout && service.id !== 'pro200-resell')" class="location-service-note">工资在整班结束后发放；请先确认精力充足，也要在收工时间前完成。</p>

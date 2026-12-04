@@ -50,6 +50,6 @@ export interface CaliforniaMapController {
 export function mountCaliforniaMap(
   root: HTMLElement,
   data: CaliforniaMapData,
-  glbDataUrl: string,
+  modelSource: string | Promise<string>,
   options?: CaliforniaMapOptions,
 ): CaliforniaMapController;

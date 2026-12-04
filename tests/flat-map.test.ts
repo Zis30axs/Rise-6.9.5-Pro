@@ -6,9 +6,11 @@ import {regions,sheets,positionOf} from '../src/frontend/flat-map/maps';
 import {mapTrip,submitMapTrip} from '../src/frontend/map-travel';
 import MapView from '../src/frontend/MapView.vue';
 import {setMapMode} from '../src/frontend/flat-map/preference';
+import {sandboxPack} from '../src/runtime/sandbox-pack';
 import {sandboxCacheKey} from '../src/frontend/sandbox-cache';
 const legacy=vi.hoisted(()=>({mounts:0,releases:0}));
 vi.mock('../src/frontend/WorldMap.vue',async()=>{const {defineComponent,h,onBeforeUnmount}=await import('vue');return {default:defineComponent({setup(){legacy.mounts++;onBeforeUnmount(()=>legacy.releases++);return ()=>h('canvas')}})}});
+vi.mock('../src/frontend/sandbox-dev-assets',()=>({readSandboxSource:async()=>({})}));
 const model=()=>({state:createInitialState(),busy:false,notice:''} as ShellModel);
 it('covers the authoritative destinations once, including overseas airports, with no travel IDs for exhibits',()=>{
  const pins=regions.flatMap(k=>sheets[k].pins.filter(p=>p.kind==='place').map(p=>p.id));
@@ -26,24 +28,27 @@ it('covers the authoritative destinations once, including overseas airports, wit
 });
 it('browsing cannot create a cross-border shortcut; legal departures use the existing transaction only once',async()=>{
  const m=model(),state=JSON.stringify(m.state),interact=vi.fn(async()=>true),actions={interact} as unknown as ShellActions;
- for(const id of [m.state.locationId,'cdg-airport','apple-park']){expect(mapTrip(m,id,true).blocked).toBeTruthy();expect(await submitMapTrip(m,actions,id,true)).toBe(false)}
- expect(JSON.stringify(m.state)).toBe(state);expect(interact).not.toHaveBeenCalled();expect(await submitMapTrip(m,actions,'library',true)).toBe(true);expect(interact.mock.calls).toEqual([[{type:'novel_travel',locationId:'library'}]]);
- m.busy=true;expect(await submitMapTrip(m,actions,'library',true)).toBe(false);expect(interact).toHaveBeenCalledTimes(1);
+ for(const id of [m.state.locationId,'cdg-airport','apple-park']){expect(mapTrip(m,id).blocked).toBeTruthy();expect(await submitMapTrip(m,actions,id)).toBe(false)}
+ expect(JSON.stringify(m.state)).toBe(state);expect(interact).not.toHaveBeenCalled();expect(await submitMapTrip(m,actions,'library')).toBe(true);expect(interact.mock.calls).toEqual([[{type:'novel_travel',locationId:'library'}]]);
+ m.busy=true;expect(await submitMapTrip(m,actions,'library')).toBe(false);expect(interact).toHaveBeenCalledTimes(1);
 });
-it('does not mount a 3D scene in 2D, and switching back unmounts before releasing the retained cache',async()=>{
- const el=document.createElement('div'),events:number[]=[];const app=createApp({render:()=>h(MapView,{model:model(),actions:{} as ShellActions,novelMode:true})});
+it('keeps the 3D sandbox off until it is enabled, and switching back unmounts before releasing the retained cache',async()=>{
+ const el=document.createElement('div'),events:number[]=[];const app=createApp({render:()=>h(MapView,{model:model(),actions:{} as ShellActions})});
  app.provide(sandboxCacheKey,{clear:()=>events.push(legacy.releases)} as unknown as NonNullable<ReturnType<typeof import('../src/frontend/sandbox-cache').createSandboxCache>>);
  app.mount(el);try{
  expect(el.querySelector('[data-map-view="2d"]')).toBeTruthy();expect(legacy.mounts).toBe(0);expect(el.querySelector('canvas')).toBeNull();
- setMapMode('3d');await vi.waitFor(()=>expect(el.querySelector('canvas')).toBeTruthy());expect(legacy.mounts).toBe(1);
+ setMapMode('3d');await nextTick();expect(el.querySelector('[data-map-view="2d"]')).toBeTruthy();expect(el.querySelector('[aria-label="切换立体沙盘"]')).toBeNull();expect(legacy.mounts).toBe(0);
+ await sandboxPack()!.setEnabled(true);await vi.waitFor(()=>expect(el.querySelector('canvas')).toBeTruthy());expect(legacy.mounts).toBe(1);
  setMapMode('2d');await nextTick();expect(events).toEqual([1]);expect(el.querySelector('canvas')).toBeNull();expect(el.querySelector('.fm-svg')).toBeTruthy();
- }finally{app.unmount();setMapMode('2d')}
+ expect(el.querySelector('[aria-label="切换立体沙盘"]')).toBeTruthy();
+ setMapMode('3d');await vi.waitFor(()=>expect(el.querySelector('canvas')).toBeTruthy());await sandboxPack()!.setEnabled(false);await nextTick();expect(el.querySelector('canvas')).toBeNull();
+ }finally{app.unmount();setMapMode('2d');await sandboxPack()!.setEnabled(false)}
 });
 it('opens every region, previews blocked trips and exhibits, and locates the same room without a renderer or save',async()=>{
  setMapMode('2d');
  const m=model(),snapshot=JSON.stringify(m.state),dispatch=vi.fn(),el=document.createElement('div');
  const gl=vi.spyOn(HTMLCanvasElement.prototype,'getContext'),raf=vi.spyOn(window,'requestAnimationFrame');
- const app=createApp(MapView,{model:m,actions:{dispatch} as unknown as ShellActions,novelMode:true});
+ const app=createApp(MapView,{model:m,actions:{dispatch} as unknown as ShellActions});
  try{app.mount(el);await nextTick();
  const original=el.querySelector('.fm-detail h3')?.textContent;
  for(const [region,id] of [['world','atlas-fuji'],['tokyo','library'],['beijing','beijing-forbidden-city'],['california','apple-park'],['london','london-anon-school'],['moscow','moscow-palace-soviets'],['paris','paris-eiffel'],['paris','cdg-airport']]){

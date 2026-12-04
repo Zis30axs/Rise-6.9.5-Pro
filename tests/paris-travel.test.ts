@@ -48,7 +48,6 @@ describe('Paris passenger journey', () => {
     for(const id of ['paris-louvre','sfo-airport','bus-stop','gate','haneda-airport']){
       expect(getNovelTravelQuote(state,id).blockedReason).toBeTruthy();
       expect(()=>reduceState(state,{type:'novel_travel',locationId:id})).toThrow();
-      expect(()=>reduceState(state,{type:'travel',locationId:id})).toThrow();
     }
     expect(JSON.stringify(state)).toBe(before);
     expect(getNovelTravelQuote(state,'paris-roissypole').fare).toBe(0);

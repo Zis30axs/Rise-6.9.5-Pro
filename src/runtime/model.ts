@@ -35,7 +35,7 @@ import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
 import { advanceAirTraffic, createAirTrafficState, parseAirTrafficState, triggerAirliner } from './air-traffic';
 import { bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
-import { createTransitState, getNearbyTransitStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
+import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
 import { advancePlayerNutrition, getConvenienceShelfItem, getInventoryCatalog, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
 import { applyCookingBegin, applyCookingCancel, applyCookingSettle, parseCookingState } from './cooking';
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
@@ -134,6 +134,8 @@ export interface NovelTravelQuote {
   satietyCost: number;
   fare: number;
   rides: { vehicleId: string; fromStopId: string; toStopId: string; minutes: number; fare: number }[];
+  /** Road events on the walked stretch; their extra minutes are already part of `minutes`. */
+  events: NonNullable<RouteOutlook['event']>[];
   alreadyThere: boolean;
   blockedReason: string | null;
 }
@@ -153,7 +155,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
   const debuffs = getIllnessDebuffs(departure);
   const conditionNumerator = Math.min(450, Math.max(150, 350 - departure.health - departure.satiety + departure.stress));
   const conditionMultiplier = Math.round((conditionNumerator / 300) * debuffs.travelEnergyMultiplier * 100) / 100;
-  const quote: NovelTravelQuote = { minutes: 0, baseEnergyCost: 0, baseEnergyMultiplier: 0.1, conditionMultiplier, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], alreadyThere: false, blockedReason: null };
+  const quote: NovelTravelQuote = { minutes: 0, baseEnergyCost: 0, baseEnergyMultiplier: 0.1, conditionMultiplier, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [], alreadyThere: false, blockedReason: null };
   // Exiting an already visited room is free and must retain its real exterior pose;
   // never teleport the player back to a distant bus stop on a same-district exit.
   if (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId) {
@@ -206,6 +208,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
         const minutes = 15 + outlook.extraMinutes;
         advance(next, minutes); next.player.energy -= 5;
         next.locationId = id;
+        if (outlook.event) quote.events.push(outlook.event);
         const eventNote = outlook.event ? `途中遇到${outlook.event.title}，额外停留 ${outlook.extraMinutes} 分钟。${outlook.event.description}` : '';
         note(next, `前往${locations.find(item => item.id === id)!.name}，步行耗时 ${minutes} 分钟。${eventNote}`);
       }
@@ -223,8 +226,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     const circleOnFoot = (next.locationId === 'grand-commercial' && target === 'circle')
       || (next.locationId === 'circle' && target === 'grand-commercial');
     let originStop = transitStops.find(stop => stop.id !== 'campus' && stop.locationId === next.locationId);
-    // A save can be on a connecting road, outside every named district. Use its
-    // nearest existing stop, then keep the normal campus transfer graph.
+    // CiRCLE and the courthouse have no stop of their own. Use the nearest
+    // existing stop, then keep the normal campus transfer graph.
     if (!originStop && requiresTransitReturn(next.locationId, next.scene) && next.scene) {
       const point = next.scene;
       originStop = [...transitStops].sort((a, b) => Math.hypot(point.x - a.x, point.z - a.z) - Math.hypot(point.x - b.x, point.z - b.z))[0];
@@ -296,7 +299,7 @@ function planNovelWalk(state: WorldState, locationId: string, vehicleId: string,
   if (base.alreadyThere || (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId)) return ride;
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
-  const quote: NovelTravelQuote = { ...base, rides: [], fare: 0, minutes: base.minutes * WALK_TIME_MULTIPLIER, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, blockedReason: null };
+  const quote: NovelTravelQuote = { ...base, rides: [], events: [], fare: 0, minutes: base.minutes * WALK_TIME_MULTIPLIER, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, blockedReason: null };
   try {
     if (!isWalkableTrip(state.locationId, locationId)) throw new Error('路程太远，只能乘车前往。');
     if (base.blockedReason && !base.blockedReason.startsWith('余额不足')) throw new Error(base.blockedReason);
@@ -978,6 +981,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     result.scene = { ...sceneCoordinates(courtEntrance.x, courtEntrance.z, courtEntrance.yaw),
       seed: result.scene.seed, encounterId: null };
   }
+  settleWalkedPlace(result);
   if (result.interior) {
     const room = getCampusInterior(result.interior.roomId)!;
     if (result.locationId !== room.id || !result.scene || sceneLocationId(result.scene.areaId) !== room.parentLocationId
@@ -995,6 +999,18 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   }
   if (!hasYen) migrateHistoricalMoney(result);
   return result;
+}
+
+/** Open ground between named places; nobody can travel here, only older saves stop on it. */
+const walkedAreaIds: ReadonlySet<string> = new Set(['campus', 'neighborhood', 'city-roads']);
+function settleWalkedPlace(state: WorldState) {
+  if (state.interior || !walkedAreaIds.has(state.locationId)) return;
+  if (state.scene && sceneLocationId(state.scene.areaId) !== state.locationId) return;
+  const from = state.scene ?? sceneLandmarks.find(point => point.id === 'south-gate')!;
+  const landmark = sceneLandmarks.reduce((best, point) =>
+    Math.hypot(point.x - from.x, point.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z) ? point : best);
+  state.locationId = sceneLocationId(landmark.id);
+  if (state.scene) state.scene = { ...sceneCoordinates(landmark.x, landmark.z, state.scene.yaw), seed: state.scene.seed, encounterId: null };
 }
 
 const isStoryNpcEncounter = (personId: string) => personId.startsWith('npc-');
@@ -1818,19 +1834,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (next.interior) return next;
       next.airTraffic = advanceAirTraffic(next.airTraffic, action.now, next.scene?.seed);
       break;
-    case 'walk': {
-      if (next.interior) throw new Error('当前在室内，请使用室内行走或先离开房间。');
-      const seed = sceneSeed(action.seed);
-      const coordinates = sceneCoordinates(action.x, action.z, action.yaw);
-      const scene: ScenePresence = { ...coordinates, seed: next.scene?.seed ?? seed, encounterId: next.scene?.encounterId ?? null };
-      if (scene.encounterId && !worldSceneRoster({ ...next, scene, locationId: sceneLocationId(scene.areaId), protagonists: worldAuthority?.protagonists }).some(({ person, canTalk }) => person.id === scene.encounterId && canTalk)) scene.encounterId = null;
-      next.scene = scene;
-      next.locationId = sceneLocationId(scene.areaId);
-      break;
-    }
     case 'encounter': {
-      if (worldAuthority?.protagonists && !next.scene) next.scene = worldScenePresence(next);
-      if (!next.scene) throw new Error('请先进入自由行走，再走到同地点行人身旁搭话。');
+      next.scene ??= worldScenePresence(next);
+      if (!next.scene) throw new Error('只有在同一地点或同一房间的人才能搭话。');
       const authorityState: WorldState = { ...next, protagonists: worldAuthority?.protagonists };
       const person = worldScenePeople(authorityState).find(person => person.id === action.personId);
       if (!person) throw new Error('这位行人不属于当前场景。');
@@ -1842,30 +1848,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (next.scene) next.scene.encounterId = null;
       break;
     }
-    case 'travel': {
-      if (isParisLocation(next.locationId) || isParisLocation(action.locationId)) {
-        return reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId });
-      }
-      if (next.interior) throw new Error('请先离开房间，再选择前往其他地点。');
-      if (requiresTransitReturn(next.locationId, next.scene)) throw new Error('当前在远郊，请到交通站乘车返回校园后再步行前往。');
-      if (action.locationId !== 'bus-stop' && !mapLocations.some(location => location.id === action.locationId)) throw new Error('不存在的地点。');
-      if (next.locationId === action.locationId) { next.scene = null; return next; }
-      if (next.player.energy < 5) throw new Error('精力不足，请先等待休息。');
-      const outlook = getRouteOutlook(next, action.locationId);
-      const minutes = 15 + outlook.extraMinutes;
-      const weather = resolveWeather(next);
-      const exposure = outdoorHealthExposure(weather, exposureSeed(next.clock, 'travel', `${next.locationId}>${action.locationId}`));
-      const weatherDrain = outdoorEnergyDrain(weather.id);
-      advance(next, minutes); next.player.energy = adjustEnergy(next.player.energy, -(5 + weatherDrain)); next.locationId = action.locationId; next.scene = null;
-      const exposed = applyOutdoorHealth(next.player, exposure);
-      next.player = exposed.player;
-      const eventNote = outlook.event ? `途中遇到${outlook.event.title}，额外停留 ${outlook.extraMinutes} 分钟。${outlook.event.description}` : '';
-      note(next, `前往${locations.find(location => location.id === action.locationId)!.name}，步行耗时 ${minutes} 分钟。${eventNote}${exposed.log ? ` ${exposed.log}` : ''}`);
-      break;
-    }
     case 'ride_transit': {
-      const currentStop = getNearbyTransitStop(next.scene, next.interior);
-      if (!currentStop) throw new Error('请先走到室外交通站候车区，再选择乘车。');
+      const currentStop = getBoardingStop(next);
+      if (!currentStop) throw new Error('请先前往有交通站的地点，再选择乘车。');
       const vehicle = transitVehicles.find(vehicle => vehicle.id === action.vehicleId);
       if (!vehicle) throw new Error('请选择都营巴士或东京Metro接驳线路。');
       const route = getTransitRoutes(currentStop.id, vehicle.id).find(route => route.stop.id === action.stopId);
@@ -1878,7 +1863,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const coordinates = sceneCoordinates(route.stop.x, route.stop.z, route.stop.yaw);
       advance(next, route.minutes);
       next.player.balance -= route.fare;
-      next.scene = { ...coordinates, seed: next.scene!.seed, encounterId: null };
+      next.scene = { ...coordinates, seed: next.scene?.seed ?? 'novel-world-v1', encounterId: null };
       next.locationId = route.stop.locationId;
       const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
       next.transit = { sequence, lastRide: { id: rideId, vehicleId: vehicle.id, fromStopId: currentStop.id, toStopId: route.stop.id, minutes: route.minutes, fare: route.fare, at } };
@@ -1900,7 +1885,11 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         const status = getLocationStatus(room.id, next.clock);
         if (!status?.isOpen) throw new Error(status ? `当前${status.label}${status.statusLabel}，开放时间 ${status.hoursLabel}。` : '当前地点没有已设定的开放安排。');
       }
-      if (!next.scene || next.locationId !== room.parentLocationId || Math.hypot(next.scene.x - room.entrance.x, next.scene.z - room.entrance.z) > INTERIOR_ENTRANCE_RANGE) throw new Error('请先走到建筑入口附近，再进入室内。');
+      if (next.locationId !== room.parentLocationId) throw new Error('请先前往建筑所在的地点，再进入室内。');
+      // Going in means walking up to the door; leaving later returns to this exact spot.
+      const outside = worldScenePresence(next);
+      next.scene = outside && Math.hypot(outside.x - room.entrance.x, outside.z - room.entrance.z) <= INTERIOR_ENTRANCE_RANGE
+        ? outside : { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed: outside?.seed ?? 'novel-world-v1', encounterId: null };
       next.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
       next.locationId = room.id;
       next.scene.encounterId = null;
@@ -1914,12 +1903,6 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       next.scene!.encounterId = null;
       next.locationId = sceneLocationId(next.scene!.areaId);
       note(next, `离开${room.label}，回到原来的室外入口位置。`);
-      break;
-    }
-    case 'interior_walk': {
-      if (!next.interior) throw new Error('请先进入室内。');
-      next.interior = { ...next.interior, ...interiorCoordinates(next.interior.roomId, action.x, action.z, action.yaw) };
-      clearIndoorEncounter(next);
       break;
     }
     case 'interior_interact': {

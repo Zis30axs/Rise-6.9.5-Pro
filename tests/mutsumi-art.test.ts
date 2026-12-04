@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { getMutsumiArt, getSakikoArt, type DowntownArtAsset, type DowntownArtId, type DowntownArtPack } from '../src/frontend/downtown-art-runtime';
 import { isMutsumiSpeaker, selectMutsumiSprite } from '../src/frontend/mutsumi-art-policy';
 import { isSakikoSpeaker, selectSakikoSprite } from '../src/frontend/sakiko-art-policy';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 
 function sprite(id: DowntownArtId): DowntownArtAsset {
   return {
@@ -61,16 +60,5 @@ describe('Mutsumi uniform art', () => {
     expect(getMutsumiArt(pack, { speaker: '丰川祥子', expression: 'smile' })).toBeNull();
     expect(getSakikoArt(pack, { speaker: '丰川祥子', expression: 'smile' })?.id).toBe('sakiko_casual_smile');
     expect(getSakikoArt(pack, { speaker: '若叶睦', expression: 'smile' })).toBeNull();
-  });
-
-  it('resolves installed art for those names from the scene character entry', () => {
-    expect(resolveSceneCharacterArt('若叶睦', '难过')).toMatchObject({
-      id: 'mutsumi_uniform_neutral_aside_2', pose: 'neutral_aside_2', expression: 'sad', outfit: 'uniform',
-      width: 768, height: 1344, anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('睦', '惊讶')?.id).toBe('mutsumi_uniform_surprised');
-    expect(resolveSceneCharacterArt('Mutsumi', 'smile')?.id).toBe('mutsumi_uniform_smile');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
-    expect(resolveSceneCharacterArt('长崎素世')).toBeNull();
   });
 });

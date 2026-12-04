@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick } from 'vue';
 import { createInitialState } from '../src/runtime/model';
 import type { ShellModel, ShellActions } from '../src/frontend/types';
-import WorldMap from '../src/frontend/WorldMap.vue';
+import { loadAtlasData } from '../src/frontend/sandbox-assets';
 const capture = vi.hoisted(() => ({ lastPan: { x: 0, y: 0 }, picks: 0 }));
 vi.mock('../src/frontend/CitySandboxScene.vue', async () => {
   const { defineComponent, h } = await import('vue');
@@ -25,6 +25,9 @@ vi.mock('../src/frontend/CitySandboxScene.vue', async () => {
     }),
   };
 });
+// The world outlines are read before the map component, as the sandbox loader does.
+await loadAtlasData();
+const { default: WorldMap } = await import('../src/frontend/WorldMap.vue');
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
@@ -39,7 +42,7 @@ it('pinches and pans a phone viewport, suppresses drag taps, then selects and fo
   const app = createApp(
     defineComponent({
       setup: () => () =>
-        h(WorldMap, { model, actions, novelMode: true, tokyoOnly: true }),
+        h(WorldMap, { model, actions, tokyoOnly: true }),
     })
   );
   app.mount(mount);

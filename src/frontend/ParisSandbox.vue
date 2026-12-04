@@ -3,19 +3,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import exhibitCss from './paris-sandbox/exhibit.css?inline';
 import city from '../../assets/paris-sandbox/places.json';
 import airportPlaces from '../../assets/paris-sandbox/airport.json';
-import airportOverview from '../../assets/paris-sandbox/stills/cdg.webp?inline';
-import terminal from '../../assets/paris-sandbox/stills/cdg-airport.webp?inline';
-import station from '../../assets/paris-sandbox/stills/paris-roissypole.webp?inline';
 import { isParisAirport, isParisLocation, parisPlaces } from '../runtime/paris';
 import type { InternationalLeg } from '../runtime/california';
+import type { SandboxAssetId } from '../runtime/sandbox-pack';
+import { sandboxAsset } from './sandbox-assets';
 import { createParisScene, type ParisArea, type Pin } from './paris-sandbox/scene';
-import overview from '../../assets/paris-sandbox/stills/paris.webp?inline';
-import eiffel from '../../assets/paris-sandbox/stills/eiffel.webp?inline';
-import arc from '../../assets/paris-sandbox/stills/arc.webp?inline';
-import louvre from '../../assets/paris-sandbox/stills/louvre.webp?inline';
-import cathedral from '../../assets/paris-sandbox/stills/notre-dame.webp?inline';
-import invalides from '../../assets/paris-sandbox/stills/invalides.webp?inline';
-import bridge from '../../assets/paris-sandbox/stills/alexandre.webp?inline';
 
 const props=withDefaults(defineProps<{
   open?: boolean; standalone?: boolean; locationId?: string; busy?: boolean;
@@ -25,7 +17,7 @@ const props=withDefaults(defineProps<{
 const emit=defineEmits<{back: []; travel:[id:string]}>();
 const area=ref<ParisArea>(isParisAirport(props.locationId) ? 'airport' : 'city');
 const places=computed(()=>area.value==='airport' ? airportPlaces : city);
-const stills:Record<string,string>={eiffel,arc,louvre,'notre-dame':cathedral,invalides,alexandre:bridge,'cdg-airport':terminal,'paris-roissypole':station};
+const stills=new Set(['eiffel','arc','louvre','notre-dame','invalides','alexandre','cdg-airport','paris-roissypole']);
 const nameOf=(id:string)=>id==='haneda-airport' ? '东京羽田国际机场' : parisPlaces.find(p=>p.id===id)?.name ?? id;
 const departures=computed(()=>props.routes.map(leg=>({ ...leg, reason:props.quote?.(leg.to)?.blockedReason })));
 function currentPin() {
@@ -38,7 +30,12 @@ const canvasKey=ref(0);
 const selected=ref(currentPin()), mode=ref<'loading'|'live'|'still'>('loading'), marks=ref(false), spinning=ref(false);
 const pins=ref<Pin[]>([]), bearing=ref(.34);
 const place=computed(()=>places.value.find(p=>p.id===selected.value));
-const poster=computed(()=>stills[selected.value]||(area.value==='airport'?airportOverview:overview));
+const posterId=computed(()=>('still-'+(stills.has(selected.value)?selected.value:area.value==='airport'?'cdg':'paris')) as SandboxAssetId);
+const poster=ref('');
+watch(posterId,async id=>{
+  const url=await sandboxAsset(id).catch(()=>'');
+  if (id===posterId.value) poster.value=url;
+},{immediate:true});
 const num=(id:string)=>String(places.value.findIndex(p=>p.id===id)+1).padStart(2,'0');
 let scene: ReturnType<typeof createParisScene>|undefined;
 let generation=0, unmounted=false;
@@ -125,7 +122,7 @@ onBeforeUnmount(()=>{unmounted=true;document.removeEventListener('visibilitychan
         <section class="pa-stage" aria-label="巴黎模型">
           <div class="pa-paper"></div>
           <canvas :key="canvasKey" ref="canvas" v-show="mode==='live'" tabindex="0" aria-label="巴黎三维模型。左右方向键旋转，加减键缩放，Home 键复位。" @keydown="key"></canvas>
-          <img v-if="mode!=='live'" class="pa-poster" :src="poster" :alt="(place?.name ?? '全景')+'的模型渲染图'">
+          <img v-if="mode!=='live' && poster" class="pa-poster" :src="poster" :alt="(place?.name ?? '全景')+'的模型渲染图'">
           <div class="pa-city"><span class="pa-country">法 国</span><div><h1 lang="fr">{{ area==='airport' ? 'Roissy' : 'Paris' }}</h1><span class="pa-zh">{{ area==='airport' ? '戴高乐机场' : '巴黎' }}</span></div></div>
           <div v-if="mode==='live'" class="pa-compass" aria-label="北向"><span>N</span><svg viewBox="0 0 44 44" :style="{transform:'rotate('+bearing+'rad)'}" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-width=".65" opacity=".35"/><path d="m22 5-4.1 17L22 20l4.1 2Z" fill="currentColor"/><path d="m22 39-4.1-17L22 24l4.1-2Z" fill="none" stroke="currentColor" stroke-width=".85"/></svg></div>
           <div v-if="marks && mode==='live'" class="pa-pins">

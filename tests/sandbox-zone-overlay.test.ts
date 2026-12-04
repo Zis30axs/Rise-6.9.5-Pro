@@ -11,6 +11,9 @@ import {
 } from '../src/frontend/sandbox-zone-overlay';
 import { mountCaliforniaMap } from '../src/frontend/california-sandbox-renderer.js';
 
+// Labels and outlines are under test here; the model file is never drawn.
+vi.mock('../src/frontend/sandbox-dev-assets', () => ({ readSandboxSource: async () => 'data:model/gltf-binary;base64,AA==' }));
+
 function stub2DCanvas(el: HTMLCanvasElement, rectWidth = 760, rectHeight = 560) {
   const ctx = {
     setTransform: vi.fn(),

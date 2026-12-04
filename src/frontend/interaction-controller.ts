@@ -11,7 +11,7 @@ export const INTERACTION_EVENT_PROBABILITY = .8;
 
 /** Pose updates and read receipts never start a gameplay interaction. */
 export function isGameplayInteraction(action: WorldAction): boolean {
-  return !['equip_item', 'unequip_item', 'receive_cafe_gift', 'choose_academics', 'walk', 'interior_walk', 'novel_approach', 'encounter', 'end_encounter', 'air_traffic_tick', 'read_phone', 'strategy', 'society', 'faction_focus'].includes(action.type);
+  return !['equip_item', 'unequip_item', 'receive_cafe_gift', 'choose_academics', 'novel_approach', 'encounter', 'end_encounter', 'air_traffic_tick', 'read_phone', 'strategy', 'society', 'faction_focus'].includes(action.type);
 }
 
 export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, 'storyItems'>): string {
@@ -28,8 +28,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
     case 'cook_cancel': return '离开厨房';
     case 'cook_settle': return '停下指针';
     case 'gift_item': return `赠送${getStoreItem(action.itemId, owner)?.name ?? '物品'}`;
-    case 'novel_travel':
-    case 'travel': return `前往${locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
+    case 'novel_travel': return `前往${locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
     case 'enter_interior': return `进入${campusInteriors.find(room => room.id === action.roomId)?.label ?? '室内'}`;
     case 'leave_interior': return '离开房间';
     case 'interior_interact': return campusInteriors.flatMap(room => room.interactions).find(item => item.id === action.interactionId)?.label ?? '室内互动';

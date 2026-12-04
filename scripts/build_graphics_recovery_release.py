@@ -11,10 +11,11 @@ OUT = ROOT / 'outputs/graphics-recovery/release'
 
 def main():
     source = (OUT.parent / 'build/immersive-shell.js').read_text(encoding='utf-8')
-    script, archive, report = externalize(source, (ROOT / 'scripts/lite_asset_loader.js').read_text(encoding='utf-8'))
+    script, archive, sandbox_zip, report = externalize(source, (ROOT / 'scripts/lite_asset_loader.js').read_text(encoding='utf-8'))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'immersive-shell-lite.js').write_text(script, encoding='utf-8')
     (OUT / 'unread-city-lite-assets.zip').write_bytes(archive)
+    (OUT / 'unread-city-sandbox.zip').write_bytes(sandbox_zip)
     build(OUT / 'immersive-shell-lite.js', OUT / 'unread-city-lite.png')
     compressed, container = compress_card_metadata((OUT / 'unread-city-lite.png').read_bytes())
     (OUT / 'unread-city-lite-tauri.png').write_bytes(compressed)

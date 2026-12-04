@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { defineAsyncComponent, computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import {mapMode} from './flat-map/preference';
 import SwitchFlatMap from './flat-map/SwitchFlatMap.vue';
-const CitySandboxScene=defineAsyncComponent(()=>import('./CitySandboxScene.vue').then(m=>m.default));
+import { SandboxCity } from './sandbox-loader';
 import { protagonistNames } from '../runtime/protagonist-world';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { getNovelBackground, novelBackgroundPhase } from './novel-backgrounds';
 import { getDowntownArtBackground, nearToyokawaEntrance } from './downtown-art-runtime';
 import { downtownArtPack } from './generated/downtown-art';
 import { PROTAGONIST_SWITCH_TIMING as timing, switchEase, type ProtagonistSwitchLease, type ProtagonistSwitchPhase } from './protagonist-switch';
-import type { SwitchSceneHandle } from './switch-camera';
 
-const props = defineProps<{ lease: ProtagonistSwitchLease; novelMode: boolean; hour: number; scene?: SwitchSceneHandle }>();
+const props = defineProps<{ lease: ProtagonistSwitchLease; hour: number }>();
 const emit = defineEmits<{ finished: []; exit: [] }>();
 const root = ref<HTMLElement>();
 const phase = ref<ProtagonistSwitchPhase>('ascent'), progress = ref(0);
@@ -21,7 +20,7 @@ let win: Window & typeof globalThis, doc: Document, shell: HTMLElement | undefin
 let frame = 0, disposed = false, skipping = false;
 let pendingFrame: ((completed: boolean) => void) | undefined;
 let observer: ResizeObserver | undefined;
-let warmedImage: HTMLImageElement | undefined, imageReady = !props.novelMode;
+let warmedImage: HTMLImageElement | undefined, imageReady = false;
 let media: MediaQueryList | undefined;
 const source = props.lease.source.mapAnchor, target = props.lease.target.mapAnchor;
 const targetName = protagonistNames[props.lease.target.protagonist];
@@ -77,17 +76,13 @@ function showFrame(next: ProtagonistSwitchPhase, t: number) {
     shell.style.setProperty('--uc-switch-scale', String(1 - .18 * lift));
     shell.style.setProperty('--uc-switch-portrait-opacity', String(1 - Math.min(1, lift * 3)));
   }
-  if (!props.novelMode) {
-    if (next === 'ascent' && !props.lease.source.interior) props.scene?.setSwitchCamera(t);
-    if (next === 'descent') props.scene?.setSwitchCamera(props.lease.target.interior ? 0 : 1 - t);
-  }
 }
 function cleanup() {
   if (disposed) return;
   disposed = true; cancelFrame(); observer?.disconnect();
   media?.removeEventListener('change', motionChanged);
   if (warmedImage) { warmedImage.onload = null; warmedImage.onerror = null; warmedImage = undefined; }
-  props.scene?.clearSwitchCamera(); props.lease.release();
+  props.lease.release();
   if (shell) {
     delete shell.dataset.protagonistSwitchPhase;
     shell.style.removeProperty('--uc-switch-scale'); shell.style.removeProperty('--uc-switch-portrait-opacity');
@@ -104,13 +99,11 @@ async function skip() {
   skipping = true; cancelFrame();
   saveSwitch();
   await nextTick();
-  props.scene?.clearSwitchCamera();
   await animate(timing.fade, t => showFrame('fade', t));
   finish();
 }
 function motionChanged(event: MediaQueryListEvent) { if (event.matches) void skip(); }
 function warmBackground() {
-  if (!props.novelMode) return;
   const endpoint = props.lease.target;
   const image = warmedImage = new win.Image();
   const background = getDowntownArtBackground(downtownArtPack, { locationId: endpoint.locationId, phase: novelBackgroundPhase(props.hour),
@@ -125,14 +118,12 @@ async function run() {
     if (media?.matches) { await skip(); return; }
     if (!await animate(timing.ascent, t => showFrame('ascent', t))) return;
     if (!await animate(timing.traverse, t => showFrame('traverse', t))) return;
-    if (!saveSwitch()) { props.scene?.clearSwitchCamera(); await animate(timing.fade, t => showFrame('fade', t)); return; }
+    if (!saveSwitch()) { await animate(timing.fade, t => showFrame('fade', t)); return; }
     showFrame('waiting', 0);
     await nextTick();
-    // Draw the incoming scene at altitude before exposing any of its pixels.
-    if (!props.novelMode) props.scene?.setSwitchCamera(props.lease.target.interior ? 0 : 1);
-    const ready = () => props.novelMode ? imageReady : props.scene?.presentationReady() ?? false;
-    if (!ready()) {
-      const complete = await animate(timing.readyTimeout, t => { if (ready()) { const done = pendingFrame; pendingFrame = undefined; if (frame) win.cancelAnimationFrame(frame); frame = 0; done?.(true); } });
+    // Keep the blackout until the incoming backdrop can be drawn in one piece.
+    if (!imageReady) {
+      const complete = await animate(timing.readyTimeout, () => { if (imageReady) { const done = pendingFrame; pendingFrame = undefined; if (frame) win.cancelAnimationFrame(frame); frame = 0; done?.(true); } });
       if (!complete || disposed) return;
     }
     await animate(timing.descent, t => showFrame('descent', t));
@@ -153,10 +144,10 @@ defineExpose({ skip });
 
 <template>
   <section ref="root" class="protagonist-switch-overlay" :class="{ 'is-night': hour < 6 || hour >= 20 }" data-protagonist-switch :data-switch-phase="phase" :data-switch-progress="progress.toFixed(3)" :data-switch-from="lease.source.protagonist" :data-switch-to="lease.target.protagonist" :data-switch-committed="committed" aria-label="角色切换">
-    <div class="protagonist-switch-map world-map" :style="{ opacity: mapOpacity }">
+    <div class="protagonist-switch-map" :class="{ 'world-map': mapMode === '3d' }" :style="{ opacity: mapOpacity }">
       <SwitchFlatMap v-if="mapMode === '2d'" :source="lease.source" :target="lease.target"
         :phase="phase" :progress="progress" :committed="committed" />
-      <CitySandboxScene v-else scope="city" :active="true" :width="size.width" :height="size.height"
+      <SandboxCity v-else scope="city" :active="true" :width="size.width" :height="size.height"
         :bearing="switchBearing" :view-scale="1" :selected-id="''"
         :location-id="lease.source.locationId" :busy="true"
         :clock-minutes="hour * 60"

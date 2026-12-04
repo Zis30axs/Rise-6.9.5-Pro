@@ -81,7 +81,7 @@
 npx playwright test --config agent-edition/playwright.config.ts
 ```
 
-或先 `npx vite --host 127.0.0.1 --port 5191 --strictPort`，打开 `http://127.0.0.1:5191/agent-edition/agent.html?run=local&presentation=novel`，通过 `window.__unreadCityAgent` 操作。详细步骤见 `agent-edition/README.md`。
+或先 `npx vite --host 127.0.0.1 --port 5191 --strictPort`，打开 `http://127.0.0.1:5191/agent-edition/agent.html?run=local`，通过 `window.__unreadCityAgent` 操作。详细步骤见 `agent-edition/README.md`。
 
 - 不得启动 GitHub Actions 或任何 CI。
 - 不得用简化解析器，也不得直接改 MVU 假装回复已经处理。

@@ -2,7 +2,7 @@ import { highland, highlandStop } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
 import type { SceneBounds } from './scene-movement';
 
-/** Illustrative local coordinates, shared by the walkable scene and its small navigation map. */
+/** Illustrative local coordinates shared by saved positions, map pins and travel rules. */
 export const sceneBounds: SceneBounds = { minX: -360, maxX: highland.maxX + 1, minZ: -220, maxZ: 260 };
 export interface SceneArea extends SceneBounds { id: string; label: string }
 export interface SceneLandmark { id: string; label: string; x: number; z: number }
@@ -43,6 +43,7 @@ export const sceneAreas: SceneArea[] = [
 // These are reachable outdoor arrival points, never building centers or teleport destinations.
 export const sceneLandmarks: SceneLandmark[] = [
   { id: 'library', label: '图书馆', x: 0, z: -6 },
+  { id: 'promenade', label: '林荫步道', x: 0, z: 15 },
   { id: 'teaching', label: '教学楼', x: 0, z: -36 },
   { id: 'residences', label: '宿舍院落', x: -49, z: -5 },
   { id: 'sports', label: '运动场', x: 46, z: -11 },

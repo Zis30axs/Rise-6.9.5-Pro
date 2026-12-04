@@ -15,7 +15,6 @@ for (const viewport of viewports) test(`CRYCHIC backpack photo ${viewport.width}
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/**', route => { unexpectedRequests.push(route.request().url()); return route.abort(); });
   await page.route('https://**', route => { unexpectedRequests.push(route.request().url()); return route.abort(); });
-  await page.addInitScript(() => localStorage.setItem('unread-city.presentation-mode.v1', 'novel'));
   await page.route('http://127.0.0.1:5204/', route => route.fulfill({ contentType: 'text/html', body: host }));
   await page.goto('/');
   await page.locator('input[type="file"]').setInputFiles(`${output}/release/unread-city-lite-assets.zip`);

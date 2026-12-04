@@ -198,7 +198,7 @@
     ],
     "source": "用户要求沙盘可双指旋转、保留连续缩放，中国与世界合为普通地图，放大到哪自动显示当地省界，添加浅3D地形和主要地标、比例尺及Open AI Map水印；地图归属一切按中国方面标准，保留架空苏联。",
     "localViews": "校园平面与沙盘保留同一场景节点和可达地点；地面连续倾斜，建筑露出完整双侧墙面、逐层窗户、屋顶及落影，按深度绘制。城市为虚构示意布局。 本次增加bearing旋转，建筑、道路、入口和标签共用旋转后的投影。",
-    "localProjection": "CampusMapScene.vue 的 SVG 几何与 HTML 标记共用像素正交投影；campus-map.css 经 shell.css 导入 Shell ShadowRoot。",
+    "localProjection": "CampusMapScene.vue 已移除；沙盘现为可选附加包，样式由 sandbox.css 汇总并在首次打开时插入 Shell ShadowRoot。",
     "geography": {
       "homeProvince": "浙江",
       "homeCity": "尚未命名，不默认指定杭州或其他现实城市",
@@ -4245,7 +4245,7 @@
   "novelModeDecision": {
     "recordedOn": "2026-10-18",
     "source": "用户要求纯小说模式、复用压缩包背景、校园仅保留更新沙盘，并接入素世Live2D、LLM台词格式及点击推进。",
-    "existing3dModePreserved": true,
+    "existing3dModePreserved": false,
     "navigation": "18 existing destinations; existing walking/transit costs; atomic save before scene change",
     "dialogue": "Pipe-delimited display rows inside strict JSON story; local expressions; click does not generate",
     "delivery": "one V2 PNG with embedded helper IIFE, phone, backgrounds and Cubism2 resources",

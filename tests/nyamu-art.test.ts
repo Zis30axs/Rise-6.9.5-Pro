@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isNyamuSpeaker, resolveNyamuExpressionPortrait } from '../src/frontend/nyamu-art';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 
 describe('祐天寺若麦 casual art', () => {
   const portrait = (emotion: string) => resolveNyamuExpressionPortrait('祐天寺若麦', emotion);
@@ -43,16 +42,7 @@ describe('祐天寺若麦 casual art', () => {
     expect(portrait('惊讶')!.exact).toBe(false);
   });
 
-  it('shows the casual set in the novel scene and on the map', () => {
-    expect(resolveSceneCharacterArt('祐天寺若麦', '开心')).toMatchObject({
-      id: 'nyamu_casual_happy', pose: 'happy', outfit: 'casual', anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('喵梦', '思考')?.id).toBe('nyamu_casual_thinking');
-    expect(resolveSceneCharacterArt('若麦', '安心')?.id).toBe('nyamu_casual_smirk');
-    expect(resolveSceneCharacterArt('bang-nyamu', '惊讶')?.id).toBe('nyamu_casual_wave');
-    expect(resolveSceneCharacterArt('祐天寺若麦')?.id).toBe('nyamu_casual_neutral');
-    expect(resolveSceneCharacterArt('八幡海铃', '开心')?.id).toBe('umiri_casual_happy');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('shows the casual set on the map', () => {
     const person = { name: '祐天寺若麦', personId: 'bang-nyamu' };
     expect(resolveMapCharacterAvatar(person)?.kind).toBe('headshot');
     expect(resolveMapCharacterAvatar(person, true)).toEqual({

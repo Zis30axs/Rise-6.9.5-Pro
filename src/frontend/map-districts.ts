@@ -1,7 +1,7 @@
 import { highland } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
 import { campusInteriors, getCampusInterior } from '../runtime/campus-interiors';
-import { mapLocations, novelDestinations } from '../runtime/model';
+import { novelDestinations } from '../runtime/model';
 import { sceneAreas, sceneBounds } from './scene-layout';
 import { isParisLocation } from '../runtime/paris';
 import { isCaliforniaLocalLocation } from '../runtime/california';
@@ -49,11 +49,7 @@ export function districtBounds(scope: LocalMapScope) {
   };
 }
 
-export function districtDestinations(scope: MapDistrictId, novelMode = false) {
-  return (novelMode ? novelDestinations : mapLocations).filter(place => !isCaliforniaLocalLocation(place.id) && !isParisLocation(place.id) && locationDistrict(place.id) === scope);
-}
-
-/** Map pins include entrances even when this play mode requires walking there. */
+/** Every place the player can travel to inside one district, including building entrances. */
 export function districtMapPlaces(scope: MapDistrictId) {
   return novelDestinations.filter(place => !isCaliforniaLocalLocation(place.id) && !isParisLocation(place.id) && locationDistrict(place.id) === scope);
 }

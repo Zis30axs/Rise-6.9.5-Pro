@@ -108,12 +108,7 @@
 .world-map .wm-region-list > button > small { display:block; font-size:9px; }
 .world-map .wm-region-list > button.active { color:#f2d6a3; background:rgba(217,199,147,.09); }
 .world-map .wm-selected-region { padding-top:16px; }
-.world-map .wm-journey-actions { display:flex; gap:8px; margin-top:14px; }
-.world-map .wm-journey-actions > button { flex:1; border:1px solid rgba(223,202,149,.35); color:#e4c996; border-radius:5px; padding:8px; font-size:11px; text-align:center; }
-.world-map .wm-draft { color:#e5d5af; background:rgba(217,199,147,.09); border-left:2px solid #c4b37e; padding:10px 12px; margin-top:14px; font-size:11px; line-height:1.9; }
 @media (max-width:760px) {
-  .uc-shell .floating-window[data-window=map] { top:84px; max-height:calc(100dvh - 202px); }
-  .uc-shell .floating-window[data-window=map] .window-content { padding:10px; }
   .world-map .wm-layout { grid-template-columns:minmax(0,1fr); gap:20px; }
   .world-map .wm-layers { gap:1px; padding:2px; }
   .world-map .wm-layers > button { min-width:0; padding:8px 5px; font-size:11px; }

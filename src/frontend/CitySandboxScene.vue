@@ -5,8 +5,7 @@ export { createSandboxCache, sandboxCacheKey } from './sandbox-cache';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TOKYO_SANDBOX_MODEL_SHA256 } from './tokyo-sandbox-map';
 import { readLocalAssetBytes } from './local-asset-buffer';
-import toyokawaTower from '../../assets/models/toyokawa-executive-tower.glb?inline';
-import tokyoModelAsset from '../../assets/models/unread-city-tokyo-sandbox.glb?inline';
+import { sandboxAsset } from './sandbox-assets';
 
 import { hitSite } from './tokyo-diorama/picking';
 import { softwareView } from './tokyo-diorama/software';
@@ -83,85 +82,11 @@ function optimizeGlbScene(root: THREE.Group) {
   }
 }
 
-const GLB_IDB_NAME = 'unread-city-tokyo-glb-cache-v1';
-const GLB_IDB_STORE = 'glb';
-
-async function readIdbCachedGlbBytes(): Promise<Uint8Array<ArrayBuffer> | undefined> {
-  if (typeof indexedDB === 'undefined' || /jsdom/i.test(navigator?.userAgent ?? '')) return undefined;
-  return new Promise(resolve => {
-    try {
-      const req = indexedDB.open(GLB_IDB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(GLB_IDB_STORE)) db.createObjectStore(GLB_IDB_STORE);
-      };
-      req.onerror = () => resolve(undefined);
-      req.onsuccess = () => {
-        const db = req.result;
-        try {
-          const tx = db.transaction(GLB_IDB_STORE, 'readonly');
-          const getReq = tx.objectStore(GLB_IDB_STORE).get(TOKYO_SANDBOX_MODEL_SHA256);
-          getReq.onsuccess = () => {
-            const val = getReq.result;
-            db.close();
-            if (val instanceof ArrayBuffer && val.byteLength === 6_230_700) {
-              resolve(new Uint8Array(val));
-            } else if (val instanceof Uint8Array && val.byteLength === 6_230_700) {
-              resolve(val as Uint8Array<ArrayBuffer>);
-            } else {
-              resolve(undefined);
-            }
-          };
-          getReq.onerror = () => { db.close(); resolve(undefined); };
-        } catch {
-          db.close();
-          resolve(undefined);
-        }
-      };
-    } catch {
-      resolve(undefined);
-    }
-  });
-}
-
-function writeIdbCachedGlbBytes(bytes: Uint8Array<ArrayBuffer>) {
-  if (typeof indexedDB === 'undefined' || /jsdom/i.test(navigator?.userAgent ?? '')) return;
-  try {
-    const req = indexedDB.open(GLB_IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(GLB_IDB_STORE)) db.createObjectStore(GLB_IDB_STORE);
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      try {
-        const tx = db.transaction(GLB_IDB_STORE, 'readwrite');
-        tx.objectStore(GLB_IDB_STORE).put(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), TOKYO_SANDBOX_MODEL_SHA256);
-        tx.oncomplete = () => db.close();
-        tx.onerror = () => db.close();
-      } catch {
-        db.close();
-      }
-    };
-  } catch {
-    /* Ignore storage quota errors */
-  }
-}
-
 /** Cold-load a private decoded tree; the Shell cache retains its complete runtime between openings. */
 async function loadTokyoGlb(assetUrl: string, templates=new Map<string,THREE.Object3D>()): Promise<THREE.Group> {
-  let bytes = assetUrl === tokyoModelAsset && assetUrl.startsWith('data:')
-    ? await readIdbCachedGlbBytes() : undefined;
-  const cached = !!bytes;
-  if (!bytes) bytes = await readLocalAssetBytes(assetUrl, 10_000_000, 'Invalid offline Tokyo model');
-  if (await sandboxSha256(bytes) !== TOKYO_SANDBOX_MODEL_SHA256) {
-    // A damaged local byte cache must not make every later retry fail forever.
-    if (!cached) throw new Error('Tokyo sandbox pack hash mismatch');
-    bytes = await readLocalAssetBytes(assetUrl, 10_000_000, 'Invalid offline Tokyo model');
-    if (await sandboxSha256(bytes) !== TOKYO_SANDBOX_MODEL_SHA256) throw new Error('Tokyo sandbox pack hash mismatch');
-  }
+  const bytes = await readLocalAssetBytes(assetUrl, 10_000_000, 'Invalid offline Tokyo model');
+  if (await sandboxSha256(bytes) !== TOKYO_SANDBOX_MODEL_SHA256) throw new Error('Tokyo sandbox pack hash mismatch');
   checkGlb(bytes);
-  if (assetUrl === tokyoModelAsset && assetUrl.startsWith('data:')) writeIdbCachedGlbBytes(bytes);
   const manager = new THREE.LoadingManager();
   manager.setURLModifier(url => {
     if (!url.startsWith('blob:')) throw new Error('External Tokyo model resource blocked');
@@ -1082,25 +1007,21 @@ async function load() {
     if (request !== epoch || !props.active || !canvas.value) return;
     const templates=architecturalTemplates();
     try {
-      const bytes=await readLocalAssetBytes(toyokawaTower,1_000_000,'Invalid Toyokawa tower');
+      const bytes=await readLocalAssetBytes(await sandboxAsset('toyokawa'),1_000_000,'Invalid Toyokawa tower');
       templates.set('toyokawa-executive-tower',(await new GLTFLoader().parseAsync(bytes.buffer,'')).scene);
     } catch { /* The registered tower's detailed parametric model is always available. */ }
-    const bundled = tokyoModelAsset;
     if (props.previewOnly) {
       pending = createGeometricPreview(templates);
       variant.value = 'procedural';
-    } else if (bundled) {
+    } else {
       try {
-        pending = await loadTokyoGlb(bundled,templates);
+        pending = await loadTokyoGlb(await sandboxAsset('tokyo'),templates);
         variant.value = 'glb';
       } catch (error) {
         console.warn('[UnreadCity] Tokyo GLB decode failed, showing geometric preview', error);
         pending = createGeometricPreview(templates);
         variant.value = 'procedural';
       }
-    } else {
-      pending = createGeometricPreview(templates);
-      variant.value = 'procedural';
     }
     if (request !== epoch || !props.active) { disposeModel(pending); return; }
     if (request !== epoch || !props.active || !canvas.value) { disposeModel(pending); return; }
@@ -1151,10 +1072,15 @@ async function load() {
       const retained=model;const retainedVariant=variant.value;if(retained){retained.removeFromParent();model=undefined}
       release();
       if(!props.active||!canvasHost.value)return;
-      const element=canvasHost.value.ownerDocument.createElement('canvas');element.className='tokyo-sandbox-canvas';canvasHost.value.replaceChildren(element);canvas.value=element;
-      model=retained??createGeometricPreview();scene=new THREE.Scene();scene.add(model);camera=new THREE.PerspectiveCamera(50,1,.25,6500);
-      software=softwareView(element,model);variant.value=retained?retainedVariant:'procedural';activePreset.value=resolveTokyoAtmosphere(props.atmosphereMode,props.clockMinutes).preset;
-      status.value='ready';render();
+      try {
+        const element=canvasHost.value.ownerDocument.createElement('canvas');element.className='tokyo-sandbox-canvas';canvasHost.value.replaceChildren(element);canvas.value=element;
+        model=retained??createGeometricPreview();scene=new THREE.Scene();scene.add(model);camera=new THREE.PerspectiveCamera(50,1,.25,6500);
+        software=softwareView(element,model);variant.value=retained?retainedVariant:'procedural';activePreset.value=resolveTokyoAtmosphere(props.atmosphereMode,props.clockMinutes).preset;
+        status.value='ready';render();
+      } catch (softwareError) {
+        console.warn('[UnreadCity] Tokyo map software view unavailable', softwareError);
+        release(); status.value='fallback';
+      }
     }
   }
 }

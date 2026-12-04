@@ -7,7 +7,7 @@ import { gameCalendar } from '../runtime/game-calendar';
 import { invitationCards, invitationContactIdentity, invitationDraftError, invitationDraftText, defaultInvitationTime, type InvitationShelf } from './invitation-book';
 import type { ShellModel } from './types';
 
-const props = defineProps<{ model: ShellModel; novelMode: boolean; nearbyPersonIds: string[] }>();
+const props = defineProps<{ model: ShellModel; nearbyPersonIds: string[] }>();
 const emit = defineEmits<{ compose: [text: string]; travel: [id: string] }>();
 const owner = computed(() => activeProtagonist(props.model.state));
 const cards = computed(() => invitationCards(props.model.state));
@@ -38,7 +38,7 @@ const target = computed(() => props.model.state.contacts.find(item => item.id ==
 const canMeet = computed(() => !!target.value && [target.value.id, target.value.sourcePersonId].some(id => !!id && props.nearbyPersonIds.includes(id)));
 const places = locations.filter(item => item.id !== 'court-hearing');
 const placeName = (id: string) => locations.find(item => item.id === id)?.name ?? '约定地点';
-const travelQuote = computed(() => selected.value && props.novelMode ? getNovelTravelQuote(props.model.state, selected.value.locationId) : null);
+const travelQuote = computed(() => selected.value ? getNovelTravelQuote(props.model.state, selected.value.locationId) : null);
 const atDestination = computed(() => selected.value?.locationId === (props.model.state.interior?.roomId ?? props.model.state.locationId));
 const travelBlocked = computed(() => props.model.busy || atDestination.value || !!travelQuote.value?.blockedReason);
 const draft = computed(() => ({ name: target.value?.name ?? '', source: source.value, date: date.value, time: time.value,

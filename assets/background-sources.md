@@ -57,3 +57,7 @@
 来源为[《MyGO!!!!!》第 3 话约 03:30 的场面截图](https://www.pttweb.cc/bbs/C_Chat/M.1737050843.A.393)。以动画帧为参考去除人物和字幕、补绘完整拱门与两侧环境；成品是改编素材，并非官方独立背景。
 
 小说模式使用 1280×720 WebP（209906 字节），固定绑定 `tsukinomori-gate`。从东京地图神田川一带的校外正门到达，不开放校内区域。夜晚与黄昏使用现有遮罩，仍是同一张日景。
+
+## RiNG 大厅与排练室背景（2026-12-03）
+
+用户提供两张 PNG（`素材/Ring/大厅.png`、`素材/Ring/排练室.png`，均为 1672×941），按原尺寸转为 WebP（质量 88、method 6，不裁切），绑定小说模式的 `ring-desk` 与 `ring-studio`。哈希与体积见 [ring-source.json](backgrounds/ring-source.json)。

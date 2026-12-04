@@ -16,7 +16,8 @@ function world() {
   return parseState(enabled);
 }
 function atGate() {
-  return reduceState(world(), { type: 'walk', x: 0, z: 29, yaw: 0, seed: 'third-protagonist' });
+  return parseState({ ...world(), locationId: 'gate',
+    scene: { x: 0, z: 29, yaw: 0, areaId: 'south-gate', seed: 'third-protagonist', encounterId: null } });
 }
 
 describe('third protagonist accounts and timeline', () => {
@@ -141,7 +142,7 @@ describe('third protagonist accounts and timeline', () => {
 
     const state = world();
     expect(personState(state, 'soyo').contacts.map(contact => contact.id)).toEqual(['protagonist-sakiko', 'bang-tomori', 'bang-anon', 'bang-taki', 'bang-rana', 'bang-mutsumi', 'nagasaki-mother']);
-    expect(personState(state, 'sakiko').contacts.map(contact => contact.id)).toEqual(['protagonist-soyo', 'bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu']);
+    expect(personState(state, 'sakiko').contacts.map(contact => contact.id)).toEqual(['protagonist-soyo', 'bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu', 'toyokawa-mizuho']);
     expect(personState(state, 'soyo').phone).toEqual([]);
     expect(personState(state, 'sakiko').phone).toEqual([]);
 

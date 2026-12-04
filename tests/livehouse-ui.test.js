@@ -5,7 +5,8 @@ import LivehousePanel from '../src/frontend/LivehousePanel.vue';
 import Messages from '../src/frontend/phone/Messages.vue';
 import Bands from '../src/frontend/phone/Bands.vue';
 import { livehousePhoneView } from '../src/runtime/livehouse';
-import { createInitialState, reduceState } from '../src/runtime/model';
+import { createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
 
@@ -81,7 +82,27 @@ describe('native band app',()=>{
   it.each([['soyo','computer-science',true],['sakiko','computer-science',true],['emma',null,false],['renako',null,false],['emma','computer-science',false],['renako','computer-science',false],['emma','music',true],['renako','music',true]])('shows the band app only to band protagonists and music majors, never inside Messages: %s / %s',async(owner,major,allowed)=>{
     const x=inbox(owner,major);expect(livehousePhoneView(x.m.state,owner).canManage).toBe(allowed);expect(x.button('我的乐队')).toBeUndefined();
     await x.click(x.root.querySelector('[data-thread]'));expect(x.button('我的乐队')).toBeUndefined();expect(x.replies).toEqual([]);
-    const y=bandApp(owner,major);expect(!!y.button('发送邀请链接')).toBe(allowed);
+    const y=bandApp(owner,major);
+    // Being allowed to run a band is not membership: Emma and Renako start without one, so there is nothing to invite into yet.
+    expect([...y.root.querySelectorAll('h3')].some(h=>h.textContent==='邀请记录')).toBe(allowed);
+    const member=owner==='soyo'||owner==='sakiko';
+    expect(!!y.button('发送邀请链接')).toBe(member);
+    expect(y.root.textContent.includes(allowed?'还没有加入的乐队。':'还没有加入乐队。')).toBe(!member);
+  });
+  it.each(['emma','renako'])('lets music major %s send an invitation once a band is registered',async owner=>{
+    const x=bandApp(owner,'music',state=>{
+      guest(state);
+      const room=getCampusInterior('livehouse');state.locationId=room.id;
+      state.scene={x:room.entrance.x,z:room.entrance.z,yaw:0,areaId:room.parentLocationId,seed:'livehouse-ui',encounterId:null};
+      state.interior={roomId:room.id,x:3.2,z:-1.2,yaw:0,activityId:null,lastRest:null,lastStudy:null};
+      Object.assign(state,reduceState(parseState(state),{type:'interior_interact',interactionId:'livehouse-create-band',registration:{id:'own-band',name:'自建乐队',founderRole:'vocal'}}));
+    });
+    expect(x.root.textContent).toContain('自建乐队');expect(x.root.textContent).not.toContain('还没有加入');
+    const values=['own-band','guest-drummer','drums'];
+    for(const [i,field] of [...x.root.querySelectorAll('select')].entries()){field.value=values[i];field.dispatchEvent(new Event('change',{bubbles:true}));}
+    await nextTick();await x.click(x.button('发送邀请链接'));
+    expect(x.m.state.livehouse.invitations).toMatchObject([{bandId:'own-band',from:owner,personId:'guest-drummer',role:'drums',status:'pending'}]);
+    expect(x.root.textContent).toContain('鼓 · 等待回复');expect(x.replies).toEqual([]);
   });
   it('preserves the form on a world update; only an explicit request calls for an invitation reply',async()=>{
     const x=bandApp('soyo',null,guest);

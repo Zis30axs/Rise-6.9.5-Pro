@@ -76,7 +76,7 @@ function currentOfferedCheck(state: WorldState) {
 }
 
 function eligibleTrigger(action: WorldAction): boolean {
-  return ['travel', 'novel_travel', 'enter_interior', 'location_service', 'pack_service', 'interior_interact', 'wait'].includes(action.type);
+  return ['novel_travel', 'enter_interior', 'location_service', 'pack_service', 'interior_interact', 'wait'].includes(action.type);
 }
 
 function giftText(giverId: string, owner: ProtagonistId): string {

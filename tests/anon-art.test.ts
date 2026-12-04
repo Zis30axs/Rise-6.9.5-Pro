@@ -3,7 +3,6 @@ import { isAnonSpeaker, selectAnonSprite } from '../src/frontend/anon-art-policy
 import { getAnonArt, getMutsumiArt, getSakikoArt, type DowntownArtAsset, type DowntownArtId, type DowntownArtPack } from '../src/frontend/downtown-art-runtime';
 import { isMutsumiSpeaker } from '../src/frontend/mutsumi-art-policy';
 import { isSakikoSpeaker } from '../src/frontend/sakiko-art-policy';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 
 function sprite(id: DowntownArtId, sha = 'ab'.repeat(32)): DowntownArtAsset {
   return {
@@ -65,17 +64,5 @@ describe('Anon uniform art', () => {
     expect(getMutsumiArt(pack, { speaker: '若叶睦', expression: 'neutral' })?.id).toBe('mutsumi_uniform_neutral');
     expect(getSakikoArt(pack, { speaker: '丰川祥子', expression: 'smile' })?.id).toBe('sakiko_casual_smile');
     expect(getSakikoArt(pack, { speaker: '千早爱音', expression: 'smile' })).toBeNull();
-  });
-
-  it('resolves installed art for those names from the scene character entry', () => {
-    expect(resolveSceneCharacterArt('千早爱音', '开心')).toMatchObject({
-      id: 'anon_uniform_cheerful', pose: 'cheerful', expression: 'smile', outfit: 'uniform',
-      width: 768, height: 1344, anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('爱音', '惊讶')?.id).toBe('anon_uniform_surprised');
-    expect(resolveSceneCharacterArt('愛音', '生气')?.id).toBe('anon_uniform_confident');
-    expect(resolveSceneCharacterArt('Anon')?.id).toBe('anon_uniform_smile');
-    expect(resolveSceneCharacterArt('若叶睦', 'neutral')?.id).toBe('mutsumi_uniform_neutral');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
   });
 });

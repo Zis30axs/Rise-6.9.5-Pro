@@ -31,7 +31,7 @@ import type { ShellActions, ShellModel } from './types';
 import WardrobePanel from './WardrobePanel.vue';
 
 type Panel = 'phone' | 'map' | 'schedule' | 'status' | 'abilities' | 'society' | 'focus' | 'decisions';
-const props = defineProps<{ panel: Panel; model: ShellModel; actions: ShellActions; novelMode?: boolean; refreshToken?: number }>();
+const props = defineProps<{ panel: Panel; model: ShellModel; actions: ShellActions; refreshToken?: number }>();
 const emit = defineEmits<{ compose: [name: string]; invitations: []; transit: []; travelled: []; store: []; inventory: []; phone: []; stock: [code: string] }>();
 const labels: Record<Panel, string> = {
   phone: '演示手机消息', map: '探索地图', schedule: '今日日程', status: '个人状态与日记', abilities: '能力体系 · 星盘与专长', society: '阵营与社交圈', focus: '个人国策与决议', decisions: '日常决议终端',
@@ -51,11 +51,9 @@ const upcomingOccasions = computed(() => upcomingGameCalendarOccasions(props.mod
 const unread = computed(() => props.model.state.phone.filter(item => !item.read).length);
 const activeContact = computed(() => props.model.state.contacts.find(item => item.id === selectedContactId.value) ?? props.model.state.contacts[0]);
 const contactMessages = computed(() => props.model.state.phone.filter(item => item.npcId === activeContact.value?.id));
-const stockReviews = computed(() => props.novelMode
-  ? props.model.state.protagonists?.devices[protagonist.value].calendar
-    .filter(event => event.stockCode && Math.floor(event.start / 1440) === props.model.state.clock.day - 1)
-    .sort((a,b)=>a.start-b.start) ?? []
-  : []);
+const stockReviews = computed(() => props.model.state.protagonists?.devices[protagonist.value].calendar
+  .filter(event => event.stockCode && Math.floor(event.start / 1440) === props.model.state.clock.day - 1)
+  .sort((a,b)=>a.start-b.start) ?? []);
 const reviewTime = (start: number) => `${String(Math.floor(start / 60) % 24).padStart(2,'0')}:${String(start % 60).padStart(2,'0')}`;
 const completedPlans = computed(() => props.model.state.schedule.filter(item => item.done).length);
 const storeAvailability = computed(() => getStoreAvailability(props.model.state));
@@ -84,15 +82,10 @@ const instrument = computed(() => instrumentSkill(props.model.state));
 const unreadFor = (npcId: string) => props.model.state.phone.filter(item => item.npcId === npcId && !item.read).length;
 const locationName = (id: string) => locations.find(item => item.id === id)?.name ?? '未知地点';
 async function travelToPlan(locationId: string) {
-  const destination = props.novelMode ? locationId : getCampusInterior(locationId)?.parentLocationId ?? locationId;
-  if (await runInteraction(props.model, props.actions, { type: props.novelMode ? 'novel_travel' : 'travel', locationId: destination })) {
-    if (props.novelMode) emit('travelled');
-  }
+  if (await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId })) emit('travelled');
 }
 function courseTravelBlocked(locationId: string) {
-  if (props.novelMode) return getNovelTravelQuote(props.model.state, locationId).blockedReason;
-  if (props.model.state.interior && props.model.state.locationId !== locationId) return '先离开当前房间，再前往建筑入口。';
-  return null;
+  return getNovelTravelQuote(props.model.state, locationId).blockedReason;
 }
 const airNow = ref(Date.now());
 const activeAirliner = computed(() => getActiveAirliner(props.model.state.airTraffic, airNow.value));
@@ -142,10 +135,10 @@ onBeforeUnmount(() => { if (airBoundaryTimer) clearTimeout(airBoundaryTimer); })
       </div>
     </template>
 
-    <template v-else-if="panel === 'map'"><WorldMap :model="model" :actions="actions" :novel-mode="novelMode" :refresh-token="refreshToken" @travelled="emit('travelled')" /></template>
+    <template v-else-if="panel === 'map'"><WorldMap :model="model" :actions="actions" :refresh-token="refreshToken" @travelled="emit('travelled')" /></template>
 
     <template v-else-if="panel === 'schedule'">
-      <AcademicTimetable v-if="model.state.academics" :major-id="model.state.academics.majorId" :day="model.state.clock.day" :hour="model.state.clock.hour" :minute="model.state.clock.minute" :busy="model.busy" :current-location-id="model.state.locationId" :travel-label="novelMode ? '前往课程地点' : '前往建筑入口'" :blocked-reason="courseTravelBlocked" @travel="travelToPlan" />
+      <AcademicTimetable v-if="model.state.academics" :major-id="model.state.academics.majorId" :day="model.state.clock.day" :hour="model.state.clock.hour" :minute="model.state.clock.minute" :busy="model.busy" :current-location-id="model.state.locationId" travel-label="前往课程地点" :blocked-reason="courseTravelBlocked" @travel="travelToPlan" />
       <div class="wp-day-summary"><div><h2>{{ calendarLabel }} · {{ civilDay.weekdayLabel }}</h2><p>第 {{ model.state.clock.day }} 天 · {{ time }} · {{ weatherText }} · {{ currentLocation?.name }}</p></div><span class="wp-badge">已完成 {{ completedPlans }} / {{ model.state.schedule.length }} 项</span></div>
       <p v-if="registration && !model.state.academics" class="wp-footnote">{{ registration }}</p>
       <section data-calendar-observances aria-label="游戏节假日与人物生日">
@@ -192,7 +185,7 @@ onBeforeUnmount(() => { if (airBoundaryTimer) clearTimeout(airBoundaryTimer); })
     <template v-else-if="panel === 'status'">
       <StrategyStatusHero :state="model.state" />
       <StoryEngineSettings :memory-scope="model.memoryScope || ''" />
-      <WardrobePanel v-if="novelMode" :model="model" :actions="actions" />
+      <WardrobePanel :model="model" :actions="actions" />
       <details v-if="model.state.protagonists" class="wp-status-section" data-testid="protagonist-recap" :data-owner="protagonist" open>
         <summary>{{ protagonistNames[protagonist] }} · 各自的日常</summary>
         <p class="wp-footnote">这是你亲历或已留下记录的事情。继续故事时，会从这些经历接着写。</p>

@@ -45,7 +45,7 @@ describe('清告家：祥子的第二住所', () => {
     expect(sakiko.content).toContain('2025年8月之前已搬回位于目白台的丰川宅邸居住');
     expect(sakiko.content).toContain('父亲丰川清告并未随她搬回');
     expect(sakiko.content).toContain('可自由往来丰川宅邸与清告家两地');
-    expect(sakiko.content).toContain('清告目前是否还在酗酒、靠什么生活尚未设定');
+    for (const entry of [sakiko, father]) expect(entry.content).toContain('清告正在戒酒，偶尔仍会复饮，靠在一家小型不动产中介做兼职维持生活');
     const antiOmniscience = coreWorldbook.entries.find(entry => entry.name.includes('视角边界'))!;
     expect(antiOmniscience.content).toContain('清告家及艾玛与雪的合租屋都是私人住宅');
     const downtown = sakikoDowntownWorldbook.entries.find(entry => entry.name.includes('目白台'))!;

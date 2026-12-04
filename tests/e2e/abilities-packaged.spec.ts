@@ -16,7 +16,6 @@ for (const viewport of viewports) {
     await page.setViewportSize(viewport);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.addInitScript(() => localStorage.setItem('unread-city.presentation-mode.v1', 'novel'));
     // No Vite entry or CSS: use the same IIFE and ZIP that ship inside the card.
     await page.route('http://127.0.0.1:5178/', route => route.fulfill({
       contentType: 'text/html', body: host,

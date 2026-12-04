@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { InternationalLeg } from '../runtime/california';
 import atlas from '../../assets/california-sandbox/sandbox.json';
-import terrain from '../../assets/california-sandbox/sandbox.glb?inline';
+import { sandboxAsset } from './sandbox-assets';
 import { mountCaliforniaMap } from './california-sandbox-renderer.js';
 
 type Place = { id: string; name: string; subtitle: string; description: string };
@@ -69,7 +69,7 @@ watch(() => props.locationId, id => {
 watch(() => props.routes, syncMap);
 onMounted(() => {
   if (!mapRoot.value) return;
-  scene = mountCaliforniaMap(mapRoot.value, atlas, terrain, {
+  scene = mountCaliforniaMap(mapRoot.value, atlas, sandboxAsset('california'), {
     locationId: props.locationId,
     selectedId: selectedId.value,
     onSelect: selectPlace,

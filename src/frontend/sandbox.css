@@ -1,0 +1,7 @@
+/* Styles of the optional 3D sandbox. Loaded together with the sandbox, never by the shell. */
+@import './world-map.css';
+@import './sandbox-zone-overlay.css';
+@import './beijing-sandbox.css';
+@import './california-sandbox.css';
+@import './campus-map.css';
+@import './atlas-scene.css';

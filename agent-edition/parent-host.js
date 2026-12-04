@@ -2,7 +2,6 @@
 (function installParentHost() {
   const params = new URLSearchParams(location.search);
   const run = /^[a-z0-9-]{1,40}$/.test(params.get('run') || '') ? params.get('run') : 'local';
-  const presentation = params.get('presentation') === 'novel' ? 'novel' : '';
   const ctx = {
     characterId: 0,
     groupId: null,
@@ -106,6 +105,6 @@
   const frame = document.createElement('iframe');
   frame.id = 'agent-helper';
   frame.hidden = true;
-  frame.src = '/agent-edition/helper.html?run=' + encodeURIComponent(run) + (presentation ? '&presentation=novel' : '');
+  frame.src = '/agent-edition/helper.html?run=' + encodeURIComponent(run);
   document.body.append(frame);
 })();

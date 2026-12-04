@@ -51,4 +51,9 @@
   .novel-backdrop:is([data-novel-background='asukayama'], [data-novel-background='asukayama-park']) .novel-backdrop__image {
     object-position: 35% center;
   }
+
+  /* RiNG: keep the counter sign and the drum kit in frame. */
+  .novel-backdrop:is([data-novel-background='ring-desk'], [data-novel-background='ring-studio']) .novel-backdrop__image {
+    object-position: 15% center;
+  }
 }

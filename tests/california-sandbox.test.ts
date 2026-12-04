@@ -11,7 +11,7 @@ const drawing = vi.hoisted(() => ({
   setScope: vi.fn(), zoomBy: vi.fn(), rotate: vi.fn(), reset: vi.fn(), selectSight: vi.fn(),
 }));
 vi.mock('../src/frontend/california-sandbox-renderer.js', () => ({ mountCaliforniaMap: drawing.mount }));
-vi.mock('../assets/california-sandbox/sandbox.glb?inline', () => ({ default: 'data:model/gltf-binary;base64,AA==' }));
+vi.mock('../src/frontend/sandbox-dev-assets', () => ({ readSandboxSource: async () => 'data:model/gltf-binary;base64,AA==' }));
 
 const apps: App[] = [];
 beforeEach(() => {

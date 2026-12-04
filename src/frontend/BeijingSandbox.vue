@@ -7,7 +7,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import atlas from '../../assets/beijing-sandbox/sandbox.json';
-import terrainUrl from '../../assets/beijing-sandbox/sandbox.glb?inline';
+import { sandboxAsset } from './sandbox-assets';
 import type { InternationalLeg } from '../runtime/california';
 import { beijingLocalTime, isBeijingLocation } from '../runtime/beijing';
 import { arrangeMapLabels, type MapLabelCandidate } from './map-label-layout';
@@ -368,7 +368,7 @@ async function getModelBytes(url: string, signal: AbortSignal): Promise<ArrayBuf
     if (!response.ok) throw new Error('离线 GLB Blob 读取失败');
     return response.arrayBuffer();
   }
-  throw new Error('北京 GLB 必须随角色卡离线打包');
+  throw new Error('北京沙盘只读取本地素材');
 }
 const loadAbort = new AbortController();
 async function load() {
@@ -385,7 +385,7 @@ async function load() {
     renderer = gl;
     gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
     resize();
-    const bytes = await getModelBytes(terrainUrl, loadAbort.signal);
+    const bytes = await getModelBytes(await sandboxAsset('beijing'), loadAbort.signal);
     if (disposed) return;
     const gltf = await new GLTFLoader().parseAsync(bytes, '');
     if (disposed) return;

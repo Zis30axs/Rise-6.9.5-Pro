@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isUikaSpeaker, resolveUikaExpressionPortrait } from '../src/frontend/uika-art';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 
 describe('三角初华 casual art', () => {
   const portrait = (emotion: string) => resolveUikaExpressionPortrait('三角初华', emotion);
@@ -37,14 +36,7 @@ describe('三角初华 casual art', () => {
     expect(portrait('惊讶')!.src).toBe(portrait('开心')!.src);
   });
 
-  it('shows the casual set in the novel scene and on the map', () => {
-    expect(resolveSceneCharacterArt('三角初华', '开心')).toMatchObject({
-      id: 'uika_casual_happy', pose: 'happy', outfit: 'casual', anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('初华', '害羞')?.id).toBe('uika_casual_shy');
-    expect(resolveSceneCharacterArt('bang-uika', '思考')?.id).toBe('uika_casual_reserved');
-    expect(resolveSceneCharacterArt('三角初华', '安心')?.id).toBe('uika_casual_confident');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('shows the casual set on the map', () => {
     const person = { name: '三角初华', personId: 'bang-uika' };
     expect(resolveMapCharacterAvatar(person)?.kind).toBe('headshot');
     expect(resolveMapCharacterAvatar(person, true)).toEqual({

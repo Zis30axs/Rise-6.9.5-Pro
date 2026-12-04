@@ -407,7 +407,6 @@ export function mountShell(
     session, current: () => !dead && bridge.session() === session,
     // Projections only read committed state. Mutating commands still parse, reduce and save before publication.
     busy: () => model.busy || !!model.switchingProtagonist || doc.hidden, state: () => toRaw(model.state),
-    presentation: () => phoneAnchor?.dataset.phonePresentation==='scene'?'scene':'novel',
     requestReply: requestPhoneReply,
     openStory(id, viewpoint) { model.phoneSceneJump = { id, viewpoint, token: ++phoneSceneJumpToken }; },
     commit(action) {

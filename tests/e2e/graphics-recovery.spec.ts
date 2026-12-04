@@ -1,8 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { enableSandbox } from './sandbox-pack';
 
-// This suite exercises the legacy 3D controls/graphics explicitly. New devices default to 2D.
-test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('unread-city.map.view.v1','3d'));});
+// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
+test.beforeEach(({ page }) => enableSandbox(page));
 
 const folder = 'outputs/graphics-recovery';
 const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 800 },
@@ -23,7 +24,6 @@ for (const viewport of viewports) {
     await page.setViewportSize(viewport);
     const errors: string[] = [], requests: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.addInitScript(() => localStorage.setItem('unread-city.presentation-mode.v1', 'novel'));
     await page.route('http://127.0.0.1:5197/', route => route.fulfill({ contentType: 'text/html', body: host }));
     await page.route('**/api/**', route => { requests.push(route.request().url()); return route.abort(); });
     await page.route('https://**', route => { requests.push(route.request().url()); return route.abort(); });

@@ -5,10 +5,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
   test(`2D switch moves the camera before changing protagonist at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.addInitScript(() => {
-      localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
-      localStorage.setItem('unread-city.map.view.v1', '2d');
-    });
+    await page.addInitScript(() => localStorage.setItem('unread-city.map.view.v1', '2d'));
     await page.goto('/');
     await page.locator('[data-academic-major="computer-science"]').click();
     await page.locator('[data-academic-confirm]').click();
@@ -36,7 +33,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
 for (const width of [320, 390, 1440]) {
   test(`flat map region menu and theme control at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-    await page.addInitScript(() => localStorage.setItem('unread-city.presentation-mode.v1', 'novel'));
     await page.goto('/');
     await page.locator('[data-academic-major="computer-science"]').click();
     await page.locator('[data-academic-confirm]').click();

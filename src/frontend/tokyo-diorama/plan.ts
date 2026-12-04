@@ -1045,6 +1045,7 @@ for (let j = 0; j < zs.length - 1; j++)
   }
 const groups: Record<string, string[]> = {
   library: ['library', 'study-room'],
+  gate: ['gate', 'promenade'],
   teaching: ['teaching', 'classroom'],
   dorm: ['dorm', 'dorm-room'],
   'street-cafe': ['street-cafe', 'margo-cafe-room'],
@@ -1057,7 +1058,7 @@ const groups: Record<string, string[]> = {
     'observation-roof',
     'cosplay-convention',
   ],
-  ring: ['ring-entrance', 'ring-desk'],
+  ring: ['ring-entrance', 'ring-desk', 'ring-studio'],
   clinic: ['clinic', 'clinic-room'],
   'onigawara-laundry': ['onigawara-laundry', 'onigawara-laundry-home'],
   circle: ['circle', 'circle-cafe', 'circle-studio'],

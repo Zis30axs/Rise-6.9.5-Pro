@@ -10,7 +10,6 @@ import { isMutsumiSpeaker } from '../src/frontend/mutsumi-art-policy';
 import { isNagasakiMotherSpeaker, nagasakiMotherPoses, selectNagasakiMotherSprite } from '../src/frontend/nagasaki-mother-art-policy';
 import { isRaanaSpeaker } from '../src/frontend/raana-art-policy';
 import { isSakikoSpeaker } from '../src/frontend/sakiko-art-policy';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 import { isTakiSpeaker } from '../src/frontend/taki-art-policy';
 import { isTomoriSpeaker } from '../src/frontend/tomori-art-policy';
 import worldbook from '../src/worldbook/bang-dream-canon.json';
@@ -107,20 +106,7 @@ describe('Nagasaki mother suit art', () => {
     expect(getSakikoArt(pack, { speaker: '长崎夫人', expression: 'smile' })).toBeNull();
   });
 
-  it('resolves installed art for those names from the scene, novel pack and map', () => {
-    expect(resolveSceneCharacterArt('长崎夫人', '开心')).toMatchObject({
-      id: 'nagasaki_mother_suit_smile', pose: 'smile', expression: 'smile', outfit: 'suit',
-      width: 768, height: 1344, anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('素世妈妈', '生气')?.id).toBe('nagasaki_mother_suit_neutral');
-    expect(resolveSceneCharacterArt('素世的母亲', '惊讶')?.id).toBe('nagasaki_mother_suit_surprised');
-    expect(resolveSceneCharacterArt('长崎妈妈', '难过')?.id).toBe('nagasaki_mother_suit_surprised');
-    expect(resolveSceneCharacterArt('素世的妈妈', '害羞')?.id).toBe('nagasaki_mother_suit_surprised');
-    expect(resolveSceneCharacterArt('nagasaki-mother')?.id).toBe('nagasaki_mother_suit_neutral');
-    expect(resolveSceneCharacterArt('长崎素世')).toBeNull();
-    expect(resolveSceneCharacterArt('素世')).toBeNull();
-    expect(resolveSceneCharacterArt('高松灯', 'neutral')?.id).toBe('tomori_uniform_neutral');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('resolves installed art for those names from the novel pack and map', () => {
     const installed = getNagasakiMotherArt(downtownArtPack, { speaker: '长崎夫人', expression: 'neutral' });
     expect(installed).toMatchObject({ id: 'nagasaki_mother_suit_neutral', outfit: 'suit', pose: 'neutral', width: 768, height: 1344, anchor: [384, 1280] });
     expect(installed?.src.startsWith('data:image/webp;base64,')).toBe(true);

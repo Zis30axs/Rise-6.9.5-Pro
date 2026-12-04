@@ -11,8 +11,6 @@ const fake = vi.hoisted(() => ({ loads: vi.fn(), sources: vi.fn() }));
 vi.mock('../src/frontend/live2d-soyo-runtime', () => ({ createSoyoPortrait: fake.loads }));
 vi.mock('../src/frontend/live2d-ensemble-assets', () => ({ createEnsembleSource: fake.sources }));
 vi.mock('../src/frontend/shell-layout', () => ({ bindShellLayout: () => ({ dispose() {} }) }));
-vi.mock('../src/frontend/InteractiveScene.vue', () => ({ default: defineComponent({ render: () => null }) }));
-vi.mock('../src/frontend/InteriorScene.vue', () => ({ default: defineComponent({ render: () => null }) }));
 vi.mock('../src/frontend/ProtagonistSwitchOverlay.vue', () => ({ default: defineComponent({
   props: ['lease'], emits: ['finished'], setup(props, { emit }) {
     return () => h('div', { 'data-switch-fixture': '' }, [
@@ -23,7 +21,7 @@ vi.mock('../src/frontend/ProtagonistSwitchOverlay.vue', () => ({ default: define
 }) }));
 let app: App | undefined;
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
+  localStorage.clear(); sessionStorage.clear();
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
   const status: Live2dPackStatus = { installed: true, enabled: true, generation: 1, pack: 'switch',

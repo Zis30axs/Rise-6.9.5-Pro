@@ -23,12 +23,12 @@ npx vite --host 127.0.0.1 --port 5191 --strictPort
 浏览器访问：
 
 ```text
-http://127.0.0.1:5191/agent-edition/agent.html?run=local&presentation=novel
+http://127.0.0.1:5191/agent-edition/agent.html?run=local
 ```
 
 `run` 只接受小写英文、数字和连字符。它会把长期记忆放进单独的 IndexedDB：`unread-city-agent-<run>`。玩家正式记忆库 `unread-city-memory-v1` 不会被这个入口打开。聊天变量只留在本次页面内存里，编号一律以 `agent-` 开头，不会写入酒馆里的真实聊天。
 
-`presentation=novel` 会把这次浏览器里的阅读方式记为纯小说。不要在存有正式进度的日常浏览器配置里打开这个页面。
+不要在存有正式进度的日常浏览器配置里打开这个页面。
 
 游戏手机使用 `src/frontend/phone/` 的实际 Vue 界面，不生成占位模块。
 

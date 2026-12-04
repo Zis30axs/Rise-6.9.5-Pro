@@ -5,5 +5,6 @@ import { unreadCityOfflinePackPlugin } from './offline-pack-plugin';
 export default defineConfig({
   assetsInclude: ['**/*.glb'],
   plugins: [unreadCityOfflinePackPlugin(), vue()],
-  test: { environment: 'jsdom', include: ['tests/**/*.test.ts', 'tests/**/*.test.js'] },
+  // Model decoding and page mounts share the CPU when every file runs in parallel.
+  test: { environment: 'jsdom', testTimeout: 30_000, include: ['tests/**/*.test.ts', 'tests/**/*.test.js'] },
 });

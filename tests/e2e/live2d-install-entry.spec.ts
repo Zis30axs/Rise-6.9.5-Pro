@@ -8,7 +8,6 @@ test('Lite exposes Live2D installation inside the card settings and clears it on
     '<div id="unread-city-live2d-import"></div><script src="/dist/immersive-shell-lite.js"></script>',
   );
   await page.route('http://127.0.0.1:5178/', route => route.fulfill({ contentType: 'text/html', body: html }));
-  await page.addInitScript(() => localStorage.setItem('unread-city.presentation-mode.v1', 'novel'));
   await page.goto('/');
 
   const core = page.locator('#unread-city-lite-import');

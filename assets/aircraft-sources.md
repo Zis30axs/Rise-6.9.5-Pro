@@ -1,6 +1,6 @@
 # 空中飞机模型
 
-`models/ambient-aircraft.glb` 是用户提供的 `russian_su-30sm_45_blue.glb` 的远空低细节派生资产，随前端内嵌到同一助手脚本和角色卡 PNG。原始文件不复制进仓库，运行时不下载模型、解码器或贴图。
+`models/ambient-aircraft.glb` 是用户提供的 `russian_su-30sm_45_blue.glb` 的远空低细节派生资产，原供已移除的漫游场景使用，已从仓库删除，需要时按下方步骤重建。原始文件不复制进仓库，运行时不下载模型、解码器或贴图。
 
 ## 原文件内置署名
 
@@ -19,7 +19,7 @@
 
 - 普通、自包含的 glTF 2.0 二进制 GLB，无 Draco、meshopt、量化等扩展，无外链 URI，无骨骼或动画；运行时不需要解码器。
 - 已烘焙源根节点变换，**Y 轴向上、机头朝 +Z、翼展沿 X**，保持原始米制比例。以飞行方向计算 Y 轴旋转即可。模型包围盒约为 **14.81 × 5.68 × 21.28 米（X / Y / Z）**，中心未重置；Z 范围为 -8.25 至 +13.03 米。
-- 详细体积、三角形数、误差与 SHA-256 由生成工具写入 [`models/ambient-aircraft.stats.json`](models/ambient-aircraft.stats.json)，以该文件为准。
+- 详细体积、三角形数、误差与 SHA-256 由生成工具写入 `models/ambient-aircraft.stats.json`（已随模型删除，重建时重新生成）。
 
 ## 复现与验证
 

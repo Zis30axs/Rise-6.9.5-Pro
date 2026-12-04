@@ -1,5 +1,5 @@
 /**
- * Per-device, per-presentation HUD layout editor.
+ * Per-device HUD layout editor.
  * Only UI geometry is stored; no character, chat, phone data or script is serialized.
  */
 export interface LayoutRect { left: number; top: number; width: number; height: number }
@@ -30,19 +30,14 @@ const RESIZE_MIN = 44;
 const PORTRAIT_SIZE_REPAIR = 'portrait-stage-scale-20261026';
 const EDITABLE = [
   '.world-chrome',
-  '.presentation-switch',
   '.tool-dock',
   '.reading-layer',
   '.floating-window',
   '.novel-npc-portrait',
   '.novel-invitation-portraits',
   '.soyo-live2d',
-  '.walk-launcher',
   '.encounter-caption:not(.encounter-caption-inline)',
-  '.resume-reading',
-  '.campus-entrance',
   '.notice',
-  '.bed-rest-receipt',
 ].join(',');
 
 const CSS_PROPERTIES = [
@@ -50,9 +45,8 @@ const CSS_PROPERTIES = [
   'min-width', 'min-height', 'max-width', 'max-height', 'transform', 'margin',
 ] as const;
 
-export function layoutStorageKey(mobile: boolean, presentation: string): string {
-  return PREFIX + ':' + (mobile ? 'mobile' : 'desktop') + ':' +
-    (presentation === 'novel' ? 'novel' : 'scene');
+export function layoutStorageKey(mobile: boolean): string {
+  return PREFIX + ':' + (mobile ? 'mobile' : 'desktop') + ':novel';
 }
 
 export function clampLayout(rect: LayoutRect, viewWidth: number, viewHeight: number, minWidth = RESIZE_MIN, minHeight = RESIZE_MIN): LayoutRect {
@@ -109,24 +103,14 @@ export function repairLegacyPortraitRect(layout: LayoutMap, mobile: boolean): La
 
 function partKey(part: HTMLElement): string {
   if (part.classList.contains('world-chrome')) return 'header';
-  if (part.classList.contains('presentation-switch')) return 'mode';
   if (part.classList.contains('tool-dock')) return 'dock';
   if (part.classList.contains('reading-layer')) return part.classList.contains('reading-expanded') ? 'reading-expanded' : 'reading';
   if (part.classList.contains('floating-window')) return 'panel-' + (part.dataset.window ?? 'other').replace(/[^a-z0-9-]/g, '') + (part.classList.contains('phone-window') && part.closest('.uc-shell[data-phone-expanded="true"]') ? '-expanded' : '');
   if (part.classList.contains('novel-invitation-portraits')) return 'invitation-portraits';
   if (part.classList.contains('novel-npc-portrait')) return 'portrait';
   if (part.classList.contains('soyo-live2d')) return 'soyo-live2d';
-  if (part.classList.contains('walk-launcher')) return 'walk';
   if (part.classList.contains('encounter-caption')) return 'encounter';
-  if (part.classList.contains('resume-reading')) return 'resume';
-  if (part.classList.contains('campus-entrance')) {
-    if (part.hasAttribute('data-transit-entry')) return 'entrance-transit';
-    if (part.hasAttribute('data-store-entry')) return 'entrance-store';
-    if (part.hasAttribute('data-book-reading-entry')) return 'entrance-books';
-    return 'entrance';
-  }
-  if (part.classList.contains('notice')) return 'notice';
-  return 'receipt';
+  return 'notice';
 }
 
 function minimum(part: HTMLElement): { width: number; height: number } {
@@ -175,22 +159,20 @@ export function bindShellLayout(shell: HTMLElement, onGeometryChange?: () => voi
   const knownParts = new Set<HTMLElement>();
   const nodeHandles = new WeakMap<HTMLElement, HTMLElement[]>();
 
-  const scope = () => layoutStorageKey(shell.clientWidth <= 760, shell.dataset.presentationMode ?? 'scene');
+  const scope = () => layoutStorageKey(shell.clientWidth <= 760);
   function load(key: string): LayoutMap {
     if (!cache.has(key)) {
       let layout: LayoutMap = {};
       try {
         layout = parseLayout(win!.localStorage.getItem(key));
-        if (key === layoutStorageKey(true, 'novel') || key === layoutStorageKey(false, 'novel')) {
-          const marker = key + ':' + PORTRAIT_SIZE_REPAIR;
-          if (win!.localStorage.getItem(marker) !== '1') {
-            const repaired = repairLegacyPortraitRect(layout, key === layoutStorageKey(true, 'novel'));
-            if (repaired !== layout) {
-              layout = repaired;
-              win!.localStorage.setItem(key, JSON.stringify(layout));
-            }
-            win!.localStorage.setItem(marker, '1');
+        const marker = key + ':' + PORTRAIT_SIZE_REPAIR;
+        if (win!.localStorage.getItem(marker) !== '1') {
+          const repaired = repairLegacyPortraitRect(layout, key === layoutStorageKey(true));
+          if (repaired !== layout) {
+            layout = repaired;
+            win!.localStorage.setItem(key, JSON.stringify(layout));
           }
+          win!.localStorage.setItem(marker, '1');
         }
       } catch { /* Storage may be disabled; keep any in-memory repair. */ }
       cache.set(key, layout);
@@ -363,7 +345,7 @@ export function bindShellLayout(shell: HTMLElement, onGeometryChange?: () => voi
   // Keyboard dismissal can resize the shell via VisualViewport without a window resize.
   const resizeObserver = typeof runtime.ResizeObserver === 'function' ? new runtime.ResizeObserver(schedule) : undefined;
   resizeObserver?.observe(shell);
-  observer.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-presentation-mode', 'data-phone-expanded'] });
+  observer.observe(shell, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-phone-expanded'] });
   discover();
   return {
     place(element, rect) {
@@ -382,8 +364,8 @@ export function bindShellLayout(shell: HTMLElement, onGeometryChange?: () => voi
       discover();
     },
     reset() {
-      for (const mobile of [false, true]) for (const mode of ['novel', 'scene']) {
-        const key = layoutStorageKey(mobile, mode);
+      for (const mobile of [false, true]) {
+        const key = layoutStorageKey(mobile);
         cache.delete(key);
         try { win!.localStorage.removeItem(key); } catch { /* storage unavailable */ }
       }

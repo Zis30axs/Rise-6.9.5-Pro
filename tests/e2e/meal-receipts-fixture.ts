@@ -4,7 +4,6 @@ import { createInitialState, reduceState } from '../../src/runtime/model';
 import { enableProtagonists } from '../../src/runtime/protagonist-world';
 import { cookingDishId } from '../../src/runtime/cooking-catalog';
 
-localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
 const start = createInitialState();
 start.clock = { day: 4, hour: 12, minute: 0 };
 start.inventory.push({ itemId: cookingDishId('egg-fried-rice', 'normal'), quantity: 2 });

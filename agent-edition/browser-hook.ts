@@ -37,9 +37,6 @@ const safeRun = /^[a-z0-9-]{1,40}$/.test(run) ? run : 'local';
 const memoryName = `unread-city-agent-${safeRun}`;
 const scenarioDbName = 'unread-city-agent-scenarios-v1';
 (window as Window & { __unreadCityMemoryDb?: string }).__unreadCityMemoryDb = memoryName;
-if (new URLSearchParams(location.search).get('presentation') === 'novel') {
-  localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
-}
 
 const chats = new Map<string, Record<string, unknown>>();
 const listeners = new Map<string, Set<() => void>>();

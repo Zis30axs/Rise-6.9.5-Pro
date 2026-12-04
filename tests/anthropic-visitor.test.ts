@@ -79,7 +79,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
     const arrived = reduceState(start, { type: 'novel_travel', locationId: center });
     expect(arrived.player.balance).toBe(start.player.balance - 450);
     expect(getAdjacentLocations(arrived).map(location => location.id)).toContain('california-market');
-    expect(getNovelTravelQuote(arrived, 'bus-stop').blockedReason).toMatch(/国际旅行只能/);
+    expect(getNovelTravelQuote(arrived, 'bus-stop').blockedReason).toMatch(/跨城市旅行只能/);
     const market = reduceState(arrived, { type: 'novel_travel', locationId: 'california-market' });
     expect(market.player.balance).toBe(arrived.player.balance - 350);
     expect(parseState(market)).toEqual(market);
@@ -99,7 +99,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
     for (const itemId of [MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID]) {
       expect(getStoreItem(itemId)?.category).toBe('collectible');
       expect(getPurchaseQuote(state, itemId).blockedReason).toBeTruthy();
-      expect(getUseItemQuote({ ...state, inventory: [{ itemId, quantity: 1 }] }, itemId).blockedReason).toMatch(/无法直接使用/);
+      expect(getUseItemQuote({ ...state, inventory: [{ itemId, quantity: 1 }] }, itemId).blockedReason).toBe('这件珍藏可以留作纪念。');
     }
     expect(anthropicWorldbook.entries).toHaveLength(2);
     for (const row of anthropicWorldbook.entries) {

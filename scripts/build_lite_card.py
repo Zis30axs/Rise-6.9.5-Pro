@@ -4,7 +4,6 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID, assemble_card
-from build_lite_release import TOKYO_SANDBOX_BYTES, TOKYO_SANDBOX_SHA256
 from card_codec import encode_card
 
 
@@ -12,17 +11,17 @@ def build(lite_script: Path, output: Path) -> None:
     card = assemble_card(frontend_path=lite_script)
     data = card['data']
     data['creator_notes'] += ('\n\n【Lite 外挂素材测试版】完整世界书、玩法与内嵌手机代码保留；'
-                              '大体积图像、东京 3D 沙盘模型等均由配套离线 ZIP 安装。'
+                              '大体积图像等素材由配套离线 ZIP 安装。'
                               '第一次进入请点击右上角“安装 Lite 素材 ZIP”，安装完成后刷新酒馆页面。'
-                              'MyGO + Ave Mujica Live2D 为独立可选 ZIP，进入《未读之城》后可在“更多选项 → 叙事与界面设置”中安装；不安装也可正常游玩。'
+                              'MyGO + Ave Mujica Live2D 与 3D 立体沙盘是两个独立可选 ZIP，进入《未读之城》后可在“更多选项 → 叙事与界面设置”中安装；不安装也可正常游玩，地图默认为二维。'
                               '没有素材时使用缺省图像/可能无法显示模型；不联网；未经 iPhone 真机验收。')
     data['extensions']['unread_city']['immersive'].update({
         'bundle': 'lite-offline-zip-v1', 'requires_external_assets': True,
         'resources': 'local ZIP + IndexedDB; no remote fetch', 'real_import_verified': False,
         'assetPacks': [
-            {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True,
-             'tokyoSandboxIncluded': True},
+            {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
             {'id': 'live2d-ensemble', 'archive': 'unread-city-live2d.zip', 'required': False},
+            {'id': 'sandbox', 'archive': 'unread-city-sandbox.zip', 'required': False},
         ],
     })
     scripts = data['extensions']['tavern_helper']['scripts']

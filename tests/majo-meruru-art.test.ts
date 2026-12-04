@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { majoArtStatus, majoExpressionFor, majoExpressionSets, resolveMajoExpressionPortrait, resolveMajoSpeaker } from '../src/frontend/majo-art';
 import { majoMeruruPoseForExpression, selectMajoMeruruSprite } from '../src/frontend/majo-trio-art';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 import type { NovelNpcEmotion } from '../src/frontend/novel-npc-emotions';
 import { residentById } from '../src/runtime/npc-cast';
 
@@ -97,18 +96,7 @@ describe('冰上梅露露 standing art', () => {
     expect(resolveMajoExpressionPortrait('月代雪', 'neutral')?.personId).toBe('majo-yuki');
   });
 
-  it('resolves scene sprites and the neutral map avatar', () => {
-    expect(resolveSceneCharacterArt('冰上梅露露', 'smile')).toMatchObject({
-      id: 'meruru_nun_smile', pose: 'smile', expression: 'smile', outfit: 'nun', width: 813, height: 2089,
-    });
-    expect(resolveSceneCharacterArt('梅露露', 'annoyed')?.id).toBe('meruru_nun_annoyed');
-    expect(resolveSceneCharacterArt('梅露露', 'troubled')?.pose).toBe('troubled');
-    expect(resolveSceneCharacterArt('梅露露', 'surprised')?.id).toBe('meruru_nun_surprised');
-    expect(resolveSceneCharacterArt(originalName, 'sad')).toMatchObject({
-      id: 'meruru_nun_sad', pose: 'sad', expression: 'sad', outfit: 'nun',
-    });
-    expect(resolveSceneCharacterArt('majo-meruru', '开心')?.id).toBe('meruru_nun_smile');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('resolves the neutral map avatar', () => {
     const neutral = majoExpressionSets['majo-meruru']!.expressions.neutral;
     const headshot = resolveMapCharacterAvatar({ name: '冰上梅露露', personId: 'majo-meruru' });
     expect(headshot?.kind).toBe('headshot');

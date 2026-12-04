@@ -5,7 +5,6 @@ import { isMutsumiSpeaker } from '../src/frontend/mutsumi-art-policy';
 import { isRaanaSpeaker, raanaPoses, selectRaanaSprite } from '../src/frontend/raana-art-policy';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
 import { isSakikoSpeaker } from '../src/frontend/sakiko-art-policy';
-import { resolveSceneCharacterArt } from '../src/frontend/scene-character-assets';
 
 function sprite(id: DowntownArtId, sha = 'ab'.repeat(32)): DowntownArtAsset {
   return {
@@ -77,20 +76,7 @@ describe('Raana uniform art', () => {
     expect(getSakikoArt(pack, { speaker: '要乐奈', expression: 'smile' })).toBeNull();
   });
 
-  it('resolves installed art for those names from the scene character entry', () => {
-    expect(resolveSceneCharacterArt('要乐奈', '开心')).toMatchObject({
-      id: 'raana_uniform_smile', pose: 'smile', expression: 'smile', outfit: 'uniform',
-      width: 768, height: 1344, anchor: [384, 1280],
-    });
-    expect(resolveSceneCharacterArt('乐奈', '惊讶')?.id).toBe('raana_uniform_neutral');
-    expect(resolveSceneCharacterArt('楽奈', '生气')?.id).toBe('raana_uniform_hips');
-    expect(resolveSceneCharacterArt('要楽奈', '难过')?.id).toBe('raana_uniform_crossed');
-    expect(resolveSceneCharacterArt('樂奈', '害羞')?.id).toBe('raana_uniform_crossed');
-    expect(resolveSceneCharacterArt('Raana')?.id).toBe('raana_uniform_neutral');
-    expect(resolveSceneCharacterArt('Rana', 'smile')?.id).toBe('raana_uniform_smile');
-    expect(resolveSceneCharacterArt('千早爱音', 'neutral')?.id).toBe('anon_uniform_smile');
-    expect(resolveSceneCharacterArt('若叶睦', 'neutral')?.id).toBe('mutsumi_uniform_neutral');
-    expect(resolveSceneCharacterArt('丰川祥子')).toBeNull();
+  it('resolves installed art for those names on the map', () => {
     const avatar = resolveMapCharacterAvatar({ name: '要乐奈', personId: 'bang-rana' }, true);
     expect(avatar?.kind).toBe('sprite');
     expect(avatar && 'src' in avatar && avatar.src.startsWith('data:image/webp;base64,')).toBe(true);

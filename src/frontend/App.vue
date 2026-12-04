@@ -9,11 +9,11 @@ import { live2dContext } from './live2d-context';
 import { createLive2dPortraitCache, live2dPortraitCacheKey } from './live2d-portrait-cache';
 import { live2dIdentity, live2dNames } from '../runtime/live2d-identity';
 import { live2dPack } from '../runtime/live2d-pack';
+import { sandboxPack } from '../runtime/sandbox-pack';
+import { watchSandboxPack } from './flat-map/preference';
 import { visibleLive2dOutfit } from '../runtime/live2d-wardrobe';
 import { WARDROBE_DETAIL_LABELS, wardrobeCategoryLabel, wardrobeIdentity, type WardrobeDetailKey } from '../runtime/wardrobe-state';
 import { createSandboxCache, sandboxCacheKey } from './sandbox-cache';
-import InteractiveScene from './InteractiveScene.vue';
-import InteriorScene from './InteriorScene.vue';
 import NovelBackdrop from './NovelBackdrop.vue';
 import NovelDialogue from './NovelDialogue.vue';
 import type { MapAvatarIdentity } from './map-character-avatar';
@@ -26,7 +26,6 @@ import SoyoLive2D from './SoyoLive2D.vue';
 import ProtagonistPhonePose from './ProtagonistPhonePose.vue';
 import ProtagonistSwitchOverlay from './ProtagonistSwitchOverlay.vue';
 import type { ProtagonistSwitchLease } from './protagonist-switch';
-import type { SwitchSceneHandle } from './switch-camera';
 import { resolveNovelNpcPortrait, standingSpeaker } from './novel-npc-portraits';
 import { isSoyoSpeaker } from './live2d-soyo-assets';
 import { mainStoryEntries, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
@@ -49,12 +48,12 @@ import type { NovelSegment, NovelSpeakerDetails } from './novel-dialogue';
 import { novelSpeakerProfile } from './novel-speaker-profile';
 import { innerThoughtFor } from '../runtime/inner-thoughts';
 import { resolveNovelInvitationPortraitPair, type NovelInvitationPortraitFocus } from './novel-invitation-portraits';
-import { readPresentationMode, savePresentationMode, type PresentationMode } from './presentation-mode';
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
 import MapView from './MapView.vue';
 import RoutePanel from './RoutePanel.vue';
 import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
+import SandboxPackSettings, { sandboxPackBusy } from './SandboxPackSettings.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import { formatGameNumber } from './format-game-number';
@@ -88,7 +87,7 @@ import { getStoreAvailability } from '../runtime/convenience-store';
 import { r27et1Equipped, studyPointsWithEquipment } from '../runtime/equipment';
 import { getActivityEffects } from '../runtime/activity-effects';
 import { getNovelTravelQuote, locations } from '../runtime/model';
-import { isInternationalLocation, PRO200_RESELL_SERVICE_ID, travelLocalClock } from '../runtime/california';
+import { PRO200_RESELL_SERVICE_ID, travelLocalClock } from '../runtime/california';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
 import { advisorDecisionAdjustments } from '../runtime/npc-traits';
 import { DECISION_CATALOG, checkCondition, createGameStrategyState } from '../runtime/strategy';
@@ -107,14 +106,14 @@ import { getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocati
 import { worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
 import type { PlayerState, ShellActions, ShellModel } from './types';
 import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
-import { bedRestOptions, campusInteriors, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
+import { bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
-import { streetRoutes } from './scene-world';
-import { getNearbyTransitStop, transitStops, transitVehicles } from '../runtime/transit';
+import { getBoardingStop, transitStops, transitVehicles } from '../runtime/transit';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
 const sandboxCache = createSandboxCache();
+watchSandboxPack();
 provide(sandboxCacheKey, sandboxCache);
 const currentProtagonist = computed(() => activeProtagonist(props.model.state));
 const switchingLease = shallowRef<ProtagonistSwitchLease | null>(null);
@@ -138,8 +137,6 @@ function setFontScale(scale: FontScale) {
 function commitProtagonistSwitch(target: ProtagonistId) {
   if (!PROTAGONISTS.includes(target) || currentProtagonist.value === target ||
     switchingLease.value || props.model.busy || props.model.interaction) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value) { props.model.notice = '当前位置尚未保存，请稍后重试。'; return; }
   if (!props.actions.beginProtagonistSwitch) {
     props.actions.dispatch({ type: 'switch_protagonist', target });
     return;
@@ -174,10 +171,10 @@ function switchToOtherSide(target: ProtagonistId) {
 watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
-watch(currentProtagonist, protagonist => { menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; historyPortrait.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
+watch(currentProtagonist, protagonist => { menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
 type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'me';
-type ReadingMode = 'compact' | 'expanded' | 'hidden';
+type ReadingMode = 'compact' | 'expanded';
 const activeWindow = ref<WindowPanel | null>(null);
 const routeInitialTab = ref<'focus' | 'decisions'>('focus');
 const meInitialTab = ref<MeTab>('body');
@@ -209,13 +206,11 @@ function toggleLayoutEditing() {
 function resetLayout() {
   layoutLease?.reset();
 }
-const presentationMode = ref<PresentationMode>(readPresentationMode());
 const graphicsRevision = ref(0);
-const novelMode = computed(() => presentationMode.value === 'novel' || isInternationalLocation(props.model.state.locationId));
 const novelHistory = ref(false);
 const live2dReady = ref(false);
 let cancelLive2dStartup: (() => void) | undefined;
-provide(live2dContext,()=>({session:props.model.memoryScope,state:props.model.state,enabled:novelMode.value&&!novelHistory.value}));
+provide(live2dContext,()=>({session:props.model.memoryScope,state:props.model.state,enabled:!novelHistory.value}));
 const live2dCache = createLive2dPortraitCache();
 provide(live2dPortraitCacheKey, live2dCache);
 let trackedLive2dPack = live2dPack()?.status()?.pack;
@@ -231,22 +226,16 @@ const stopLive2dPackCacheSync = live2dPack()?.subscribe(() => {
 const clearLive2dCacheOnHide = () => { if (document.hidden) live2dCache.clear(); };
 document.addEventListener('visibilitychange', clearLive2dCacheOnHide);
 watch(graphicsRevision, () => live2dCache.clear());
-watch(novelMode, active => { if (!active) live2dCache.clear(); });
 const novelSegment = ref<NovelSegment>({ speaker: '', emotion: '平静', text: '' });
 const segmentSpeaker = computed(() => standingSpeaker(novelSegment.value.speaker, protagonistNames[currentProtagonist.value]));
 const novelDialogue = ref<InstanceType<typeof NovelDialogue>>();
-const historyPortrait = ref(false);
 const heldPortrait = ref<{ speaker: string; emotion: string; dimmed: boolean } | null>(null);
-let sceneReadingMode: ReadingMode = 'compact';
-let sceneReadingPosition = { scroll: 0, follows: true, unread: false, storyId: '' };
 const shell = ref<HTMLElement>();
-const scene = ref<SwitchSceneHandle>();
 const storyList = ref<HTMLElement>();
 const composer = ref<HTMLTextAreaElement>();
 const phoneSlot = ref<HTMLElement>();
 const draft = ref('');
 const composerError = ref('');
-const walkSyncError = ref(false);
 const bedRestPicker = ref(false);
 const cookOpen = ref(false);
 const livehouseMode = ref<'register' | 'book' | null>(null);
@@ -259,10 +248,9 @@ const studyDialog = ref<HTMLElement>();
 const localActivityReceipt = shallowRef<ReceiptContent | null>(null);
 const mysteryDialog = ref<null | 'original' | 'second'>(null);
 const mysteryGiftReceipt = ref('');
-const walkSeed = props.model.state.scene?.seed ?? (globalThis.crypto?.randomUUID?.() || `walk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 // Keep the complete saved population available when reading an earlier scene indoors.
 const portraitPeople = computed(() => {
-  const seed = props.model.state.scene?.seed ?? walkSeed;
+  const seed = props.model.state.scene?.seed ?? 'novel-world-v1';
   return getScenePeople({ x: 0, z: 18, yaw: 0, areaId: 'promenade', seed, encounterId: null }, props.model.state.contacts, props.model.state.clock, hiddenProtagonistPersons(props.model.state));
 });
 const scenePeople = computed(() => worldScenePeople(props.model.state));
@@ -273,7 +261,7 @@ const invitationPortraitFocus = ref<NovelInvitationPortraitFocus | null>(null);
  *  the future/current world's presence to display people in their past. */
 const visibleInvitationStage = computed(() => {
   const pair = invitationPortraitPair.value, focus = invitationPortraitFocus.value;
-  return novelMode.value && !novelHistory.value && !activeWindow.value &&
+  return !novelHistory.value && !activeWindow.value &&
     pair && focus?.invitationId === pair.invitationId &&
     focus.entryId === (props.model.state.story.at(-1)?.id ?? '') &&
     focus.viewpoint === protagonistNames[currentProtagonist.value] &&
@@ -285,15 +273,11 @@ const encounterPerson = computed(() => {
   const targetLocationId = state.interior?.roomId ?? sceneLocationId(state.scene.areaId);
   return scenePeople.value.find(person => person.id === state.scene?.encounterId && isSameScenePlace(person, targetLocationId, !!state.interior)) ?? null;
 });
-// Click-selected dialogue is authoritative in the novel reader; preserve scene
-// encounters for 3D mode, including other protagonists actually present.
-const useEncounterPortrait = computed(() => !novelMode.value && !!encounterPerson.value && !novelHistory.value && !historyPortrait.value);
-const portraitSpeaker = computed(() => novelMode.value && heldPortrait.value ? heldPortrait.value.speaker : useEncounterPortrait.value && encounterPerson.value
-  ? encounterPerson.value.protagonistId ? protagonistNames[encounterPerson.value.protagonistId] : encounterPerson.value.id
-  : segmentSpeaker.value);
+// Click-selected dialogue is authoritative in the novel reader.
+const portraitSpeaker = computed(() => heldPortrait.value?.speaker ?? segmentSpeaker.value);
 // Keep standing portraits visible on the desktop left stage when browsing book-column panels; mute only for phone pose or full map.
 const portraitStageActive = computed(() => activeWindow.value !== 'phone' && activeWindow.value !== 'map'
-  && !(activeWindow.value === 'settings' && live2dPackBusy.value));
+  && !(activeWindow.value === 'settings' && (live2dPackBusy.value || sandboxPackBusy.value)));
 const portraitActive = computed(() => portraitStageActive.value
   || (activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
 const novelNpcContext = computed(() => ({
@@ -303,9 +287,8 @@ const novelNpcContext = computed(() => ({
 }));
 const npcPortraitId = computed(() => resolveNovelNpcPortrait(portraitSpeaker.value, novelNpcContext.value));
 function personLabel(person: WorldScenePerson) { return person.id === MYSTERY_VISITOR_ID ? MYSTERY_VISITOR_NAME : person.id === SECOND_MYSTERY_VISITOR_ID ? SECOND_MYSTERY_VISITOR_NAME : person.protagonistId ? protagonistNames[person.protagonistId] : scenePersonLabel(person); }
-const portraitLabel = computed(() => novelMode.value && heldPortrait.value ? heldPortrait.value.speaker : useEncounterPortrait.value && encounterPerson.value ? personLabel(encounterPerson.value) : segmentSpeaker.value);
-const portraitEmotion = computed(() => novelMode.value && heldPortrait.value ? heldPortrait.value.emotion : novelSegment.value.emotion);
-const portraitDimmed = computed(() => novelMode.value && !!heldPortrait.value?.dimmed);
+const portraitEmotion = computed(() => heldPortrait.value?.emotion ?? novelSegment.value.emotion);
+const portraitDimmed = computed(() => !!heldPortrait.value?.dimmed);
 function recognizesNovelSpeaker(speaker: string): boolean {
   return isSoyoSpeaker(speaker) || isSakikoSpeaker(speaker) || isMutsumiSpeaker(speaker) || isAnonSpeaker(speaker) || isRaanaSpeaker(speaker) || isTakiSpeaker(speaker) || isTomoriSpeaker(speaker) || isNagasakiMotherSpeaker(speaker) || !!resolveMajoSpeaker(speaker)
     || !!resolveWatanareSpeaker(speaker) || !!resolveFengjinSpeaker(speaker) || isUikaSpeaker(speaker) || isUmiriSpeaker(speaker) || isNyamuSpeaker(speaker) || isMarinaSpeaker(speaker)
@@ -360,7 +343,7 @@ function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, vi
   return { ...profile, ...readNovelSpeakerOutfit(speaker, latest), ...(innerThought ? { innerThought } : {}) };
 }
 
-function readDialogueSegment(segment: NovelSegment) { historyPortrait.value = true; novelSegment.value = segment; }
+function readDialogueSegment(segment: NovelSegment) { novelSegment.value = segment; }
 const followsLatest = ref(true);
 const hasNewContent = ref(false);
 let requestedPhoneSlot: HTMLElement | undefined;
@@ -497,26 +480,12 @@ function hereActivityDisabled(id: string): boolean {
   if (props.model.busy || !!closed || !!(item && !isStudyInteraction(id) && item.energyDelta < 0 && props.model.state.player.energy < -item.energyDelta) || !!(item && item.balanceDelta && item.balanceDelta < 0 && props.model.state.player.balance < -item.balanceDelta)) return true;
   return Boolean(hereActivityBlockedReason(id));
 }
-function outdoorArrival() {
-  const node = streetRoutes[props.model.state.locationId]?.[0];
-  return node ? { x: node.position[0], z: node.position[2], yaw: node.yaw } : undefined;
-}
-const nearbyEntrance = computed(() => {
-  const point = props.model.state.scene ?? outdoorArrival();
-  if (props.model.state.interior || !point) return undefined;
-  return campusInteriors.find(room => Math.hypot(room.entrance.x - point.x, room.entrance.z - point.z) <= 5);
-});
-const nearbyTransitStop = computed(() => {
-  if (props.model.state.interior) return null;
-  if (props.model.state.scene) return getNearbyTransitStop(props.model.state.scene, null);
-  const point = outdoorArrival();
-  return point ? transitStops.find(stop => Math.hypot(stop.x - point.x, stop.z - point.z) <= 6) ?? null : null;
-});
+const nearbyTransitStop = computed(() => getBoardingStop(props.model.state));
 const sceneRoster = computed(() => worldSceneRoster(props.model.state, scenePeople.value));
 const nearbyPeople = computed<{ person: WorldScenePerson; distance: number }[]>(() => {
   const position = worldScenePosition(props.model.state);
   const ordinary = sceneRoster.value.filter(row => row.canTalk);
-  // Rare outdoor visitor is computed locally, including overseas novel-only places.
+  // Rare outdoor visitor is computed locally, including overseas places.
   const rare: { person: WorldScenePerson; distance: number }[] = [];
   if (mysteryVisitorPresent(props.model.state)) {
     rare.push({ person: {
@@ -644,8 +613,6 @@ const windowTitle = computed(() => {
 });
 const demoPhone = computed(() => !props.model.externalPhoneAvailable && props.model.mode === 'demo');
 const embeddedPhone = computed(() => activeWindow.value === 'phone' && !demoPhone.value);
-// Phone presentation renders a static front view while all walking remains disabled.
-const scenePaused = computed(() => switchingLease.value ? false : !props.model.state.academics || studyPickerOpen.value || (activeWindow.value === 'phone' ? false : props.model.busy || readingMode.value === 'expanded' || !!activeWindow.value));
 const unread = computed(() => demoPhone.value ? props.model.state.phone.filter(item => !item.read).length : props.model.phoneUnread);
 const storyEntries = computed(() => mainStoryEntries(props.model.state.story));
 const phonePerspective = computed(() => {
@@ -701,10 +668,7 @@ function hideMeetingPrompt(id:string){
 }
 async function travelToMeeting(invite:SocialInvitation){
   if(props.model.busy)return false;
-  scene.value?.flushPresence();
-  if(walkSyncError.value)return false;
-  const destination=novelMode.value?invite.locationId:getCampusInterior(invite.locationId)?.parentLocationId??invite.locationId;
-  if(await runInteraction(props.model,props.actions,{type:novelMode.value?'novel_travel':'travel',locationId:destination})) {
+  if(await runInteraction(props.model,props.actions,{type:'novel_travel',locationId:invite.locationId})) {
     hideMeetingPrompt(invite.id);
     return true;
   }
@@ -737,14 +701,12 @@ function closeWindow(restoreFocus = true) {
 }
 function openStore() {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value || !storeAvailable.value) return;
+  if (!storeAvailable.value) return;
   openWindow('store');
 }
 function openCounter() {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value || !counterAvailable.value) return;
+  if (!counterAvailable.value) return;
   openWindow('counter');
 }
 function showCounterReceipt(receipt: ReceiptContent | null) {
@@ -754,14 +716,12 @@ function showCounterReceipt(receipt: ReceiptContent | null) {
 }
 function openStationery() {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value || !bookReadingAvailable.value) return;
+  if (!bookReadingAvailable.value) return;
   openWindow('stationery');
 }
 function openBookReading() {
   if (props.model.busy || !props.model.state.academics) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value || !bookReadingAvailable.value) return;
+  if (!bookReadingAvailable.value) return;
   closeWindow(false);
   localActivityReceipt.value = null;
   studyInteractionId.value = '';
@@ -805,10 +765,6 @@ function openWindow(rawPanel: WindowPanel) {
     panel = 'me';
   }
   if (routedToMe) meTabNonce.value++;
-  if (panel === 'location' && !props.model.busy) {
-    scene.value?.flushPresence();
-    if (walkSyncError.value) return;
-  }
   bedRestPicker.value = false;
   bookReadingPicker.value = false;
   studyInteractionId.value = '';
@@ -818,13 +774,12 @@ function openWindow(rawPanel: WindowPanel) {
     closeWindow();
     return;
   }
-  releasePhone(); phoneExpanded.value = novelMode.value && panel === 'phone'; notebookExpanded.value = false; if (panel !== 'me') meNotebookDocked.value = false; activeWindow.value = panel;
+  releasePhone(); phoneExpanded.value = panel === 'phone'; notebookExpanded.value = false; if (panel !== 'me') meNotebookDocked.value = false; activeWindow.value = panel;
 }
 function selectNav(id: NavId) {
   menuOpen.value = false;
   if (id === 'story') {
     closeWindow(false);
-    if (readingMode.value === 'hidden') void setReadingMode('compact');
     return;
   }
   openWindow(id);
@@ -843,8 +798,6 @@ async function openLocationActivities() {
 }
 async function quickLocationService(serviceId: string) {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value) return;
   if (serviceId === CONSTRUCTION_BACKEND_JOB_ID) {
     if (activeWindow.value !== 'location') openWindow('location');
     await nextTick();
@@ -859,69 +812,28 @@ async function quickLocationService(serviceId: string) {
 }
 async function quickPackageService(serviceId: string) {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value) return;
   localActivityReceipt.value = null;
   const receipt = await packageLocationService(props.model, props.actions, serviceId);
   if (receipt) localActivityReceipt.value = receipt;
 }
 async function travelAdjacent(locationId: string) {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value || !getAdjacentLocations(props.model.state).some(place => place.id === locationId)) return;
+  if (!getAdjacentLocations(props.model.state).some(place => place.id === locationId)) return;
   const quote = getNovelTravelQuote(props.model.state, locationId);
   if (quote.blockedReason) return;
   if (!await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId })) return;
-  walkSyncError.value = false;
   closeWindow(false);
-  if (readingMode.value === 'hidden') await setReadingMode('compact');
 }
 function openCooking() {
   if (props.model.busy || props.model.interaction || !kitchenAt(props.model.state)) return;
   closeWindow(false);
   cookOpen.value = true;
 }
-function quickRoomActivity(interactionId: string) {
-  // Clicking a listed activity explicitly approaches it; physical 3D interactions retain proximity checks.
-  roomInteract(interactionId, true);
-}
-async function switchPresentationMode(mode: PresentationMode) {
-  if (props.model.busy || mode === presentationMode.value || (mode === 'scene' && isInternationalLocation(props.model.state.locationId))) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value) return;
-  closeWindow(false);
-  bedRestPicker.value = false;
-  bookReadingPicker.value = false;
-  studyInteractionId.value = '';
-  if (mode === 'novel') {
-    sceneReadingMode = readingMode.value;
-    sceneReadingPosition = {
-      scroll: readingMode.value === 'hidden' ? savedReadingScroll : storyList.value?.scrollTop ?? 0,
-      follows: followsLatest.value, unread: hasNewContent.value, storyId: storyEntries.value.at(-1)?.id ?? '',
-    };
-  }
-  novelHistory.value = false;
-  presentationMode.value = mode;
-  savePresentationMode(mode);
-  readingMode.value = mode === 'novel' ? 'compact' : sceneReadingMode;
-  await nextTick();
-  if (mode === 'scene') {
-    savedReadingScroll = sceneReadingPosition.scroll;
-    followsLatest.value = sceneReadingPosition.follows;
-    hasNewContent.value = sceneReadingPosition.unread || sceneReadingPosition.storyId !== (storyEntries.value.at(-1)?.id ?? '');
-    if (sceneReadingMode !== 'hidden' && storyList.value) {
-      if (followsLatest.value) jumpToLatest();
-      else storyList.value.scrollTop = savedReadingScroll;
-    }
-  }
-}
 function mapTravelled() {
-  walkSyncError.value = false;
-  if (!novelMode.value) return;
   closeWindow(false);
 }
-function approachNovelActivity(interactionId: string, direct = false): boolean {
-  if (!novelMode.value && !direct) return true;
+/** Choosing a listed activity also walks over to it, through the same saved position rules. */
+function approachNovelActivity(interactionId: string): boolean {
   const roomId = props.model.state.interior?.roomId;
   const point = currentRoom.value?.interactions.find(item => item.id === interactionId);
   if (!point || !roomId) return false;
@@ -937,36 +849,19 @@ async function togglePhoneSize() {
 function adjustPhoneView(command: 'front' | 'back') {
   phoneSlot.value?.dispatchEvent(new CustomEvent('unread-city-phone-view', { detail: command }));
 }
-function sceneHome() {
-  bedRestPicker.value = false;
-  bookReadingPicker.value = false;
-  studyInteractionId.value = '';
-  closeWindow(false);
-  if (readingMode.value !== 'compact') void setReadingMode('compact');
-}
 async function approachTransitStop() {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value) return;
-  await runInteraction(props.model, props.actions, { type: novelMode.value ? 'novel_travel' : 'travel', locationId: 'bus-stop' });
+  await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId: 'bus-stop' });
 }
 async function takeTransit(vehicleId: 'btr82a' | 'zbd04a', stopId: string) {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  if (!props.model.state.scene && nearbyTransitStop.value) {
-    const point = outdoorArrival();
-    if (point) scenePresence(point);
-  }
-  if (walkSyncError.value) return;
-  const previousReplyId = latestAssistantId();
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'ride_transit', vehicleId, stopId })) return;
-  const hasEventStory = latestAssistantId() !== previousReplyId;
   const destination = transitStops.find(stop => stop.id === stopId);
   const vehicle = transitVehicles.find(vehicle => vehicle.id === vehicleId);
   closeWindow(false);
-  await setReadingMode(hasEventStory || novelMode.value ? 'compact' : 'hidden');
+  await setReadingMode('compact');
   const fare = Number((props.model.state.player.balance - playerBefore.balance).toFixed(2));
   localActivityReceipt.value = buildActivityReceipt({
     title: `乘坐${vehicle?.label ?? '城市交通'}到${destination?.label ?? '目的地'}`,
@@ -975,12 +870,6 @@ async function takeTransit(vehicleId: 'btr82a' | 'zbd04a', stopId: string) {
     stats: playerStatDeltas(playerBefore, props.model.state.player),
     details: [`当前余额 ¥${props.model.state.player.balance.toFixed(2)}`],
   });
-  if (!hasEventStory) { await nextTick(); if (!unmounting) scene.value?.focus(); }
-}
-async function startWalking() {
-  closeWindow(false);
-  await setReadingMode('hidden');
-  scene.value?.focus();
 }
 function openEmbeddedPhone() {
   if (!phoneSlot.value || activeWindow.value !== 'phone') return;
@@ -1004,12 +893,6 @@ async function openContact(npcId: string) {
 }
 async function saveEncounterContact(sourcePersonId: string) {
   if (props.model.busy || !nearbyPeople.value.some(item => item.person.id === sourcePersonId)) return;
-  scene.value?.flushPresence();
-  if (!props.model.state.scene && !props.model.state.interior) {
-    const arrival = worldScenePosition(props.model.state);
-    if (arrival) scenePresence(arrival);
-  }
-  if (walkSyncError.value || !nearbyPeople.value.some(item => item.person.id === sourcePersonId)) return;
   if (activeWindow.value !== 'phone') openWindow('phone');
   await nextTick();
   if (unmounting || activeWindow.value !== 'phone') return;
@@ -1029,7 +912,7 @@ watch(() => props.model.externalPhoneOpen, (open, wasOpen) => {
 
 function onStoryScroll() {
   const list = storyList.value;
-  if (!list || readingMode.value === 'hidden' || (novelMode.value && !novelHistory.value)) return;
+  if (!list || !novelHistory.value) return;
   savedReadingScroll = list.scrollTop;
   followsLatest.value = list.scrollHeight - list.scrollTop - list.clientHeight < 44;
   if (followsLatest.value) hasNewContent.value = false;
@@ -1037,32 +920,30 @@ function onStoryScroll() {
 watch(() => props.model.memoryScope, closePhonePerspective);
 function jumpToLatest() {
   const list = storyList.value;
-  if (!list || (novelMode.value && !novelHistory.value)) return;
+  if (!list || !novelHistory.value) return;
   list.scrollTop = list.scrollHeight;
   savedReadingScroll = list.scrollTop;
   followsLatest.value = true; hasNewContent.value = false;
 }
 async function setReadingMode(mode: ReadingMode) {
-  const scroll = readingMode.value === 'hidden' || (novelMode.value && !novelHistory.value) ? savedReadingScroll : storyList.value?.scrollTop ?? 0;
+  const scroll = novelHistory.value ? storyList.value?.scrollTop ?? 0 : savedReadingScroll;
   savedReadingScroll = scroll;
   const wasFollowing = followsLatest.value;
-  if (novelMode.value && mode === 'compact') novelHistory.value = false;
+  if (mode === 'compact') novelHistory.value = false;
   readingMode.value = mode;
   await nextTick();
-  if (mode === 'hidden') return;
   if (wasFollowing && !hasNewContent.value) jumpToLatest();
   else if (storyList.value) storyList.value.scrollTop = scroll;
 }
 async function readEarlier() {
-  if (novelMode.value) novelHistory.value = true;
+  novelHistory.value = true;
   readingMode.value = 'expanded';
   await nextTick();
   if (storyList.value) storyList.value.scrollTop = 0;
   onStoryScroll();
 }
 watch(() => storyEntries.value.at(-1)?.id, async () => {
-  historyPortrait.value = false;
-  const follow = followsLatest.value && readingMode.value !== 'hidden' && (!novelMode.value || novelHistory.value);
+  const follow = followsLatest.value && novelHistory.value;
   await nextTick();
   if (unmounting) return;
   if (follow) jumpToLatest(); else hasNewContent.value = true;
@@ -1092,9 +973,8 @@ watch(() => props.model.interaction?.phase, async (phase, previous) => {
 async function sendText(text: string) {
   if (props.model.busy || !text.trim() || text.length > 2000) return;
   composerError.value = '';
-  if (novelMode.value) { novelHistory.value = false; await setReadingMode('compact'); }
-  scene.value?.flushPresence();
-  if (walkSyncError.value) { composerError.value = '当前位置尚未保存，请稍后重试；保存成功后再继续故事。'; return; }
+  novelHistory.value = false;
+  await setReadingMode('compact');
   try { await props.actions.send(text.trim()); }
   catch (error) { composerError.value = error instanceof Error ? error.message : '发送失败，请重试。'; }
 }
@@ -1107,24 +987,9 @@ async function submit() {
 async function prepareAction(text: string) {
   draft.value = text;
   closeWindow(false);
-  if (readingMode.value === 'hidden') await setReadingMode('compact');
   await nextTick(); composer.value?.focus({ preventScroll: true });
 }
-async function sceneHotspot(action: 'phone' | 'map' | 'observe' | 'rest' | 'schedule') {
-  if (props.model.busy) return;
-  if (action === 'phone' || action === 'map' || action === 'schedule') openWindow(action);
-  else if (action === 'observe') void prepareAction('观察一下周围的环境。');
-  else {
-    scene.value?.flushPresence();
-    if (walkSyncError.value) return;
-    localActivityReceipt.value = null;
-    const playerBefore = { ...props.model.state.player };
-    const started = clockMinutes();
-    if (await runInteraction(props.model, props.actions, { type: 'wait', minutes: 15 })) showLocalActivity('长椅休息', clockMinutes() - started, playerBefore);
-  }
-}
 function clockMinutes() { const clock = props.model.state.clock; return clock.day * 1440 + clock.hour * 60 + clock.minute; }
-function latestAssistantId() { return props.model.state.story.filter(entry => entry.role === 'assistant').at(-1)?.id ?? ''; }
 function showLocalActivity(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = []) {
   const after = props.model.state.player;
   localActivityReceipt.value = buildActivityReceipt({
@@ -1142,53 +1007,18 @@ function activityImpact(kind: 'study' | 'rest' | 'desk' | 'bookshelf', minMinute
     return `${{ morale: '精神', stress: '压力', health: '健康' }[key]} ${high[key] > 0 ? '+' : '−'}${min === max ? min : `${min}–${max}`}`;
   }).join(' · ');
 }
-function scenePresence(position: { x: number; z: number; yaw: number }) {
-  if (props.model.busy || props.model.switchingProtagonist) return;
-  if (props.model.state.interior) {
-    props.actions.dispatch({ type: 'interior_walk', ...position });
-    const saved = props.model.state.interior;
-    walkSyncError.value = !saved || Math.hypot(saved.x - position.x, saved.z - position.z) > 0.2;
-    return;
-  }
-  props.actions.dispatch({ type: 'walk', ...position, seed: walkSeed });
-  const saved = props.model.state.scene;
-  walkSyncError.value = !saved || Math.hypot(saved.x - position.x, saved.z - position.z) > 0.2;
-}
 async function enterInterior(roomId: string) {
   if (props.model.busy) return;
-  scene.value?.flushPresence();
-  // Map arrivals have a legal visible spawn before the first walking save.
-  // Persist that exact point on the explicit enter action so exit can restore it.
-  if (!props.model.state.scene) {
-    const arrival = outdoorArrival();
-    if (arrival) scenePresence(arrival);
-  }
-  if (walkSyncError.value) return;
-  const previousReplyId = latestAssistantId();
   if (!await runInteraction(props.model, props.actions, { type: 'enter_interior', roomId })) return;
-  const hasEventStory = latestAssistantId() !== previousReplyId;
-  walkSyncError.value = false;
   closeWindow(false);
-  await setReadingMode(hasEventStory || novelMode.value ? 'compact' : 'hidden');
-  if (!hasEventStory) { await nextTick(); if (!unmounting) scene.value?.focus(); }
+  await setReadingMode('compact');
 }
-async function leaveInterior() {
-  if (props.model.busy) return;
-  scene.value?.flushPresence();
-  const previousReplyId = latestAssistantId();
-  if (!await runInteraction(props.model, props.actions, { type: 'leave_interior' })) return;
-  walkSyncError.value = false;
-  if (latestAssistantId() !== previousReplyId) await setReadingMode('compact');
-  else { await nextTick(); if (!unmounting) scene.value?.focus(); }
-}
-async function roomInteract(interactionId: string, direct = false) {
+async function quickRoomActivity(interactionId: string) {
   if (props.model.busy || !props.model.state.academics) return;
-  scene.value?.flushPresence();
-  if (walkSyncError.value) return;
   const interaction = currentRoom.value?.interactions.find(item => item.id === interactionId);
   if (!interaction) return;
-  if (!approachNovelActivity(interactionId, direct)) return;
-  if (direct) closeWindow(false);
+  if (!approachNovelActivity(interactionId)) return;
+  closeWindow(false);
   if (interactionId === 'livehouse-create-band' || interactionId === 'livehouse-booking') {
     livehouseMode.value = interactionId === 'livehouse-create-band' ? 'register' : 'book';
     return;
@@ -1219,11 +1049,7 @@ async function roomInteract(interactionId: string, direct = false) {
   localActivityReceipt.value = interaction.result;
 }
 function closeBedRestPicker() {
-  dismissBedRestPicker(true);
-}
-function dismissBedRestPicker(restoreFocus: boolean) {
   bedRestPicker.value = false;
-  if (restoreFocus) void nextTick(() => { if (!unmounting) scene.value?.focus(); });
 }
 async function chooseBedRest(optionId: string) {
   if (!bedRestPicker.value || props.model.busy) return;
@@ -1231,19 +1057,14 @@ async function chooseBedRest(optionId: string) {
   if (!option) return;
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
-  const previousReplyId = latestAssistantId();
   if (!await runInteraction(props.model, props.actions, { type: 'interior_rest', optionId })) return;
   showLocalActivity(option.label, clockMinutes() - started, playerBefore);
-  dismissBedRestPicker(latestAssistantId() === previousReplyId);
+  closeBedRestPicker();
 }
 function closeStudyPicker() {
-  dismissStudyPicker(true);
-}
-function dismissStudyPicker(restoreFocus: boolean) {
   studyInteractionId.value = '';
   bookReadingPicker.value = false;
   studySubjectId.value = '';
-  if (restoreFocus) void nextTick(() => { if (!unmounting) scene.value?.focus(); });
 }
 async function chooseStudy(optionId: string) {
   if (!studyPickerOpen.value || props.model.busy || !academicProgress.value) return;
@@ -1253,7 +1074,6 @@ async function chooseStudy(optionId: string) {
   const interaction = studyInteraction.value;
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
-  const previousReplyId = latestAssistantId();
   studyAttempted.value = true;
   const subjectId = studySubjectId.value;
   const success = bookReadingPicker.value
@@ -1266,7 +1086,7 @@ async function chooseStudy(optionId: string) {
   showLocalActivity(interaction?.label ?? '书店阅读', clockMinutes() - started, playerBefore,
     counted ? [studyPointsChip(subjectName, counted.points)] : [],
     counted ? [studyOutcome(counted.outcome), `${subjectName}累计 ${counted.totalPoints} 学习点`] : []);
-  dismissStudyPicker(latestAssistantId() === previousReplyId);
+  closeStudyPicker();
 }
 function durationPickerKeydown(event: KeyboardEvent) {
   if (event.key !== 'Tab') return;
@@ -1277,9 +1097,6 @@ function durationPickerKeydown(event: KeyboardEvent) {
   else if (!event.shiftKey && event.target === last) { event.preventDefault(); first.focus(); }
 }
 watch([() => props.model.state.locationId, () => currentProtagonist.value], () => { mysteryDialog.value = null; mysteryGiftReceipt.value = ''; livehouseMode.value = null; bedRestPicker.value = false; cookOpen.value = false; bookReadingPicker.value = false; studyInteractionId.value = ''; studySubjectId.value = ''; localActivityReceipt.value = null; });
-watch(() => isInternationalLocation(props.model.state.locationId), overseas => {
-  if (overseas && readingMode.value === 'hidden') readingMode.value = 'compact';
-});
 function sceneEncounter(personId: string) {
   if (props.model.busy) return;
   if (personId === MYSTERY_VISITOR_ID || personId === SECOND_MYSTERY_VISITOR_ID) {
@@ -1288,23 +1105,14 @@ function sceneEncounter(personId: string) {
     mysteryDialog.value = personId === MYSTERY_VISITOR_ID ? 'original' : 'second';
     return;
   }
-  scene.value?.flushPresence();
-  if (!props.model.state.scene && !props.model.state.interior) {
-    const arrival = worldScenePosition(props.model.state);
-    if (arrival) scenePresence(arrival);
-  }
-  if (walkSyncError.value) return;
-  const person = scenePeople.value.find(item => item.id === personId);
-  if (!person) return;
+  if (!scenePeople.value.some(item => item.id === personId)) return;
   props.actions.dispatch({ type: 'encounter', personId });
   if (props.model.state.scene?.encounterId !== personId) return;
-  historyPortrait.value = false;
   // Choosing whom to face is the whole action; what to say stays the player's own words.
   void focusComposer();
 }
 async function focusComposer() {
   closeWindow(false);
-  if (readingMode.value === 'hidden') await setReadingMode('compact');
   await nextTick(); composer.value?.focus({ preventScroll: true });
 }
 /** The strip chip toggles: first press faces the person, a second press ends the conversation. */
@@ -1341,7 +1149,7 @@ function dismissOverlay() {
   if (cookOpen.value) { cookOpen.value = false; return true; }
   if (bedRestPicker.value) { closeBedRestPicker(); return true; }
   if (activeWindow.value) { closeWindow(); return true; }
-  if (novelMode.value && novelHistory.value) { novelHistory.value = false; void setReadingMode('compact'); return true; }
+  if (novelHistory.value) { novelHistory.value = false; void setReadingMode('compact'); return true; }
   if (readingMode.value === 'expanded') { void setReadingMode('compact'); return true; }
   if (shell.value && shell.value.clientWidth <= 760 && mobileSnap.value === 'full') { mobileSnap.value = 'half'; return true; }
   return false;
@@ -1408,6 +1216,7 @@ onMounted(async () => {
     frame = host.requestAnimationFrame(() => {
       cancelLive2dStartup = undefined;
       void live2dPack()?.restore?.().catch(error => console.warn('[UnreadCity Live2D]', error));
+      void sandboxPack()?.restore?.().catch(error => console.warn('[UnreadCity Sandbox]', error));
       live2dReady.value = true;
     });
   });
@@ -1434,7 +1243,6 @@ onBeforeUnmount(() => {
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
       'is-wide-panel': activeWindow === 'stock' || activeWindow === 'idcard' || activeWindow === 'relations',
     }"
-    :data-presentation-mode="novelMode ? 'novel' : 'scene'"
     :data-reading-mode="readingMode"
     :data-active-window="activeWindow ?? ''"
     :data-phone-expanded="phoneExpanded"
@@ -1458,29 +1266,24 @@ onBeforeUnmount(() => {
     </div>
 
     <div :inert="!model.state.academics || !!model.interaction || !!switchingLease || !!pendingCourtSwitch || debugOpen" :aria-hidden="!model.state.academics || !!model.interaction || !!switchingLease || !!pendingCourtSwitch || debugOpen || undefined" style="display: contents">
-      <NovelBackdrop v-if="novelMode" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" />
+      <NovelBackdrop :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" />
       <NovelInvitationPortraits v-if="live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
         :pair="visibleInvitationStage.pair" :focus="visibleInvitationStage.focus"
         :location-id="model.state.locationId" :active="portraitActive" />
-      <NovelNpcPortrait v-if="(novelMode ? live2dReady : encounterPerson) && !visibleInvitationStage && live2dIdentity(portraitLabel) !== 'soyo'"
+      <NovelNpcPortrait v-if="live2dReady && !visibleInvitationStage && live2dIdentity(portraitSpeaker) !== 'soyo'"
         :refresh-token="graphicsRevision"
-        :portrait-id="npcPortraitId" :speaker="portraitLabel" :emotion="portraitEmotion"
+        :portrait-id="npcPortraitId" :speaker="portraitSpeaker" :emotion="portraitEmotion"
         :dimmed="portraitDimmed" :active="portraitActive" :location-id="model.state.locationId" />
-      <!-- Preserve the original v-if/v-else-if scene switch. An inactive
-           single-person Live2D remains mounted while the paired stage is shown. -->
-      <template v-if="novelMode">
-        <NovelLive2DPortrait v-if="live2dReady" :speaker="live2dIdentity(portraitLabel) === 'soyo' ? portraitLabel : ''" :emotion="portraitEmotion"
-          :refresh-token="graphicsRevision" :dimmed="portraitDimmed" :active="!visibleInvitationStage && portraitStageActive">
-          <SoyoLive2D
-            :refresh-token="graphicsRevision"
-            :emotion="portraitEmotion" :speaker="portraitLabel" :dimmed="portraitDimmed"
-            :active="!visibleInvitationStage && portraitStageActive" />
-        </NovelLive2DPortrait>
-      </template>
-      <InteriorScene :key="currentProtagonist" :protagonist="currentProtagonist" v-else-if="model.state.interior" ref="scene" :interior="model.state.interior" :stress="model.state.player.stress" :busy="model.busy || !!switchingLease" :hour="model.state.clock.hour" :phone-active="activeWindow === 'phone'" :free-walk="readingMode === 'hidden' && !activeWindow" :paused="scenePaused || bedRestPicker || !!studyInteractionId || cookOpen" @presence="scenePresence" @interact="roomInteract" @leave="leaveInterior" />
-      <InteractiveScene :key="currentProtagonist" :protagonist="currentProtagonist" v-else ref="scene" :location-id="model.state.locationId" :presence="model.state.scene" :air-traffic="model.state.airTraffic" :people="scenePeople" :busy="model.busy || !!switchingLease" :hour="model.state.clock.hour" :phone-active="activeWindow === 'phone'" :free-walk="readingMode === 'hidden' && !activeWindow" :paused="scenePaused" @hotspot="sceneHotspot" @presence="scenePresence" @encounter="sceneEncounter" />
-      <ProtagonistPhonePose v-if="novelMode && activeWindow === 'phone'" :protagonist="currentProtagonist" :location-id="model.state.locationId" />
+      <!-- An inactive single-person Live2D remains mounted while the paired stage is shown. -->
+      <NovelLive2DPortrait v-if="live2dReady" :speaker="live2dIdentity(portraitSpeaker) === 'soyo' ? portraitSpeaker : ''" :emotion="portraitEmotion"
+        :refresh-token="graphicsRevision" :dimmed="portraitDimmed" :active="!visibleInvitationStage && portraitStageActive">
+        <SoyoLive2D
+          :refresh-token="graphicsRevision"
+          :emotion="portraitEmotion" :speaker="portraitSpeaker" :dimmed="portraitDimmed"
+          :active="!visibleInvitationStage && portraitStageActive" />
+      </NovelLive2DPortrait>
+      <ProtagonistPhonePose v-if="activeWindow === 'phone'" :protagonist="currentProtagonist" :location-id="model.state.locationId" />
       <div class="world-vignette" aria-hidden="true"></div>
 
       <!-- Single-Row Top Bar -->
@@ -1530,14 +1333,6 @@ onBeforeUnmount(() => {
               <button type="button" :class="{ on: fontScale === 's' }" @click="setFontScale('s')">小</button>
               <button type="button" :class="{ on: fontScale === 'm' }" @click="setFontScale('m')">中</button>
               <button type="button" :class="{ on: fontScale === 'l' }" @click="setFontScale('l')">大</button>
-            </div>
-          </div>
-
-          <div class="mi">
-            <span>画面方式</span>
-            <div class="seg-s" role="group" aria-label="游玩模式">
-              <button type="button" :class="{ on: novelMode }" :aria-pressed="novelMode" :disabled="model.busy" @click="switchPresentationMode('novel')">纯小说</button>
-              <button type="button" :class="{ on: !novelMode }" :aria-pressed="!novelMode" :disabled="model.busy || isInternationalLocation(model.state.locationId)" @click="switchPresentationMode('scene')">3D 漫游</button>
             </div>
           </div>
 
@@ -1591,14 +1386,6 @@ onBeforeUnmount(() => {
 
       <p v-if="noticeVisible" class="notice" role="status"><ReceiptClose @dismiss="dismissNotice" />{{ model.notice }}</p>
 
-      <!-- 3D Free-Walk Contextual Entrances (only when 3D walking hides reading column) -->
-      <button v-if="!novelMode && nearbyEntrance && !activeWindow && readingMode === 'hidden'" class="campus-entrance" :disabled="model.busy" :aria-label="`进入${nearbyEntrance.label}`" @click="enterInterior(nearbyEntrance.id)"><span aria-hidden="true">⌂</span><span>进入{{ nearbyEntrance.label }}<small>室内探索 · 可随时返回</small></span><span aria-hidden="true">↗</span></button>
-      <button v-if="!novelMode && nearbyTransitStop && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-transit-entry aria-label="公交乘车" :disabled="model.busy" @click="openWindow('transit')"><span aria-hidden="true">▣</span><span>公交乘车<small>{{ nearbyTransitStop.label }}</small></span><span aria-hidden="true">↗</span></button>
-      <button v-if="!novelMode && storeAvailable && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-store-entry aria-label="逛便利店" :disabled="model.busy" @click="openStore"><span aria-hidden="true">▤</span><span>逛便利店<small>选购食物、饮品与日用品</small></span><span aria-hidden="true">↗</span></button>
-      <button v-if="!novelMode && bookReadingAvailable && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-stationery-entry aria-label="逛文具店" :disabled="model.busy" @click="openStationery"><span aria-hidden="true">✒</span><span>逛文具店<small>R-27ET1 · ¥500 / 支</small></span><span aria-hidden="true">↗</span></button>
-      <button v-if="!novelMode && bookReadingAvailable && !activeWindow && readingMode === 'hidden'" class="campus-entrance" data-book-reading-entry :disabled="model.busy" @click="openBookReading"><span aria-hidden="true">▤</span><span>选书阅读<small>本专业巩固 · 跨专业探索</small></span><span aria-hidden="true">↗</span></button>
-      <div v-if="activityReceiptVisible && localActivityReceipt && readingMode === 'hidden' && !activeWindow && !bedRestPicker && !studyPickerOpen" class="bed-rest-receipt" data-bed-rest-receipt data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" /></div>
-
       <LivehousePanel v-if="livehouseMode" :key="currentProtagonist" :model="model" :actions="actions" :mode="livehouseMode" @close="livehouseMode = null" />
       <CookingMinigame v-if="cookOpen" :model="model" :actions="actions" @close="cookOpen = false" />
 
@@ -1631,7 +1418,7 @@ onBeforeUnmount(() => {
       <span class="sr-only" role="status" aria-live="polite">{{ unread ? `手机有 ${unread} 条未读消息` : '手机没有未读消息' }}</span>
 
       <!-- Right Book Column (Desktop) / Draggable 3-Snap Drawer (Mobile) -->
-      <section v-show="readingMode !== 'hidden' && activeWindow !== 'map'"
+      <section v-show="activeWindow !== 'map'"
         class="reading-layer" data-reading-layer aria-label="小说正文"
         :class="{ 'reading-expanded': readingMode === 'expanded' }"
         :style="drawerDragHeight !== null ? { height: `${drawerDragHeight}px` } : undefined">
@@ -1652,23 +1439,15 @@ onBeforeUnmount(() => {
             <span class="reading-caption">{{ novelHistory ? '往期记录' : model.busy ? '故事正在继续…' : '此刻的故事' }}</span>
           </div>
           <div class="reading-actions">
-            <template v-if="novelMode">
-              <button type="button" @click="novelHistory ? (novelHistory = false, setReadingMode('compact')) : readEarlier()">{{ novelHistory ? '逐句阅读' : '回看记录' }}</button>
-              <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
-            </template>
-            <template v-else>
-              <button type="button" aria-label="自由行走" @click="startWalking">自由行走</button>
-              <button type="button" @click="readEarlier">往前读</button>
-              <button type="button" :aria-label="readingMode === 'expanded' ? '缩小正文' : '展开正文'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '回到场景' : '专注阅读' }}</button>
-              <button type="button" aria-label="收起正文" @click="setReadingMode('hidden')">收起</button>
-            </template>
+            <button type="button" @click="novelHistory ? (novelHistory = false, setReadingMode('compact')) : readEarlier()">{{ novelHistory ? '逐句阅读' : '回看记录' }}</button>
+            <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
           </div>
         </header>
 
         <div v-if="activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" /></div>
         <div v-else-if="activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" /></div>
 
-        <section v-if="novelMode && !novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
+        <section v-if="!novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
           <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : protagonistNames[meetingPrompt.owner] }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
           <div>
             <button type="button" :disabled="model.busy" @click="travelToMeeting(meetingPrompt)">前往约定地点</button>
@@ -1676,15 +1455,15 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <NovelDialogue ref="novelDialogue" v-show="novelMode && !novelHistory" :protagonist="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
+        <NovelDialogue ref="novelDialogue" v-show="!novelHistory" :protagonist="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
-          :active="novelMode && !novelHistory" :entries="storyEntries"
+          :active="!novelHistory" :entries="storyEntries"
           :busy="model.busy" @segment="novelSegment = $event"
           @history="readEarlier" @edit="beginStoryEditById" @switch-side="switchToOtherSide" />
 
-        <div v-show="!novelMode || novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
+        <div v-show="novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
           <article v-for="entry in storyEntries" :key="entry.id" class="story-entry" :class="{ 'story-user': entry.role === 'user' }" :data-story-id="entry.id">
             <div class="story-entry-toolbar">
               <span>{{ entry.role === 'user' ? '你的行动' : '剧情回复' }}</span>
@@ -1697,7 +1476,7 @@ onBeforeUnmount(() => {
           <p v-if="!storyEntries.length" class="empty-story">{{ currentLocation.description }} 你想从什么开始？</p>
         </div>
 
-        <button v-if="hasNewContent && (!novelMode || novelHistory)" class="new-content" @click="jumpToLatest">有新内容 <span aria-hidden="true">↓</span></button>
+        <button v-if="hasNewContent && novelHistory" class="new-content" @click="jumpToLatest">有新内容 <span aria-hidden="true">↓</span></button>
 
         <!-- Contextual "此处" Strip Directly Above Composer -->
         <div v-if="hasHereActions" class="here-strip" data-here-strip aria-label="此处互动与相邻去处">
@@ -1772,7 +1551,6 @@ onBeforeUnmount(() => {
         <p v-if="composerError" class="composer-error" role="alert">{{ composerError }}</p>
       </section>
 
-      <button v-if="readingMode === 'hidden' && activeWindow !== 'map'" class="resume-reading" aria-label="继续阅读" @click="setReadingMode('compact')">继续阅读 <span v-if="hasNewContent" class="resume-dot">有新内容</span><span aria-hidden="true">↑</span></button>
 
       <!-- Active Panel Host (Map / Phone / Route / Me / Workbenches) -->
       <section v-if="activeWindow" :key="activeWindow" class="floating-window"
@@ -1785,24 +1563,24 @@ onBeforeUnmount(() => {
 
         <template v-if="activeWindow === 'phone'">
           <div class="phone-controls" aria-label="手机显示操作">
-            <button type="button" class="phone-size-toggle" :aria-label="phoneExpanded ? (novelMode ? '缩小手机' : '人物同框') : '放大手机'" :title="phoneExpanded ? (novelMode ? '缩小手机' : '人物同框') : '放大手机'" :aria-expanded="phoneExpanded" @click="togglePhoneSize"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="phoneExpanded ? 'M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5' : 'M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5'" /></svg></button>
+            <button type="button" class="phone-size-toggle" :aria-label="phoneExpanded ? '缩小手机' : '放大手机'" :title="phoneExpanded ? '缩小手机' : '放大手机'" :aria-expanded="phoneExpanded" @click="togglePhoneSize"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="phoneExpanded ? 'M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5' : 'M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5'" /></svg></button>
             <button type="button" aria-label="查看手机背面" title="查看背面；长按拖动旋转，双指缩放" @click="adjustPhoneView('back')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="10" cy="6" r="1"/><circle cx="10" cy="10" r="1"/></svg></button>
             <button type="button" aria-label="手机回正" title="回到正面并恢复大小" @click="adjustPhoneView('front')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
             <button type="button" aria-label="关闭手机窗口" title="收起手机" @click="closeWindow()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           </div>
           <template v-if="embeddedPhone">
             <div v-if="model.phoneLinkStatus === 'error' && model.phoneStatus !== 'error'" class="phone-sync-error" role="status"><p>{{ model.phoneLinkError }}</p><button @click="retryEmbeddedPhone">重试同步</button></div>
-            <div ref="phoneSlot" class="phone-slot" :data-phone-presentation="novelMode ? 'novel' : 'scene'" data-unread-city-phone-slot :data-phone-status="model.phoneStatus" aria-label="手机应用区域" :aria-busy="model.phoneStatus === 'loading'">
-              <Handset v-if="model.externalPhoneOpen && actions.phoneApi" :key="currentProtagonist" :model="model" :actions="actions" :novel="novelMode" />
+            <div ref="phoneSlot" class="phone-slot" data-unread-city-phone-slot :data-phone-status="model.phoneStatus" aria-label="手机应用区域" :aria-busy="model.phoneStatus === 'loading'">
+              <Handset v-if="model.externalPhoneOpen && actions.phoneApi" :key="currentProtagonist" :model="model" :actions="actions" />
             </div>
           </template>
           <div v-else class="window-content">
-            <WorldPanels panel="phone" :model="model" :actions="actions" :novel-mode="novelMode" :refresh-token="graphicsRevision" @compose="name => prepareAction(`给${name}发消息：`)" />
+            <WorldPanels panel="phone" :model="model" :actions="actions" :refresh-token="graphicsRevision" @compose="name => prepareAction(`给${name}发消息：`)" />
           </div>
         </template>
 
         <MapView v-else-if="activeWindow === 'map'"
-          :model="model" :actions="actions" :novel-mode="novelMode" :refresh-token="graphicsRevision" closable
+          :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
           @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" />
 
         <RoutePanel v-else-if="activeWindow === 'route'"
@@ -1810,7 +1588,7 @@ onBeforeUnmount(() => {
           @close="closeWindow()" />
 
         <MePanel v-else-if="activeWindow === 'me'"
-          :model="model" :actions="actions" :novel-mode="novelMode"
+          :model="model" :actions="actions"
           :initial-tab="meInitialTab" :initial-note-view="meInitialNoteView" :tab-nonce="meTabNonce"
           :notebook-expanded="notebookExpanded"
           :nearby-person-ids="nearbyPeople.flatMap(({ person }) => [person.id, person.contactId ?? ''])"
@@ -1836,6 +1614,7 @@ onBeforeUnmount(() => {
           </header>
           <div v-if="activeWindow === 'settings'" class="window-content">
             <Live2dPackSettings />
+            <SandboxPackSettings />
             <StoryEngineSettings :memory-scope="model.memoryScope || ''" />
             <div class="me-card" style="margin-top:14px">
               <div class="me-kv">
@@ -1848,7 +1627,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
-          <div v-else-if="activeWindow === 'transit'" class="window-content"><TransitPanel :model="model" :stop="nearbyTransitStop" :novel-mode="novelMode" @ride="takeTransit" @approach="approachTransitStop" /></div>
+          <div v-else-if="activeWindow === 'transit'" class="window-content"><TransitPanel :model="model" :stop="nearbyTransitStop" @ride="takeTransit" @approach="approachTransitStop" /></div>
           <div v-else-if="activeWindow === 'notebook'" class="window-content"><NotebookPanel :model="model" :actions="actions" :expanded="notebookExpanded" @toggle-expand="notebookExpanded = !notebookExpanded" /></div>
           <div v-else-if="activeWindow === 'stock'" class="window-content"><StockPanel :model="model" :actions="actions" :initial-code="stockInitialCode" /></div>
           <div v-else-if="activeWindow === 'law'" class="window-content"><LawCareerPanel :model="model" :actions="actions" @close="closeWindow(false)" /></div>
@@ -1872,15 +1651,15 @@ onBeforeUnmount(() => {
               </template>
             </section>
             <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" /></div>
-            <LocationServices :model="model" :actions="actions" :novel-mode="novelMode" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
+            <LocationServices :model="model" :actions="actions" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
           </div>
           <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society' || activeWindow === 'focus' || activeWindow === 'decisions'" class="window-content">
-            <WorldPanels :panel="activeWindow" :model="model" :actions="actions" :novel-mode="novelMode" :refresh-token="graphicsRevision" @travelled="mapTravelled" @compose="name => prepareAction(`给${name}发消息：`)" @invitations="openWindow('invitations')" @transit="openWindow('transit')" @store="openStore" @inventory="openWindow('inventory')" @phone="openWindow('phone')" @stock="openStockWorkbench" />
+            <WorldPanels :panel="activeWindow" :model="model" :actions="actions" :refresh-token="graphicsRevision" @travelled="mapTravelled" @compose="name => prepareAction(`给${name}发消息：`)" @invitations="openWindow('invitations')" @transit="openWindow('transit')" @store="openStore" @inventory="openWindow('inventory')" @phone="openWindow('phone')" @stock="openStockWorkbench" />
           </div>
         </template>
       </section>
     </div>
-    <ProtagonistSwitchOverlay v-if="switchingLease" ref="switchOverlay" :lease="switchingLease" :novel-mode="novelMode" :hour="model.state.clock.hour" :scene="scene" @finished="switchingLease = null; nextTick(() => shell?.querySelector<HTMLElement>('[data-protagonist-select]')?.focus({ preventScroll: true }))" @exit="actions.exit()" />
+    <ProtagonistSwitchOverlay v-if="switchingLease" ref="switchOverlay" :lease="switchingLease" :hour="model.state.clock.hour" @finished="switchingLease = null; nextTick(() => shell?.querySelector<HTMLElement>('[data-protagonist-select]')?.focus({ preventScroll: true }))" @exit="actions.exit()" />
     <div v-if="mysteryDialog" class="mystery-visitor-mask" data-mystery-visitor-dialog role="dialog" aria-modal="true" :aria-label="mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME">
       <section class="mystery-visitor-panel">
         <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" alt="神秘访客的全身形象" draggable="false" />

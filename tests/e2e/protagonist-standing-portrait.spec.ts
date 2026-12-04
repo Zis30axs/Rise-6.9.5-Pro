@@ -53,7 +53,6 @@ async function mountHost(page: Page, chatA: WorldState, chatB: WorldState) {
   await page.route('**/scripts/extensions/regex/engine.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const regex_placement = {}; export const getRegexedString = value => value;' }));
   page.on('pageerror', error => errors.push(error.message));
   await page.evaluate(() => {
-    localStorage.setItem('unread-city.presentation-mode.v1', 'novel');
     document.body.innerHTML = '<main><label>原生输入<input id="native-phone-input"></label><div id="chat"></div><div id="extensions_settings"></div><div id="extensionsMenu"></div><button id="fixture-reenter">重新进入测试角色</button></main>';
     document.querySelector<HTMLInputElement>('#native-phone-input')!.focus();
     const host = window as unknown as Record<string, unknown>;

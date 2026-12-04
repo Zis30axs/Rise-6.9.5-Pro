@@ -79,7 +79,7 @@ export class AgentSession {
       return route.abort('blockedbyclient');
     });
     const session = new AgentSession(page);
-    await page.goto(`/agent-edition/agent.html?run=${encodeURIComponent(run)}&presentation=novel`);
+    await page.goto(`/agent-edition/agent.html?run=${encodeURIComponent(run)}`);
     await page.locator('[data-unread-city-root]').waitFor({ timeout: 120_000 });
     await expect.poll(async () => (await session.status()).ready, { timeout: 30_000 }).toBe(true);
     return session;

@@ -81,7 +81,7 @@ describe('extremely rare mysterious visitor and its local gift', () => {
     for (const itemId of [FULL_RESET_ITEM_ID, PRO500_ITEM_ID]) {
       expect(getStoreItem(itemId)?.category).toBe('collectible');
       expect(getPurchaseQuote(state, itemId).blockedReason).toBeTruthy();
-      expect(getUseItemQuote({ ...state, inventory: [{ itemId, quantity: 1 }] }, itemId).blockedReason).toMatch(/无法直接使用/);
+      expect(getUseItemQuote({ ...state, inventory: [{ itemId, quantity: 1 }] }, itemId).blockedReason).toBe('这件珍藏可以留作纪念。');
     }
     expect(parseMysteryVisitorState({ claimedBy: { soyo: true } }).claimedBy.soyo).toBe(true);
     expect(() => parseMysteryVisitorState({ claimedBy: { sakiko: false } })).toThrow();

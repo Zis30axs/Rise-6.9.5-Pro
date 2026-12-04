@@ -42,13 +42,13 @@ it('offers no walk to Takao or to other cities', () => {
   const start = createInitialState(), m = model(start);
   for (const id of ['takao-mountain', 'takao-summit', 'paris-eiffel', 'cdg-airport', 'apple-park', 'beijing-forbidden-city']) {
     expect(isWalkableTrip(start.locationId, id)).toBe(false);
-    expect(mapWalk(m, id, true)).toBeUndefined();
+    expect(mapWalk(m, id)).toBeUndefined();
     expect(() => reduceState(start, { type: 'novel_travel', locationId: id, mode: 'walk' })).toThrow();
   }
-  expect(mapWalk(m, 'commercial', true)).toMatchObject({ blocked: '', fare: 0 });
+  expect(mapWalk(m, 'commercial')).toMatchObject({ blocked: '', fare: 0 });
   // Routes that already cost nothing keep only the ordinary button.
   expect(getNovelTravelQuote(start, 'library').fare).toBe(0);
-  expect(mapWalk(m, 'library', true)).toBeUndefined();
+  expect(mapWalk(m, 'library')).toBeUndefined();
 });
 
 it('refuses to set out on foot without enough energy', async () => {
@@ -58,15 +58,15 @@ it('refuses to set out on foot without enough energy', async () => {
   expect(getNovelWalkQuote(tired, 'commercial').blockedReason).toBe('精力不足');
   expect(() => reduceState(tired, { type: 'novel_travel', locationId: 'commercial', mode: 'walk' })).toThrow('精力不足');
   const m = model(tired), interact = vi.fn(async () => true);
-  expect(mapWalk(m, 'commercial', true)?.blocked).toBe('精力不足');
-  expect(await submitMapTrip(m, { interact } as unknown as ShellActions, 'commercial', true, true)).toBe(false);
+  expect(mapWalk(m, 'commercial')?.blocked).toBe('精力不足');
+  expect(await submitMapTrip(m, { interact } as unknown as ShellActions, 'commercial', true)).toBe(false);
   expect(interact).not.toHaveBeenCalled();
 });
 
 it('sends the walk through the same interaction path as the ride button', async () => {
   const m = model(), interact = vi.fn(async () => true), actions = { interact } as unknown as ShellActions;
-  expect(mapTrip(m, 'commercial', true).blocked).toBe('');
-  expect(await submitMapTrip(m, actions, 'commercial', true, true)).toBe(true);
+  expect(mapTrip(m, 'commercial').blocked).toBe('');
+  expect(await submitMapTrip(m, actions, 'commercial', true)).toBe(true);
   expect(interact.mock.calls).toEqual([[{ type: 'novel_travel', locationId: 'commercial', mode: 'walk' }]]);
 });
 
@@ -84,7 +84,7 @@ it('shows 步行前往 beside 前往此地, greyed out with a reason when energy
   for (const [energy, disabled] of [[start.player.energy, false], [Math.max(0, needed - 0.01), true]] as const) {
     const m = model({ ...start, player: { ...start.player, energy } });
     const el = document.createElement('div');
-    const app = createApp(FlatMap, { model: m, actions: {} as ShellActions, novelMode: true, tokyoOnly: true });
+    const app = createApp(FlatMap, { model: m, actions: {} as ShellActions, tokyoOnly: true });
     try {
       app.mount(el); await nextTick();
       const input = el.querySelector<HTMLInputElement>('.fm-tools input')!;

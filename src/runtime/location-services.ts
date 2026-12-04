@@ -13,6 +13,8 @@ import {
   circleBorrowedPrice, circleVisitServiceId, isBorrowedLivehouseService, isCircleVenueRoom,
 } from './circle-venue';
 import { isCircleVisitService, prepareCircleVisitService } from './circle-visit';
+import { RING_DESK_ID, RING_ENTRANCE_ID, RING_STUDIO_ID, isRingRoom, ringServiceLocationIds, ringVisitServiceId } from './ring-venue';
+import { isRingVisitService, prepareRingVisitService } from './ring-visit';
 import { getIllnessDebuffs } from './illness';
 import { hasUsedWeeklyCounseling, activeProtagonistId } from './fengjin-clinic';
 import { PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_RESALE_YEN, PRO200_GAME_ITEM_ID, pro200ClaimBlocked, californiaLocalClock, isCaliforniaLocalLocation } from './california';
@@ -87,6 +89,9 @@ export const venues: readonly Venue[] = [
   { locationId: CIRCLE_LOCATION_ID, label: 'CiRCLE 现场屋', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: `现场屋门前广场连通一楼咖啡厅与侧翼练团室。咖啡厅由${CIRCLE_STAFF_NAME}接待，可点美式、拿铁和一份甜点。` },
   { locationId: CIRCLE_CAFE_ROOM_ID, label: 'CiRCLE 咖啡厅', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: `${CIRCLE_STAFF_NAME}在柜台接待。菜单是美式、拿铁和一份甜点，坐下喝完或吃完。` },
   { locationId: CIRCLE_STUDIO_ROOM_ID, label: 'CiRCLE 练团室', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '侧翼隔音练团室，靠墙放着鼓组、吉他音箱和谱架。' },
+  { locationId: RING_ENTRANCE_ID, label: 'Livehouse RiNG 门口', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '沿街的入口贴着节目单，门内偶有试音声。可以在门口买当晚的演出票。' },
+  { locationId: RING_DESK_ID, label: 'Livehouse RiNG 前台', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '挑高的大厅里，木楼梯绕着绿植通向楼上。前台可以买当晚的演出票，也可以按小时租排练室。' },
+  { locationId: RING_STUDIO_ID, label: 'Livehouse RiNG 排练室', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: '木墙围起的隔音排练室。蓝色鼓组摆在地毯上，音箱和谱架靠着墙，右侧是一整面镜子。按小时租用。' },
   { locationId: 'aquarium', label: '阳光水族馆', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: false, description: '位于东池袋高层顶部的知名水族馆，拥有弧形全景大水槽、水母发光长廊与露天空中企鹅展区，适合散心与约会同游。' },
 ];
 
@@ -234,9 +239,14 @@ const circleBorrowedServices = authoredLocationServices.flatMap(service => {
     price: circleBorrowedPrice(service.price),
   })];
 });
+const ringVisitServices = authoredLocationServices.flatMap(service => {
+  const id = ringVisitServiceId(service.id);
+  return id ? [Object.freeze({ ...service, id, locationIds: ringServiceLocationIds(id), price: circleBorrowedPrice(service.price) })] : [];
+});
 export const locationServiceCatalog: readonly LocationService[] = Object.freeze([
   ...authoredLocationServices.map(withCircleCafe),
   ...circleBorrowedServices,
+  ...ringVisitServices,
 ]);
 
 export const COURT_OBSERVE_MAX_MINUTES = 480;
@@ -265,7 +275,7 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
 
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   const roomId = state.interior?.roomId;
-  if (roomId && roomId !== MARGO_CAFE_ROOM_ID && roomId !== 'court-hearing' && roomId !== 'livehouse' && roomId !== 'aquarium' && roomId !== 'asukayama' && !isCircleVenueRoom(roomId)) return [];
+  if (roomId && roomId !== MARGO_CAFE_ROOM_ID && roomId !== 'court-hearing' && roomId !== 'livehouse' && roomId !== 'aquarium' && roomId !== 'asukayama' && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
   return locationServiceCatalog.filter(service => service.locationIds.includes(cafeServiceLocation(state.locationId))
     && (service.id !== CONSTRUCTION_BACKEND_JOB_ID || state.academics?.majorId === 'computer-science'));
 }
@@ -315,7 +325,8 @@ export interface LocationServiceQuote {
 /** Preview is pure and shares authored costs, hours and nutrition with commit. */
 export function getLocationServiceQuote(state: WorldState, serviceId: string, worldAuthority?: WorldState, requestedMinutes?: number): LocationServiceQuote {
   const prepared = isLivehouseVisitService(serviceId) ? prepareLivehouseService(state, serviceId, worldAuthority)
-    : isCircleVisitService(serviceId) ? prepareCircleVisitService(state, serviceId, worldAuthority) : null;
+    : isCircleVisitService(serviceId) ? prepareCircleVisitService(state, serviceId, worldAuthority)
+      : isRingVisitService(serviceId) ? prepareRingVisitService(state, serviceId, worldAuthority) : null;
   const service = prepared?.service ?? (serviceId === COURT_OBSERVE_ID && requestedMinutes !== undefined
     ? courtObservationServiceForMinutes(requestedMinutes)
     : locationServiceCatalog.find(item => item.id === serviceId) ?? null);

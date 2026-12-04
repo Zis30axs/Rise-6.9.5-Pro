@@ -79,7 +79,7 @@ describe('the continuous Tokyo city', () => {
         .filter((p) => tokyoLocationPosition(p.id, d))
         .map((p) => p.id)
     );
-    expect(original).toHaveLength(96);
+    expect(original).toHaveLength(98);
     expect([...byId.keys()].sort()).toEqual([...original].sort());
     expect([...destinations.keys()].sort()).toEqual([...original].sort());
     expect(sites).toHaveLength(81);
@@ -88,6 +88,7 @@ describe('the continuous Tokyo city', () => {
     expect(byId.get('book-cafe')).toBe(byId.get('minami-ikebukuro-park'));
     expect(byId.get('chitose-bridge')).not.toBe(byId.get('junction'));
     expect(byId.get('circle-studio')).toBe(byId.get('circle'));
+    expect(byId.get('ring-studio')).toBe(byId.get('ring-desk'));
   });
   it('separates every destination and scenery footprint and keeps buildings off traffic lanes', () => {
     const pairs: string[] = [];

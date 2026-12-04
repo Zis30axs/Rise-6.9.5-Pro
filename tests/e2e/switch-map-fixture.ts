@@ -44,7 +44,7 @@ export async function noOverflow(page: Page) {
   expect(result.shell).toBeLessThanOrEqual(1);
   expect(result.document).toBeLessThanOrEqual(1);
 }
-export async function mountSwitchHost(page: Page, options: { mode?: 'novel' | 'scene'; state?: WorldState; fallback?: boolean; bundle?: string; installZip?: string } = {}) {
+export async function mountSwitchHost(page: Page, options: { state?: WorldState; fallback?: boolean; bundle?: string; installZip?: string } = {}) {
   const errors: string[] = [];
   await page.goto('/');
   await page.evaluate(() => (window as Window & { __unreadCityShell?: { dispose(): void } }).__unreadCityShell?.dispose());
@@ -53,7 +53,7 @@ export async function mountSwitchHost(page: Page, options: { mode?: 'novel' | 's
   await page.route('**/scripts/personas.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export let user_avatar = "";' }));
   await page.route('**/scripts/extensions/regex/engine.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const regex_placement = {}; export const getRegexedString = value => value;' }));
   page.on('pageerror', error => errors.push(error.message));
-  await page.evaluate(({ mode, fallback }) => {
+  await page.evaluate(({ fallback }) => {
     if (fallback) {
       const original = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, type: string, ...args: unknown[]) {
@@ -61,7 +61,6 @@ export async function mountSwitchHost(page: Page, options: { mode?: 'novel' | 's
         return Reflect.apply(original, this, [type, ...args]);
       } as typeof original;
     }
-    localStorage.setItem('unread-city.presentation-mode.v1', mode);
     document.body.innerHTML = '<main><label>原生输入<input id="fixture-native-input"></label><div id="chat"></div><div id="extensions_settings"></div><div id="extensionsMenu"></div><button id="fixture-reenter">重新进入</button></main>';
     document.querySelector<HTMLInputElement>('#fixture-native-input')!.focus();
     const host = window as unknown as Record<string, unknown>;
@@ -87,7 +86,7 @@ export async function mountSwitchHost(page: Page, options: { mode?: 'novel' | 's
     document.getElementById('fixture-reenter')!.addEventListener('click', () => (host.__unreadCityShell as { open(): void }).open());
     const iframe = document.createElement('iframe'); iframe.id = 'switch-helper'; iframe.hidden = true;
     iframe.srcdoc = '<!doctype html><html><body></body></html>'; document.body.append(iframe);
-  }, { mode: options.mode ?? 'novel', fallback: !!options.fallback });
+  }, { fallback: !!options.fallback });
   const helper = (await (await page.locator('#switch-helper').elementHandle())!.contentFrame())!;
   await helper.waitForLoadState();
   await helper.evaluate(({ chat, fallback }) => {

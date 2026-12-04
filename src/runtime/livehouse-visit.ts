@@ -92,7 +92,7 @@ export interface LivehouseServiceFacts {
   receipt: string;
   blockedCode: LivehouseBlockedCode | null;
   takiOnDuty: boolean;
-  /** CiRCLE staff on the counter. Absent for the original live house. */
+  /** Marina at this venue's counter. Absent for the original live house. */
   marinaOnDuty?: boolean;
   skillBefore: number;
   skillGain: number;
@@ -172,6 +172,18 @@ export function liveBill(day: number): { key: LiveShowKey; act: Act }[] {
   ];
 }
 
+/** A second house books two different acts from those that are free that day. */
+export function liveBillWithout(day: number, venue: string, busyActIds: readonly string[]): { key: LiveShowKey; act: Act }[] {
+  const free = ACTS.filter(act => !busyActIds.includes(act.id));
+  const early = hash(`${venue}:${day}:1800`) % free.length;
+  let late = hash(`${venue}:${day}:1930`) % free.length;
+  if (late === early) late = (late + 1) % free.length;
+  return [
+    { key: '1800', act: free[early]! },
+    { key: '1930', act: free[late]! },
+  ];
+}
+
 function practiceGain(skill: number, hours: PracticeHours, withBand: boolean): number {
   const room = Math.max(0, INSTRUMENT_SKILL_CAP - skill);
   if (room === 0) return 0;
@@ -228,6 +240,7 @@ function watchedAlready(state: WorldState, owner: ProtagonistId, id: string, aut
 export interface LivehouseVenueTune {
   here?: (state: WorldState) => boolean;
   billDay?: number;
+  bill?: ReturnType<typeof liveBill>;
   showIdFor?: (day: number, key: LiveShowKey) => string;
   priceFor?: (price: number) => number;
   locationIds?: readonly string[];
@@ -250,8 +263,8 @@ export function prepareLivehouseService(state: WorldState, serviceId: string, au
   const dutyNote = tune?.omitDutyNote ? '' : (duty ? '椎名立希正在池袋 RiNG 当班。' : '椎名立希此刻没有 RiNG 的班次。');
   const watch = SHOW_SLOTS.find(slot => serviceId === `livehouse-watch-${slot.key}`);
   if (watch) {
-    const billDay = tune?.billDay ?? state.clock.day;
-    const act = liveBill(billDay).find(row => row.key === watch.key)!.act;
+    const bill = tune?.bill ?? liveBill(tune?.billDay ?? state.clock.day);
+    const act = bill.find(row => row.key === watch.key)!.act;
     const id = tune?.showIdFor ? tune.showIdFor(state.clock.day, watch.key) : showId(state.clock.day, watch.key);
     const now = minuteOf(state.clock);
     const end = watch.start + LIVEHOUSE_SHOW_MINUTES;
@@ -393,7 +406,7 @@ export function parseLivehouseVisit(raw: unknown): LivehouseVisitState {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
     const entry = item as Record<string, unknown>;
     if (Object.keys(entry).length !== 2 || !PROTAGONISTS.includes(entry.owner as ProtagonistId)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
-    if (typeof entry.showId !== 'string' || !/^(?:circle-)?d\d+-(1800|1930)$/.test(entry.showId)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
+    if (typeof entry.showId !== 'string' || !/^(?:circle-|ring-)?d\d+-(1800|1930)$/.test(entry.showId)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
     return { owner: entry.owner as ProtagonistId, showId: entry.showId };
   });
   if (new Set(watched.map(item => `${item.owner}:${item.showId}`)).size !== watched.length) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');

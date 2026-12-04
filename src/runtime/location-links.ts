@@ -13,6 +13,7 @@ export interface AdjacentLocation {
 /** Undirected connections between the existing reachable outdoor landmarks. */
 const outdoorLinks: readonly (readonly [string, string])[] = [
   ['gate', 'library'], ['gate', 'cafe'], ['gate', 'junction'], ['gate', 'bus-stop'],
+  ['gate', 'promenade'], ['promenade', 'library'], ['promenade', 'cafe'], ['promenade', 'dorm'], ['promenade', 'sports'],
   ['library', 'teaching'], ['library', 'dorm'], ['library', 'cafe'],
   ['dorm', 'teaching'], ['teaching', 'sports'], ['sports', 'cafe'],
   ['junction', 'bookshop'], ['junction', 'construction-site'], ['junction', 'convenience'], ['junction', 'bus-stop'],
@@ -22,12 +23,6 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
   ['grand-commercial', 'circle'],
 ];
 const distantLocations = new Set(['home', 'commercial', 'city-park', 'downtown', 'grand-commercial', 'takao-mountain', 'asukayama-park', 'highland']);
-const areaExits: Readonly<Record<string, readonly string[]>> = {
-  promenade: ['gate', 'library', 'cafe', 'dorm', 'sports'],
-  campus: ['library', 'teaching', 'dorm', 'sports', 'gate'],
-  neighborhood: ['junction', 'bookshop', 'convenience', 'street-cafe', 'bus-stop', 'pocket-park'],
-  'city-roads': ['bus-stop', 'home', 'commercial', 'city-park', 'downtown', 'grand-commercial', 'takao-mountain', 'asukayama-park', 'highland'],
-};
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */
 export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'>): AdjacentLocation[] {
@@ -42,7 +37,7 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
   if (room) {
     add(room.parentLocationId, 'exit');
     // These doors connect two rooms in a single building.
-    for (const [front, back] of [['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home']]) {
+    for (const [front, back] of [['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio']]) {
       if (room.id === front) add(back, 'enter');
       if (room.id === back) add(front, 'exit');
     }
@@ -53,7 +48,6 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     if (from === origin) add(to, 'nearby');
     if (to === origin) add(from, 'nearby');
   }
-  for (const id of areaExits[origin] ?? []) add(id, distantLocations.has(id) || origin === 'city-roads' ? 'transit' : 'nearby');
   if (distantLocations.has(origin)) add('bus-stop', 'transit');
   if (origin === 'bus-stop') distantLocations.forEach(id => add(id, 'transit'));
   for (const leg of internationalConnections(origin)) {

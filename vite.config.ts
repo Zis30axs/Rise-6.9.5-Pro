@@ -24,6 +24,16 @@ export default defineConfig({
         return 'export default ' + JSON.stringify('data:image/svg+xml;base64,' + encoded) + ';';
       },
     },
+    // The optional 3D sandbox reads its files from a separately installed pack; the card embeds none of them.
+    {
+      name: 'unread-city-sandbox-sources',
+      apply: 'build',
+      enforce: 'pre',
+      load(id) {
+        return /[/\\]sandbox-dev-assets\.ts$/.test(id)
+          ? "export async function readSandboxSource() { throw new Error('立体地图素材未安装'); }" : null;
+      },
+    },
     vue(), {
     name: 'unread-city-portable-bundle',
     generateBundle(_options, bundle) {

@@ -20,7 +20,7 @@ function mount(Component, extra = {}) {
     interact: async action => { calls.push(action); model.state = reduceState(model.state, action); return true; },
   };
   const target = document.createElement('div'); document.body.append(target);
-  const app = createApp(Component, { model, actions, novelMode: true, ...extra }); app.mount(target);
+  const app = createApp(Component, { model, actions, ...extra }); app.mount(target);
   return { target, model, calls, cleanup() { app.unmount(); target.remove(); } };
 }
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));

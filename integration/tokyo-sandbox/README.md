@@ -1,55 +1,39 @@
-# 东京 3D 沙盘：固定资源与 Lite 自动构建
+# 3D 沙盘附加包
 
-## 最终发行架构
+3D 沙盘是可选附加包。默认地图是二维，出行、看人、进店、步行前往都不依赖沙盘；沙盘只换一种看地图的方式，不承载独有的操作或结算。
 
-- **仓库源文件**：`assets/models/unread-city-tokyo-sandbox.glb`
-- **离线资源 ZIP**（包含本 GLB 与全部外置资源）：`dist/unread-city-lite-assets.zip`
-- **普通 Lite 卡**：`dist/unread-city-lite.png`
-- **Tauri 专用卡**：`dist/unread-city-lite-tauri.png`
-- 不联网，不使用外部 CDN。沙盘模型与其他大体积素材一同打入主 Lite ZIP，沿用同一套 STORE 清单与 IndexedDB 缓存机制。
-- 登记：`integration/tokyo-sandbox/pack.json`。城市总览与主角切换里的 `CitySandboxScene` 使用这份模型。
-- Su-30SM「45 Blue」继续采用仓库已有的压缩版 `assets/models/ambient-aircraft.glb`，飞机与其他载具控制逻辑不改。
+## 玩家怎么启用
 
-## 构建用的源模型
+1. 在“更多选项 → 叙事与界面设置 → 立体沙盘”选择 `unread-city-sandbox.zip`。安装后即启用，可在同处停用、更换或移除。
+2. 打开地图，点“立体”切换；点“二维”切回。选择记在本机 `unread-city.map.view.v1`，没有启用附加包时一律按二维处理。
+3. 源码预览页自带素材，同一处只有“启用/停用”，默认停用，选择记在本机 `unread-city.sandbox.enabled.v1`。
 
-源 GLB 大小必须是 **6,230,700 bytes**，SHA-256 必须是
-`89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956`。
+缺包或素材损坏时静默回到二维，不影响存档与出行；WebGL 不可用时沿用沙盘原有的平面显示，仍可切回二维。主角切换的过渡只在地图处于立体时使用沙盘。
 
-仓库中的模型沿用最初导入的东京沙盘建筑，并已更新审判法庭的名称和门牌。构建时使用当前提交中的模型。下面的命令从当前提交恢复源模型。
+## 组成
+
+| 内容 | 位置 |
+| --- | --- |
+| 包内素材 | 东京、丰川总裁楼、北京、加州、巴黎市区与机场模型，十张巴黎静态图，`atlas-data.json` 世界轮廓 |
+| 素材编号 | `src/runtime/sandbox-pack.ts` 的 `sandboxAssetIds`，与 `scripts/build_sandbox_pack.py` 的 `SOURCES` 一一对应 |
+| 安装与缓存 | `scripts/sandbox_asset_loader.js`，数据库 `unread-city-sandbox-v1`，对外接口 `__UC_SANDBOX__` |
+| 读取 | `src/frontend/sandbox-assets.ts`；缺素材时 `abandonSandbox()` 回二维 |
+| 延迟载入 | `src/frontend/sandbox-loader.ts` 异步载入组件与 `sandbox.css`，首次打开时才执行 |
+| 源码预览 | `src/frontend/sandbox-dev-assets.ts`，构建时被替换为空模块 |
+| 设置面板 | `src/frontend/SandboxPackSettings.vue` |
+
+包只有数据，不含脚本。安装时逐项核对长度与 SHA-256，全部通过后才生效。角色卡只带清单描述，卡的大小不随模型变化。
+
+## 构建
+
+`npm run build` 的 postbuild（`scripts/build_lite_release.py`）生成 `dist/unread-city-sandbox.zip`，同时核对沙盘素材没有进入 `unread-city-lite-assets.zip`。`npm run lite:build` 随后由 `verify_lite_release.py` 校验两个包。单独打包用 `python scripts/build_sandbox_pack.py`。
+
+东京源模型 `assets/models/unread-city-tokyo-sandbox.glb` 大小 6,230,700 bytes，SHA-256 `89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956`，登记见 `pack.json`。文件丢失时从当前提交恢复：
 
 ```powershell
 git restore --source=HEAD -- assets/models/unread-city-tokyo-sandbox.glb
 ```
 
-源文件与其他模型一样作为普通 Git 对象提交，当前仓库没有为 GLB 启用 Git LFS。
-源文件未纳入 Git 之前，构建会明确失败，而不是发布只有简化沙盘的卡。
-
-## 后续所有常规构建：不再提供素材路径
-
-```powershell
-npm run build
-```
-
-会自动执行：
-
-1. `prebuild` 确认仓库中的固定 GLB 存在且结构有效。发布构建不因 SHA-256 不一致而失败；
-2. `npm run check` 与 `vite build` 构建原有全量脚本，Vite 静态导入本地 GLB；
-3. `postbuild` 自动执行 `scripts/build_lite_release.py`，从脚本里提取大体积素材（包含东京 GLB），统一写入 `unread-city-lite-assets.zip`，再生成 `unread-city-lite.png`；
-4. ZIP 使用未压缩 STORE、`manifest.json` 和 `assets/<SHA-256>`。校验器确认主 ZIP 包含该 GLB 的长度和 MIME。不需要验证 SHA-256；文件名里的哈希仍是安装器的内容寻址键。
-5. 角色脚本启动后，首次点击“📦 安装 Lite 素材 ZIP”安装此包并刷新即可加载全部素材与东京 3D 沙盘模型。
-
-需要同时生成 Tauri 卡并完整校验时，只用：
-
-```powershell
-npm run lite:build
-```
-
-该命令不再要求输入 GLB 路径，运行后会生成并校验普通 PNG、Tauri PNG 和主离线 ZIP；后续重建可直接覆盖已生成的 Tauri 专用产物。
-
 ## 玩法边界
 
-新模型覆盖城市总览、七片既有城区细节与主角切换过渡。
-现有自由漫游碰撞/室内物理不是同一套地图系统，不能误认为本轮自动替换。
-新市场区、法庭、银行、月之森高中等的叙事地点和交互需由运行时另外注册、校验；GLB 展示数据不会直接变成 MVU 服务或支付逻辑。
-
-本地预构建需要 Node/npm、ST-iPhonie 与项目现有美术输入；不运行 GitHub Actions/CI。
+GLB 只是展示。地点、服务与出行由运行时登记和校验，模型里的建筑不会自动变成可进入的地点。新地点先保证二维地图可用，再视需要给沙盘补外形。

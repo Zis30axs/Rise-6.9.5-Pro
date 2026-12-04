@@ -243,7 +243,10 @@ function ownPhone(state: WorldState, owner: ProtagonistId, at: number, id: strin
 }
 
 function ownedView(state: WorldState, owner: ProtagonistId, at: number): WorldState {
-  return { ...legacyView(state), ...personalState(personState(state, owner)), clock: clockAt(at) };
+  // Band invitations cite shared messages, which this view omits. Keeping them
+  // would make every later validation reject a perfectly good save.
+  const { livehouse: _livehouse, ...base } = legacyView(state);
+  return { ...base, ...personalState(personState(state, owner)), clock: clockAt(at) };
 }
 
 function pay(state: WorldState, owner: ProtagonistId, id: string, cents: number, note: string) {
@@ -408,11 +411,16 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
       const departureAt=appointment.departAt===undefined ? appointment.start-quote.minutes :
         Math.max(appointment.departAt,appointment.start-quote.minutes);
       if (at >= departureAt) {
-        if (quote.blockedReason || quote.minutes <= 0) {
+        // An absent protagonist's route must never stop the player's own clock.
+        let arrival: WorldState | null = null;
+        if (!quote.blockedReason && quote.minutes > 0) {
+          try { arrival = reduceState(view, { type: 'novel_travel', locationId: appointment.locationId }, owner); }
+          catch (error) { console.error('[UnreadCity] background travel', error); }
+        }
+        if (!arrival) {
           seen(appointment.key);
           record(state, owner, { id: id('calendar'), at, kind: 'decision', text: `日程「${appointment.title}」的出行暂缓：${quote.blockedReason ?? '当前路线需要本人处理'}。` });
         } else {
-          const arrival = reduceState(view, { type: 'novel_travel', locationId: appointment.locationId }, owner);
           plan('travel', quote.minutes, `为日程「${appointment.title}」前往目标地点`, appointment.locationId, appointment.key, { locationId: arrival.locationId, scene: arrival.scene, interior: arrival.interior, transit: arrival.transit, fareCents: Math.round(quote.fare * 100), energyCost: quote.energyCost });
         }
         return;

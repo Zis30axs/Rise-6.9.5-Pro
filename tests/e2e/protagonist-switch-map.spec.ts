@@ -3,9 +3,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { getCampusInterior } from '../../src/runtime/campus-interiors';
 import { personState } from '../../src/runtime/protagonist-world';
 import { mountSwitchHost, switchState, viewports, counts, readState, failSave, resolveGeneration, changeChat, noOverflow } from './switch-map-fixture';
+import { enableSandbox } from './sandbox-pack';
 
-// This suite exercises the legacy 3D controls/graphics explicitly. New devices default to 2D.
-test.beforeEach(async ({page})=>{await page.addInitScript(()=>localStorage.setItem('unread-city.map.view.v1','3d'));});
+// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
+test.beforeEach(({ page }) => enableSandbox(page));
 
 const out = 'outputs/switch-map-qa';
 const overlay = (page: Page) => page.locator('[data-protagonist-switch]');
@@ -190,12 +191,10 @@ for (const { fallback, viewport } of [
     target.scene = { ...target.scene!, x: room.entrance.x, z: room.entrance.z };
     target.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
     await page.setViewportSize(viewport);
-    const { helper, errors } = await mountSwitchHost(page, { mode: 'scene', state, fallback });
-    await expect(page.locator('[data-unread-city-scene]')).toHaveAttribute('data-renderer', fallback ? 'fallback' : 'webgl');
+    const { helper, errors } = await mountSwitchHost(page, { state, fallback });
     const before = await readState(helper);
     await page.locator('[data-protagonist-select]').selectOption('sakiko');
     await expect(overlay(page)).toHaveAttribute('data-switch-progress', /0\.[4-8]/);
-    if (!fallback) expect(Number(await page.locator('[data-unread-city-scene]').getAttribute('data-switch-camera-height'))).toBeGreaterThan(40);
     await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-ascent.png` });
     await expect(overlay(page)).toHaveAttribute('data-switch-phase', 'traverse');
     await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-bridge.png` });
@@ -205,14 +204,11 @@ for (const { fallback, viewport } of [
     await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-indoor.png` });
     await page.locator('[data-protagonist-select]').selectOption('soyo');
     await expect(overlay(page)).toHaveAttribute('data-switch-phase', 'descent');
-    if (!fallback) expect(Number(await page.locator('[data-unread-city-scene]').getAttribute('data-switch-camera-height'))).toBeGreaterThan(40);
     await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-descent.png` });
     await expect(overlay(page)).toHaveCount(0);
     const after = (await readState(helper)).unread_city;
     expect(after.scene).toEqual(before.unread_city.scene);
     expect(after.clock).toEqual(before.unread_city.clock);
-    await expect(page.locator('[data-unread-city-scene]')).toHaveAttribute('data-renderer', fallback ? 'fallback' : 'webgl');
-    await expect(page.locator('[data-unread-city-scene]')).toHaveAttribute('data-switch-camera-height', '');
     await noOverflow(page);
     expect(errors).toEqual([]);
   });

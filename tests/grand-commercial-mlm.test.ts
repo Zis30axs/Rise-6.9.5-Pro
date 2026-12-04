@@ -6,7 +6,6 @@ import { locationServiceCatalog } from '../src/runtime/location-services';
 import { districtMapPlaces, locationDistrict } from '../src/frontend/map-districts';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 import { getAdjacentLocations } from '../src/runtime/location-links';
-import { streetRoutes } from '../src/frontend/scene-world';
 
 describe('grand-commercial mlm office interior and mechanics', () => {
   function world() {
@@ -37,7 +36,7 @@ describe('grand-commercial mlm office interior and mechanics', () => {
     return parseState(state);
   }
 
-  it('registers mlm-office in grand-commercial district and scene routes', () => {
+  it('registers mlm-office in grand-commercial district', () => {
     const room = getCampusInterior('mlm-office')!;
     expect(room).toBeDefined();
     expect(room.parentLocationId).toBe('grand-commercial');
@@ -46,9 +45,6 @@ describe('grand-commercial mlm office interior and mechanics', () => {
 
     const places = districtMapPlaces('grand-commercial');
     expect(places.some(p => p.id === 'mlm-office')).toBe(true);
-
-    const routes = streetRoutes['grand-commercial'];
-    expect(routes.some(r => r.label === '启航商贸写字楼门前')).toBe(true);
 
     const bg = getNovelBackground('mlm-office', 14);
     expect(bg.src).toContain('data:image/');

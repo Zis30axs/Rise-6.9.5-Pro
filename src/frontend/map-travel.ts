@@ -1,32 +1,45 @@
-import { getNovelTravelQuote, getNovelWalkQuote, getRouteOutlook, isWalkableTrip, mapLocations, novelDestinations } from '../runtime/model';
-import { isInternationalLocation } from '../runtime/california';
-import { isBeijingLocation } from '../runtime/beijing';
-import { requiresTransitReturn } from '../runtime/transit';
+import { getNovelTravelQuote, getNovelWalkQuote, isWalkableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
+import { internationalConnections, type InternationalLeg } from '../runtime/california';
+import { beijingConnections } from '../runtime/beijing';
+import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import type { ShellActions, ShellModel } from './types';
 const known=new Set(novelDestinations.map(p=>p.id));
-export const isNovelTrip=(m:ShellModel,id:string,novel:boolean)=>novel||[m.state.locationId,id].some(p=>isInternationalLocation(p)||isBeijingLocation(p));
-export function mapTrip(m:ShellModel,id:string,novel:boolean){
- const s=m.state,quoted=isNovelTrip(m,id,novel);
- if(!known.has(id))return {blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0};
- if(quoted){const q=getNovelTravelQuote(s,id);return {blocked:q.alreadyThere?'当前地点':q.blockedReason||'',minutes:q.minutes,fare:q.fare,energy:q.energyCost}}
- const blocked=s.interior?'请先离开房间。':requiresTransitReturn(s.locationId,s.scene)?'请在附近公交站乘车返回校园。':id===s.locationId?'当前地点':!mapLocations.some(p=>p.id===id)?'请从附近入口步行前往。':'';
- return {blocked,minutes:15+getRouteOutlook(s,id).extraMinutes,fare:0,energy:5};
+/** Scheduled long-distance departures from a place, with the same legs the trip settles on. */
+export function mapDepartures(locationId:string):InternationalLeg[]{
+ const legs=[...internationalConnections(locationId),...beijingConnections(locationId)];
+ return legs.filter((leg,i)=>known.has(leg.to)&&legs.findIndex(other=>other.to===leg.to)===i);
 }
-/** Walking is offered only for novel trips inside Tokyo that would cost a fare; undefined hides the button. */
-export function mapWalk(m:ShellModel,id:string,novel:boolean){
+/** Other costs of the same quote, beyond the minutes, energy and fare shown on the place card. */
+function tripCosts(q:NovelTravelQuote){
+ return [
+  q.foodEnergyCost?`食物能量储备 −${q.foodEnergyCost} kcal`:'',
+  q.satietyCost?`饱腹 −${q.satietyCost}`:'',
+  q.rides.length>1?'经校园换乘':q.rides.length?'公交出行':'',
+ ].filter(Boolean).join(' · ');
+}
+function tripEnergy(q:NovelTravelQuote){
+ const text=`${formatGameNumber(q.baseEnergyCost)} × ${formatGameNumber(q.baseEnergyMultiplier)} × 状态倍率 ${formatGameNumber(q.conditionMultiplier)} ≈ ${formatGameNumber(q.calculatedEnergyCost)} 点精力`;
+ return q.energyCost<q.calculatedEnergyCost?`${text}；精力不足仍可前往，实际扣除 ${formatGameNumber(q.energyCost)}`:text;
+}
+export function mapTrip(m:ShellModel,id:string){
+ if(!known.has(id))return {blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events']};
+ const q=getNovelTravelQuote(m.state,id),open=!q.alreadyThere&&!q.blockedReason;
+ return {blocked:q.alreadyThere?'当前地点':q.blockedReason||'',minutes:q.minutes,fare:q.fare,energy:q.energyCost,
+  costs:open?tripCosts(q):'',energyNote:open?tripEnergy(q):'',events:open?q.events:[]};
+}
+/** Walking is offered only for trips inside Tokyo that would cost a fare; undefined hides the button. */
+export function mapWalk(m:ShellModel,id:string){
  const s=m.state;
- if(!known.has(id)||id===s.locationId||!isNovelTrip(m,id,novel)||!isWalkableTrip(s.locationId,id))return undefined;
+ if(!known.has(id)||id===s.locationId||!isWalkableTrip(s.locationId,id))return undefined;
  if(getNovelTravelQuote(s,id).fare===0)return undefined;
  const q=getNovelWalkQuote(s,id);
  if(!q.blockedReason&&q.minutes===0)return undefined;
  return {blocked:q.blockedReason||'',minutes:q.minutes,fare:0,energy:q.energyCost};
 }
-export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,novel:boolean,walk=false){
+export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,walk=false){
  if(m.busy)return false;
- if(walk){const w=mapWalk(m,id,novel);if(!w||w.blocked)return false;return runInteraction(m,a,{type:'novel_travel',locationId:id,mode:'walk'});}
- if(mapTrip(m,id,novel).blocked)return false;
- const quoted=isNovelTrip(m,id,novel);
- const saved=await runInteraction(m,a,{type:quoted?'novel_travel':'travel',locationId:id});
- return saved&&quoted;
+ const trip=walk?mapWalk(m,id):mapTrip(m,id);
+ if(!trip||trip.blocked)return false;
+ return runInteraction(m,a,{type:'novel_travel',locationId:id,...(walk?{mode:'walk' as const}:{})});
 }

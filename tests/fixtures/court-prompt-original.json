@@ -71,9 +71,5 @@
       "chars": 802,
       "sha256": "20dcaa9c3427e7cd7c693565bd2ca926fc5dfa010718bad9ae90177c2f2124f8"
     }
-  ],
-  "fullProtocol": {
-    "chars": 19274,
-    "sha256": "4dccce09529fb75a87619b7050f5dd3b097923f543c5df572800942d93e91aea"
-  }
+  ]
 }

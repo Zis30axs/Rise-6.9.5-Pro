@@ -31,7 +31,7 @@ for (const viewport of viewports) {
       }
       state.story = [{ id: 'portrait-size-dialogue', role: 'assistant',
         text: variant === 'atlas' ? '|立绘尺寸测试员|开心|今天的天气不错。|' : '|月代雪|开心|欢迎回来。|' }];
-      const { errors } = await mountSwitchHost(page, { state, mode: 'novel' });
+      const { errors } = await mountSwitchHost(page, { state });
       const stage = page.locator(variant === 'atlas'
         ? '.novel-npc-portrait[data-npc-portrait="deepseek"]'
         : '.novel-npc-portrait[data-majo-portrait="majo-yuki"]');

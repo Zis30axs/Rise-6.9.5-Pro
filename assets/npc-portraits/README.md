@@ -29,16 +29,8 @@
 
 图像以无损 WebP 保存。成品重新解码后的全部 RGBA 像素与渲染 PNG 相同，包含完全透明与不透明像素；顶部和两侧均检查没有裁切轮廓。此步骤不等同于对原 GLB 的图片压缩率。三张成品已经实际打开查看，眼睛、皮肤、衣物与透明发丝边缘没有发现新增显著缺陷。
 
-## 重现
+## 生成记录
 
-在工程根目录运行：
-
-```powershell
-node scripts/render_npc_portraits.mjs
-```
-
-需要工程已经安装的 Vite / Three.js / Playwright、Microsoft Edge，以及带 WebP 支持的 Python Pillow。脚本只编译临时离线渲染器，不构建或安装角色卡；GLB 由固定清单和哈希核验，通过现有安全加载器解码，HTTP(S) 请求被阻止。渲染 PNG 留在被忽略的 `outputs/npc-portrait-work/`，三张 WebP 与清单保留为最终重绘的参考来源。
-
-脚本入口为 [render_npc_portraits.mjs](../../scripts/render_npc_portraits.mjs)，镜头、灯光和场景为 [render_npc_portraits.ts](../../scripts/render_npc_portraits.ts)。相机与归一化身高、颜色空间、灯光、浏览器版本记录在清单内。不同浏览器或 GPU 驱动可能造成少量渲染像素差异，重新生成后仍须看图；原 GLB 和输入压缩包不会被修改。
+三张 WebP 由人物 GLB 离线渲染得到，相机、归一化身高、颜色空间、灯光和浏览器版本记录在清单内。渲染脚本依赖已移除的漫游人物加载器，一并移除；需要时从 Git 历史取回。成品与清单保留为最终重绘的参考来源。
 
 维护时用 WebGL 生成参考图不意味着小说中的 NPC 使用 WebGL。当前小说前端仅引用 `expression-atlases-v3/` 三张完整全身 PNG，并按记录的矩形切换静态表情。说话人物映射、窗口隐藏与最终 PNG 包装由主任务另行验证。

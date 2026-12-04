@@ -1,16 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, reactive, type App } from 'vue';
 import * as THREE from 'three';
 import CitySandboxScene from '../src/frontend/CitySandboxScene.vue';
 import SoyoLive2D from '../src/frontend/SoyoLive2D.vue';
 import { createSoyoPortrait } from '../src/frontend/live2d-soyo-runtime';
+import { sandboxAsset } from '../src/frontend/sandbox-assets';
 import { createTokyoSandboxVfx } from '../src/frontend/tokyo-sandbox-vfx';
 
-const fake = vi.hoisted(() => ({ renderers: [] as any[], portraits: [] as any[], fail: false }));
+const fake = vi.hoisted(() => ({ renderers: [] as any[], portraits: [] as any[], fail: false, software: [] as any[], softwareFail: false }));
 vi.mock('three', async importOriginal => {
   const real = await importOriginal<typeof import('three')>();
   return { ...real, WebGLRenderer: class {
-    dispose = vi.fn(); forceContextLoss = vi.fn(); render = vi.fn(); setPixelRatio = vi.fn(); setSize = vi.fn();
+    shadowMap = {}; dispose = vi.fn(); forceContextLoss = vi.fn(); render = vi.fn(); setPixelRatio = vi.fn(); setSize = vi.fn();
     constructor() { if (fake.fail) throw Error('WebGL unavailable'); fake.renderers.push(this); }
   }};
 });
@@ -20,7 +21,14 @@ vi.mock('../src/frontend/live2d-soyo-runtime', () => ({
     fake.portraits.push(portrait); return portrait;
   }),
 }));
+// jsdom has no 2D canvas, so only the pixel painting itself is replaced.
+vi.mock('../src/frontend/tokyo-diorama/software', () => ({ softwareView: vi.fn(() => {
+  if (fake.softwareFail) throw Error('2D canvas unavailable');
+  const paint = vi.fn(); fake.software.push(paint); return paint;
+}) }));
 const mounted: App[] = [];
+// Read the model files once up front, so each case only waits for the scene itself.
+beforeAll(async () => { await Promise.all([sandboxAsset('tokyo'), sandboxAsset('toyokawa')]); }, 30_000);
 beforeEach(() => { vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }); });
 function mount(component: any, props: Record<string, unknown>) {
   const el = document.createElement('div'); document.body.append(el);
@@ -28,7 +36,7 @@ function mount(component: any, props: Record<string, unknown>) {
 }
 afterEach(() => {
   mounted.splice(0).forEach(app => app.unmount()); document.body.replaceChildren();
-  fake.renderers = []; fake.portraits = []; fake.fail = false; vi.restoreAllMocks(); vi.unstubAllGlobals();
+  fake.renderers = []; fake.portraits = []; fake.fail = false; fake.software = []; fake.softwareFail = false; vi.restoreAllMocks(); vi.unstubAllGlobals();
 });
 const mapProps = () => reactive({active:true, previewOnly:true, scope:'city', width:390, height:350,
   bearing:0, viewScale:1, selectedId:'campus', locationId:'south-gate', busy:false, refreshToken:0});
@@ -45,15 +53,25 @@ describe('graphics failure and recovery', () => {
     expect(renderer.dispose).not.toHaveBeenCalled();
     expect(el.querySelector('canvas')).toBe(canvas);
   });
-  it('retries failed map initialization with a fresh canvas and stops/cleans the old renderer', async () => {
+  it('paints the map without WebGL, and a refresh moves to a fresh WebGL canvas and cleans the old renderer', async () => {
     fake.fail = true; const props=mapProps(); const el=mount(CitySandboxScene, props);
-    await vi.waitFor(() => expect(el.querySelector('[data-tokyo-sandbox-status]')?.getAttribute('data-tokyo-sandbox-status')).toBe('fallback'));
-    const before=el.querySelector('canvas'); fake.fail=false; props.refreshToken++;
     await vi.waitFor(() => expect(el.querySelector('[data-tokyo-sandbox-status]')?.getAttribute('data-tokyo-sandbox-status')).toBe('ready'));
+    expect(fake.software).toHaveLength(1); expect(fake.software[0]).toHaveBeenCalled(); expect(fake.renderers).toHaveLength(0);
+    const before=el.querySelector('canvas'); fake.fail=false; props.refreshToken++;
+    await vi.waitFor(() => expect(fake.renderers).toHaveLength(1));
+    await vi.waitFor(() => expect(el.querySelector('[data-tokyo-sandbox-status]')?.getAttribute('data-tokyo-sandbox-status')).toBe('ready'));
+    expect(fake.software).toHaveLength(1);
     expect(el.querySelector('canvas')).not.toBe(before);
     const renderer=fake.renderers[0]; props.refreshToken++; await nextTick();
     expect(renderer.dispose).toHaveBeenCalledTimes(1);
     expect(renderer.forceContextLoss).toHaveBeenCalledTimes(1);
+  });
+  it('offers a retry when neither WebGL nor the painted view can start', async () => {
+    fake.fail = fake.softwareFail = true; const props=mapProps(); const el=mount(CitySandboxScene, props);
+    await vi.waitFor(() => expect(el.querySelector('[data-tokyo-sandbox-status]')?.getAttribute('data-tokyo-sandbox-status')).toBe('fallback'));
+    fake.fail = fake.softwareFail = false; props.refreshToken++;
+    await vi.waitFor(() => expect(el.querySelector('[data-tokyo-sandbox-status]')?.getAttribute('data-tokyo-sandbox-status')).toBe('ready'));
+    expect(fake.renderers).toHaveLength(1);
   });
   it('detects a lost map context and rebuilds only after the refresh token changes', async () => {
     const props=mapProps(); const el=mount(CitySandboxScene,props);

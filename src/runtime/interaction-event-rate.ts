@@ -5,14 +5,13 @@ export const INTERACTION_EVENT_MAX_DAILY_OFFERS = 2;
 export const INTERACTION_EVENT_HISTORY_LIMIT = 64;
 
 const ARRIVAL_ACTIONS = new Set<WorldAction['type']>([
-  'travel', 'novel_travel', 'ride_transit', 'enter_interior', 'leave_interior',
+  'novel_travel', 'ride_transit', 'enter_interior', 'leave_interior',
 ]);
 const gameMinute = (state: WorldState) =>
   (state.clock.day - 1) * 1440 + state.clock.hour * 60 + state.clock.minute;
 const owner = (state: WorldState) => state.protagonists?.accounts.active ?? 'soyo';
 const location = (state: WorldState, action: WorldAction) =>
-  action.type === 'travel' || action.type === 'novel_travel'
-    ? action.locationId : state.locationId;
+  action.type === 'novel_travel' ? action.locationId : state.locationId;
 
 /** Use game time, never browser wall time, so refresh and chat switching cannot reset the gate. */
 export function canCheckInteractionEvent(state: WorldState, action: WorldAction): boolean {

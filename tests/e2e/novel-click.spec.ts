@@ -14,7 +14,7 @@ for (const viewport of viewports) {
         '|甘织玲奈子|开心|好吧，再玩一局。|',
       ].join('\n'),
     }];
-    const { helper, errors } = await mountSwitchHost(page, { state, mode: 'novel' });
+    const { helper, errors } = await mountSwitchHost(page, { state });
     const initial = await readState(helper);
     const reader = page.locator('[data-novel-dialogue]');
 

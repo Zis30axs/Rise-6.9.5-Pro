@@ -15,8 +15,6 @@ const TEXT_EXT = new Set(['.ts', '.js', '.mjs', '.vue', '.json', '.md', '.html',
  * asset paths. Renaming either would misstate authorship or break the asset pipeline.
  */
 const ALLOWED_LINE = [/水色の描/, /MMD・VRoidモデル利用規約/, /素材\//];
-/** VRM bone node names must match the model; they are technical identifiers, not UI text. */
-const ALLOWED_FILES = new Set(['src/frontend/scene-character-assets.ts']);
 
 function walk(dir: string, out: string[]): void {
   for (const entry of readdirSync(dir)) {
@@ -47,7 +45,6 @@ describe('project text stays free of Japanese', () => {
     const violations: string[] = [];
     for (const file of collectFiles()) {
       const rel = relative(root, file).replaceAll('\\', '/');
-      if (ALLOWED_FILES.has(rel)) continue;
       const lines = readFileSync(file, 'utf8').split(/\r?\n/);
       lines.forEach((line, index) => {
         if (!KANA.test(line)) return;

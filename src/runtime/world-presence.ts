@@ -120,7 +120,6 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
           ?? { x: room.spawn.x, z: room.spawn.z }
         : null;
       // Keep the resident at their real scheduled anchor if the override did not move them.
-      // This also works in areas without a sceneLandmark (e.g. promenade).
       const scheduled = residentPresence(resident.id, state.clock);
       const original = scenePersonAnchors.find(anchor => anchor.id === scheduled?.anchorId);
       const originalArea = original && getSceneArea(original.x, original.z);

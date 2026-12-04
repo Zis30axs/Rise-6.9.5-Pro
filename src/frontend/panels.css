@@ -171,6 +171,10 @@
   .world-panels .wp-resources { grid-template-columns:minmax(0,1fr); }
 }
 
+@media (max-width:760px) {
+  .uc-shell .floating-window[data-window=map] { top:84px; max-height:calc(100dvh - 202px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .world-panels, .world-panels * { scroll-behavior: auto !important; }
 }

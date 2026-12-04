@@ -40,7 +40,7 @@ let seq = 1;
 const protagonist = computed(() => activeProtagonist(props.model.state));
 const protagonistName = computed(() => protagonistNames[protagonist.value]);
 
-// Group teleport targets logically so players can jump straight into any sandbox.
+// Group teleport targets logically so players can jump straight into any city.
 const tokyoOutdoors = computed(() =>
   locations.filter(item =>
     !campusInteriors.some(room => room.id === item.id)
@@ -349,7 +349,7 @@ function saveCalendar() {
 
       <nav class="debug-panel-tabs" aria-label="调试分类">
         <button type="button" :aria-pressed="activeTab === 'stats'" :class="{ active: activeTab === 'stats' }" data-debug-tab="stats" @click="activeTab = 'stats'">数值与时间</button>
-        <button type="button" :aria-pressed="activeTab === 'world'" :class="{ active: activeTab === 'world' }" data-debug-tab="world" @click="activeTab = 'world'">地点与各国沙盘</button>
+        <button type="button" :aria-pressed="activeTab === 'world'" :class="{ active: activeTab === 'world' }" data-debug-tab="world" @click="activeTab = 'world'">地点与各国城市</button>
         <button type="button" :aria-pressed="activeTab === 'schedule'" :class="{ active: activeTab === 'schedule' }" data-debug-tab="schedule" @click="activeTab = 'schedule'">日程与日历</button>
       </nav>
 
@@ -400,42 +400,42 @@ function saveCalendar() {
         </section>
 
         <section v-else-if="activeTab === 'world'" class="debug-section">
-          <p class="debug-hint">快速前往北京、美国加州或东京各区域，并自动开启充裕旅费，直接体验各地立体沙盘。</p>
+          <p class="debug-hint">快速前往北京、美国加州或东京各区域，并自动补足旅费。</p>
 
           <div class="debug-country-cards">
             <article class="debug-country-card">
-              <h3>北京沙盘</h3>
+              <h3>北京</h3>
               <div class="debug-presets">
-                <button type="button" data-debug-sandbox="beijing-forbidden-city" :disabled="model.busy" @click="teleportTo('beijing-forbidden-city', true, true)">故宫博物院 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="beijing-qianmen" :disabled="model.busy" @click="teleportTo('beijing-qianmen', true, true)">前门大街 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="beijing-tsinghua-university" :disabled="model.busy" @click="teleportTo('beijing-tsinghua-university', true, true)">清华大学 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="beijing-shichahai" :disabled="model.busy" @click="teleportTo('beijing-shichahai', true, true)">什刹海 · 打开沙盘</button>
+                <button type="button" data-debug-sandbox="beijing-forbidden-city" :disabled="model.busy" @click="teleportTo('beijing-forbidden-city', true, true)">故宫博物院 · 打开地图</button>
+                <button type="button" data-debug-sandbox="beijing-qianmen" :disabled="model.busy" @click="teleportTo('beijing-qianmen', true, true)">前门大街 · 打开地图</button>
+                <button type="button" data-debug-sandbox="beijing-tsinghua-university" :disabled="model.busy" @click="teleportTo('beijing-tsinghua-university', true, true)">清华大学 · 打开地图</button>
+                <button type="button" data-debug-sandbox="beijing-shichahai" :disabled="model.busy" @click="teleportTo('beijing-shichahai', true, true)">什刹海 · 打开地图</button>
               </div>
             </article>
 
             <article class="debug-country-card">
-              <h3>加州沙盘</h3>
+              <h3>加州</h3>
               <div class="debug-presets">
-                <button type="button" data-debug-sandbox="sfo-airport" :disabled="model.busy" @click="teleportTo('sfo-airport', true, true)">旧金山机场 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="california-openai" :disabled="model.busy" @click="teleportTo('california-openai', true, true)">OpenAI 旧金山 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="california-los-angeles" :disabled="model.busy" @click="teleportTo('california-los-angeles', true, true)">洛杉矶 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="california-yosemite" :disabled="model.busy" @click="teleportTo('california-yosemite', true, true)">优胜美地 · 打开沙盘</button>
+                <button type="button" data-debug-sandbox="sfo-airport" :disabled="model.busy" @click="teleportTo('sfo-airport', true, true)">旧金山机场 · 打开地图</button>
+                <button type="button" data-debug-sandbox="california-openai" :disabled="model.busy" @click="teleportTo('california-openai', true, true)">OpenAI 旧金山 · 打开地图</button>
+                <button type="button" data-debug-sandbox="california-los-angeles" :disabled="model.busy" @click="teleportTo('california-los-angeles', true, true)">洛杉矶 · 打开地图</button>
+                <button type="button" data-debug-sandbox="california-yosemite" :disabled="model.busy" @click="teleportTo('california-yosemite', true, true)">优胜美地 · 打开地图</button>
               </div>
             </article>
 
             <article class="debug-country-card">
-              <h3>东京沙盘</h3>
+              <h3>东京</h3>
               <div class="debug-presets">
-                <button type="button" data-debug-sandbox="gate" :disabled="model.busy" @click="teleportTo('gate', true, true)">校园南门 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="haneda-airport" :disabled="model.busy" @click="teleportTo('haneda-airport', true, true)">羽田机场 · 打开沙盘</button>
-                <button type="button" data-debug-sandbox="circle" :disabled="model.busy" @click="teleportTo('circle', true, true)">CiRCLE · 打开沙盘</button>
+                <button type="button" data-debug-sandbox="gate" :disabled="model.busy" @click="teleportTo('gate', true, true)">校园南门 · 打开地图</button>
+                <button type="button" data-debug-sandbox="haneda-airport" :disabled="model.busy" @click="teleportTo('haneda-airport', true, true)">羽田机场 · 打开地图</button>
+                <button type="button" data-debug-sandbox="circle" :disabled="model.busy" @click="teleportTo('circle', true, true)">CiRCLE · 打开地图</button>
               </div>
             </article>
 
             <article class="debug-country-card">
-              <h3>巴黎沙盘</h3>
+              <h3>巴黎</h3>
               <div class="debug-presets">
-                <button type="button" data-debug-sandbox="cdg-airport" :disabled="model.busy" @click="teleportTo('cdg-airport', true, true)">巴黎戴高乐机场 · 打开沙盘</button>
+                <button type="button" data-debug-sandbox="cdg-airport" :disabled="model.busy" @click="teleportTo('cdg-airport', true, true)">巴黎戴高乐机场 · 打开地图</button>
               </div>
             </article>
           </div>
@@ -463,7 +463,7 @@ function saveCalendar() {
             </label>
             <div class="debug-teleport-buttons">
               <button type="button" data-debug-teleport-only :disabled="model.busy" @click="teleportTo(teleportLocationId, false, false)">仅传送到这里</button>
-              <button type="button" class="debug-primary" data-debug-teleport-map :disabled="model.busy" @click="teleportTo(teleportLocationId, true, true)">传送并打开沙盘</button>
+              <button type="button" class="debug-primary" data-debug-teleport-map :disabled="model.busy" @click="teleportTo(teleportLocationId, true, true)">传送并打开地图</button>
             </div>
           </div>
         </section>

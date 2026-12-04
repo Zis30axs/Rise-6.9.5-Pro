@@ -21,7 +21,6 @@ type PhoneRequest<C extends PhoneCommand = PhoneCommand> = {
 /** Capability for the embedded phone only. Never exposes the other person's save wholesale. */
 export function createWorldPhoneApi(options: {
   session: string; current(): boolean; busy(): boolean; state(): WorldState;
-  presentation?(): 'novel' | 'scene';
   commit(action: Extract<WorldAction, {type:'phone_app'|'wait'}>): WorldState;
   requestReply?(messageId: string): Promise<void>;
   openStory?(id: string, viewpoint: string): void;
@@ -46,7 +45,7 @@ export function createWorldPhoneApi(options: {
     // Detach only the public projection, never hand out a mutable reference to a committed save.
     return structuredClone({
       binding: JSON.stringify([options.session, active]), revision: p.revision,
-      active, owner, presentation:options.presentation?.()??'novel', name: protagonistNames[owner], now: gameMinute(s), clock: s.clock,
+      active, owner, name: protagonistNames[owner], now: gameMinute(s), clock: s.clock,
       calendarDate: gameCalendar(s.clock.day), weather: weatherNarrative(resolveWeather(s)), reporting: registrationNotice(s.clock.day),
       deviceId: p.accounts.people[owner].deviceId, appearance: d.appearance ?? defaultPhoneAppearance(owner),
       locationId: person.locationId, theme: p.accounts.people[owner].theme,
@@ -84,7 +83,6 @@ export function createWorldPhoneApi(options: {
   const inspections = new Set<string>();
   function requireStockPhone() {
     if (!options.current()) throw Error('剧情手机连接已结束');
-    if (options.presentation?.()==='scene') throw Error('请在纯小说模式打开东都证券');
   }
   function stockView(s: WorldState) {
     const owner = activeProtagonist(s);

@@ -36,9 +36,9 @@ describe('Tokyo GLB scenic-coordinate migration', () => {
     expect(tokyoCityBounds.maxX).toBeGreaterThan(200);
   });
   it('retires old maps from the real map and protagonist switching entrypoints', () => {
-    for (const file of ['WorldMap.vue', 'ProtagonistSwitchOverlay.vue']) {
+    for (const [file, scene] of [['WorldMap.vue', '<CitySandboxScene'], ['ProtagonistSwitchOverlay.vue', '<SandboxCity']] as const) {
       const text = readFileSync('src/frontend/' + file, 'utf8');
-      expect(text).toContain('CitySandboxScene');
+      expect(text).toContain(scene);
       expect(text).not.toContain('<CampusMapScene');
       expect(text).not.toContain('<LocalMapGeometry');
       expect(text).not.toContain(':preview-only="true"');

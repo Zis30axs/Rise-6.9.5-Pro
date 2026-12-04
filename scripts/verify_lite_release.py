@@ -5,13 +5,15 @@ Release audit checks structure, counts and byte lengths. It does not verify SHA-
 Content-addressed names remain the runtime installer's cache keys.
 """
 from __future__ import annotations
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID
 from card_codec import extract_card
-from build_lite_release import PNG_LIMIT, TOKYO_SANDBOX_BYTES
+from build_lite_release import PNG_LIMIT
+from build_sandbox_pack import PACK_PATH, SOURCES as SANDBOX_SOURCES
 from verify_downtown_art import extract_v2
 
 
@@ -55,20 +57,17 @@ def verify() -> dict:
         for avatar in sorted((ROOT / 'assets/map-avatars').glob('*.svg')):
             if avatar.read_bytes() not in svg_payloads:
                 raise ValueError('Lite ZIP 缺少地图 SVG 头像：' + avatar.name)
-        tokyo = [asset for asset in assets if asset['bytes'] == TOKYO_SANDBOX_BYTES and asset['mime'] in (
-            'model/gltf-binary', 'application/octet-stream')]
-        if len(tokyo) != 1:
-            raise ValueError('东京 3D 沙盘 GLB 未放入主 Lite 资源 ZIP')
-        if not report.get('tokyoSandboxExternalized'):
-            raise ValueError('东京沙盘 Lite 打包报告不完整')
-        if report.get('tokyoSandboxSeparatePack') is not False or report.get('tokyoSandboxInCoreZip') is not True:
-            raise ValueError('东京沙盘必须包含在主素材包内')
-        paris_models = [ROOT / 'assets/paris-sandbox' / (name + '.glb.gz.bin') for name in ('sandbox', 'airport')]
-        for model in paris_models:
-            raw = model.read_bytes()
-            candidates = [asset for asset in assets if asset['bytes'] == len(raw) and asset['mime'] == 'application/octet-stream']
-            if not any(zip_file.read(asset['path']) == raw for asset in candidates):
-                raise ValueError('主素材包缺少巴黎模型：' + model.name)
+        sandbox_files = {hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path, _ in SANDBOX_SOURCES.values()}
+        if sandbox_files & {asset['sha256'] for asset in assets}:
+            raise ValueError('立体沙盘素材混进了主素材包')
+        with ZipFile(PACK_PATH) as sandbox:
+            sandbox_rows = json.loads(sandbox.read('manifest.json'))['assets']
+            if {row['id'] for row in sandbox_rows} != set(SANDBOX_SOURCES):
+                raise ValueError('立体沙盘素材包的内容与登记不一致')
+            if any(sandbox.getinfo(row['path']).file_size != row['bytes'] for row in sandbox_rows):
+                raise ValueError('立体沙盘素材包长度不正确')
+        if PACK_PATH.stat().st_size != report['sandboxPackBytes'] or report['sandboxPackSha256'] not in scripts[0]['content']:
+            raise ValueError('立体沙盘素材包与本次角色卡不匹配')
         zip_sizes = Counter(asset['bytes'] for asset in assets)
         missing_sizes = Counter(path.stat().st_size for path in art_files) - zip_sizes
         if missing_sizes:
@@ -85,9 +84,9 @@ def verify() -> dict:
                 raise ValueError('ZIP asset length mismatch: ' + x['path'])
     packs = data['extensions']['unread_city']['immersive'].get('assetPacks')
     expected_packs = [
-        {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True,
-         'tokyoSandboxIncluded': True},
+        {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
         {'id': 'live2d-ensemble', 'archive': 'unread-city-live2d.zip', 'required': False},
+        {'id': 'sandbox', 'archive': 'unread-city-sandbox.zip', 'required': False},
     ]
     if packs != expected_packs:
         raise ValueError('Lite 角色卡素材包登记不正确')
@@ -97,11 +96,9 @@ def verify() -> dict:
             'liteBundleBytes': lite.stat().st_size, 'zipBytes': archive.stat().st_size,
             'externalAssets': report['assets'],
             'approvedNewArtExternalized': approved_count, 'offline': True,
-            'physicalDeviceTested': False, 'parisModelsInCoreZip': len(paris_models),
-            'tokyoSandboxBytes': TOKYO_SANDBOX_BYTES,
-            'tokyoSandboxArchive': 'unread-city-lite-assets.zip',
-            'tokyoSandboxSeparatePack': False,
-            'tokyoSandboxInCoreZip': True}
+            'physicalDeviceTested': False,
+            'sandboxArchive': PACK_PATH.name, 'sandboxPackBytes': PACK_PATH.stat().st_size,
+            'sandboxInCoreZip': False}
 
 if __name__ == '__main__':
     result = verify()

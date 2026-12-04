@@ -4,6 +4,7 @@ import type { ShellModel, ShellActions, WorldAction } from './types';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
 import { MUSIC_ROLES, musicRoleNames, musicRolesLabel, musicPersonId, type MusicRole } from '../runtime/livehouse';
 import { runInteraction } from './interaction-action';
+import { phoneRequestId } from './phone/request-id';
 const props = defineProps<{ model: ShellModel; actions: ShellActions; mode: 'register' | 'book' }>();
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLElement>();
@@ -23,7 +24,7 @@ async function submit() {
   const start = (Number(day.value) - 1) * 1440 + Number(time.value.slice(0, 2)) * 60 + Number(time.value.slice(3));
   const signature = JSON.stringify([props.mode, bandName.value, founderRole.value, bandId.value, title.value, start, duration.value]);
   if (!pending || pending.signature !== signature) {
-    const id = 'live-' + crypto.randomUUID();
+    const id = 'live-' + phoneRequestId();
     pending = { signature, action: registration
       ? { type:'interior_interact', interactionId:'livehouse-create-band', registration:{ id, name:bandName.value.trim(), founderRole:founderRole.value as MusicRole } }
       : { type:'interior_interact', interactionId:'livehouse-booking', booking:{ id, bandId:bandId.value, title:title.value.trim(), start, duration:Number(duration.value) } } };
