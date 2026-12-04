@@ -69,6 +69,7 @@
 .ga-thumb{--tone:84,120,100;display:grid;place-items:center;height:66px;border-radius:12px;background:linear-gradient(140deg,rgba(var(--tone),.16),rgba(var(--tone),.4));color:rgb(var(--tone))}
 .ga-thumb[data-category=meal]{--tone:206,122,44}.ga-thumb[data-category=snack]{--tone:176,96,62}.ga-thumb[data-category=drink]{--tone:44,126,180}.ga-thumb[data-category=cigarette]{--tone:112,120,132}.ga-thumb[data-category=medicine]{--tone:196,70,86}.ga-thumb[data-category=ingredient]{--tone:80,142,66}.ga-thumb[data-category=stationery]{--tone:112,94,180}.ga-thumb[data-category=collectible]{--tone:184,134,22}
 .ga-thumb .hs-glyph{width:32px;height:32px;stroke-width:1.7}
+.ga-thumb .ga-product-icon{display:block;width:32px;height:32px;object-fit:contain}
 .ga-goods strong{padding:0 2px;font-size:13.5px;line-height:1.35}
 .ga-goods footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-top:auto;padding-left:2px;font-size:11.5px;color:var(--hs-muted)}
 .ga-goods footer b{font-size:14.5px;color:var(--hs-fg);font-variant-numeric:tabular-nums}

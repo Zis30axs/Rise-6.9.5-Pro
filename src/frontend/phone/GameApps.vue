@@ -10,6 +10,7 @@ import {type FictionalCardId} from '../../runtime/dual-protagonists';
 import {useHandset,minuteLabel,dayLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
+import {shopProductIcon} from './shop-product-icons';
 const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();defineEmits<{stock:[string]}>();
 const {api,act,binding,run,error,working}=useHandset(props);
 // Only mounted applications request a detailed snapshot. The clock/badge never subscribes to it.
@@ -41,7 +42,7 @@ function transfer(){const cents=Math.round(Number(amount.value)*100);
 type Product=(typeof data.value.shop)[number]|(typeof data.value.delivery)[number]['items'][number];
 const tab=ref<'goods'|'orders'>('goods'),aisle=ref(''),storeId=ref('');
 const shownAisles=computed(()=>(Object.keys(data.value.aisles) as (keyof typeof data.value.aisles)[]).filter(key=>data.value.shop.some(i=>i.aisle===key)));
-const shownShop=computed(()=>data.value.shop.filter(i=>!aisle.value||i.aisle===aisle.value));
+const shownShop=computed(()=>data.value.shop.filter(i=>!aisle.value||i.aisle===aisle.value).map(i=>({item:i,icon:shopProductIcon(i.id)})));
 // Open eateries first; closed ones stay visible with their hours.
 const eateries=computed(()=>[...data.value.delivery].sort((a,b)=>Number(b.isOpen)-Number(a.isOpen)));
 const eatery=computed(()=>eateries.value.find(e=>e.id===storeId.value)??null);
@@ -93,7 +94,10 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
   <template v-if="tab==='goods'&&kind==='shop'">
     <div class="hs-form hs-card ga-delivery"><p class="ga-fee">免配送费，明天上午送到{{data.home.name}}</p><label>付款卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}} · {{money(data.cards[key])}}</option></select></label></div>
     <nav class="ga-chips" aria-label="商品分类"><button class="hs-chip" :aria-pressed="!aisle" @click="aisle=''">全部</button><button v-for="key in shownAisles" :key="key" class="hs-chip" :aria-pressed="aisle===key" @click="aisle=key">{{data.aisles[key]}}</button></nav>
-    <ul class="ga-goods"><li v-for="i in shownShop" :key="i.id" class="hs-card"><i class="ga-thumb" :data-category="i.category"><Glyph :name="i.category"/></i><strong>{{i.name}}</strong><small v-if="i.description">{{i.description}}</small><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" @click="order(i)">下单</button></footer></li></ul>
+    <ul class="ga-goods"><li v-for="{item:i,icon} in shownShop" :key="i.id" class="hs-card">
+      <i class="ga-thumb" :data-category="i.category"><img v-if="icon" class="ga-product-icon" :src="icon" alt="" width="32" height="32"><Glyph v-else :name="i.category"/></i>
+      <strong>{{i.name}}</strong><small v-if="i.description">{{i.description}}</small><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" @click="order(i)">下单</button></footer>
+    </li></ul>
   </template>
   <template v-else-if="tab==='goods'&&!eatery">
     <div class="hs-form hs-card ga-delivery"><label>送到<select v-model="address"><option v-for="p in data.destinations" :key="p.id" :value="p.id">{{p.name}}</option></select></label><label>付款卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}} · {{money(data.cards[key])}}</option></select></label></div>
