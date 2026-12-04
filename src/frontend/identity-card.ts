@@ -556,7 +556,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   ],
   endorsements: [
     {
-      authority: '星见丘大学 法学部与地方裁判所',
+      authority: '星见丘大学法学部与审判法庭',
       scope: '民事与校内争议调解见习旁听及卷宗查阅通行',
       code: 'UNR-LAW-0321',
       validUntil: '2029.03.31'

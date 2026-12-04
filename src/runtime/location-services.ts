@@ -95,7 +95,7 @@ function isCourtWorkday(day: number): boolean {
 }
 
 export function getCourtClosureReason(clock: WorldState['clock']): string | null {
-  return getLocationStatus('court-hearing', clock)?.isOpen ? null : `法院已休庭，开放时间为${COURT_HOURS}。`;
+  return getLocationStatus('court-hearing', clock)?.isOpen ? null : `法院现在不开放，开放时间为${COURT_HOURS}。`;
 }
 
 export function getLocationStatus(locationId: string, clock: WorldState['clock']): LocationStatus | null {
@@ -348,7 +348,7 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
   if (!blockedReason && status && !status.isOpen) blockedReason = `当前${status.label}${status.statusLabel}，开放时间 ${status.hoursLabel}。`;
   if (!blockedReason && status?.minutesUntilClose != null && minutes > status.minutesUntilClose) {
     blockedReason = service?.id === COURT_OBSERVE_ID
-      ? `距闭庭还有 ${status.minutesUntilClose} 分钟，本次旁听需要 ${minutes} 分钟。`
+      ? `法院还有 ${status.minutesUntilClose} 分钟关门，本次旁听需要 ${minutes} 分钟。`
       : `距打烊只剩 ${status.minutesUntilClose} 分钟，这项活动需要 ${minutes} 分钟，请下次营业时再来。`;
   }
   if (!blockedReason && state.player.balance < price) blockedReason = `余额不足，这项活动需要 ${price} 日元。`;

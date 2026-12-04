@@ -161,7 +161,7 @@ describe('free-text timed courthouse observation', () => {
     expect(minutesOf(onTime.clock) - minutesOf(state.clock)).toBe(remaining);
     const snapshot = JSON.stringify(state);
     const overTime = { ...COURT_OBSERVATION, minutes: remaining + 1, knowledgeGain: 1 };
-    expect(getLocationServiceQuote(state, 'court-observe', undefined, remaining + 1).blockedReason).toMatch(/闭庭/);
+    expect(getLocationServiceQuote(state, 'court-observe', undefined, remaining + 1).blockedReason).toMatch(/关门/);
     expect(() => applyStoryActions(state, [overTime], 'court-too-late')).toThrow();
     expect(JSON.stringify(state)).toBe(snapshot);
     expect(state.courtroom?.observationKnowledge?.soyo).toBe(0);

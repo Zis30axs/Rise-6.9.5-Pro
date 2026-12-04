@@ -73,12 +73,12 @@ describe('new Tokyo courthouse visit, observation and formal trial', () => {
     const office = inOffice(gameDayFromISO('2025-09-13'));
     const board = applyStoryActions(office, [{ type: 'court_docket', offers }], 'saturday-board');
     const preset = board.courtroom!.board!.offers.find(offer => offer.preset)!;
-    expect(() => reduceState(board, { type: 'courtroom', phase: 'accept-preset', offerId: preset.id })).toThrow(/休庭/);
+    expect(() => reduceState(board, { type: 'courtroom', phase: 'accept-preset', offerId: preset.id })).toThrow(/不开放/);
     const random = board.courtroom!.board!.offers.find(offer => !offer.preset)!;
     expect(() => applyStoryActions(board, [{
       type: 'court_open', offerId: random.id, respondent: '店员乙', white: '双方对交付日期各执一词。',
       evidence: [{ title: '交接单', detail: '有经手人签字' }, { title: '门禁记录', detail: '当日有出入记录' }],
-    }], 'saturday-hearing')).toThrow(/休庭/);
+    }], 'saturday-hearing')).toThrow(/不开放/);
     expect(board.courtroom?.active).toBeNull();
 
     const quoted = applyStoryActions(office, [{
@@ -86,7 +86,7 @@ describe('new Tokyo courthouse visit, observation and formal trial', () => {
       category: 'civil', lawyer: null, sherry: false, courtFeeYen: 500, lawyerFeeYen: 0, sherryFeeYen: 0,
     }], 'saturday-consultation');
     const before = structuredClone(quoted);
-    expect(() => reduceState(quoted, { type: 'courtroom', phase: 'confirm-filing' })).toThrow(/休庭/);
+    expect(() => reduceState(quoted, { type: 'courtroom', phase: 'confirm-filing' })).toThrow(/不开放/);
     expect(quoted).toEqual(before);
   });
 
