@@ -10,7 +10,7 @@ import { getAcademicTimetable } from './academics';
 import { gameWeekday, hasStartedAcademicWeek } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { applyStoryActions, getNovelTravelQuote, reduceState } from './model';
-import { activeProtagonist, gameMinute, legacyView, otherProtagonist, otherProtagonists, personalState, personState, protagonistNearby, protagonistNames, protagonistsNearby, reduceProtagonistAction, settlePhoneTime, type PersonalState, type PhoneCommand } from './protagonist-world';
+import { activeProtagonist, gameMinute, legacyView, otherProtagonists, personalState, personState, protagonistNearby, protagonistNames, protagonistsNearby, reduceProtagonistAction, settlePhoneTime, type PersonalState, type PhoneCommand } from './protagonist-world';
 import { protagonistSceneId, protagonistsInTalkingRange } from './world-presence';
 import { agendaTargetProtagonist } from './social-agenda';
 import { protagonistHomeRooms } from './natural-interactions';
@@ -376,21 +376,6 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
         ownPhone(state, owner, at, id(`receive-${stamp(order.id)}`), { type: 'receive_order', id: order.id });
         record(state, owner, { id: id(`received-${stamp(order.id)}`), at, kind: 'order', text: '在订单记录的收货地点领到了自己的包裹，物品已放入本人背包。' });
       } catch { /* A full inventory or receipt log leaves the same delivered order for manual collection. */ }
-    }
-
-    // A factual, modest daily message. Sending it is a shared event; both sides retain the same source ID.
-    const day = Math.floor(at / 1440) + 1;
-    if (at % 1440 >= 1080 && at % 1440 < 1260 && life.lastMessageDay !== day && !protagonistsNearby(state)
-      && owner === otherProtagonists(activeProtagonist(state))[0]) {
-      const recipient = personState(state, otherProtagonist(owner));
-      if (recipient.phone.length < 200 && recipient.contacts.length < 50 && p.devices[otherProtagonist(owner)].notifications.length < 200 && p.operations.length < 2000) {
-        const text = owner === 'soyo' ? '我这边先照顾一下自己的安排。你忙完后，方便的话给我留个消息。' : '我会先处理自己的安排。若有需要协调的事，请给我留言。';
-        try {
-          ownPhone(state, owner, at, id('message'), { type: 'send_message', text });
-          record(state, owner, { id: `dual:${id('message')}`, at, kind: 'message', text: `给${protagonistNames[otherProtagonist(owner)]}发了消息：${text}` });
-          life.lastMessageDay = day;
-        } catch { /* No automatic retry loop or substitution with someone else's account. */ }
-      }
     }
 
     if (personState(state, owner).player.satiety <= 20 && nourish()) return;

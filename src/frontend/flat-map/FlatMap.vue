@@ -6,6 +6,7 @@ import { mapDepartures, mapTrip, mapWalk, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
 import MapPersonSearch from '../MapPersonSearch.vue';
+import MapCharacterAvatar from '../MapCharacterAvatar.vue';
 import { worldMapRadarPeople } from '../../runtime/world-presence';
 import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
@@ -193,13 +194,15 @@ const routeSvgPath = computed(() => {
   return 'M' + pts.map(([x, y]) => `${(x - center.value.x) * scale.value + size.value.w / 2},${(y - center.value.y) * scale.value + size.value.h / 2}`).join(' L');
 });
 
-const peopleOpen = ref(false);
-const nearby = computed(() => peopleOpen.value && chosen.value
+/** Always listed under the place name: named people first, then passers-by, the ones within talking range first. */
+const nearby = computed(() => chosen.value
   ? worldMapRadarPeople(props.model.state)
       .filter(r => r.locationId === chosen.value!.id || (r.atCurrentPlace && chosen.value!.id === here.value))
-      .map(r => ({ id: r.person.id, name: scenePersonLabel(r.person), where: !r.atCurrentPlace ? '在这里' : r.canTalk ? '近处' : '远处' }))
+      .map(r => ({ id: r.person.id, name: scenePersonLabel(r.person), personId: r.person.id, portraitId: r.person.portraitId,
+        protagonistId: r.person.protagonistId, kind: r.kind, far: r.atCurrentPlace && !r.canTalk,
+        where: !r.atCurrentPlace ? '在这里' : r.canTalk ? '近处' : '远处' }))
+      .sort((a, b) => Number(a.kind === 'passerby') - Number(b.kind === 'passerby') || Number(a.far) - Number(b.far))
   : []);
-watch(selected, () => { peopleOpen.value = false; });
 
 const siblings = computed(() => chosen.value ? sheet.value.pins.filter(p => p.x === chosen.value!.x && p.y === chosen.value!.y && p.id !== chosen.value!.id) : []);
 
@@ -527,6 +530,18 @@ const catChips = [
             </div>
           </div>
 
+          <section v-if="quote" class="fm-here-people" data-here-people aria-label="此处人物">
+            <h4>此处人物<span v-if="nearby.length"> · {{ nearby.length }}</span></h4>
+            <ul v-if="nearby.length">
+              <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far }" :title="p.name + ' · ' + p.where">
+                <MapCharacterAvatar :name="p.name" :person-id="p.personId" :portrait-id="p.portraitId" :protagonist-id="p.protagonistId" />
+                <span>{{ p.name }}</span>
+                <span class="fm-sr-only"> · {{ p.where }}</span>
+              </li>
+            </ul>
+            <p v-else>{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
+          </section>
+
           <div class="fm-extra">
             <div v-if="chosenBg" class="fm-bg-preview" :data-phase="chosenBg.phase">
               <img :src="chosenBg.src" :alt="chosen.name + chosenBg.caption">
@@ -554,13 +569,6 @@ const catChips = [
               <span>同址</span>
               <button type="button" v-for="p in siblings" :key="p.id" @click="choose(p)">{{ p.name }}</button>
             </div>
-            <template v-if="quote">
-              <button class="fm-people" type="button" :aria-expanded="peopleOpen" @click="peopleOpen = !peopleOpen">此处人物</button>
-              <div v-if="peopleOpen" class="fm-people-list">
-                <p v-for="p in nearby" :key="p.id">{{ p.name }} · {{ p.where }}</p>
-                <p v-if="!nearby.length">{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
-              </div>
-            </template>
           </div>
         </div>
 
