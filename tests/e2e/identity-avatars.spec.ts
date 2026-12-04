@@ -19,6 +19,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
     await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
     const dossier = page.locator('[data-omniscient-dossier]');
+    expect(await dossier.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false);
+    await dossier.locator('summary').click();
     const npcTraits = dossier.locator('.idcard-npc-trait-card');
     await expect(npcTraits).toHaveCount(2);
     await expect(dossier).toContainText('法务部般的分寸与体面');
