@@ -16,6 +16,9 @@ function item(id: string, name: string, brand: string, category: StoreItem['cate
 
 export const BICYCLE_ITEM_ID = 'online-bicycle';
 export const ESP_ULTRATONE_ITEM_ID = 'online-esp-ultratone';
+export const STARTER_GUITAR_ITEM_ID = 'online-starter-guitar';
+/** Guitars sold by the phone shop and the Ochanomizu music street shops. */
+export const GUITAR_ITEM_IDS: readonly string[] = [STARTER_GUITAR_ITEM_ID, ESP_ULTRATONE_ITEM_ID];
 
 export const onlineShopGoods: readonly StoreItem[] = Object.freeze([
   // Clothing and accessories: kept or given away.
@@ -67,6 +70,8 @@ export const onlineShopGoods: readonly StoreItem[] = Object.freeze([
   item('cookie-box', '曲奇礼盒', '麦穗', 'snack', 2400, '盒', '一盒十二块黄油曲奇。', { packSize: 12, useUnit: '块', minutes: 5, kcal: 90, effects: { energy: 4, satiety: 4, morale: 3 } }),
   item('chocolate-box', '手作巧克力礼盒', '可谷', 'snack', 3200, '盒', '一盒八颗手作巧克力。', { packSize: 8, useUnit: '颗', minutes: 3, kcal: 60, effects: { energy: 3, satiety: 2, stress: -2, morale: 4 } }),
   // Instruments. Also on the shelf in the Ochanomizu music street shops.
+  item(STARTER_GUITAR_ITEM_ID.slice('online-'.length), '入门电吉他', '弦岬', 'tool', 69800, '把',
+    '入门款实木电吉他，琴颈好握，接上音箱就能练一会儿。', { useUnit: '次', minutes: 60, effects: { energy: -5, stress: -6, morale: 6 } }),
   item(ESP_ULTRATONE_ITEM_ID.slice('online-'.length), 'ESP Ultratone', 'ESP', 'tool', 418000, '把',
     '日本 ESP 的 Ultratone 电吉他，琴身线条张扬，接上音箱就能练一会儿。', { useUnit: '次', minutes: 60, effects: { energy: -5, stress: -8, morale: 8 } }),
   item('tea-gift', '红茶礼盒', '茶寮翠泉', 'drink', 2800, '盒', '一盒十包大吉岭红茶。', { packSize: 10, useUnit: '包', minutes: 10, effects: { energy: 5, stress: -3, morale: 2 } }),

@@ -5,7 +5,7 @@ import { getLocationStatus, locationServiceCatalog } from './location-services';
 import { cafeInventoryItems } from './margo-cafe-menu';
 import { pro200GameItem } from './california';
 import { mysteryVisitorItems, secondMysteryVisitorItems } from './mystery-visitor';
-import { BICYCLE_ITEM_ID, ESP_ULTRATONE_ITEM_ID, onlineShopGoods } from './online-shop';
+import { BICYCLE_ITEM_ID, GUITAR_ITEM_IDS, onlineShopGoods } from './online-shop';
 
 import { storyInventoryItem } from './story-items';
 
@@ -34,12 +34,12 @@ export const storeCatalog: readonly StoreItem[] = Object.freeze([
   { id: 'snack-basic', name: '脆盐饼干', brand: '小咔', tier: 'basic', category: 'snack', price: 80, packSize: 1, purchaseUnit: '包', useUnit: '包', kcal: 180, useMinutes: 3, effects: { energy: 8, satiety: 10, stress: -3, health: -1 } },
   { id: 'snack-standard', name: '可可夹心棒', brand: '可谷', tier: 'standard', category: 'snack', price: 180, packSize: 1, purchaseUnit: '包', useUnit: '包', kcal: 240, useMinutes: 4, effects: { energy: 14, satiety: 15, stress: -7, health: 0 } },
   { id: 'snack-premium', name: '混合坚果', brand: '林拾', tier: 'premium', category: 'snack', price: 320, packSize: 1, purchaseUnit: '包', useUnit: '包', kcal: 300, useMinutes: 5, effects: { energy: 20, satiety: 20, stress: -8, health: 2 } },
-  { id: 'drink-basic', name: '柠檬汽水', brand: '泡晴', tier: 'basic', category: 'drink', price: 60, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 120, useMinutes: 2, effects: { energy: 8, satiety: 2, stress: -4, health: -1 } },
+  { id: 'drink-basic', name: '柠檬汽水', brand: '泡晴', tier: 'basic', category: 'drink', price: 150, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 120, useMinutes: 2, effects: { energy: 8, satiety: 2, stress: -4, health: -1 } },
   { id: 'drink-standard', name: '原味酸奶', brand: '白牧', tier: 'standard', category: 'drink', price: 160, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 180, useMinutes: 3, effects: { energy: 15, satiety: 8, stress: -5, health: 1 } },
   { id: 'drink-premium', name: '谷物鲜乳', brand: '禾沐', tier: 'premium', category: 'drink', price: 280, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 240, useMinutes: 4, effects: { energy: 22, satiety: 12, stress: -7, health: 2 } },
   { id: 'cigarette-basic', name: '灰桥香烟', brand: '灰桥', tier: 'basic', category: 'cigarette', price: 500, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 25, satiety: 0, stress: -20, health: -8 } },
-  { id: 'cigarette-standard', name: '夜渡香烟', brand: '夜渡', tier: 'standard', category: 'cigarette', price: 1000, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 35, satiety: 0, stress: -30, health: -6 } },
-  { id: 'cigarette-premium', name: '青屿香烟', brand: '青屿', tier: 'premium', category: 'cigarette', price: 1800, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 40, satiety: 0, stress: -35, health: -8 } },
+  { id: 'cigarette-standard', name: '夜渡香烟', brand: '夜渡', tier: 'standard', category: 'cigarette', price: 600, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 35, satiety: 0, stress: -30, health: -6 } },
+  { id: 'cigarette-premium', name: '青屿香烟', brand: '青屿', tier: 'premium', category: 'cigarette', price: 700, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 40, satiety: 0, stress: -35, health: -8 } },
   { id: 'medicine-cold', name: '感冒退热颗粒', brand: '仁和堂', tier: 'standard', category: 'medicine', price: 480, packSize: 3, purchaseUnit: '盒', useUnit: '袋', kcal: 15, useMinutes: 3, effects: { energy: 12, health: 25, stress: -5, satiety: 0, morale: 5 } },
   { id: 'medicine-gastro', name: '温和健胃整肠片', brand: '健宁', tier: 'standard', category: 'medicine', price: 420, packSize: 4, purchaseUnit: '盒', useUnit: '片', kcal: 20, useMinutes: 3, effects: { energy: 10, health: 20, satiety: 15, stress: -6, morale: 4 } },
   { id: 'medicine-soothe', name: '草本安神舒压水', brand: '清心堂', tier: 'standard', category: 'medicine', price: 560, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 25, useMinutes: 4, effects: { energy: 8, health: 10, stress: -35, satiety: 0, morale: 25 } },
@@ -183,7 +183,7 @@ export const shopFronts: readonly ShopFront[] = Object.freeze([
   { locationId: 'harajuku-pop-up', label: '原宿·表参道', tagline: '街边小店与拍贴机', entry: '逛街边小店',
     categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('原宿') || item.brand.includes('表参道')) },
   { locationId: 'ochanomizu-music', label: '御茶水乐器街', tagline: '沿街琴行与吉他专卖', entry: '逛琴行',
-    categories: ['tool'], items: onlineShopGoods.filter(item => item.id === ESP_ULTRATONE_ITEM_ID) },
+    categories: ['tool'], items: onlineShopGoods.filter(item => GUITAR_ITEM_IDS.includes(item.id)) },
 ]);
 
 /** The shop the character is standing in; rooms are counted only from inside. */

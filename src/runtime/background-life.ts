@@ -51,6 +51,8 @@ const MAX_MINUTE = 525_599_999;
 const nextQuarter = (at: number) => Math.min(MAX_MINUTE, (Math.floor(at / 15) + 1) * 15);
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const clockAt = (at: number): WorldState['clock'] => ({ day: Math.floor(at / 1440) + 1, hour: Math.floor(at % 1440 / 60), minute: at % 60 });
+/** Soyo orders an ordinary bento-priced meal rather than the dearest one open. */
+const SOYO_BACKGROUND_MEAL_YEN = 360;
 const atLabel = (at: number) => { const c = clockAt(at); return `第 ${c.day} 天 ${String(c.hour).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`; };
 const pose = (p: PersonalState) => JSON.stringify([p.locationId, p.scene && [p.scene.x, p.scene.z, p.scene.yaw, p.scene.areaId], p.interior && [p.interior.roomId, p.interior.x, p.interior.z, p.interior.yaw], p.transit.sequence]);
 const stamp = (text: string) => { let hash = 2166136261; for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619); return (hash >>> 0).toString(16); };
@@ -357,11 +359,12 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
     if (food) { plan('meal', food.useMinutes, `吃了自己背包中的${food.name}`, food.id); return true; }
     const outstanding = p.orders.some(order => order.owner === owner && order.kind === 'delivery' && (order.status === 'paid' || order.status === 'delivered'));
     if (!outstanding && p.devices[owner].notifications.length < 198 && p.orders.length < 500 && p.operations.length < 1998) {
-      // A meal from an eatery open at that minute; Soyo picks the fuller meal, the others the cheapest.
+      // A meal from an eatery open at that minute; Soyo picks one nearest a bento's price, the others the cheapest.
       const affordable = (price: number) => FICTIONAL_CARDS.find(card => p.accounts.people[owner].cards[card] >= Math.round((price + TOKYO_DELIVERY_FEE) * 100));
       const clock = clockAt(at);
+      const soyoMeal = (price: number) => Math.abs(price - SOYO_BACKGROUND_MEAL_YEN);
       const meals = deliveryListings().filter(row => row.item.category === 'meal' && deliveryStoreStatus(row.storeId, clock).isOpen && affordable(row.item.price))
-        .sort((a, b) => owner === 'soyo' ? b.item.price - a.item.price : a.item.price - b.item.price);
+        .sort((a, b) => owner === 'soyo' ? soyoMeal(a.item.price) - soyoMeal(b.item.price) || b.item.price - a.item.price : a.item.price - b.item.price);
       const choice = meals[0];
       if (choice) {
         const { item, storeId } = choice, card = affordable(item.price)!;

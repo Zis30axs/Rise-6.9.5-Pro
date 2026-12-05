@@ -31,6 +31,7 @@ import { createFactionFocusState, parseFactionFocusState, type FactionFocusWorld
 import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
+import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
@@ -414,6 +415,31 @@ function parseNpcWallets(raw: unknown): Record<string, number> {
   return Object.fromEntries(rows.map(([npcId, balance]) => [identifier(npcId), integer(balance, 2000000000)] as const));
 }
 
+/** Every protagonist receives the same living allowance each Monday at 08:00. */
+export const WEEKLY_ALLOWANCE_YEN = 15_000;
+const ALLOWANCE_MINUTE_OF_DAY = 8 * 60;
+function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
+  const p = next.protagonists!, minuteAfter = gameMinute(next);
+  if (minuteAfter <= minuteBefore) return;
+  const lastDay = Math.min(GAME_DAY_LIMIT, Math.floor(minuteAfter / 1440) + 1);
+  for (let day = Math.floor(minuteBefore / 1440) + 1; day <= lastDay; day += 1) {
+    const at = (day - 1) * 1440 + ALLOWANCE_MINUTE_OF_DAY;
+    if (!(minuteBefore < at && minuteAfter >= at) || gameWeekday(day) !== 1) continue;
+    for (const owner of PROTAGONISTS) {
+      const id = `allowance:${day}:${owner}`, cents = WEEKLY_ALLOWANCE_YEN * 100;
+      if (p.accounts.ledger.some(row => row.id === id) || appiePayBalance(p.accounts, owner) + cents > 2000000000) continue;
+      p.accounts = applyCardTransaction(p.accounts, { id, actor: owner, card: 'gpt', deltaCents: cents, note: '本周生活费到账' });
+      const person = personState(next, owner);
+      person.player.balance = appiePayBalance(p.accounts, owner) / 100;
+      person.journal.push({ id, text: `本周生活费 ${WEEKLY_ALLOWANCE_YEN.toLocaleString('en-US')} 日元已到账 Appie Pay。`, at: `第 ${day} 天 08:00` });
+      person.journal = person.journal.slice(-100);
+      const d = p.devices[owner];
+      if (d.notifications.length < 200 || d.notifications.some(n => n.read))
+        notify(next, owner, id, `本周生活费到账 +${WEEKLY_ALLOWANCE_YEN.toLocaleString('en-US')} 日元`, at);
+    }
+  }
+}
+
 /** Adapt all legacy money paths once, including nested travel legs and model actions. */
 export function finishPersonalChange(before: WorldState, after: WorldState, note: string, reservedOtherSide?: ReadonlySet<ProtagonistId>, legacyOwner: ProtagonistId = 'soyo'): WorldState {
   if (!before.protagonists) {
@@ -435,6 +461,7 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   const elapsed=gameMinute(after)-gameMinute(before);
   if (elapsed < 0) invalid('世界时钟不能倒退');
   const next={...after,schema_version:'1.13.0' as const,protagonists:p};
+  settleWeeklyAllowance(gameMinute(before),next);
   settleBackgroundLife(before,next,reservedOtherSide);
   applyTrainingRecovery(before, next, owner, next.player);
   settleStrategyWorld(before,next);

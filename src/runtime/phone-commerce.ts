@@ -17,7 +17,7 @@ export type ShopAisle = keyof typeof SHOP_AISLES;
 const onlineAisle = (id: string): ShopAisle => {
   const key = id.slice('online-'.length);
   if (key === 'bicycle') return 'sports';
-  if (key === 'esp-ultratone') return 'instruments';
+  if (key === 'esp-ultratone' || key === 'starter-guitar') return 'instruments';
   if (['cardigan', 'white-shirt', 'wool-scarf', 'silk-scarf', 'tote-bag', 'knit-cap', 'sneakers', 'socks', 'earrings'].includes(key)) return 'clothing';
   if (['sheet-mask', 'bath-salt', 'steam-eye-mask', 'hand-cream', 'lipstick', 'perfume'].includes(key)) return 'beauty';
   if (['earphones', 'handheld', 'power-bank', 'instant-camera', 'keyboard'].includes(key)) return 'digital';
