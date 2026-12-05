@@ -34,7 +34,7 @@ describe('third protagonist accounts and timeline', () => {
     expect(openings[0]).toContain('长崎素世');
     expect(openings[1]).toContain('丰川祥子');
     expect(openings[2]).toContain('樱羽艾玛');
-    expect(openings[0]).toContain('高田校园的南门');
+    expect(openings[0]).toContain('校园南门');
     expect(openings[1]).toContain('目白台');
     expect(openings[2]).toContain('杂司谷住宅区');
     expect(openings[0]).not.toMatch(/月代雪|牢屋敷/);
@@ -57,7 +57,7 @@ describe('third protagonist accounts and timeline', () => {
   it.each([
     { hour: 6, minute: 15, scene: /清晨/ },
     { hour: 10, minute: 5, scene: /白日/ },
-    { hour: 17, minute: 20, scene: /街灯渐次亮起|和平的傍晚/ },
+    { hour: 17, minute: 20, scene: /天色彻底暗下来|晚风/ },
     { hour: 23, minute: 40, scene: /夜色/ },
     { hour: 0, minute: 5, scene: /夜色/ },
   ])('uses the shared clock and matching prose for subsequent initialization at $hour:$minute', ({ hour, minute, scene }) => {
@@ -306,12 +306,12 @@ describe('viewpoint opening time-of-day prose', () => {
     { hour: 19, minute: 0, period: 'night' },
     { hour: 23, minute: 59, period: 'night' },
   ] as const;
-  const cues = { morning: /清晨/, day: /白日|阳光/, evening: /傍晚|街灯渐次亮起/, night: /夜色/ };
+  const cues = { morning: /清晨/, day: /白日|阳光/, evening: /傍晚|天色彻底暗下来|晚风/, night: /夜色/ };
   const characters = {
-    soyo: { place: '高田校园的南门', memory: '那些已经走散的旧友', privateToOthers: /月代雪|牢屋敷/ },
-    sakiko: { place: '目白台', memory: '既然已经亲手戴上了假面', privateToOthers: /月代雪|牢屋敷/ },
-    emma: { place: '杂司谷住宅区', memory: '只要一想起雪，再想起希罗', privateToOthers: /CRYCHIC|Ave Mujica/ },
-    renako: { place: '杂司谷住宅区', memory: '芦谷五人组', privateToOthers: /CRYCHIC|Ave Mujica|牢屋敷/ },
+    soyo: { place: '校园南门', memory: '那些东西早就烂在某场没完没了的雨里了', privateToOthers: /月代雪|牢屋敷/ },
+    sakiko: { place: '目白台', memory: '就给自己留出这一小段空当', privateToOthers: /月代雪|牢屋敷/ },
+    emma: { place: '杂司谷住宅区', memory: '从牢屋敷里走出来之后', privateToOthers: /CRYCHIC|Ave Mujica/ },
+    renako: { place: '杂司谷住宅区', memory: '五人组的群聊', privateToOthers: /CRYCHIC|Ave Mujica|牢屋敷/ },
   };
   for (const owner of ['soyo', 'sakiko', 'emma', 'renako'] as const) {
     it.each(times)(`${owner} matches $period at $hour:$minute without changing the clock`, ({ hour, minute, period }) => {

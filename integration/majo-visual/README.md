@@ -14,7 +14,7 @@
 
 素材管线：
 - `python scripts/prepare_majo_character_cutouts.py --model <isnetis.onnx>`：**仅在重新抠图时运行**，需要 `onnxruntime` 与 176,069,933 字节的 `skytnt/anime-seg` 模型（SHA-256 `f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`，Apache-2.0）。模型不提交进仓库，生成结果与清单提交。
-- `python scripts/prepare_majo_visual_assets.py`：普通构建只校验已提交文件；解出艾玛九表情（无损原样）和场景派生图，并把人物抠图清单并入运行时总清单。`--check` 不下载、不执行模型。
+- `python scripts/prepare_majo_visual_assets.py`：普通构建只校验已提交文件；解出艾玛九表情（转为有损 WebP）和场景派生图，并把人物抠图清单并入运行时总清单。`--check` 不下载、不执行模型。
 - 身份映射记录在 `assets/majo-runtime/character-sheet-assignments.json`，抠图来源/模型/哈希在 `assets/majo-runtime/character-cutouts.json`。
 
 ### 住宅、街区与室内

@@ -20,7 +20,7 @@
 
 提示词保存在 `integration/downtown-art/prompts/`；`backgrounds-sunburst.jsonl` 是最终背景生成批次。其余文本是各次生成/编辑的完整提示词，`backgrounds.jsonl` 为早期草稿批次。最终 18 张原图的尺寸、大小、SHA-256 和模型在 `sources.json`；实际运行文件清单在 `manifest.json`，逐项视觉审核在 `visual-review.json`。这些文件均位于 `integration/downtown-art/`。
 
-`python scripts/prepare_downtown_art.py` 从原图派生运行 WebP：立绘 alpha 做 3×3 median，清除 alpha≤24 的散点，等比缩放/对齐后，把距离透明区超过 2 像素的内部重新设为完全不透明，只保留外缘羽化，再无损编码；背景等比裁切到 16:9，以 WebP quality 90 编码。这里的“无损”仅指处理后立绘的 WebP 编码，不宣称处理过程与原 PNG 像素相同。已批准且来源哈希未变的旧字节保持不变。`--check` 重新派生并逐字节比较，不自动批准审核。
+`python scripts/prepare_downtown_art.py` 从原图派生运行 WebP：立绘 alpha 做 3×3 median，清除 alpha≤24 的散点，等比缩放/对齐后，把距离透明区超过 2 像素的内部重新设为完全不透明，只保留外缘羽化，再编码为有损 WebP（quality 88，透明通道无损，见 `scripts/lossy_webp.py`）；背景等比裁切到 16:9，以 WebP quality 90 编码。已批准且来源哈希未变的旧字节保持不变。`--check` 重新派生并逐字节比较，不自动批准审核。
 
 运行素材合计 **12,583,948 字节**（含若叶睦与千早爱音制服各六张、要乐奈制服五张、椎名立希制服四张、高松灯制服五张，以及长崎夫人西装四张）。原 PNG 仅用于溯源和再编辑，不进入游戏包。祥子 12 张、若叶睦 6 张、千早爱音 6 张、要乐奈 5 张、椎名立希 4 张与高松灯 5 张立绘头、手、鞋完整，画面中允许下半身被正文/输入面板遮挡；用户要求放大人物，不以“全身素材”为由缩成小人。
 

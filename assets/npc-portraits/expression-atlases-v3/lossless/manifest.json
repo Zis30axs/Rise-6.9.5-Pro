@@ -6,57 +6,57 @@
   },
   "encoding": {
     "format": "WEBP",
-    "lossless": true,
-    "quality": 100,
-    "method": 6,
-    "exact": true
+    "lossless": false,
+    "quality": 88,
+    "alphaQuality": 100,
+    "method": 6
   },
   "sourcePngsPreserved": true,
   "imageCount": 3,
   "sourceBytes": 6216878,
-  "bytes": 4153420,
+  "bytes": 912508,
   "images": [
     {
       "id": "deepseek",
       "source": "assets/npc-portraits/expression-atlases-v3/deepseek.png",
       "file": "deepseek.webp",
       "sourceBytes": 2024454,
-      "bytes": 1359362,
+      "bytes": 306660,
       "sourceSha256": "be89326bf2a6d7d8d513ec70edd5aa221b94bfebee8a59ce34a0d8c66c64e5ee",
-      "sha256": "6a3871223bcc3a0e4337a4270a908bc526f61e7374408dbfc0f9d8d25055f3a3",
+      "sha256": "088f8dba12c69ebda4237dafd1619402b2170bf41c77a3a8f6bb047b86272aed",
       "width": 1024,
       "height": 1536,
       "mode": "RGBA",
-      "rgbaSha256": "9c9c291453b6fb45a0157f74f524cd694c96bb02b791ca88e075c6acc2a2baf0",
-      "allRgbaBytesEqual": true
+      "rgbaSha256": "7e6c5d6913a8acbae71c2dd2690a2f064e8d3386733a2746e3edcf04b2353e41",
+      "allRgbaBytesEqual": false
     },
     {
       "id": "xiaoyang",
       "source": "assets/npc-portraits/expression-atlases-v3/xiaoyang.png",
       "file": "xiaoyang.webp",
       "sourceBytes": 1696263,
-      "bytes": 1086232,
+      "bytes": 205044,
       "sourceSha256": "ae6b9fc7e83cc5ec67d10c81901f8feb5041c23603c9e492bbcd30a4d2323a5b",
-      "sha256": "9d535012774881099161c913c3c5f6cb6fb8babc669250f20c75977aef223267",
+      "sha256": "4583ff8af38589546bdcdf882138565f32058cf4b12b50a3afededbf926f855d",
       "width": 1024,
       "height": 1536,
       "mode": "RGBA",
-      "rgbaSha256": "aebb104b345abd4a14c034fd5a3d0c74801659ddced32816f085bff827e1c3ee",
-      "allRgbaBytesEqual": true
+      "rgbaSha256": "275f91054e4ea6cf3cdf8648bc6be96316e51d75695eb600260900ff921f6c9d",
+      "allRgbaBytesEqual": false
     },
     {
       "id": "claude",
       "source": "assets/npc-portraits/expression-atlases-v3/claude.png",
       "file": "claude.webp",
       "sourceBytes": 2496161,
-      "bytes": 1707826,
+      "bytes": 400804,
       "sourceSha256": "e11d85165e2c8ac3c76938a4044173172e48e5c54ef5c3a701e0df4f4adda882",
-      "sha256": "304e20315bd041b3019e52ef162fff43b470a55e3d6c87ecb20393cac349cca0",
+      "sha256": "e98538b75b247b29d32c80bd9d971911532745e2f0e1badbb316767e908646cc",
       "width": 1024,
       "height": 1536,
       "mode": "RGBA",
-      "rgbaSha256": "e2acd0164e11611409a87a145f7d27ecd9a651824df1b8179e39894144c80650",
-      "allRgbaBytesEqual": true
+      "rgbaSha256": "b89abb041fe2361b5e76586f366ce9ef1b633ad9b7e903b6a23d30ce01ec4dc4",
+      "allRgbaBytesEqual": false
     }
   ]
 }

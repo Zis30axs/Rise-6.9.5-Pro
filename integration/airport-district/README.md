@@ -4,7 +4,7 @@
 
 小说模式在羽田机场使用 `素材/机场/` 提供的三张航站楼图片。按原游戏时钟切换：06:00–16:59 白天，17:00–18:59 黄昏，19:00–05:59 夜晚。只对应已有地点 `haneda-airport`，不新增航站楼房间、航线或时钟。
 
-原始 PNG 的字节副本保存在 `assets/backgrounds/sources/haneda-airport/`；运行时使用原尺寸 1672×941 的无损 WebP，逐像素一致，三张合计 5,247,012 字节。`scripts/prepare_airport_backgrounds.py` 可重建，来源路径、SHA-256、编码参数和校验结果见 `assets/backgrounds/haneda-airport-source.json`。背景沿用现有居中铺满与夜间遮罩，窄屏仅按视口裁切，不改原图。
+原始 PNG 的字节副本保存在 `assets/backgrounds/sources/haneda-airport/`；运行时使用原尺寸 1672×941 的有损 WebP（quality 88，透明通道无损，见 `scripts/lossy_webp.py`）。`scripts/prepare_airport_backgrounds.py` 可重建，来源路径、SHA-256、编码参数和校验结果见 `assets/backgrounds/haneda-airport-source.json`。背景沿用现有居中铺满与夜间遮罩，窄屏仅按视口裁切，不改原图。
 
 含背景的新交付目录为 `outputs/airport-backgrounds/release/`，对应的构建、测试和截图在 `outputs/airport-backgrounds/`；下方 `outputs/airport-district/` 保留此前仅沙盘增量的历史记录。新卡须配套使用新素材 ZIP。
 

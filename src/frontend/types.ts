@@ -423,6 +423,8 @@ export interface ShellModel {
   busy: boolean;
   /** Temporary presentation lock; never serialized into WorldState. */
   switchingProtagonist?: boolean;
+  /** The sent message whose reply is being generated; the phone shows the other side typing. Never serialized. */
+  phoneReplyFor?: string | null;
   interaction?: InteractionPresentation | null;
   notice: string;
   connection: string;

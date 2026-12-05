@@ -2,8 +2,8 @@
 
 用户于 2026-10-24 提供的四张 CG（原始文件在仓库 `素材/` 目录，属于用户的素材投放区，
 不直接参与构建）。`source/` 内是逐字节复制的原始 PNG，上级目录的 `.webp` 是
-`prepare_lossless_runtime_images.py` 同参数（`lossless, quality=100, method=6, exact`）
-的无损派生，转换时做了逐像素 RGBA 往返校验；来源、尺寸与 SHA-256 记录在
+有损 WebP（quality 88，透明通道无损，见 `scripts/lossy_webp.py`）
+派生，尺寸与透明范围不变；来源、尺寸与 SHA-256 记录在
 `manifest.json`。
 
 | 运行文件 | 人物与服装 | 对应运行时形象 |

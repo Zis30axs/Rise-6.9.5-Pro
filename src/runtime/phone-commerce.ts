@@ -33,7 +33,7 @@ export const shopListings = (): readonly ShopListing[] => shopRows ??= Object.fr
   ...onlineShopGoods.map(item => ({ item, aisle: onlineAisle(item.id) })),
   ...stationeryCatalog.map(item => ({ item, aisle: 'books' as const })),
   ...goodsCatalog.map(item => ({ item, aisle: 'merch' as const })),
-  ...storeCatalog.flatMap(item => item.category === 'snack' || item.category === 'drink' ? [{ item, aisle: 'pantry' as const }]
+  ...storeCatalog.flatMap((item): ShopListing[] => item.category === 'snack' || item.category === 'drink' ? [{ item, aisle: 'pantry' as const }]
     : item.category === 'medicine' ? [{ item, aisle: 'health' as const }]
       : item.category === 'ingredient' ? [{ item, aisle: 'groceries' as const }] : []),
 ]);

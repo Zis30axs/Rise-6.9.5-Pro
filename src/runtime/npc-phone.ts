@@ -236,7 +236,8 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     }), p => p.id) : undefined;
     if (responsePlan && (r.channel !== 'group' || r.direction !== 'outgoing')) return fail('群聊发言计划来源无效');
     return { id: id(r.id), owner: owner(r.owner), channel: r.channel as NpcTextMessage['channel'], targetId: id(r.targetId), direction: r.direction as NpcTextMessage['direction'],
-      speakerId: id(r.speakerId), responderId: r.responderId === null ? null : id(r.responderId), text: text(r.text), at: minute(r.at),
+      // Story texts may be up to 2000 characters; phone sends and replies stay capped at 1000 where they are made.
+      speakerId: id(r.speakerId), responderId: r.responderId === null ? null : id(r.responderId), text: text(r.text, 2000), at: minute(r.at),
       replyTo: r.replyTo === null ? null : id(r.replyTo), status: r.status as NpcTextMessage['status'], ...(unreadFor ? {unreadFor} : {}), ...(responsePlan ? {responsePlan} : {}) };
   }), r => r.id);
   for (const e of evidence) if (!meetings.some(m => m.owner === e.owner && m.npcId === e.npcId)) fail('对白缺少相遇记录');
@@ -265,8 +266,8 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
           replies.length !== m.responsePlan.filter(p => p.status === 'answered').length ||
           m.responsePlan.some(p => replies.filter(r => r.speakerId === p.id).length !== (p.status === 'answered' ? 1 : 0))) fail('群聊回复计划不一致');
       } else if (replies.length !== (m.status === 'answered' ? 1 : 0)) fail('短信回复数量不一致');
-    } else if (m.replyTo === null && m.id === 'auto:' + m.owner + ':' + m.at && m.channel === 'npc' && m.speakerId === m.targetId && m.status === 'answered' && m.responderId === null) {
-      // Strictly shaped unsolicited DM: the only incoming NPC message without a parent send.
+    } else if (m.replyTo === null && (m.id === 'auto:' + m.owner + ':' + m.at || /:phone:\d+$/.test(m.id)) && m.channel === 'npc' && m.speakerId === m.targetId && m.status === 'answered' && m.responderId === null) {
+      // Strictly shaped unsolicited DM, sent on the NPC's own initiative or in a story turn: no parent send.
     } else if (m.status !== 'answered' || m.responderId !== null || !messages.some(parent => parent.id === m.replyTo && parent.owner === m.owner &&
       parent.channel === m.channel && parent.targetId === m.targetId && parent.direction === 'outgoing' &&
       (parent.responsePlan ? parent.responsePlan.some(p => p.id === m.speakerId && p.status === 'answered') && m.id === parent.id + ':reply:' + m.speakerId : parent.responderId === m.speakerId))) fail('回复来源无效');
@@ -645,6 +646,29 @@ export function applyNpcPhoneReply(state: WorldState, messageId: string, raw: st
       prior.status = 'silent';
     }
   }
+  s.protagonists!.revision++;
+  return s;
+}
+
+/**
+ * A text an NPC sends during a story turn is delivered to the inbox; record it in
+ * the contact's thread as well. Replies typed later in the same game minute then
+ * sort after it instead of jumping above it, and the NPC's reply context sees it.
+ */
+export function recordStoryTexts(state: WorldState, turnId: string, texts: GeneratedStory['phoneMessages']): WorldState {
+  if (!state.protagonists || !texts.length) return state;
+  const who = activeProtagonist(state), person = personState(state, who);
+  const known = new Set(state.protagonists.npcPhone?.messages.map(m => m.id));
+  const rows = texts.flatMap((m, index) => {
+    const messageId = `${turnId}:phone:${index}`, inbox = person.phone.find(r => r.id === messageId);
+    const contact = person.contacts.find(c => c.id === m.npcId && safeContact(c));
+    return inbox && contact && !known.has(messageId) ? [{ id: messageId, personId: npcIdForContact(contact), text: inbox.text, at: inboxMinute(inbox.at) }] : [];
+  });
+  if (!rows.length) return state;
+  const s = enableProtagonists(state), social = ensure(s);
+  if (social.messages.length + rows.length > 10000) return fail('短信历史达到存档上限');
+  for (const row of rows) social.messages.push({ id: id(row.id), owner: who, channel: 'npc', targetId: id(row.personId), direction: 'incoming',
+    speakerId: row.personId, responderId: null, text: row.text, at: row.at, replyTo: null, status: 'answered' });
   s.protagonists!.revision++;
   return s;
 }

@@ -1,9 +1,10 @@
-"""Build exact-pixel WebP copies of the 15 selected runtime PNGs.
+"""Build lossy WebP runtime copies of the 15 selected PNGs (the folder name is historical).
 
 Run ``python scripts/prepare_lossless_runtime_images.py`` to reproduce the
 derived files, or add ``--check`` to verify them without writing anything.
 Requires Pillow with WebP support. Original PNGs and their provenance manifests
-are read-only inputs; no resizing, quantization, color or alpha edits are used.
+are read-only inputs; size and alpha range are kept, colors go through lossy WebP
+(scripts/lossy_webp.py) so the main asset ZIP stays under the 100 MB upload cap.
 """
 from __future__ import annotations
 
@@ -16,8 +17,10 @@ from pathlib import Path
 import PIL
 from PIL import Image, features
 
+from lossy_webp import LOSSY_WEBP, encode_lossy_webp, is_lossless_webp
+
 ROOT = Path(__file__).resolve().parents[1]
-ENCODING = {"format": "WEBP", "lossless": True, "quality": 100, "method": 6, "exact": True}
+ENCODING = LOSSY_WEBP
 GROUPS = (
     ("assets/store-products", "images", (
         "meal-basic", "meal-standard", "meal-premium",
@@ -42,16 +45,17 @@ def workspace_path(relative: str) -> Path:
     return path
 
 
-def verify_pixels(source: Image.Image, encoded: bytes, label: str) -> None:
-    # These metadata-free WebPs contain one VP8L lossless image chunk.
-    if encoded[:4] != b"RIFF" or encoded[8:16] != b"WEBPVP8L":
-        raise ValueError(f"Expected a lossless WebP: {label}")
+def verify_pixels(source: Image.Image, encoded: bytes, label: str) -> str:
+    """Check size and alpha range; return the SHA-256 of the decoded RGBA pixels."""
+    if encoded[:4] != b"RIFF" or encoded[8:12] != b"WEBP" or is_lossless_webp(encoded):
+        raise ValueError(f"Expected a lossy WebP: {label}")
     with Image.open(io.BytesIO(encoded)) as decoded:
         if decoded.format != "WEBP" or decoded.size != source.size:
             raise ValueError(f"Image dimensions changed: {label}")
-        # Include RGB underneath alpha=0: visible-only comparisons are insufficient.
-        if decoded.convert("RGBA").tobytes() != source.tobytes():
-            raise ValueError(f"RGBA bytes changed: {label}")
+        rgba = decoded.convert("RGBA")
+        if rgba.getchannel("A").getextrema() != source.getchannel("A").getextrema():
+            raise ValueError(f"Alpha range changed: {label}")
+        return sha256(rgba.tobytes())
 
 
 def prepare(check_only: bool = False) -> dict:
@@ -83,10 +87,8 @@ def prepare(check_only: bool = False) -> dict:
             if check_only:
                 encoded = target.read_bytes()
             else:
-                buffer = io.BytesIO()
-                image.save(buffer, **ENCODING)
-                encoded = buffer.getvalue()
-            verify_pixels(image, encoded, identifier)
+                encoded = encode_lossy_webp(image)
+            decoded_sha = verify_pixels(image, encoded, identifier)
             if len(encoded) >= len(original):
                 raise ValueError(f"Derived image must be smaller than its original: {identifier}")
             rows.append({
@@ -94,10 +96,10 @@ def prepare(check_only: bool = False) -> dict:
                 "file": target.name, "sourceBytes": len(original), "bytes": len(encoded),
                 "sourceSha256": sha256(original), "sha256": sha256(encoded),
                 "width": image.width, "height": image.height, "mode": "RGBA",
-                "rgbaSha256": sha256(image.tobytes()), "allRgbaBytesEqual": True,
+                "rgbaSha256": decoded_sha, "allRgbaBytesEqual": False,
             })
             payloads.append((target, encoded))
-            print(f"{'Checked' if check_only else 'Encoded'} {identifier}: {len(original):,} -> {len(encoded):,} bytes; all RGBA bytes equal", flush=True)
+            print(f"{'Checked' if check_only else 'Encoded'} {identifier}: {len(original):,} -> {len(encoded):,} bytes", flush=True)
         report = {
             "generator": "scripts/prepare_lossless_runtime_images.py",
             "encoder": {"pillow": PIL.__version__, "libwebp": features.version("webp")},
@@ -106,7 +108,7 @@ def prepare(check_only: bool = False) -> dict:
             "bytes": sum(row["bytes"] for row in rows), "images": rows,
         }
         if check_only:
-            # Decoder versions may vary; source/output hashes and decoded pixels must not.
+            # Encoder versions may vary; the checked-in hashes and decoded pixels must not.
             if {key: value for key, value in recorded.items() if key != "encoder"} != {key: value for key, value in report.items() if key != "encoder"}:
                 raise ValueError(f"Derived manifest is stale or modified: {directory}")
         else:
@@ -121,7 +123,7 @@ def prepare(check_only: bool = False) -> dict:
         "checkedOnly": check_only, "imageCount": sum(report["imageCount"] for report in reports),
         "sourceBytes": total_source, "bytes": total_output, "savedBytes": total_source - total_output,
         "savedPercent": round(100 * (1 - total_output / total_source), 2),
-        "allRgbaBytesEqual": True, "dimensionsAndAlphaPreserved": True,
+        "dimensionsAndAlphaRangePreserved": True,
     }
 
 

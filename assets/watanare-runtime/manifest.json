@@ -9,7 +9,7 @@
     "watanare-haruna"
   ],
   "assetCount": 24,
-  "totalBytes": 17060634,
+  "totalBytes": 2452432,
   "entries": [
     {
       "personId": "watanare-renako",
@@ -20,8 +20,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 812426,
-      "sha256": "2117e0e0a1c506f917cf1ff46219f969c52483f5b94af598b737531e8de5f33f"
+      "bytes": 102354,
+      "sha256": "099d107a04dab5b7ddff02cf62067d0fba4e4564ffd2a5ee9bcd5d4e6e81e61f"
     },
     {
       "personId": "watanare-renako",
@@ -32,8 +32,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 838530,
-      "sha256": "56b6b30b0c03c56abb64bee50d749cd52c1a95fbf6febf23471fa72ecfa0ec38"
+      "bytes": 113896,
+      "sha256": "29a3ee9e753f8f47ec460be23db71d892c4e41ae5961fba462e8a4d7b5a0a999"
     },
     {
       "personId": "watanare-renako",
@@ -44,8 +44,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 799260,
-      "sha256": "0bd0fb1a5ef5ac0d9c36017dab1b53c72eeaff5dfe6722d3d670186791bcadf5"
+      "bytes": 103528,
+      "sha256": "0b6dde5abcc098af7229020a6e9dcca28ac744d828facb03ec65184e32d543a6"
     },
     {
       "personId": "watanare-renako",
@@ -56,8 +56,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 850998,
-      "sha256": "9930b41369ef056c1b28c6441c1816c22ce82a8ba33d7c59a8b4559417364501"
+      "bytes": 107150,
+      "sha256": "9e3cbb2ef3f716900fb5acf11f53f656afa5f3717d73e091a4b27695a5f63328"
     },
     {
       "personId": "watanare-renako",
@@ -68,8 +68,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 830806,
-      "sha256": "053ffb6243c6d719787c4ae1c691682ac373b6864957d38bfb2b81877bc79909"
+      "bytes": 113194,
+      "sha256": "4f6f5a1a282959853216bc164ac864377ca1965f7fd76e398ae27e1f76e8137a"
     },
     {
       "personId": "watanare-renako",
@@ -80,8 +80,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 821260,
-      "sha256": "c19f8a31345dbb321e8ad46eddb5b7c6fbd958661e094dd4eb9841ae5545de4c"
+      "bytes": 108952,
+      "sha256": "7fff02a6322c99d8b4f9e945a43411889088cd1c270480f7e1d9a042c6a0b1b7"
     },
     {
       "personId": "watanare-renako",
@@ -92,8 +92,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 808500,
-      "sha256": "ddfab43fbe3a68e38efb6ca4c23bfed2c02f1271faee36c2abf85745ec6de1c0"
+      "bytes": 101768,
+      "sha256": "a3c8308e3a1385a30cb701ef94b3b45544865cec8e0c62ac883b2ed3b688eee5"
     },
     {
       "personId": "watanare-renako",
@@ -104,8 +104,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 797760,
-      "sha256": "218579edbc676edc5b30ffca97de13938cff36c9e6b588e21c780e0871442db8"
+      "bytes": 103714,
+      "sha256": "48997a8b46827c525f7b8b70aa5b17c0887eeda6a2fc2a1d05f29fd7e8247e49"
     },
     {
       "personId": "watanare-renako",
@@ -116,8 +116,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 817464,
-      "sha256": "0f69ab06b21808655ce8073dc17baff183dec6b4abf426ec6f39d5ce7a9f6311"
+      "bytes": 105740,
+      "sha256": "2b2f46f2834feb4486a52b3d13c2c0b2dfcbe56487e910011b5638ee6deed51c"
     },
     {
       "personId": "watanare-mai",
@@ -128,8 +128,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 917114,
-      "sha256": "a0fe2d50ab20c3d074b5a908ff38d13ccc1415f742a68af2b5c7b3167fe74dcc"
+      "bytes": 140100,
+      "sha256": "a76ede89551571a315176bf72fd2d591ce7474de54bb344865d90d2cae5c71ca"
     },
     {
       "personId": "watanare-mai",
@@ -140,8 +140,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 927112,
-      "sha256": "57b388def87bdd3df232abb27be4170a24e4c8a74242b64ae7faec2a061b3460"
+      "bytes": 149254,
+      "sha256": "6c286541eac8c2e7171f900d0cee79806f559139e13ac92cfdd486edcf03edc2"
     },
     {
       "personId": "watanare-mai",
@@ -152,8 +152,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 935720,
-      "sha256": "69f735d3986ea477686645d42840de30c87c935a3b4d71eb36ff2a8893f5afae"
+      "bytes": 147956,
+      "sha256": "f6057d2437ef06ae82dfea7b3382e8b50838b001a262f6424f9884c08cf502ac"
     },
     {
       "personId": "watanare-ajisai",
@@ -164,8 +164,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 868688,
-      "sha256": "9b0e3396a5c82616119706bca02369c3c0e050195f113a23b8e7f08f172df99e"
+      "bytes": 118138,
+      "sha256": "562c7e70b04caf76e39177d91ddc19633f0bc755442a48ebd7dde7b2866c15ce"
     },
     {
       "personId": "watanare-ajisai",
@@ -176,8 +176,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 905792,
-      "sha256": "eb1c6bb02e85dc77c40eb86f4236902742c44e27a409e84a243e3f50cb6350ae"
+      "bytes": 127030,
+      "sha256": "f3e3568feeac57436bb8e42d19434c87fc329d8ff63dd5303bb428a09ab4515e"
     },
     {
       "personId": "watanare-ajisai",
@@ -188,8 +188,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 845236,
-      "sha256": "14f0d2dd8bef5e653b53601314077d828c35bd11cbd878d4f5947e6582d2193b"
+      "bytes": 109212,
+      "sha256": "e91ebfb6f736c991c03fea27ee7958ec6405e2b58d763fb86b8b99e1e43cf8ba"
     },
     {
       "personId": "watanare-satsuki",
@@ -200,8 +200,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 807770,
-      "sha256": "1e1cc0e0eb825c94d02e771cd1da974b927d2853b3201c527c6df5fa0409add9"
+      "bytes": 103878,
+      "sha256": "0e0826d3acd007ac3e773d7a0742657c96797e87e0e6a88bbb1b5ebdece08dd3"
     },
     {
       "personId": "watanare-satsuki",
@@ -212,8 +212,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 779684,
-      "sha256": "59641c94bc12773696062e422a68315db9a18d84a73af9b2a8ebc2ff274e833d"
+      "bytes": 106338,
+      "sha256": "4daa28f0a70b45d2ae5a26c2d3d7fbb13e2e5456679253bc9f9a9e088d94ee55"
     },
     {
       "personId": "watanare-satsuki",
@@ -224,8 +224,8 @@
       "format": "webp",
       "width": 1024,
       "height": 1536,
-      "bytes": 782712,
-      "sha256": "d5cff5a06637a9aec9fef9d948a8efaa60d88666984ecea56fc951c61efa9ce7"
+      "bytes": 104958,
+      "sha256": "b2fb47bc875b1a3c71de6280ba5719331e6fcf0a21f238707b48b40ffc9a8a4e"
     },
     {
       "personId": "watanare-kaho",
@@ -236,8 +236,8 @@
       "format": "webp",
       "width": 512,
       "height": 1024,
-      "bytes": 321300,
-      "sha256": "8d2d504a16571433e6cc9128ad9b00a90825103b8b8a17992b04f1d4aedc9c61"
+      "bytes": 58884,
+      "sha256": "eb33da7a00e7548c4d50b1cca02d8d6796601d735d5faf03b363393cf8083e46"
     },
     {
       "personId": "watanare-kaho",
@@ -248,8 +248,8 @@
       "format": "webp",
       "width": 512,
       "height": 1024,
-      "bytes": 372658,
-      "sha256": "511cff2229c6d60896e7ba768579c80d7b8799fe2f49d06f7c32c0f69926bf46"
+      "bytes": 71654,
+      "sha256": "e78eefcf0832e0afa400b99200e8b2f69faa3fc65d815215664f15eaf194fc5a"
     },
     {
       "personId": "watanare-kaho",
@@ -260,8 +260,8 @@
       "format": "webp",
       "width": 512,
       "height": 1024,
-      "bytes": 349678,
-      "sha256": "251696186cbaf992d79d8bb12937b1dc1aadb7ec9eea8050328b598a83e59ed2"
+      "bytes": 65800,
+      "sha256": "37eb569b4dfb99a8bcb0c9925064f40aa733ef6b8a1b63a3df28e0a0f022149c"
     },
     {
       "personId": "watanare-haruna",
@@ -272,8 +272,8 @@
       "format": "webp",
       "width": 360,
       "height": 1024,
-      "bytes": 282806,
-      "sha256": "a15b21b948c148315effb8c73eee2cab3acdb1eca3224e3e48b52cc2c4d8a08a"
+      "bytes": 61194,
+      "sha256": "a6653ee3af7e9ea6f8a5261c81991916fa8240844b727de9c2731e447003869d"
     },
     {
       "personId": "watanare-haruna",
@@ -284,8 +284,8 @@
       "format": "webp",
       "width": 360,
       "height": 1024,
-      "bytes": 305172,
-      "sha256": "c2f523f0e81d2119a4fb01e100c78764639a3678f443ac5f93ead84ebfdbf633"
+      "bytes": 69070,
+      "sha256": "c72acf98eafae0838da8898ce6e682b8d8f495d708089c4e88381f031a87a782"
     },
     {
       "personId": "watanare-haruna",
@@ -296,8 +296,8 @@
       "format": "webp",
       "width": 360,
       "height": 1024,
-      "bytes": 282188,
-      "sha256": "0c7d2c5a4ad14e069034efa9242f368de6667dd08a920a270f752700ccdafbbd"
+      "bytes": 58670,
+      "sha256": "a24fdec6f08c9a76f82469c4ddaef9e6ddbd2f19d3aaaab541fcdb3b728e4309"
     }
   ]
 }

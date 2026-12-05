@@ -2,7 +2,7 @@
 """Extract verified runtime art from the PR #16 handoff packs.
 
 The original ZIP packs stay the source of truth. This script materializes
-exact Emma expression WebPs and compressed runtime scene derivatives, and
+lossy Emma expression WebPs (scripts/lossy_webp.py) and compressed runtime scene derivatives, and
 registers Margo's already committed AVIF sprites without re-encoding them.
 Missing or unconfirmed source art is never fabricated or assigned to a character.
 """
@@ -14,6 +14,8 @@ import io
 import json
 from pathlib import Path
 import zipfile
+
+from lossy_webp import LOSSY_WEBP_TAG, encode_lossy_webp
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'assets/majo-runtime'
@@ -173,12 +175,16 @@ def prepare(check_only: bool = False) -> dict:
         if person != 'majo-emma' or emotion not in {'neutral', 'happy', 'sad', 'angry', 'surprised', 'shy', 'thinking', 'serious', 'relieved'}:
             raise ValueError(f'Unexpected Emma asset: {asset.get("id")}')
         archive = (ROOT / 'assets/majo-emma' / asset['pack']).resolve()
-        data = verified(archive, asset['archivePath'], asset['sha256'], asset['bytes'])
+        source = verified(archive, asset['archivePath'], asset['sha256'], asset['bytes'])
+        from PIL import Image
+        with Image.open(io.BytesIO(source)) as opened:
+            opened.load()
+            data = encode_lossy_webp(opened)
         relative = Path('emma') / f'{emotion}.webp'
         rows.append({'id': asset['id'], 'personId': person, 'emotion': emotion, 'file': relative.as_posix(),
                      'mime': 'image/webp', 'bytes': len(data), 'sha256': sha256(data),
                      'width': asset['width'], 'height': asset['height'], 'alpha': asset['alpha'],
-                     'encoding': 'lossless-webp-exact-copy', 'sourceSha256': asset['sha256'],
+                     'encoding': LOSSY_WEBP_TAG, 'sourceSha256': asset['sha256'],
                      'sourcePack': asset['pack']})
         outputs.append((OUT / relative, data))
 

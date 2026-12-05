@@ -17,6 +17,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageOps
+from lossy_webp import encode_lossy_webp
 from verify_downtown_art import (
     ANON_POSES, BACKGROUNDS, MUTSUMI_POSES, NAGASAKI_MOTHER_POSES, RAANA_POSES,
     SPRITES, TAKI_POSES, TOMORI_POSES,
@@ -115,7 +116,7 @@ def prepare(check=False):
                 image = ImageOps.fit(image.convert('RGB'), (1536, 864), method=Image.Resampling.LANCZOS)
             stream = BytesIO()
             if key in SPRITES:
-                image.save(stream, format='WEBP', lossless=True, method=6)
+                stream.write(encode_lossy_webp(image))
             else:
                 image.save(stream, format='WEBP', quality=90, method=6)
             data = stream.getvalue()
@@ -149,7 +150,7 @@ def prepare(check=False):
         MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         report = {'model': 'gpt-image-2.5-sunburst', 'mode': 'authorized imagegen fallback CLI',
                   'spriteCanvas': list(CANVAS), 'anchor': list(ANCHOR),
-                  'spriteEncoding': 'lossless WebP after documented alpha cleanup and alignment',
+                  'spriteEncoding': 'lossy WebP q88 (lossless alpha) after documented alpha cleanup and alignment',
                   'backgroundEncoding': '1536x864 WebP quality 90', 'sources': sources}
         sources_path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'derivedAssets': len(pending), 'assetBytes': sum(len(data) for _, data, _ in pending),

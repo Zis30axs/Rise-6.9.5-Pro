@@ -8,7 +8,7 @@
 
 所有原始 PNG 都是工具返回原图的逐字节副本，继续保留，不改色、裁切或缩放。原生生成文件保留在 Codex `generated_images` 目录，完整绝对路径和来源 SHA-256 见 [manifest.json](manifest.json)。
 
-2026-10-19 远程加载优化后，运行时使用本目录 `lossless/` 中的无损 WebP 派生图，仍内嵌同一脚本和 PNG，不依赖外部资源。12 张图片由 12,311,139 字节减到 7,631,090 字节；尺寸和全部 RGBA 像素（包括完全透明区域的 RGB）逐字相同。来源与派生哈希见 [无损清单](lossless/manifest.json)，可用 `python scripts/prepare_lossless_runtime_images.py --check` 重新解码校验；去掉 `--check` 可复现生成。
+运行时使用本目录 `lossless/`（目录名沿用旧称）中的有损 WebP（quality 88，透明通道无损，见 `scripts/lossy_webp.py`）派生图，不依赖外部资源。尺寸与透明范围不变。来源与派生哈希见 [清单](lossless/manifest.json)，可用 `python scripts/prepare_lossless_runtime_images.py --check` 重新解码校验；去掉 `--check` 可复现生成。
 
 完整的 12 个最终提示词见 [generation-prompts.json](generation-prompts.json) 的 `products` 数组，以商品 `id` 查找 `prompt` 字段。该文件保存了每次调用的完整实际提示词、商品名称、短品牌、包装构成与颜色要求；没有省略共享提示段落。调用均使用 `transparent_background: true`，没有引用外部图片或改用 CLI/API。
 

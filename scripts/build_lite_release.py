@@ -15,6 +15,7 @@ import re
 import zipfile
 
 from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
+from lossy_webp import lossless_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 # Only complete JavaScript string literals are candidates. Small icons stay inline.
@@ -23,6 +24,8 @@ DATA_URL = re.compile(
     r'(?P<encoded>[A-Za-z0-9+/]{40000,}={0,2})(?P=quote)'
 )
 MIN_REMOVED_BYTES = 20_000_000
+# Lanzou rejects files over 100 MB; keep headroom for the main asset ZIP.
+MAX_ASSET_ZIP_BYTES = 95_000_000
 PNG_LIMIT = 25_000_000
 
 
@@ -92,6 +95,9 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     leaked = sorted(sandbox_shas & set(assets))
     if leaked:
         raise ValueError('立体沙盘素材混进了主素材包：' + ','.join(leaked))
+    lossless = sorted(sha for sha, (mime, raw) in assets.items() if lossless_payload(mime, raw))
+    if lossless:
+        raise ValueError('主素材包里还有无损 WebP，先用 scripts/lossy_webp.py 的设置转成有损：' + ','.join(lossless))
     total = sum(row['bytes'] for row in entries)
     if len(entries) < 18 or total < MIN_REMOVED_BYTES or len(compact) >= len(source) - 15_000_000:
         raise ValueError(f'Lite resource extraction too small: {len(entries)} resources, {total} bytes')
@@ -140,6 +146,8 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
             member.external_attr = 0o644 << 16
             archive.writestr(member, data)
     archive_bytes = output.getvalue()
+    if len(archive_bytes) > MAX_ASSET_ZIP_BYTES:
+        raise ValueError(f'主素材包 {len(archive_bytes):,} 字节，超过 {MAX_ASSET_ZIP_BYTES:,} 字节上限（蓝奏云单文件 100 MB）')
     report = {'status': 'offline-assets-extracted', 'fullScriptBytes': len(source.encode('utf-8')),
               'liteScriptBytes': len(script.encode('utf-8')), 'assets': len(entries),
               'extractedBytes': total, 'replacedLiteralOccurrences': occurrences,

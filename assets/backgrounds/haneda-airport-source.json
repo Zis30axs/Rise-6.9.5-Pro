@@ -3,12 +3,13 @@
   "kind": "user-provided-images",
   "encoding": {
     "format": "WebP",
-    "lossless": true,
+    "lossless": false,
+    "quality": 88,
+    "alphaQuality": 100,
     "method": 6,
-    "exact": true,
     "resize": false,
     "crop": false,
-    "pillowVersion": "12.3.0"
+    "pillowVersion": "11.3.0"
   },
   "selection": {
     "day": "06:00-16:59",
@@ -29,14 +30,14 @@
       },
       "derived": {
         "file": "assets/backgrounds/haneda-airport-day.webp",
-        "bytes": 1650400,
-        "sha256": "e31c2140fb20ba3e18b8b9ebaf80539cb4db093356ec05c131cd11c70ca48b80",
+        "bytes": 230290,
+        "sha256": "050b06d8fe51a99e3cd070deb3f0da93fe10de0ddbc78147f421252081fabf4a",
         "size": [
           1672,
           941
         ]
       },
-      "pixelIdentical": true
+      "pixelIdentical": false
     },
     "dusk": {
       "suppliedFile": "素材/机场/ABE9996E-CBC6-4BBF-B8B9-CB30CE4109FE.png",
@@ -51,14 +52,14 @@
       },
       "derived": {
         "file": "assets/backgrounds/haneda-airport-dusk.webp",
-        "bytes": 1849146,
-        "sha256": "1d5de044989a62a6e4e09d138f8deec03a819fc1fee9d5d72363300264fc2d2c",
+        "bytes": 285982,
+        "sha256": "e97138383c66239fd50c2f9e3b9479a357eb89d8ac6f0e9bf6380ec6e40346a3",
         "size": [
           1672,
           941
         ]
       },
-      "pixelIdentical": true
+      "pixelIdentical": false
     },
     "night": {
       "suppliedFile": "素材/机场/09853CA7-0109-4B94-AB00-939E54242FEB.png",
@@ -73,14 +74,14 @@
       },
       "derived": {
         "file": "assets/backgrounds/haneda-airport-night.webp",
-        "bytes": 1747466,
-        "sha256": "36d873f5577495ab128b2b3980c790382e460871be7422872b54bf26c75720c0",
+        "bytes": 267084,
+        "sha256": "70cfe68a4e628dede37476d9d04ae7801e901321a69b42aa8d3a4097de9037e9",
         "size": [
           1672,
           941
         ]
       },
-      "pixelIdentical": true
+      "pixelIdentical": false
     }
   }
 }

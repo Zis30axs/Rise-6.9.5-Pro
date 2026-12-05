@@ -29,7 +29,7 @@ PNG 与选定图片工具原输出逐字一致，未用程序裁图、补腿、�
 
 ## 当前打包范围
 
-2026-10-19 远程加载优化后，当前 NPC 小说立绘引用本目录 `lossless/` 中三张无损 WebP 派生图，原始全身 PNG 保留。总大小由 6,216,878 字节减到 4,153,420 字节；尺寸、全部 RGBA 像素（包括完全透明区域的 RGB）与原 PNG 逐字相同，27 个取景矩形保持。来源及派生哈希见 [无损清单](lossless/manifest.json)，可用 `python scripts/prepare_lossless_runtime_images.py --check` 重新解码校验。
+当前 NPC 小说立绘引用本目录 `lossless/`（目录名沿用旧称）中三张有损 WebP（quality 88，透明通道无损，见 `scripts/lossy_webp.py`）派生图，原始全身 PNG 保留。尺寸与透明范围不变，27 个取景矩形保持。来源及派生哈希见 [清单](lossless/manifest.json)，可用 `python scripts/prepare_lossless_runtime_images.py --check` 重新解码校验。
 
 NPC 素材根目录三张 WebP 为初始设计参考；`expression-atlases/` 是画风弃用稿，`expression-atlases-v2/` 是已验收但被全身需求替代的半身历史版。它们均保留在工作区，不重复内嵌最终角色卡。既有 3D 模型继续用于原有漫游场景，和这里的静态全身图用途不同。
 

@@ -7,6 +7,6 @@
 - `manifest.json`：用途、personId、原始路径、原始与派生 SHA-256、尺寸和字节数。
 - SVG：手工绘制的 Xitter 图标、字标、机构/杂谈/乐队头像与固定默认头像；乐队 SVG 为本项目的本地替代图案，不冒充官方品牌素材。
 
-`scripts/prepare_network_art.py` 用 Pillow 处理图像，不调用生图工具。十张聊天头像向内裁去 3.5% 的印刷圆形白边，再用超采样圆形蒙版重建透明边缘；不对内部白色像素抠图，保留熊猫、花瓣与默认轮廓。锁屏 JPG 解码后保存为无损 WebP，不改变原有纵横比。
+`scripts/prepare_network_art.py` 用 Pillow 处理图像，不调用生图工具。十张聊天头像向内裁去 3.5% 的印刷圆形白边，再用超采样圆形蒙版重建透明边缘；不对内部白色像素抠图，保留熊猫、花瓣与默认轮廓。头像与锁屏都保存为有损 WebP（quality 88，透明通道无损，见 `scripts/lossy_webp.py`），不改变原有纵横比。
 
 `scripts/network_visual_assets.mjs` 校验哈希并按白名单内嵌资源。缺图始终回退同一默认头像，不借用其他人物图片。截图与处理前后对照见 `outputs/xitter-qa/`。

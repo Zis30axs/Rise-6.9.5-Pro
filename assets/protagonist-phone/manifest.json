@@ -21,14 +21,14 @@
       ],
       "mode": "RGBA",
       "sourceSha256": "3c4fd1a6947bf400a1ad6e599dca6ca1a662b896c670c0b79d4cfadf727e0254",
-      "webpSha256": "be862df77c7858bed9fbafb5b7e968659f0a50b29432b0cc2b48e5658cff0d90",
-      "webpBytes": 480454,
+      "webpSha256": "f3baf4eccdf325e3a53f4906548b3d0f6f2bd364bf0178762952c2d285f8728f",
+      "webpBytes": 149326,
       "conversion": {
         "format": "WEBP",
-        "lossless": true,
-        "quality": 100,
-        "method": 6,
-        "exact": true
+        "lossless": false,
+        "quality": 88,
+        "alphaQuality": 100,
+        "method": 6
       }
     },
     {
@@ -46,10 +46,10 @@
       "webpBytes": 803222,
       "conversion": {
         "format": "WEBP",
-        "lossless": true,
-        "quality": 100,
-        "method": 6,
-        "exact": true
+        "lossless": false,
+        "quality": 88,
+        "alphaQuality": 100,
+        "method": 6
       }
     },
     {
@@ -67,10 +67,10 @@
       "webpBytes": 863458,
       "conversion": {
         "format": "WEBP",
-        "lossless": true,
-        "quality": 100,
-        "method": 6,
-        "exact": true
+        "lossless": false,
+        "quality": 88,
+        "alphaQuality": 100,
+        "method": 6
       }
     },
     {
@@ -84,14 +84,14 @@
       ],
       "mode": "RGBA",
       "sourceSha256": "bceb5f7d4608191a19ca38f09a345f99df26e68b29d91d7ec32b1f816cdd30e2",
-      "webpSha256": "c6e6643ee9c2ffd4d047fc2a455b83a4e5936b8714a9b2abc256453deead842d",
-      "webpBytes": 830170,
+      "webpSha256": "b084d2f334242e808ab014161c25702754a198e678078fe558c69d64b8e2b4a8",
+      "webpBytes": 108784,
       "conversion": {
         "format": "WEBP",
-        "lossless": true,
-        "quality": 100,
-        "method": 6,
-        "exact": true
+        "lossless": false,
+        "quality": 88,
+        "alphaQuality": 100,
+        "method": 6
       }
     },
     {
@@ -105,15 +105,15 @@
       ],
       "mode": "RGBA",
       "sourceSha256": "cee3d3421dcf56a0604681a851ffbeeb7a0302b892b6bc2757ee60fa86ddfd5a",
-      "webpSha256": "9ab6582179f1b73f320b96e5761ab54980142185e4615c6ee1e94d576a7edbf8",
-      "webpBytes": 441302,
+      "webpSha256": "35708252242071a376490223de476e54eade1d5ec2901a4c4e0ca5e2bd23ff28",
+      "webpBytes": 120066,
       "date": "2026-10-25",
       "conversion": {
         "format": "WEBP",
-        "lossless": true,
-        "quality": 100,
-        "method": 6,
-        "exact": true
+        "lossless": false,
+        "quality": 88,
+        "alphaQuality": 100,
+        "method": 6
       }
     }
   ]

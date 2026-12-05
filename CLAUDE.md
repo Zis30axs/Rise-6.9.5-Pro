@@ -10,7 +10,7 @@
 - 做界面验收时覆盖 1440×900、1280×800、390×844、320×568。
 - 不触发 GitHub Actions 或任何 CI。提交信息带 `[skip ci]`（推送 `lite` 会触发预发行工作流）。
 - 不主动用 Agent Edition 自测。被要求时按 `agent-edition/README.md`，不得用简化解析器或直接改存档来假装回复已处理。
-- 只交付 Lite 与 Tauri 角色卡，不再生成 200 MB+ 全量卡。
+- 只交付 Lite 与 Tauri 角色卡，不再生成 200 MB+ 全量卡。主素材包要能传蓝奏云（单文件 100 MB）：进包图片用 `scripts/lossy_webp.py` 的有损 WebP，构建遇到无损 WebP 或包超过 95 MB 会直接失败。
 - 不覆盖固定封面 `assets/cover.png`，保留用户对 `src/card.json` 的修改。`素材/` 是投放区，要用的文件复制进 `assets/` 并记录来源。
 - 密钥、个人配置、聊天记录不进卡片和仓库。
 

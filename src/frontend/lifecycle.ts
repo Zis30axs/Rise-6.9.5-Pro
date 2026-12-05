@@ -64,7 +64,7 @@ export function mountShell(
   shadow.append(style, mount);
 
 
-  const model = reactive<ShellModel>({ mode: bridge.kind, memoryScope: session, state, busy: false, interaction: null, notice: '', connection: bridge.label, externalPhoneAvailable: true, externalPhoneOpen: false, phoneStatus: 'ready', phoneError: '', phoneSource: 'native', phoneLinkStatus: 'ready', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [], notebookRevision: 0, rejectedReply: null });
+  const model = reactive<ShellModel>({ mode: bridge.kind, memoryScope: session, state, busy: false, phoneReplyFor: null, interaction: null, notice: '', connection: bridge.label, externalPhoneAvailable: true, externalPhoneOpen: false, phoneStatus: 'ready', phoneError: '', phoneSource: 'native', phoneLinkStatus: 'ready', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [], notebookRevision: 0, rejectedReply: null });
   let app: VueApp | undefined;
   let dead = false;
   let epoch = 0;
@@ -381,7 +381,7 @@ export function mountShell(
       // Phone work never keeps generating in a hidden or retired session.
       epoch++;
       try { bridge.cancel(); } catch { /* Preserve the saved question for retry. */ }
-      activePhoneReply = null;
+      replyingTo(null);
       model.busy = false;
       model.notice = '短信已保存，隐藏页面时停止了自动回复；重新打开短信后可重试。';
     }
@@ -412,6 +412,7 @@ export function mountShell(
   }
   /** A bounded turn: one DM reply or at most three saved group decisions. */
   let activePhoneReply: string | null = null;
+  const replyingTo = (id: string | null) => { activePhoneReply = id; model.phoneReplyFor = id; };
   let phoneSceneJumpToken = 0;
   async function requestPhoneReply(messageId: string): Promise<void> {
     if (dead || doc.hidden || bridge.session() !== session) throw new Error('请在当前游戏聊天中重试短信回复');
@@ -428,7 +429,7 @@ export function mountShell(
       if (saved.protagonists?.conversations?.some(row=>row.replyTo===messageId)) return;
     }
     const request=++epoch;
-    activePhoneReply=messageId; model.busy=true; model.notice='';
+    replyingTo(messageId); model.busy=true; model.notice='';
     try {
       for (let step=0;step<(npc?3:1);step++) {
         if (!stillCurrent(request)) return;
@@ -466,7 +467,7 @@ export function mountShell(
       if(stillCurrent(request)) model.notice=`短信回复请求失败，原短信已保存；可在手机中手动重试：${message(error)}`;
       throw error;
     } finally {
-      if(activePhoneReply===messageId) activePhoneReply=null;
+      if(activePhoneReply===messageId) replyingTo(null);
       if(stillCurrent(request)) model.busy=false;
     }
   }
@@ -497,7 +498,7 @@ export function mountShell(
     cancelWork() {
       epoch++;
       try { bridge.cancel(); } catch { /* Late work is already invalidated. */ }
-      activePhoneReply = null;
+      replyingTo(null);
       closePhone();
       model.busy = false;
       model.notice = '';

@@ -19,6 +19,8 @@ const thread=computed(()=>threads.value.find(t=>t.id===selected.value)), rows=co
 const social=computed(()=>npcPhoneView(state.value,owner)), music=computed(()=>livehousePhoneView(state.value,owner));
 const requests=computed(()=>social.value.requests.filter(r=>r.status==='pending'));
 const notifications=computed(()=>state.value.protagonists!.devices[owner].notifications.filter(n=>!n.read));
+/** The other side is writing back to a message in this thread; the composer waits until the reply lands. */
+const typing=computed(()=>!!props.model.phoneReplyFor&&rows.value.some(r=>r.outgoing&&r.id===props.model.phoneReplyFor));
 const latest=computed(()=>[...rows.value].reverse().find(r=>r.outgoing && r.reply && !music.value.invitations.some(i=>i.messageId===r.id&&i.status==='cancelled')));
 const profile=ref<ContactProfileDraft>({name:'',summary:'',portraitId:'deepseek'}), drafts=ref<Record<string,string>>({}), box=ref<HTMLElement>();
 const avatarOf=(t:HandsetThread)=>art.avatars[t.id.slice(t.id.indexOf(':')+1)];
@@ -54,12 +56,12 @@ const removeMember=(id:string)=>run(()=>manage('remove',groupForm.value!.groupId
 async function leaveGroup(){const f=groupForm.value!;if(await run(()=>manage('leave',f.groupId,null,[]))){groupForm.value=null;selected.value='';}}
 function back(){if(groupForm.value){groupForm.value=null;return true;}if(editing.value){editing.value=false;return true;}if(selected.value){selected.value='';return true;}return false;}
 defineExpose({back});
-async function send(){const t=thread.value; if(!t?.send)return;const id=t.id,text=drafts.value[id]; if(!text?.trim())return;const cmd=t.send(text);if(await run(()=>act(cmd)))drafts.value[id]='';}
+async function send(){const t=thread.value; if(!t?.send||typing.value)return;const id=t.id,text=drafts.value[id]; if(!text?.trim())return;const cmd=t.send(text);if(await run(()=>act(cmd)))drafts.value[id]='';}
 const receiptIds=computed(()=>{const visible=new Set(rows.value.map(m=>m.id));const unread=thread.value?.id.startsWith('group:')?groupUnread(state.value):state.value.phone.filter(m=>!m.read);return unread.filter(m=>m.npcId===thread.value?.contactId&&visible.has(m.id)).map(m=>m.id);});
 function markVisible(){if(!box.value?.isConnected || box.value.closest('[inert]') || box.value.ownerDocument.hidden || editing.value||!thread.value||!receiptIds.value.length)return;
  try{props.actions.readHandsetThread?.(binding,thread.value.contactId,receiptIds.value);}catch(e){error.value=e instanceof Error?e.message:'已读状态未保存';}}
 watch([receiptIds,editing,box],markVisible,{flush:'post'});
-watch(()=>[selected.value,rows.value.length],()=>{void nextTick(()=>{if(box.value)box.value.scrollTop=box.value.scrollHeight;});},{immediate:true});
+watch(()=>[selected.value,rows.value.length,typing.value],()=>{void nextTick(()=>{if(box.value)box.value.scrollTop=box.value.scrollHeight;});},{immediate:true});
 let doc:Document, facing:MutationObserver|undefined;const root=ref<HTMLElement>();
 onMounted(()=>{doc=root.value!.ownerDocument;doc.addEventListener('visibilitychange',markVisible);
   const screen=root.value!.closest('[data-handset-screen]');if(screen){facing=new MutationObserver(markVisible);facing.observe(screen,{attributes:true,attributeFilter:['inert']});}markVisible();});
@@ -101,11 +103,12 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
       <article class="hs-bubble" :data-message-id="r.id" :data-out="r.outgoing"><small v-if="group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small><p>{{r.text}}</p>
         <small class="ms-meta">{{minuteLabel(r.at)}}<template v-if="r.outgoing"> · {{r.receipt==='read'?'已读':'已送达'}}</template></small>
         <button v-if="r.scene" class="hs-chip" @click="run(()=>api.returnToStory({binding,storyId:r.scene!}))">查看对方视角</button></article></template>
+    <article v-if="typing" class="hs-bubble ms-typing" role="status" aria-label="对方正在输入"><p><i/><i/><i/></p></article>
     <p v-if="!rows.length" class="hs-empty">暂无消息</p>
   </div>
   <form v-if="thread.send" class="ms-composer" @submit.prevent="send">
     <div class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
-    <div class="ms-input"><textarea v-model="drafts[thread.id]" aria-label="消息" placeholder="发消息…" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
+    <div class="ms-input"><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
   </form>
 </template>
 

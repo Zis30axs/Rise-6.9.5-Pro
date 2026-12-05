@@ -1,6 +1,9 @@
-"""Local source crops only; remove the printed circular rim, never white artwork."""
+"""Local source crops only; remove the printed circular rim, never white artwork.
+
+Outputs are lossy WebP (scripts/lossy_webp.py) to keep the main asset ZIP small."""
 from pathlib import Path
 from PIL import Image, ImageDraw
+from lossy_webp import encode_lossy_webp
 import hashlib
 import json
 import re
@@ -33,12 +36,12 @@ def main():
         crop.putalpha(mask.resize((512, 512), Image.Resampling.LANCZOS))
         target = OUT / 'avatars' / (person_id + '.webp')
         target.parent.mkdir(parents=True, exist_ok=True)
-        crop.save(target, lossless=True, exact=True, method=6)
+        target.write_bytes(encode_lossy_webp(crop))
         record(manifest, target, source, 'chat-icon', person_id, inset)
         source = SOURCE / 'lockscreens' / (name + '_壁纸.jpg')
         target = OUT / 'lockscreens' / (person_id + '.webp')
         target.parent.mkdir(parents=True, exist_ok=True)
-        Image.open(source).convert('RGB').save(target, lossless=True, method=6)
+        target.write_bytes(encode_lossy_webp(Image.open(source).convert('RGB')))
         record(manifest, target, source, 'smartphone-lock-screen', person_id, 0)
     for source in sorted((ROOT / 'assets/map-avatars').glob('*.svg')):
         person_id = source.stem.replace('wata-', 'watanare-')
@@ -53,7 +56,7 @@ def main():
         image = image.crop((-x / w * image.width, -y / h * image.height,
                             (256-x) / w * image.width, (256-y) / h * image.height)).resize((256, 256), Image.Resampling.LANCZOS)
         target = OUT / 'avatars' / (person_id + '.webp')
-        image.save(target, lossless=True, exact=True, method=6)
+        target.write_bytes(encode_lossy_webp(image))
         record(manifest, target, source, 'local-person-avatar', person_id, 0)
     (OUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 

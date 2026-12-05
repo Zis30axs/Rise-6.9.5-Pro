@@ -1,4 +1,4 @@
-"""Convert and verify Watanare character sprites (lossless WebP).
+"""Convert and verify Watanare character sprites (lossy WebP, scripts/lossy_webp.py).
 
 Covers:
 - watanare-renako (甘织玲奈子): 9 expressions from 素材/玲奈子.zip (1024x1536)
@@ -17,6 +17,8 @@ import json
 import zipfile
 from pathlib import Path
 from PIL import Image
+
+from lossy_webp import encode_lossy_webp
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "assets" / "watanare-runtime"
@@ -69,10 +71,7 @@ def convert_one(raw_png: bytes, person_id: str, source_name: str, emotion: str, 
             raise ValueError(f"{source_name}: expected {expected_size}, got {rgba.size}")
         out_path = OUT_DIR / rel_out
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        rgba.save(out_path, format="WEBP", lossless=True, exact=True, quality=100, method=6)
-        with Image.open(out_path) as check_im:
-            if check_im.convert("RGBA").tobytes() != rgba.tobytes():
-                raise ValueError(f"Lossless round-trip mismatch for {rel_out}")
+        out_path.write_bytes(encode_lossy_webp(rgba))
     webp_bytes = out_path.read_bytes()
     return {
         "personId": person_id,

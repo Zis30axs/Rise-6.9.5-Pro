@@ -4,7 +4,7 @@ import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_
 import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
-import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter } from './npc-phone';
+import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter, recordStoryTexts } from './npc-phone';
 import { openingNetworkPosts } from './network-posts';
 import { activeProtagonist, enableProtagonists, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
 import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS } from './dual-protagonists';
@@ -2564,7 +2564,8 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, now, turnStart), '剧情结算', reservedOtherSide));
   const finished = alreadyCommitted ? committed : recordLateStoryTalk(committed, narrativeActions);
   const withSkills = applySocialSkillTurn(finished, narrativeActions, ids.assistantId, turnStart);
-  const sent = commitNarrativeMessaging(withSkills, narrativeActions, ids.assistantId);
+  // The player's own texts this turn come first; texts the story delivers follow them in the thread.
+  const sent = recordStoryTexts(commitNarrativeMessaging(withSkills, narrativeActions, ids.assistantId), ids.assistantId, validated.phoneMessages);
   const invited = recordSocialInvitations(sent, narrativeActions, ids.assistantId,
     id => worldScenePeople(sent).find(person => person.id === id)?.name ?? null);
   const withAgenda = applySocialAgendaActions(invited,narrativeActions,ids.assistantId);

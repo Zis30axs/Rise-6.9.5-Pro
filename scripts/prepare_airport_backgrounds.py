@@ -1,4 +1,4 @@
-"""Copy the supplied airport art and derive pixel-identical local WebP backgrounds."""
+"""Copy the supplied airport art and derive full-size lossy WebP backgrounds."""
 from __future__ import annotations
 
 import hashlib
@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 
 from PIL import Image, __version__ as pillow_version
+
+from lossy_webp import LOSSY_WEBP, encode_lossy_webp
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "assets" / "backgrounds"
@@ -37,13 +39,7 @@ def prepare() -> dict:
             if source.format != "PNG" or source.size != (1672, 941) or source.mode != "RGB":
                 raise ValueError(f"Unexpected airport image: {filename}")
             source.load()
-            pixels = source.tobytes()
-            encoded = io.BytesIO()
-            source.save(encoded, format="WEBP", lossless=True, method=6, exact=True)
-        derived = encoded.getvalue()
-        with Image.open(io.BytesIO(derived)) as decoded:
-            if decoded.size != (1672, 941) or decoded.convert("RGB").tobytes() != pixels:
-                raise ValueError(f"Lossless image verification failed: {phase}")
+            derived = encode_lossy_webp(source)
         target = OUTPUT / f"haneda-airport-{phase}.webp"
         original.write_bytes(data)
         target.write_bytes(derived)
@@ -51,11 +47,12 @@ def prepare() -> dict:
             "suppliedFile": supplied.relative_to(ROOT).as_posix(),
             "source": details(original, data, (1672, 941)),
             "derived": details(target, derived, (1672, 941)),
-            "pixelIdentical": True,
+            "pixelIdentical": False,
         }
     report = {
         "locationId": "haneda-airport", "kind": "user-provided-images",
-        "encoding": {"format": "WebP", "lossless": True, "method": 6, "exact": True,
+        "encoding": {"format": "WebP", "lossless": False, "quality": LOSSY_WEBP["quality"],
+                     "alphaQuality": LOSSY_WEBP["alphaQuality"], "method": LOSSY_WEBP["method"],
                      "resize": False, "crop": False, "pillowVersion": pillow_version},
         "selection": {"day": "06:00-16:59", "dusk": "17:00-18:59", "night": "19:00-05:59"},
         "images": rows,
