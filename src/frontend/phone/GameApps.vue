@@ -5,7 +5,7 @@ import {phoneRequestId} from './request-id';
 import {art,cardFace} from './art';
 import {type ShellActions,type ShellModel} from '../types';
 import {gameDayFromISO,gameCalendar} from '../../runtime/game-calendar';
-import {protagonistNames,type PhoneCommand} from '../../runtime/protagonist-world';
+import {protagonistNames,SAVINGS_ANNUAL_RATE_PERCENT,type PhoneCommand} from '../../runtime/protagonist-world';
 import {type FictionalCardId} from '../../runtime/dual-protagonists';
 import {useHandset,minuteLabel,dayLabel} from './session';
 import Avatar from './Avatar.vue';
@@ -78,6 +78,7 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
 <template v-if="page==='appie'">
   <header class="ga-total"><small>{{data.name}}的钱包</small><strong>{{money(total)}}</strong></header>
   <div class="ga-cards"><button v-for="(label,key) in cards" :key="key" type="button" class="hs-bank" :data-card-owner="data.owner" :aria-pressed="card===key" :style="{backgroundImage:bankBackground(key)}" @click="card=key"><small>{{label}}</small><strong>{{money(data.cards[key])}}</strong></button></div>
+  <p class="ga-fee" data-savings-rate>GPT 储蓄卡年利率 {{SAVINGS_ANNUAL_RATE_PERCENT}}%，每周一 08:00 按卡内余额结息。</p>
   <form class="hs-form hs-card" @submit.prevent="transfer">
     <label>转出卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}}</option></select></label>
     <label>收款人<select v-model="payee"><option value="">我的另一张卡</option><option v-for="p in [...data.others,...data.npcPhone.contacts]" :key="p.id" :value="p.id">{{p.name}}</option></select></label>

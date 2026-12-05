@@ -146,7 +146,8 @@ describe('RiNG tickets and practice room', () => {
 
   it('sells tickets at the door and desk, and rents the room at the desk and inside it', () => {
     expect(ids(atRing('ring-entrance'))).toEqual(['ring-watch-1800', 'ring-watch-1930']);
-    expect(ids(atRing('ring-desk'))).toHaveLength(6);
+    expect(ids(atRing('ring-desk'))).toHaveLength(7);
+    expect(ids(atRing('ring-desk'))).toContain('ring-desk-shift');
     expect(ids(atRing('ring-studio'))).toEqual(['ring-practice-1h', 'ring-practice-2h', 'ring-practice-1h-band', 'ring-practice-2h-band']);
     expect(getLocationServiceQuote(atRing('ring-studio'), 'ring-watch-1800').blockedReason).toMatch(/不提供/);
     expect(getLocationServiceQuote(atRing('ring-desk', 10), 'ring-practice-1h').blockedCode).toBe('closed');

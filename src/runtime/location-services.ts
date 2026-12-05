@@ -16,6 +16,7 @@ import { isCircleVisitService, prepareCircleVisitService } from './circle-visit'
 import { RING_DESK_ID, RING_ENTRANCE_ID, RING_STUDIO_ID, isRingRoom, ringServiceLocationIds, ringVisitServiceId } from './ring-venue';
 import { isRingVisitService, prepareRingVisitService } from './ring-visit';
 import { getIllnessDebuffs } from './illness';
+import { getAcademicMajor, getAcademicSubjectById } from './academics';
 import { GYM_CLOSES, GYM_DESCRIPTION, GYM_HOURS, GYM_ID, GYM_LABEL, GYM_OPENS, TRAINING_EXPOSURE_MULTIPLIER, gymTrainingProgress } from './neighborhood-gym';
 import { hasUsedWeeklyCounseling, activeProtagonistId } from './fengjin-clinic';
 import { PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_RESALE_YEN, PRO200_GAME_ITEM_ID, pro200ClaimBlocked, californiaLocalClock, isCaliforniaLocalLocation } from './california';
@@ -167,6 +168,10 @@ export interface LocationService {
   readonly reveal?: string;
   /** Logged after completion, instead of repeating a misleading recruitment advert. */
   readonly completionDescription?: string;
+  /** Listed only for protagonists studying this major. */
+  readonly majorId?: string;
+  /** Major side jobs open once this subject reaches the given study points. */
+  readonly requiredSubject?: { readonly id: string; readonly points: number };
   readonly effects: Readonly<LocationServiceEffects>;
 }
 
@@ -213,8 +218,44 @@ const authoredLocationServices: readonly LocationService[] = Object.freeze([
   { id: 'takao-cablecar', locationIds: ['takao-mountain'], label: '登山索道观光', description: '乘坐复古索道缆车从山麓直升半山腰，隔着林海俯瞰峡谷青翠景观，省去大段爬坡体能消耗，惬意饱览山川风貌。', minutes: 15, price: 490, effects: effects({ energy: 5, health: 1, morale: 10, stress: -12 }) },
   { id: 'construction-clear', locationIds: ['construction-site'], label: '清理施工场地', description: '戴好安全帽和手套，清运碎料、整理工具与清扫施工通道。', minutes: 120, price: 0, payout: 3200, effects: effects({ energy: -40, morale: -3, stress: 5 }) },
   { id: 'construction-carry', locationIds: ['construction-site'], label: '搬运建筑材料', description: '跟随现场工人运送木板和成捆建材，完成四小时的重体力班次。', minutes: 240, price: 0, payout: 6800, effects: effects({ energy: -75, morale: -6, stress: 10 }) },
+  { id: 'convenience-cashier-shift', locationIds: ['convenience'], label: '便利店收银班',
+    description: '穿上店里的马甲站四小时收银台：结账、补货、热便当、收快递，忙完一整班。',
+    minutes: 240, price: 0, payout: 4800, effects: effects({ energy: -35, morale: -2, stress: 6 }) },
+  { id: 'otsuka-diner-floor-shift', locationIds: ['otsuka-diner'], label: '家庭餐厅服务员班',
+    description: '在大塚站前的家庭餐厅端盘子、点单、收桌四小时，班后店里管一份员工餐。',
+    minutes: 240, price: 0, payout: 5200, effects: effects({ energy: -40, morale: -1, stress: 7, satiety: 35, foodEnergy: 600 }) },
+  { id: 'ring-desk-shift', locationIds: [RING_DESK_ID], label: 'RiNG 前台场务班',
+    description: '在 RiNG 前台检票、登记排练室预约，开场前帮乐队搬器材、接线。四小时一班，打烊前要能做完。',
+    minutes: 240, price: 0, payout: 5600, effects: effects({ energy: -35, morale: 2, stress: 5 }) },
+  { id: 'major-job-cs-web', locationIds: ['book-cafe'], label: '小网店网站维护接单', majorId: 'computer-science', requiredSubject: { id: 'cs-programming', points: 120 },
+    description: '带上电脑坐进书架咖啡馆，替一家小网店修好结账页面的问题、更新商品列表。两小时完成，当场验收结款。',
+    minutes: 120, price: 0, payout: 4000, effects: effects({ energy: -20, morale: 1, stress: 6 }) },
+  { id: 'major-job-law-clerk', locationIds: ['legal-office'], label: '律所文书助理', majorId: 'law', requiredSubject: { id: 'law-foundations', points: 120 },
+    description: '在枫庭律师事务所整理卷宗、核对证据清单和开庭日期。两小时一班，按班结算。',
+    minutes: 120, price: 0, payout: 3600, effects: effects({ energy: -18, morale: 0, stress: 6 }) },
+  { id: 'major-job-music-demo', locationIds: ['ochanomizu-music'], label: '琴行试奏演示', majorId: 'music', requiredSubject: { id: 'music-theory', points: 120 },
+    description: '在御茶水的琴行替店里给客人试奏新到的乐器、讲讲音色差别。两小时一班，按班结算。',
+    minutes: 120, price: 0, payout: 3400, effects: effects({ energy: -16, morale: 3, stress: 3 }) },
+  { id: 'major-job-lit-catalog', locationIds: ['jinbocho-books'], label: '旧书店书目整理', majorId: 'chinese-literature', requiredSubject: { id: 'literature-classical', points: 120 },
+    description: '在神保町的旧书店核对一批中文旧书的书名、版次和品相，录进店里的目录。两小时一班，按班结算。',
+    minutes: 120, price: 0, payout: 3000, effects: effects({ energy: -14, morale: 2, stress: 3 }) },
+  { id: 'major-job-math-tutor', locationIds: ['book-cafe'], label: '高中数学家教', majorId: 'mathematics', requiredSubject: { id: 'math-calculus', points: 120 },
+    description: '约学生在书架咖啡馆见面，讲两小时函数和导数的题，下课时家长结课时费。',
+    minutes: 120, price: 0, payout: 3600, effects: effects({ energy: -18, morale: 1, stress: 5 }) },
+  { id: 'major-job-econ-books', locationIds: ['residential-supermarket'], label: '超市账目整理', majorId: 'economics', requiredSubject: { id: 'econ-statistics', points: 120 },
+    description: '在杂司谷二丁目超市的办公室把这周的进货单和销售流水对齐，做一张简单的周报。两小时一班，按班结算。',
+    minutes: 120, price: 0, payout: 3200, effects: effects({ energy: -16, morale: 0, stress: 5 }) },
+  { id: 'major-job-design-popup', locationIds: ['harajuku-pop-up'], label: '快闪店海报接单', majorId: 'design', requiredSubject: { id: 'design-visual', points: 120 },
+    description: '替表参道一家快闪店做这周的门口海报和价签，现场改稿到店主满意。两小时完成，当场结款。',
+    minutes: 120, price: 0, payout: 3600, effects: effects({ energy: -16, morale: 2, stress: 5 }) },
+  { id: 'major-job-psych-intake', locationIds: ['clinic'], label: '诊所预检问卷助理', majorId: 'psychology', requiredSubject: { id: 'psych-general', points: 120 },
+    description: '在街区全科诊所的候诊区帮来看病的人填写作息与情绪问卷，整理好交给医生。两小时一班，按班结算。',
+    minutes: 120, price: 0, payout: 3200, effects: effects({ energy: -16, morale: 1, stress: 6 }) },
+  { id: 'major-job-bio-guide', locationIds: ['aquarium'], label: '水族馆讲解员', majorId: 'biology', requiredSubject: { id: 'bio-ecology', points: 120 },
+    description: '在阳光水族馆的大水槽前给游客讲鱼群和水母的习性，回答孩子们的问题。两小时一班，按班结算。',
+    minutes: 120, price: 0, payout: 3200, effects: effects({ energy: -16, morale: 3, stress: 4 }) },
   {
-    id: CONSTRUCTION_BACKEND_JOB_ID, locationIds: ['construction-site'],
+    id: CONSTRUCTION_BACKEND_JOB_ID, locationIds: ['construction-site'], majorId: 'computer-science',
     label: '急聘后端开发工程师（两名）',
     description: [
       '有偿急聘两名后端开发人员！',
@@ -313,7 +354,7 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
 }
 
 /** Rooms whose own services are listed; other rooms only offer their room activities. */
-const roomsWithServices = new Set<string>([GYM_ID, MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'livehouse', 'aquarium', 'asukayama',
+const roomsWithServices = new Set<string>([GYM_ID, MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'legal-office', 'livehouse', 'aquarium', 'asukayama',
   'otsuka-diner', 'matcha-shop', 'book-cafe', 'observation-roof', 'manten-planetarium', 'sunshine-shopping',
   'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music']);
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
@@ -321,7 +362,7 @@ export function getLocationServices(state: Pick<WorldState, 'locationId' | 'inte
   if (state.locationId === GYM_ID && roomId !== GYM_ID) return [];
   if (roomId && !roomsWithServices.has(roomId) && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
   return locationServiceCatalog.filter(service => service.locationIds.includes(cafeServiceLocation(state.locationId))
-    && (service.id !== CONSTRUCTION_BACKEND_JOB_ID || state.academics?.majorId === 'computer-science'));
+    && (!service.majorId || state.academics?.majorId === service.majorId));
 }
 
 /** Food and drink sold over the counter: eat it here now, or pack it for later. */
@@ -380,8 +421,14 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
   const status = getLocationStatus(state.locationId, state.clock);
   let blockedReason: string | null = prepared?.blockedReason ?? (!service ? '不存在的地点活动。'
     : service.id === CONSTRUCTION_BACKEND_JOB_ID && state.academics?.majorId !== 'computer-science' ? '这份招聘只接受计算机专业的应聘者。'
+      : service.majorId && state.academics?.majorId !== service.majorId ? `这份工作只招${getAcademicMajor(service.majorId)?.name ?? ''}专业的学生。`
       : !getLocationServices(state).some(entry => entry.id === serviceId) ? '当前地点不提供这项活动，请先到达对应地点。'
       : !status ? '当前地点没有已设定的开放安排。' : null);
+  if (!blockedReason && service?.requiredSubject) {
+    const { id: subjectId, points: needed } = service.requiredSubject;
+    const have = state.academics?.subjects.find(row => row.subjectId === subjectId)?.points ?? 0;
+    if (have < needed) blockedReason = `需要先把「${getAcademicSubjectById(subjectId)?.name ?? subjectId}」学到 ${needed} 学习点（现在 ${Math.floor(have)}）。`;
+  }
   if (!blockedReason && service?.id === COURT_OBSERVE_ID && state.courtroom?.active)
     blockedReason = '正式庭审正在进行，旁听不能插入玩家案件。';
   if (!blockedReason && (service?.id === 'construction-carry' || service?.id === CONSTRUCTION_BACKEND_JOB_ID)) {

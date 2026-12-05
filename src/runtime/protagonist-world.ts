@@ -417,7 +417,13 @@ function parseNpcWallets(raw: unknown): Record<string, number> {
 
 /** Every protagonist receives the same living allowance each Monday at 08:00. */
 export const WEEKLY_ALLOWANCE_YEN = 15_000;
+/** GPT 储蓄卡 pays 1% a year, credited weekly on the balance held just before the allowance. */
+export const SAVINGS_ANNUAL_RATE_PERCENT = 1;
+export function weeklySavingsInterestYen(savingsCents: number): number {
+  return Math.max(0, Math.floor(savingsCents * SAVINGS_ANNUAL_RATE_PERCENT / (100 * 100 * 52)));
+}
 const ALLOWANCE_MINUTE_OF_DAY = 8 * 60;
+const yenText = (yen: number) => yen.toLocaleString('en-US');
 function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
   const p = next.protagonists!, minuteAfter = gameMinute(next);
   if (minuteAfter <= minuteBefore) return;
@@ -426,16 +432,30 @@ function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
     const at = (day - 1) * 1440 + ALLOWANCE_MINUTE_OF_DAY;
     if (!(minuteBefore < at && minuteAfter >= at) || gameWeekday(day) !== 1) continue;
     for (const owner of PROTAGONISTS) {
-      const id = `allowance:${day}:${owner}`, cents = WEEKLY_ALLOWANCE_YEN * 100;
-      if (p.accounts.ledger.some(row => row.id === id) || appiePayBalance(p.accounts, owner) + cents > 2000000000) continue;
-      p.accounts = applyCardTransaction(p.accounts, { id, actor: owner, card: 'gpt', deltaCents: cents, note: '本周生活费到账' });
+      const allowanceId = `allowance:${day}:${owner}`, interestId = `interest:${day}:${owner}`;
+      const lines: string[] = [], alerts: string[] = [];
+      const interestYen = weeklySavingsInterestYen(p.accounts.people[owner].cards.gpt);
+      if (interestYen > 0 && !p.accounts.ledger.some(row => row.id === interestId)
+        && appiePayBalance(p.accounts, owner) + interestYen * 100 <= 2000000000) {
+        p.accounts = applyCardTransaction(p.accounts, { id: interestId, actor: owner, card: 'gpt', deltaCents: interestYen * 100, note: '储蓄卡本周利息' });
+        lines.push(`GPT 储蓄卡本周利息 ${yenText(interestYen)} 日元已入账。`);
+        alerts.push(`储蓄利息 +${yenText(interestYen)} 日元`);
+      }
+      const cents = WEEKLY_ALLOWANCE_YEN * 100;
+      if (!p.accounts.ledger.some(row => row.id === allowanceId) && appiePayBalance(p.accounts, owner) + cents <= 2000000000) {
+        p.accounts = applyCardTransaction(p.accounts, { id: allowanceId, actor: owner, card: 'gpt', deltaCents: cents, note: '本周生活费到账' });
+        lines.unshift(`本周生活费 ${yenText(WEEKLY_ALLOWANCE_YEN)} 日元已到账 Appie Pay。`);
+        alerts.unshift(`本周生活费到账 +${yenText(WEEKLY_ALLOWANCE_YEN)} 日元`);
+      }
+      if (!lines.length) continue;
+      const id = alerts[0]!.startsWith('本周生活费') ? allowanceId : interestId;
       const person = personState(next, owner);
       person.player.balance = appiePayBalance(p.accounts, owner) / 100;
-      person.journal.push({ id, text: `本周生活费 ${WEEKLY_ALLOWANCE_YEN.toLocaleString('en-US')} 日元已到账 Appie Pay。`, at: `第 ${day} 天 08:00` });
+      person.journal.push({ id, text: lines.join(''), at: `第 ${day} 天 08:00` });
       person.journal = person.journal.slice(-100);
       const d = p.devices[owner];
       if (d.notifications.length < 200 || d.notifications.some(n => n.read))
-        notify(next, owner, id, `本周生活费到账 +${WEEKLY_ALLOWANCE_YEN.toLocaleString('en-US')} 日元`, at);
+        notify(next, owner, id, alerts.join('，'), at);
     }
   }
 }

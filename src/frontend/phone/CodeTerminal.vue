@@ -7,8 +7,8 @@ import {blockBar,completeCommand,effortLevels,effortSpin,nextEffort,parseEffort,
 
 type Progress=NonNullable<ReturnType<typeof getAcademicProgress>>;
 type Lesson=ReturnType<typeof getAcademicTimetable>[number];
-interface Job{label:string;status:string;hours:string;pay:string;minutes:number}
-const props=defineProps<{major:AcademicMajor;lessons:Lesson[];today:number;started:boolean;progress:Progress[];job:Job|null}>();
+interface Job{id:string;label:string;place:string;status:string;hours:string;pay:string;minutes:number;requirement:string;ready:boolean}
+const props=defineProps<{major:AcademicMajor;lessons:Lesson[];today:number;started:boolean;progress:Progress[];jobs:Job[]}>();
 
 type Tone='cmd'|'out'|'dim'|'ok'|'err'|'accent';
 interface Line{id:number;tone:Tone;text:string}
@@ -54,8 +54,10 @@ function run(line:string){
       catch(e){return print('err',e instanceof Error?e.message:'无法转换');}
     }
     case 'job':
-      if(!props.job)return print('dim','暂时没有专业兼职。');
-      return print('out',`● ${props.job.label} · ${props.job.status}`,`  地点  建设工地 · ${props.job.hours}`,`  报酬  ${props.job.pay} · ${props.job.minutes} 分钟`,'  只招计算机专业，到工地现场应聘。');
+      if(!props.jobs.length)return print('dim','暂时没有专业兼职。');
+      for(const job of props.jobs)print('out',`● ${job.label} · ${job.status}`,`  地点  ${job.place} · ${job.hours}`,`  报酬  ${job.pay} · ${job.minutes} 分钟`,
+        ...(job.requirement?[`  要求  ${job.requirement}${job.ready?'（已达到）':''}`]:[]));
+      return print('dim','  只招计算机专业，到现场开工。');
     case 'effort':{
       const word=parsed.args[0];
       if(!word)return print('out',...effortLevels.map(l=>`${l===effort.value?'●':'○'} ${l}`),'  用 /effort <档位> 切换，或按 ⇧Tab');

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {computed,ref,toRaw} from 'vue';
-import {getAcademicMajor,getAcademicProgress,getAcademicTimetable} from '../../runtime/academics';
+import {getAcademicMajor,getAcademicProgress,getAcademicSubjectById,getAcademicTimetable} from '../../runtime/academics';
 import {gameWeekday,hasStartedAcademicWeek} from '../../runtime/game-calendar';
-import {getLocationStatus,locationServiceCatalog,CONSTRUCTION_BACKEND_JOB_ID} from '../../runtime/location-services';
+import {getLocationStatus,locationServiceCatalog} from '../../runtime/location-services';
 import {currentLawCase,lawOwner,LAW_OFFICE_ID} from '../../runtime/law-career';
 import {livehousePhoneView} from '../../runtime/livehouse';
 import {activeProtagonist,enableProtagonists} from '../../runtime/protagonist-world';
@@ -33,9 +33,13 @@ const status=(id:string)=>getLocationStatus(id,state.value.clock);
 
 // 法学
 const law=computed(()=>lawOwner(state.value)), lawCase=computed(()=>currentLawCase(state.value));
-// 计算机
-const backendJob=locationServiceCatalog.find(s=>s.id===CONSTRUCTION_BACKEND_JOB_ID);
-const codeJob=computed(()=>backendJob?{label:backendJob.label,status:status('construction-site')?.statusLabel??'',hours:status('construction-site')?.hoursLabel??'',pay:yen(backendJob.payout ?? 0),minutes:backendJob.minutes}:null);
+// 专业兼职：只列本专业的工作，到地点现场开工
+const jobRows=computed(()=>major.value?locationServiceCatalog.filter(s=>s.majorId===major.value!.id).map(s=>{
+  const where=status(s.locationIds[0]!), req=s.requiredSubject;
+  const have=req?Math.floor(state.value.academics?.subjects.find(r=>r.subjectId===req.id)?.points??0):0;
+  return {id:s.id,label:s.label,place:where?.label??'',status:where?.statusLabel??'',hours:where?.hoursLabel??'',pay:yen(s.payout??0),minutes:s.minutes,
+    requirement:req?`${getAcademicSubjectById(req.id)?.name??''} ${formatGameNumber(have)}/${req.points} 学习点`:'',ready:!req||have>=req.points};
+}):[]);
 // 经济
 const balance=computed(()=>state.value.protagonists?appiePayBalance(state.value.protagonists.accounts,owner.value)/100:null);
 const spent=computed(()=>(state.value.protagonists?.orders??[]).filter(o=>o.owner===owner.value&&o.status!=='cancelled').reduce((sum,o)=>sum+o.totalCents,0)/100);
@@ -62,7 +66,7 @@ const fieldSpots=['asukayama','aquarium','takao-mountain','city-park'];
 const bpm=ref(120),tempo=computed(()=>attempt(()=>tempoTable(bpm.value)));
 </script>
 <template><div class="hs-page mj" :class="{'ct-page':studying && app==='code'}" :data-major-app="app">
-<CodeTerminal v-if="major && app==='code'" :major="major" :lessons="lessons" :today="today" :started="lecturesStarted" :progress="progressRows" :job="codeJob"/>
+<CodeTerminal v-if="major && app==='code'" :major="major" :lessons="lessons" :today="today" :started="lecturesStarted" :progress="progressRows" :jobs="jobRows"/>
 <template v-else-if="major">
   <section class="hs-card mj-head"><small>星见丘大学 · 主修</small><strong>{{major.name}}</strong><p>{{major.description}}</p></section>
   <h3>本周课表</h3>
@@ -72,6 +76,9 @@ const bpm=ref(120),tempo=computed(()=>attempt(()=>tempoTable(bpm.value)));
   <article v-for="p in progress" :key="p!.subject.id" class="hs-card mj-course"><header><strong>{{p!.subject.name}}</strong><span class="hs-tag">{{p!.stageLabel}}</span></header>
     <div class="mj-track" role="progressbar" :aria-label="p!.subject.name+'阶段进度'" :aria-valuenow="p!.percent" aria-valuemin="0" aria-valuemax="100"><span :style="{width:p!.percent+'%'}"></span></div>
     <p>{{formatGameNumber(p!.points)}} 学习点<template v-if="p!.nextTarget!==null"> / 下一阶段 {{p!.nextTarget}}</template> · {{p!.goal}}</p></article>
+  <template v-if="jobRows.length"><h3>专业兼职</h3>
+    <div class="ms-list mj-list"><div v-for="j in jobRows" :key="j.id" class="mj-row" :data-major-job="j.id"><b>{{j.label}}</b><span>{{j.place}} · {{j.status}} · {{j.hours}}</span><small>{{j.pay}} · {{j.minutes}} 分钟<template v-if="j.requirement"> · {{j.ready?'已达到':'需要'}} {{j.requirement}}</template></small></div></div>
+    <p class="mj-note">到工作地点现场开工，整班做完后发工资。</p></template>
 </template>
 
 <template v-if="studying && app==='law'">
