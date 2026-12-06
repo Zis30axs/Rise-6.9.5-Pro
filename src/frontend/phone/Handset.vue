@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed,nextTick,onMounted,onBeforeUnmount,ref,toRaw,watch} from 'vue';
 import type {ShellActions,ShellModel} from '../types';
-import {activeProtagonist,defaultPhoneAppearance,enableProtagonists,gameMinute,protagonistNames} from '../../runtime/protagonist-world';
+import {activeProtagonist,defaultPhoneAppearance,enableProtagonists,gameMinute,protagonistNames,type PhoneAppearance} from '../../runtime/protagonist-world';
 import {resolveWeather,weatherNarrative} from '../../runtime/weather';
 import {inboxMinute} from '../../runtime/game-calendar';
 import {handsetClock} from '../phone-game-clock';
@@ -33,6 +33,11 @@ const gameApps=ref<InstanceType<typeof GameApps>>();
 const network=ref<InstanceType<typeof Network>>(),peek=ref<InstanceType<typeof Peek>>();
 const owner=computed(()=>activeProtagonist(props.model.state));
 const appearance=computed(()=>props.model.state.protagonists?.devices[owner.value].appearance ?? defaultPhoneAppearance(owner.value));
+// Preview belongs to this handset session; the settings form still owns persistence.
+const themePreview=ref<PhoneAppearance['theme']>();
+const visibleTheme=computed(()=>page.value==='settings'?(themePreview.value??appearance.value.theme):appearance.value.theme);
+function previewTheme(theme:PhoneAppearance['theme']){if(page.value==='settings')themePreview.value=theme;}
+watch([owner,()=>props.model.memoryScope],()=>{themePreview.value=undefined;});
 // Screen presentation only; unlocking one's own display is not a sharing grant.
 const lockedScreen=ref(appearance.value.lockOnOpen !== false);
 // Major apps follow the protagonist's saved major only. The music app also carries the band,
@@ -55,7 +60,7 @@ const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)re
   const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)),now=gameMinute(state),threads=phoneThreads(state);
   return state.phone.filter(m=>!m.read).slice(-3).reverse().map(m=>{const thread=threads.find(t=>t.contactId===m.npcId),name=thread?.name??'新消息';
     return {id:m.id,name,text:m.text,when:whenLabel(inboxMinute(m.at),now),avatar:thread?art.avatars[thread.id.slice(thread.id.indexOf(':')+1)]:undefined};});});
-function go(id:Page,key='',editor=false){page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
+function go(id:Page,key='',editor=false){if(id!==page.value)themePreview.value=undefined;page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
 function back() {
   if (lockedScreen.value) return false;
   if (page.value === 'worldshop' && gameApps.value?.back()) return true;
@@ -76,7 +81,7 @@ let release: (()=>void)|undefined;
 onMounted(()=>{const el=screen.value!, anchor=el.parentElement!, win=el.ownerDocument.defaultView!; const lease=spatialPhoneLease({release(){},sync(){},focus(){el.focus();}},win,anchor,owner.value); anchor.addEventListener('handset-back',escape);release=()=>{anchor.removeEventListener('handset-back',escape);lease.release();};void nextTick(()=>el.focus({preventScroll:true}));});
 onBeforeUnmount(()=>release?.());
 </script>
-<template><section ref="screen" class="handset" data-handset-screen :data-owner="owner" :data-theme="appearance.theme" :data-app="page" :data-wall="lockedScreen||page==='home'?'':undefined" :style="{'--handset-wall':wallpaper}" tabindex="-1" :aria-label="protagonistNames[owner]+'的手机'">
+<template><section ref="screen" class="handset" data-handset-screen :data-owner="owner" :data-theme="visibleTheme" :data-app="page" :data-wall="lockedScreen||page==='home'?'':undefined" :style="{'--handset-wall':wallpaper}" tabindex="-1" :aria-label="protagonistNames[owner]+'的手机'">
   <header v-if="lockedScreen || page!=='peek'" class="hs-status"><time>{{clock.time}}</time><i class="hs-island" aria-hidden="true"></i><span class="hs-signals" aria-hidden="true"><Glyph name="signal"/><Glyph name="wifi"/><Glyph name="battery"/></span></header>
 
   <div v-if="lockedScreen" class="hs-lock" @touchstart.passive="touchY=$event.touches[0]?.clientY" @touchend.passive="swipeEnd">
@@ -111,7 +116,7 @@ onBeforeUnmount(()=>release?.());
     <MajorApp v-else-if="(majorAppIds as readonly string[]).includes(page)" :model="model" :actions="actions" :app="page"/>
     <PocketStocks v-else-if="page==='worldstock'" ref="stocks" :key="JSON.stringify([model.memoryScope,owner,routeSeq])" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
-    <GameApps v-else ref="gameApps" :page="page" :model="model" :actions="actions" @stock="code=>go('worldstock',code)"/></main>
+    <GameApps v-else ref="gameApps" :key="JSON.stringify([model.memoryScope,owner])" :page="page" :model="model" :actions="actions" @preview-theme="previewTheme" @stock="code=>go('worldstock',code)"/></main>
     <footer v-if="page!=='peek'" class="hs-homebar"><button aria-label="回到手机桌面" title="回到手机桌面" @click="go('home')"><i></i></button></footer>
   </template>
 </section></template>

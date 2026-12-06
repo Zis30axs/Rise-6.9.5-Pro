@@ -5,7 +5,7 @@ import {phoneRequestId} from './request-id';
 import {art,cardFace} from './art';
 import {type ShellActions,type ShellModel} from '../types';
 import {gameDayFromISO,gameCalendar} from '../../runtime/game-calendar';
-import {protagonistNames,SAVINGS_ANNUAL_RATE_PERCENT,type PhoneCommand} from '../../runtime/protagonist-world';
+import {protagonistNames,SAVINGS_ANNUAL_RATE_PERCENT,type PhoneAppearance,type PhoneCommand} from '../../runtime/protagonist-world';
 import {type FictionalCardId} from '../../runtime/dual-protagonists';
 import {useHandset,minuteLabel,dayLabel} from './session';
 import Avatar from './Avatar.vue';
@@ -13,7 +13,7 @@ import Glyph from './Glyph.vue';
 import {shopProductIcon, shopProductPhoto, shopProductSymbol} from './shop-product-icons';
 import ShopProductDetail from './ShopProductDetail.vue';
 import {shopArrivalMinute} from '../../runtime/phone-commerce';
-const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();defineEmits<{stock:[string]}>();
+const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();const emit=defineEmits<{stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
 const {api,act,binding,run,error,working}=useHandset(props);
 // Only mounted applications request a detailed snapshot. The clock/badge never subscribes to it.
 const data=computed(()=>{void props.model.state;return api.read();});
@@ -25,6 +25,7 @@ const money=(c:number)=>'¥'+(c/100).toFixed(2), stamp=(m:number)=>gameCalendar(
 watch(card,from=>{if(toCard.value===from)toCard.value=(Object.keys(cards) as FictionalCardId[]).find(key=>key!==from)!;});
 const total=computed(()=>Object.values(data.value.cards).reduce((sum,value)=>sum+value,0));
 const appearance=ref({...data.value.appearance,lockOnOpen:data.value.appearance.lockOnOpen!==false}),locked=ref(data.value.locked),share=ref(data.value.share);
+watch(()=>appearance.value.theme,theme=>{if(props.page==='settings')emit('previewTheme',theme);});
 const themes={light:'日间',dark:'夜间',system:'跟随系统'},layouts={daily:'日常',focus:'专注'},walls={signature:'专属壁纸',plain:'纯色'},shares={none:'不共享',read:'只读',write:'允许操作'};
 // Capture scalar permissions at opening; never replace this baseline on unrelated world updates.
 const permissionSnapshot = ({binding,owner,locked,share}:ReturnType<typeof api.read>)=>({binding,owner,locked,share});
