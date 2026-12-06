@@ -34,7 +34,7 @@ jobs:
           npx vitest run tests/npc-phone.test.ts tests/npc-phone-lifecycle.test.ts
           tests/phone-reply.test.ts tests/scene-context.test.ts tests/characters.test.ts
           tests/background-life.test.ts tests/weekly-memory.test.ts tests/prompt-pruning.test.ts
-          tests/story-actions.test.ts tests/story-output-compat.test.ts tests/character-context.test.ts
+          tests/story-actions.test.ts tests/scene-roster.test.ts tests/story-output-compat.test.ts tests/character-context.test.ts
           tests/story-api.test.ts tests/dual-protagonists.test.ts tests/game-calendar.test.ts
           --maxWorkers=1
       - run: npx playwright install --with-deps chromium

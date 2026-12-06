@@ -15,7 +15,7 @@ import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
 import { campusInteriors, novelScenePlaces, soyoBassPractice } from './campus-interiors';
 import { getAcademicSubjectById } from './academics';
 import { isSocialSkillId, type SocialDeviation } from './social-skills';
-import { worldScenePeople, worldScenePosition, worldSceneRoster } from './world-presence';
+import { worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
 import { personState } from './protagonist-world';
 import { getConvenienceShelfItem, getInventoryCatalog, getServiceTakeawayItem, getStoreItem, sceneGiftItems, stationeryCatalog } from './convenience-store';
 import { isEquipmentSlot, canEquipItem } from './equipment';
@@ -125,8 +125,10 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const movedFirst = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
           ['travel', 'go_home', 'create_npc'].includes(String((prior as Record<string, unknown>).type)));
         if (replayTurnId || movedFirst) return { type: 'talk', personId };
-        const person = worldSceneRoster(state).find(row => row.person.id === personId && row.canTalk)?.person;
-        if (!person) return invalid(`${path} 搭话对象必须此刻在场且可以交谈`);
+        const scene = worldScenePresence(state);
+        const encounterState = scene ? { ...state, scene: { ...scene, encounterId: personId } } : state;
+        const person = worldSceneRoster(encounterState).find(row => row.person.id === personId && row.canTalk)?.person;
+        if (!person) return invalid(`${path} 搭话对象必须是现场人物或已登记的常驻人物`);
         return { type: 'talk', personId: person.id };
       }
       case 'exchange_contact': {
@@ -135,7 +137,14 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         // A person created earlier this turn is checked when the actions settle in order.
         if (createdThisTurn(item.npcId, index) && !state.contacts.some(contact => contact.id === item.npcId || contact.sourcePersonId === item.npcId))
           return { type: 'exchange_contact', npcId: item.npcId, consentQuote: text(item.consentQuote, 300, `${path} 对方的确认`) };
-        const person = worldSceneRoster(state).find(row => row.person.id === item.npcId && !row.person.protagonistId && row.canTalk)?.person;
+        const talkedBefore = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
+          (prior as Record<string, unknown>).type === 'talk' &&
+          (prior as Record<string, unknown>).personId === item.npcId);
+        const scene = worldScenePresence(state);
+        const encounterState = talkedBefore && scene
+          ? { ...state, scene: { ...scene, encounterId: item.npcId } }
+          : state;
+        const person = worldSceneRoster(encounterState).find(row => row.person.id === item.npcId && !row.person.protagonistId && row.canTalk)?.person;
         if (!person)
           return invalid(`${path} 双方必须实际见面`);
         if (state.contacts.some(contact => contact.id === person.id || contact.sourcePersonId === person.id))

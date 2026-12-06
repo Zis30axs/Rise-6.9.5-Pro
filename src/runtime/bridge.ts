@@ -5,6 +5,7 @@ import { wardrobeStoryContext } from './wardrobe-state';
 import { COURT_PROMPT_RULES, COURT_RULE_TEXTS, selectCourtPromptRules } from './court-prompt';
 import { bandReplyContext, BAND_REPLY_PROTOCOL, parseBandReply, livehousePhoneView } from './livehouse';
 import { activeProtagonist, otherProtagonists, protagonistNames } from './protagonist-world';
+import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
 import { narrativeContext, omniscientContinuityContext, omniscientNarratorInstructions } from './protagonist-narrative';
 import { storyMemoryPrompt } from './story-memory';
 import { affinityPersonaPrompt, CONFESSION_INSTRUCTION } from './affinity-personas';
@@ -51,7 +52,7 @@ import { diagnosePlayerIllnesses } from './illness';
 import { resolveWeather, weatherNarrative } from './weather';
 import { lawCareerStoryContext } from './law-career';
 import { courtStoryContext } from './courtroom';
-import { allResidentCast } from './npc-cast';
+import { allResidentCast, residentPresence } from './npc-cast';
 import { npcProfession } from './npc-professions';
 import { COURT_HOURS, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, getLocationStatus, getLocationServices, getLocationServiceQuote, locationServiceCatalog } from './location-services';
 import { livehouseBill } from './livehouse-visit';
@@ -194,14 +195,14 @@ const STORY_PROTOCOL_PARTS = [
   '前往巴黎可从南门交通站经羽田机场飞抵戴高乐机场，换乘 CDGVAL 和 RER B 进城；按 adjacentLocations 逐段提交 travel，浏览沙盘不会移动角色。前往加州须经羽田飞抵旧金山机场，返程同样经过机场。机场可接驳旧金山市区或南湾的 Apple Park、Google 访客中心，两处访客中心之间也有巴士。到场后从 locationServices 选择实际体验。OpenAI 访客大厅可使用 openai-pro200-claim 领取虚构 Pro200 收藏凭证，每名主角七个游戏日限领一张；在湾区交易市场使用 pro200-resell 出售背包中实际持有的一张凭证。只提交合法 service 行动，不凭空创建凭证、资金或真实订阅。',
   '乘车可由travel执行，程序结算车程与车费。transit.lastRide 是已经到站下车的历史结果，使用保存的车辆、起终点、实际耗时和车费，不重复扣费、推进时间或移动玩家。',
   '<story> 标签内的正文用于点击推进的视觉小说。旁白按短段落写；人物所有直接台词（不限于当面交谈）每句独占一行，格式严格为 |charac|emot|says|，三个字段分别替换为实际角色名、情绪和一句台词。例如 |素世|开心|今天天气真好|。示例只说明格式，不强制素世说话或改写玩家身份。不得替玩家决定新台词。',
-  '已有 NPC 的 charac 必须使用下方联系人、附近人物或当前搭话对象中的完整姓名，使立绘与原人物对应；不得把人物改名为外观模型或素材文件名。',
+  '已有 NPC 的 charac 必须使用联系人、附近人物、当前搭话对象、residentPositionHints 或 knownStoryNpcs 中的完整姓名，使立绘与原人物对应；不得把人物改名为外观模型或素材文件名。',
   'emot 应与这句台词及当下反应相符，界面会切换对应的静态表情与配合姿态；动作描写仍写在旁白中，不输出图片路径或动作脚本。',
   '对话情绪使用：平静、开心、难过、生气、惊讶、害羞、思考、严肃、安心。旁白也可用 |旁白|平静|一段环境描写。|。不要输出字段标题行、Markdown表格分隔线或把同一句在旁白里重复；人物说完后，旁白只能增加新的动作、感受或环境信息，严禁原封不动复述刚刚的台词；recentStory 中上一轮末尾的完整台词只作上下文，不得搬到本轮 story 的开头再说一次；每个字段内不要含竖线或换行。标签正文内可以直接换行。',
   '这些竖线字段只在 <story> 标签内使用，不改变外层标签协议。不要插入 <tts>、HTML、语音控制、模型文件名或执行指令；表情与动画由前端白名单映射，不能要求加载外部资源。',
   '状态中的 locationDetails 和 scene 是本轮行动前的权威位置及环境，覆盖旧正文中的地点；若world_actions包含travel则正文遵循依次移动后的实际位置。scene.outdoors为true时当前仍在户外，门前不等于进店，附近地标不代表已经到达。',
   'scene.outdoors为false时当前在指定房间；未离开前不得把室外行人、道路或天空当作室内现场。scene.lastInteraction 是已经结算的活动，只承接不重做。进入和离开使用travel指向房间或父地点，不得只靠正文更换位置。',
-  'scene.nearbyPeople是现场人物，isMain为true或其id已在contacts时使用已确认的姓名、立绘及人物介绍；其他为尚未确认的陌生人。scene.encounter是本轮主动搭话对象，应围绕该对象继续。mainCharacters是当前聊天已保存的主要人物，summary是用户确认的人物介绍，不能重新抽取姓名、外貌或捏造冲突身份。',
-  '【当面搭话】玩家本轮明确走向、叫住或开口与某位在场人物交谈（例如“我去和林同学聊聊”“问问柜台后的店员”），而 scene.encounter 不是此人时，在 world_actions 加 {"type":"talk","personId":"scene.nearbyPeople里canTalk为true的稳定id"}，与玩家点“和某人聊聊”完全等效：程序把此人设为当前搭话对象并记下这次相遇。要先去别处再搭话时，把 talk 放在 travel 之后，id 取自到达后的现场人物。每轮最多一项；只是提到、远远看见、通过手机联系、对方不在场，或对方已是 scene.encounter 时不要提交。talk 不推进时间，也不代表对方同意任何请求。',
+  'scene.nearbyPeople是按日常位置生成的默认现场名单，不是人物出场的硬性白名单；residentPositionHints列出已登记常驻人物在当前游戏时钟下的日常位置与活动，仅供作者判断出场合理性，不代表角色已知这些信息，也不代表人物不能临时出现在别处。scene.encounter是当前实际发生的面对面遭遇；正文已经明确成立的剧情事实优先于日程。mainCharacters是当前聊天已保存的主要人物，summary是用户确认的人物介绍，不能重新抽取姓名、外貌或捏造冲突身份。',
+  '【当面搭话】正文已经明确写出当前主角与某人实际发生面对面相遇或交谈时（包括合理的偶然相遇、临时到场），而 scene.encounter 不是此人，就在 world_actions 加 {"type":"talk","personId":"稳定人物ID"}。ID 可取自 scene.nearbyPeople、residentPositionHints 或 knownStoryNpcs；已登记常驻人物即使不在 nearbyPeople、日常位置指向别处，也可由正文决定临时出现。程序只在 scene.encounter 有效期间把该人物投影到当前场景，不改写日常日程；结束遭遇后自动恢复日常位置。不得凭空创造人物 ID。要先 travel 再搭话时，把 talk 放在 travel 之后。每轮最多一项；只是提及、远远看见、通过手机联系、没有实际面对面相遇，或对方已是 scene.encounter 时不要提交。talk 不推进时间，也不代表对方同意任何请求。',
   '陌生人先实际相遇、当面交流。若 NPC 主动申请联系人或群聊，contactProposal 非空时，可由该现场人物在竖线对白里提出加好友或群聊邀请，再输出 <contact_requests>[{"kind":"contact或group","npcId":"现场稳定ID","evidenceId":"current或已给出的对白记录ID","quote":"该NPC逐字说出的联系请求"}]</contact_requests>。每轮最多4项；没有申请时省略。只能引用现场人物及真实对白，不能填写姓名、立绘、亲密度、玩家同意或任意状态字段。群邀请仅由已保存、且属于固定群的联系人提出，包括魔裁、芦谷五人组、MyGO!!!!! 与 Ave Mujica。申请等待玩家在手机确认，尚未接受的对象不能写入 phone_messages。不要自动相识、默认加好友、默认入群或替玩家决定重大剧情。',
   `story 为 1–${STATE_LIMITS.storyText} 字纯文本。phone_messages 为数组，最多 ${STATE_LIMITS.phoneEvents} 条，每条仅含 npcId 和 text；text 为 1–${STATE_LIMITS.messageText} 字纯文本，npcId 必须逐字使用状态 contacts 中已有的 id。`,
   '只有本轮剧情中 NPC 确实通过手机给玩家发送了新消息，才放入 phone_messages；当面说话、内心活动、未发送的想法和既有消息都不产生新消息。不需要每轮或每人都发消息，没有新消息时返回空数组。',
@@ -587,6 +588,17 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         } : null,
         // Playable protagonists have their own academics: never overwrite it
         // with a stale NPC lore record in the model context.
+        // Compact author-side schedule hints: useful for judging likely appearances,
+        // but never a whitelist or a claim that a resident cannot appear elsewhere.
+        residentPositionHints: allResidentCast.filter(person => !PROTAGONIST_PERSON_ID_LIST.includes(person.id)).map(person => {
+          const presence = residentPresence(person.id, snapshot.clock);
+          return {
+            id: person.id,
+            name: person.name,
+            locationId: presence?.locationId ?? person.home,
+            ...(presence?.activity ? { activity: presence.activity.slice(0, 72) } : {}),
+          };
+        }),
         residentProfessions: allResidentCast.flatMap(person => {
           const profession = npcProfession(snapshot, person.id);
           return profession ? [{ id: person.id, name: person.name, ...profession }] : [];

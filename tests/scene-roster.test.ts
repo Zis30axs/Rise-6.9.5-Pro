@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState, reduceState } from '../src/runtime/model';
+import { createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { validateStoryActions } from '../src/runtime/story-actions';
+import { residentPresence } from '../src/runtime/npc-cast';
 import { enableProtagonists, personState, phoneAccess } from '../src/runtime/protagonist-world';
 import { worldMapRadarPeople, worldSceneContext, worldScenePeople, worldSceneRoster } from '../src/runtime/world-presence';
-import { getSceneContext, sampleScenePerson, selectSceneRoster } from '../src/runtime/scene-context';
+import { getSceneArea, getSceneContext, sampleScenePerson, scenePersonAnchors, selectSceneRoster } from '../src/runtime/scene-context';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
 
 function sportsState() {
@@ -58,6 +60,54 @@ describe('shared location-gated scene population', () => {
       .toEqual(worldSceneRoster(state).map(row => row.person.id));
     expect(state).toEqual(before);
     expect(phoneAccess(state, 'sakiko').read).toBe(false);
+  });
+
+  it('lets an explicit story encounter temporarily override a resident schedule and restores it when the encounter ends', () => {
+    const state = enableProtagonists(createInitialState());
+    const anchor = scenePersonAnchors.find(row => row.locationId === 'convenience')!;
+    const area = getSceneArea(anchor.x, anchor.z)!;
+    state.locationId = 'convenience';
+    state.scene = { x: anchor.x, z: anchor.z, yaw: 0, areaId: area.id, seed: 'story-encounter', encounterId: null };
+    state.interior = null;
+
+    const dailyPosition = residentPresence('toyokawa-mizuho', state.clock);
+    expect(dailyPosition?.locationId).not.toBe('convenience');
+    expect(validateStoryActions([{ type: 'talk', personId: 'toyokawa-mizuho' }], state))
+      .toEqual([{ type: 'talk', personId: 'toyokawa-mizuho' }]);
+    expect(validateStoryActions([
+      { type: 'talk', personId: 'toyokawa-mizuho' },
+      { type: 'exchange_contact', npcId: 'toyokawa-mizuho', consentQuote: '可以，加我吧。' },
+    ], state)).toEqual([
+      { type: 'talk', personId: 'toyokawa-mizuho' },
+      { type: 'exchange_contact', npcId: 'toyokawa-mizuho', consentQuote: '可以，加我吧。' },
+    ]);
+
+    const encountered = reduceState(state, { type: 'encounter', personId: 'toyokawa-mizuho' });
+    expect(encountered.scene?.encounterId).toBe('toyokawa-mizuho');
+    expect(worldScenePeople(encountered)).toContainEqual(expect.objectContaining({
+      id: 'toyokawa-mizuho', locationId: 'convenience', pinned: true,
+    }));
+
+    const restored = parseState(JSON.parse(JSON.stringify(encountered)));
+    expect(worldSceneRoster(restored).some(row => row.person.id === 'toyokawa-mizuho' && row.canTalk)).toBe(true);
+    expect(residentPresence('toyokawa-mizuho', restored.clock)).toEqual(dailyPosition);
+
+    const ended = reduceState(restored, { type: 'end_encounter' });
+    expect(ended.scene?.encounterId).toBeNull();
+    expect(worldScenePeople(ended).some(person => person.id === 'toyokawa-mizuho' && person.locationId === 'convenience')).toBe(false);
+    expect(residentPresence('toyokawa-mizuho', ended.clock)).toEqual(dailyPosition);
+  });
+
+  it('rejects an encounter ID that does not resolve to a registered resident or scene person', () => {
+    const state = sportsState();
+    expect(() => parseState({
+      ...state,
+      scene: { ...state.scene!, encounterId: 'not-a-real-person' },
+    })).toThrow(/scene\.encounterId/);
+    expect(() => parseState({
+      ...state,
+      scene: { ...state.scene!, encounterId: 'npc-not-registered' },
+    })).toThrow(/scene\.encounterId/);
   });
 
   it('excludes another location or indoor room from the active scene roster while keeping map radar scoped to acquaintances', () => {

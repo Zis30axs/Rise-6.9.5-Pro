@@ -3,7 +3,7 @@ import { characterForPerson } from '../frontend/character-appearance';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, otherProtagonists, personState, protagonistNames, type PersonalState } from './protagonist-world';
-import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
+import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, isSameScenePlace, residentEncounterPerson, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { getCampusInterior } from './campus-interiors';
 import { activeOtherSideNpcLocation } from './other-side';
@@ -165,6 +165,23 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
       x:anchor.x,z:anchor.z,locationId:agenda.locationId,pinned:true,color:0x859c6d,portraitId:contact?.portraitId??characterForPerson(resident.id),
       contactId:contact?.id??null,isMain:contact?.isMain??false});
   }
+  // A registered resident explicitly named by the active encounter is present here,
+  // even when their ordinary schedule points elsewhere. Ending the encounter removes
+  // this projection and lets the authored schedule take over again.
+  const encounterId = scene?.encounterId;
+  const encounterLocationId = state.interior?.roomId ?? (scene ? sceneLocationId(scene.areaId) : state.locationId);
+  if (encounterId && !hidden.includes(encounterId) && !PROTAGONIST_PERSON_ID_LIST.includes(encounterId)) {
+    const alreadyHere = people.some(person =>
+      person.id === encounterId && isSameScenePlace(person, encounterLocationId, !!state.interior));
+    if (!alreadyHere) {
+      for (let index = people.length - 1; index >= 0; index--) {
+        if (people[index]?.id === encounterId) people.splice(index, 1);
+      }
+      const temporary = residentEncounterPerson(encounterId, scene, state.interior, state.contacts);
+      if (temporary) people.push(temporary);
+    }
+  }
+
   if (!state.protagonists) return people.filter(person => !isNpcUnderCourtRestriction(state,person.id,state.clock.day,state.clock.hour));
   // A formal summons supersedes other playable characters' ordinary scene
   // projection only while this hearing is live. Their saved personal position

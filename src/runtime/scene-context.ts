@@ -311,6 +311,58 @@ export function getInteriorPeople(roomId: string, contacts: readonly CharacterCo
   });
 }
 
+/**
+ * A committed face-to-face encounter may temporarily place a registered resident
+ * in the current scene. This is a projection only: it never changes their schedule.
+ */
+export function residentEncounterPerson(
+  personId: string,
+  scene: ScenePresence | null,
+  interior: InteriorPresence | null,
+  contacts: readonly CharacterContact[] = [],
+): ScenePerson | null {
+  const resident = allResidentCast.find(row => row.id === personId);
+  const locationId = interior?.roomId ?? (scene ? sceneLocationId(scene.areaId) : null);
+  if (!resident || !locationId) return null;
+
+  const contact = contacts.find(row => row.sourcePersonId === resident.id || row.id === resident.id);
+  let point: { x: number; z: number };
+  if (interior) {
+    const authored = getInteriorPeopleForValidation(interior.roomId).find(row => row.id === resident.id);
+    point = authored ? { x: authored.x, z: authored.z } : { x: interior.x + 1.2, z: interior.z };
+  } else if (scene) {
+    const candidates = [
+      { x: scene.x + 1.2, z: scene.z },
+      { x: scene.x - 1.2, z: scene.z },
+      { x: scene.x, z: scene.z + 1.2 },
+      { x: scene.x, z: scene.z - 1.2 },
+    ];
+    point = candidates.find(candidate => {
+      const area = getSceneArea(candidate.x, candidate.z);
+      return !!area && sceneLocationId(area.id) === locationId;
+    }) ?? { x: scene.x, z: scene.z };
+  } else {
+    return null;
+  }
+
+  return {
+    id: resident.id,
+    name: contact?.name ?? resident.name,
+    candidateName: resident.name,
+    identity: '常驻居民',
+    tags: ['常驻人物'],
+    description: contact?.summary ?? resident.publicProfile,
+    x: point.x,
+    z: point.z,
+    locationId,
+    pinned: true,
+    color: 0x859c6d,
+    portraitId: contact?.portraitId ?? characterForPerson(resident.id),
+    contactId: contact?.id ?? null,
+    isMain: contact?.isMain ?? false,
+  };
+}
+
 export function getScenePeople(scene: ScenePresence, contacts: readonly CharacterContact[] = [], clock?: {hour: number; minute: number; day?: number}, hiddenPersonIds: readonly string[] = []): ScenePerson[] {
   const hidden = new Set(hiddenPersonIds);
   const names = new Set<string>();
