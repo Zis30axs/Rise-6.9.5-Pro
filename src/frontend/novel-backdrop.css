@@ -32,11 +32,41 @@
   background: linear-gradient(155deg, #1b2434, #2f3948 55%, #161e2b);
 }
 
-.novel-backdrop[data-background-source='city-art'][data-background-phase='dusk'] .novel-backdrop__image {
-  filter: sepia(.22) saturate(1.14) brightness(.82);
+/* Grade fallback images by the actual difference in time, not the source pack.
+   Already-matching dusk/night art bypasses these filters. Only the backdrop changes. */
+.novel-backdrop[data-background-light='dusk'] .novel-backdrop__image {
+  filter: sepia(.2) saturate(1.1) brightness(.82);
 }
-.novel-backdrop[data-background-source='city-art'][data-background-phase='night'] .novel-backdrop__image {
-  filter: saturate(.55) brightness(.54);
+.novel-backdrop[data-background-light='dusk'] .novel-backdrop__shade {
+  background:
+    linear-gradient(145deg, rgba(255, 156, 83, .24), transparent 50%, rgba(69, 46, 104, .27)),
+    linear-gradient(180deg, rgba(22, 13, 22, .14), transparent 45%, rgba(28, 18, 43, .42));
+}
+.novel-backdrop[data-background-light='night'] .novel-backdrop__image {
+  filter: saturate(.55) brightness(.51) contrast(.92);
+}
+.novel-backdrop[data-background-light='night'] .novel-backdrop__shade {
+  background:
+    linear-gradient(150deg, rgba(27, 46, 97, .33), transparent 52%, rgba(6, 14, 35, .38)),
+    linear-gradient(180deg, rgba(7, 14, 30, .4), rgba(18, 30, 64, .13) 45%, rgba(5, 10, 24, .52));
+}
+/* Leave plausible room / stage lighting visible instead of grading it like open sky. */
+.novel-backdrop[data-background-space='interior'][data-background-light='dusk'] .novel-backdrop__image {
+  filter: sepia(.13) saturate(1.03) brightness(.93);
+}
+.novel-backdrop[data-background-space='interior'][data-background-light='dusk'] .novel-backdrop__shade {
+  background: linear-gradient(165deg, rgba(236, 147, 82, .14), transparent 46%, rgba(54, 32, 81, .24));
+}
+.novel-backdrop[data-background-space='interior'][data-background-light='night'] .novel-backdrop__image {
+  filter: saturate(.78) brightness(.74);
+}
+.novel-backdrop[data-background-space='interior'][data-background-light='night'] .novel-backdrop__shade {
+  background:
+    radial-gradient(ellipse at 51% 32%, transparent 18%, rgba(13, 19, 45, .37) 100%),
+    linear-gradient(170deg, rgba(30, 42, 83, .19), transparent 51%, rgba(11, 16, 33, .29));
+}
+.novel-backdrop[data-background-status='fallback'][data-background-phase='dusk'] {
+  background: linear-gradient(155deg, #6d4d57, #4c3d59 52%, #282539);
 }
 
 @media (max-width: 760px) {

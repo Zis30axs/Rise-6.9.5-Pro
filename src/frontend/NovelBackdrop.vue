@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getNovelBackground, novelBackgroundPhase } from './novel-backgrounds';
+import { fallbackBackdropLight } from './novel-backdrop-light';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { downtownArtPack } from './generated/downtown-art';
 import { getDowntownArtBackground, nearToyokawaEntrance, type DowntownArtPack } from './downtown-art-runtime';
@@ -15,6 +16,11 @@ const failedSource = ref('');
 const imageFailed = ref(false);
 const usingArt = computed(() => !!desired.value && desired.value.src !== failedSource.value);
 const background = computed(() => usingArt.value ? desired.value! : legacy.value);
+const fallbackLight = computed(() => fallbackBackdropLight(background.value.phase, background.value.imagePhase));
+const backdropSpace = computed(() => {
+  const venue = getCampusInterior(props.locationId);
+  return venue && !venue.outdoors ? 'interior' : 'exterior';
+});
 watch([() => desired.value?.src, () => legacy.value.src], () => { failedSource.value = ''; imageFailed.value = false; });
 function onImageError(event: Event) {
   const source = (event.target as HTMLImageElement | null)?.getAttribute('src');
@@ -32,6 +38,8 @@ function onImageError(event: Event) {
     :data-background-id="background.id"
     :data-background-phase="background.phase"
     :data-background-image-phase="background.imagePhase"
+    :data-background-light="imageFailed ? undefined : fallbackLight"
+    :data-background-space="backdropSpace"
     :data-background-status="imageFailed ? 'fallback' : 'image'"
     :data-background-source="usingArt ? 'downtown-art' : legacy.source"
     aria-hidden="true"
