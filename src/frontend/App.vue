@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
-import SoyoBassPractice from './SoyoBassPractice.vue';
+import SoyoBassPractice, { nextBassPracticeLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import { buildActivityReceipt, moneyChip, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
@@ -237,7 +237,11 @@ const composer = ref<HTMLTextAreaElement>();
 const phoneSlot = ref<HTMLElement>();
 const draft = ref('');
 const composerError = ref('');
-const bassPractice = ref<InstanceType<typeof SoyoBassPractice>>();
+const bassPractice = shallowRef<BassPracticeEntry | null>(null);
+let lastBassLine = '';
+const shellBlocked = computed(() => !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
+const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
+const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && bassPractice.value?.phase !== 'playing'));
 const bedRestPicker = ref(false);
 const cookOpen = ref(false);
 const livehouseMode = ref<'register' | 'book' | null>(null);
@@ -929,7 +933,8 @@ function onStoryScroll() {
   if (followsLatest.value) hasNewContent.value = false;
 }
 watch(() => props.model.memoryScope, closePhonePerspective);
-watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => bassPractice.value?.cancel(), { flush: 'sync' });
+watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { bassPractice.value = null; }, { flush: 'sync' });
+watch(activeWindow, panel => { if (panel && bassPractice.value?.phase !== 'playing') bassPractice.value = null; });
 function jumpToLatest() {
   const list = storyList.value;
   if (!list || !novelHistory.value) return;
@@ -1002,9 +1007,9 @@ async function prepareAction(text: string) {
   await nextTick(); composer.value?.focus({ preventScroll: true });
 }
 function clockMinutes() { const clock = props.model.state.clock; return clock.day * 1440 + clock.hour * 60 + clock.minute; }
-function showLocalActivity(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = []) {
+function localActivityResult(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = []) {
   const after = props.model.state.player;
-  localActivityReceipt.value = buildActivityReceipt({
+  return buildActivityReceipt({
     title: `${label}完成`,
     minutes,
     highlights,
@@ -1025,8 +1030,31 @@ async function enterInterior(roomId: string) {
   closeWindow(false);
   await setReadingMode('compact');
 }
+function closeBassPractice() {
+  bassPractice.value = null;
+  dismissActivityReceipt();
+  void nextTick(() => shell.value?.querySelector<HTMLButtonElement>('[data-here-strip] [data-place-activity="soyo-bass-practice"]')?.focus({ preventScroll: true }));
+}
+async function finishBassPractice() {
+  const entry = bassPractice.value;
+  const interaction = currentRoom.value?.interactions.find(item => item.id === 'soyo-bass-practice');
+  if (entry?.phase !== 'intro' || !interaction || props.model.busy) return;
+  const playing = { line: entry.line, phase: 'playing' } as const;
+  bassPractice.value = playing;
+  const before = { ...props.model.state.player };
+  const started = clockMinutes();
+  const saved = await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId: interaction.id });
+  if (unmounting || bassPractice.value !== playing) return;
+  if (!saved) {
+    if (props.model.notice) bassPractice.value = entry;
+    else closeBassPractice();
+    return;
+  }
+  dismissActivityReceipt();
+  bassPractice.value = { line: entry.line, phase: 'result', receipt: localActivityResult(interaction.label, clockMinutes() - started, before) };
+}
 async function quickRoomActivity(interactionId: string) {
-  if (props.model.busy || !props.model.state.academics) return;
+  if (bassPractice.value || props.model.busy || !props.model.state.academics) return;
   const interaction = currentRoom.value?.interactions.find(item => item.id === interactionId);
   if (!interaction) return;
   if (!approachNovelActivity(interactionId)) return;
@@ -1053,13 +1081,17 @@ async function quickRoomActivity(interactionId: string) {
   localActivityReceipt.value = null;
   if (interactionId === 'soyo-bass-practice') {
     dismissActivityReceipt();
-    if (!await bassPractice.value?.play()) return;
+    novelHistory.value = false;
+    if (mobileSnap.value === 'peek') mobileSnap.value = 'half';
+    lastBassLine = nextBassPracticeLine(lastBassLine);
+    bassPractice.value = { line: lastBassLine, phase: 'intro' };
+    return;
   }
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId })) return;
   if (interaction.minutes > 0) {
-    showLocalActivity(interaction.label, clockMinutes() - started, playerBefore);
+    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore);
     return;
   }
   localActivityReceipt.value = interaction.result;
@@ -1074,7 +1106,7 @@ async function chooseBedRest(optionId: string) {
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'interior_rest', optionId })) return;
-  showLocalActivity(option.label, clockMinutes() - started, playerBefore);
+  localActivityReceipt.value = localActivityResult(option.label, clockMinutes() - started, playerBefore);
   closeBedRestPicker();
 }
 function closeStudyPicker() {
@@ -1099,7 +1131,7 @@ async function chooseStudy(optionId: string) {
   const gain = props.model.state.academics?.lastGain;
   const subjectName = getAcademicSubjectById(subjectId)?.name ?? '学习';
   const counted = gain?.subjectId === subjectId ? gain : null;
-  showLocalActivity(interaction?.label ?? '书店阅读', clockMinutes() - started, playerBefore,
+  localActivityReceipt.value = localActivityResult(interaction?.label ?? '书店阅读', clockMinutes() - started, playerBefore,
     counted ? [studyPointsChip(subjectName, counted.points)] : [],
     counted ? [studyOutcome(counted.outcome), `${subjectName}累计 ${counted.totalPoints} 学习点`] : []);
   closeStudyPicker();
@@ -1151,7 +1183,7 @@ function claimMysteryGift() {
   }
 }
 function dismissOverlay() {
-  if (bassPractice.value?.cancel()) return true;
+  if (bassPractice.value && bassPractice.value.phase !== 'playing' && !activeWindow.value) { closeBassPractice(); return true; }
   if (novelDialogue.value?.closeSpeakerDetails()) return true;
   if (debugOpen.value) { debugOpen.value = false; return true; }
   if (editingStoryId.value) { cancelStoryEdit(); return true; }
@@ -1282,7 +1314,7 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <div :inert="!model.state.academics || !!model.interaction || !!switchingLease || !!pendingCourtSwitch || debugOpen" :aria-hidden="!model.state.academics || !!model.interaction || !!switchingLease || !!pendingCourtSwitch || debugOpen || undefined" style="display: contents">
+    <div :inert="sceneBlocked" :aria-hidden="sceneBlocked || undefined" style="display: contents">
       <NovelBackdrop :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" />
       <NovelInvitationPortraits v-if="live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
@@ -1434,9 +1466,11 @@ onBeforeUnmount(() => {
       <ToolDock ref="toolDock" :items="navItems" :active="activeNavId" :unread="unread" :editing="layoutEditing" @select="selectNav" />
       <span class="sr-only" role="status" aria-live="polite">{{ unread ? `手机有 ${unread} 条未读消息` : '手机没有未读消息' }}</span>
 
+    </div>
+
       <!-- Right Book Column (Desktop) / Draggable 3-Snap Drawer (Mobile) -->
       <section v-show="activeWindow !== 'map'"
-        class="reading-layer" data-reading-layer aria-label="小说正文"
+        :inert="readerBlocked" :aria-hidden="readerBlocked || undefined" class="reading-layer" data-reading-layer aria-label="小说正文"
         :class="{ 'reading-expanded': readingMode === 'expanded' }"
         :style="drawerDragHeight !== null ? { height: `${drawerDragHeight}px` } : undefined">
         <button type="button" class="reading-resize-grip" aria-label="上下拖动调整正文高度" title="拖动或点击切换抽屉高度"
@@ -1456,15 +1490,15 @@ onBeforeUnmount(() => {
             <span class="reading-caption">{{ novelHistory ? '往期记录' : model.busy ? '故事正在继续…' : '此刻的故事' }}</span>
           </div>
           <div class="reading-actions">
-            <button type="button" @click="novelHistory ? (novelHistory = false, setReadingMode('compact')) : readEarlier()">{{ novelHistory ? '逐句阅读' : '回看记录' }}</button>
+            <button v-if="!bassPractice" type="button" @click="novelHistory ? (novelHistory = false, setReadingMode('compact')) : readEarlier()">{{ novelHistory ? '逐句阅读' : '回看记录' }}</button>
             <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
           </div>
         </header>
 
-        <div v-if="activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" /></div>
-        <div v-else-if="activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" /></div>
+        <div v-if="!bassPractice && activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" /></div>
+        <div v-else-if="!bassPractice && activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" /></div>
 
-        <section v-if="!novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
+        <section v-if="!bassPractice && !novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
           <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : protagonistNames[meetingPrompt.owner] }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
           <div>
             <button type="button" :disabled="model.busy" @click="travelToMeeting(meetingPrompt)">前往约定地点</button>
@@ -1472,15 +1506,18 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <NovelDialogue ref="novelDialogue" v-show="!novelHistory" :protagonist="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
+        <SoyoBassPractice v-if="bassPractice" :entry="bassPractice" @confirm="finishBassPractice" @close="closeBassPractice">
+          <InteractionOverlay inline :model="model" :actions="actions" />
+        </SoyoBassPractice>
+        <NovelDialogue ref="novelDialogue" v-show="!bassPractice && !novelHistory" :protagonist="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
-          :active="!novelHistory" :entries="storyEntries"
+          :active="!bassPractice && !novelHistory" :entries="storyEntries"
           :busy="model.busy" @segment="novelSegment = $event"
           @history="readEarlier" @edit="beginStoryEditById" @switch-side="switchToOtherSide" />
 
-        <div v-show="novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
+        <div v-show="!bassPractice && novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
           <article v-for="entry in storyEntries" :key="entry.id" class="story-entry" :class="{ 'story-user': entry.role === 'user' }" :data-story-id="entry.id">
             <div class="story-entry-toolbar">
               <span>{{ entry.role === 'user' ? '你的行动' : '剧情回复' }}</span>
@@ -1493,10 +1530,10 @@ onBeforeUnmount(() => {
           <p v-if="!storyEntries.length" class="empty-story">{{ currentLocation.description }} 你想从什么开始？</p>
         </div>
 
-        <button v-if="hasNewContent && novelHistory" class="new-content" @click="jumpToLatest">有新内容 <span aria-hidden="true">↓</span></button>
+        <button v-if="!bassPractice && hasNewContent && novelHistory" class="new-content" @click="jumpToLatest">有新内容 <span aria-hidden="true">↓</span></button>
 
         <!-- Contextual "此处" Strip Directly Above Composer -->
-        <div v-if="hasHereActions" class="here-strip" data-here-strip aria-label="此处互动与相邻去处">
+        <div v-if="!bassPractice && hasHereActions" class="here-strip" data-here-strip aria-label="此处互动与相邻去处">
           <span class="here-l">此处</span>
           <div class="here-chips">
             <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
@@ -1560,15 +1597,16 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <form class="composer" @submit.prevent="submit">
+        <form v-show="!bassPractice" class="composer" @submit.prevent="submit">
           <label class="sr-only" for="uc-action-input">接下来，你想做什么？</label>
           <textarea id="uc-action-input" ref="composer" v-model="draft" aria-label="接下来，你想做什么？" rows="1" maxlength="2000" :placeholder="encounterPerson ? `对${personLabel(encounterPerson)}说…` : '写下行动或想说的话…'" @keydown.ctrl.enter.prevent="submit"></textarea>
           <button type="submit" :disabled="model.busy || !draft.trim()">{{ model.busy ? '叙事中…' : '继续' }} <span aria-hidden="true">↗</span></button>
         </form>
-        <p v-if="composerError" class="composer-error" role="alert">{{ composerError }}</p>
+        <p v-if="!bassPractice && composerError" class="composer-error" role="alert">{{ composerError }}</p>
       </section>
 
 
+    <div :inert="sceneBlocked" :aria-hidden="sceneBlocked || undefined" style="display: contents">
       <!-- Active Panel Host (Map / Phone / Route / Me / Workbenches) -->
       <section v-if="activeWindow" :key="activeWindow" class="floating-window"
         :class="{
@@ -1706,8 +1744,7 @@ onBeforeUnmount(() => {
         <footer><span>{{ editingStoryDraft.length }} / {{ editingStoryRole === 'user' ? 2000 : 6000 }} 字</span><button type="button" @click="cancelStoryEdit">取消</button><button type="button" class="story-editor-save" :disabled="model.busy || !editingStoryDraft.trim()" @click="saveStoryEdit">保存修改</button></footer>
       </section>
     </div>
-    <SoyoBassPractice ref="bassPractice" />
-    <InteractionOverlay :model="model" :actions="actions" />
+    <InteractionOverlay v-if="bassPractice?.phase !== 'playing'" :model="model" :actions="actions" />
     <RejectedReplyEditor :model="model" :actions="actions" />
     <AcademicSetup v-if="!model.state.academics" :model="model" :actions="actions" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />

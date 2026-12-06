@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ReceiptContent } from './activity-receipt';
 
-defineProps<{ receipt: ReceiptContent }>();
+defineProps<{ receipt: ReceiptContent; detailsOpen?: boolean }>();
 </script>
 
 <template>
@@ -11,7 +11,7 @@ defineProps<{ receipt: ReceiptContent }>();
     <span v-if="receipt.chips.length" class="activity-receipt-chips" data-receipt-chips>
       <span v-for="chip in receipt.chips" :key="chip.label" class="activity-receipt-chip" :data-tone="chip.tone">{{ chip.label }} {{ chip.text }}</span>
     </span>
-    <details v-if="receipt.details.length" class="activity-receipt-details" data-receipt-details>
+    <details v-if="receipt.details.length" :open="detailsOpen" class="activity-receipt-details" data-receipt-details>
       <summary>详情</summary>
       <span v-for="(line, index) in receipt.details" :key="index">{{ line }}</span>
     </details>

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from './types';
 
-const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
+const props = defineProps<{ model: ShellModel; actions: ShellActions; inline?: boolean }>();
 const anchor = ref<HTMLElement>();
 const dialog = ref<HTMLElement>();
 const interaction = computed(() => props.model.interaction);
@@ -24,10 +24,10 @@ watch(() => interaction.value?.phase, async (phase, previous) => {
   }
   if (phase === 'choice' || phase === 'error') dialog.value?.querySelector<HTMLElement>('[data-interaction-reject]')?.focus({ preventScroll: true });
   else dialog.value?.focus({ preventScroll: true });
-});
+}, { immediate: true });
 function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); props.actions.cancelInteraction?.(); return; }
-  if (event.key !== 'Tab' || !dialog.value) return;
+  if (props.inline || event.key !== 'Tab' || !dialog.value) return;
   const controls = Array.from(dialog.value.querySelectorAll<HTMLElement>('button:not(:disabled)'));
   const first = controls[0], last = controls.at(-1);
   if (!first || !last) { event.preventDefault(); return; }
@@ -39,8 +39,8 @@ onBeforeUnmount(() => { previousFocus = null; });
 
 <template>
   <div ref="anchor" style="display: contents">
-  <div v-if="interaction" class="interaction-overlay" data-interaction-overlay :data-interaction-phase="interaction.phase">
-    <section ref="dialog" class="interaction-dialog" role="dialog" aria-modal="true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
+  <div v-if="interaction" :class="inline ? 'interaction-inline' : 'interaction-overlay'" :data-interaction-overlay="inline ? undefined : ''" :data-interaction-phase="interaction.phase">
+    <section ref="dialog" class="interaction-dialog" :role="inline ? 'group' : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
       <header><small>此刻的行动</small><button type="button" aria-label="取消本次交互" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button></header>
       <h2 id="uc-interaction-heading">{{ interaction.label }}</h2>
       <div class="interaction-progress" :class="{ 'is-generating': interaction.phase === 'generating' }" role="progressbar" aria-label="交互进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress" data-interaction-progress><span :style="{ width: progress + '%' }"></span></div>
