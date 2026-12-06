@@ -119,7 +119,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
           <p v-else>{{part.text}}</p>
         </template></template><p v-else>{{r.text}}</p>
         <small class="ms-meta">{{minuteLabel(r.at)}}<template v-if="r.outgoing"> · {{r.receipt==='read'?'已读':'已送达'}}</template></small>
-        <button v-if="r.scene" class="hs-chip" @click="run(()=>api.returnToStory({binding,storyId:r.scene!}))">查看对方视角</button></article></template>
+        <button v-for="scene in r.scenes" :key="scene.storyId" class="hs-chip" @click="run(()=>api.returnToStory({binding,storyId:scene.storyId}))">{{ group ? `查看${scene.viewpoint}的视角` : '查看对方视角' }}</button></article></template>
     <article v-if="typing" class="hs-bubble ms-typing" role="status" aria-label="对方正在输入"><p><i/><i/><i/></p></article>
     <p v-if="!rows.length" class="hs-empty">暂无消息</p>
   </div>

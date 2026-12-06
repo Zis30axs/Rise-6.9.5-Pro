@@ -72,7 +72,8 @@ describe('classic manual game SMS', () => {
       state = reduceState(state,{type:'phone_app',requestId,owner:'soyo',command:{type:'send_message',to:'sakiko',text}});
     const context = phoneReplyContext(state,'dual:segments-2');
     expect(context.messages.map(m=>m.text)).toEqual(['祥子，我刚到校门。','我们什么时候见面？']);
-    expect(context.message.id).toBe('dual:segments-2');
+    expect(context.message.text).toBe('我们什么时候见面？');
+    expect(JSON.stringify(context)).not.toMatch(/dual:segments-|"messageId"/);
   });
 
   it('provides current protagonist SMS to narrative, but never a different protagonist private DM', () => {
@@ -88,6 +89,7 @@ describe('classic manual game SMS', () => {
     state = reduceState(state,{type:'phone_app',requestId:'npc-split1',owner:'emma',command:{type:'send_npc_message',npcId:'majo-yuki',text:'雪，今晚几点回？'}});
     state = reduceState(state,{type:'phone_app',requestId:'npc-split2',owner:'emma',command:{type:'send_npc_message',npcId:'majo-yuki',text:'我可以顺路买牛奶。'}});
     const context = npcPhoneReplyContext(state,'npc:npc-split2');
+    expect(JSON.stringify(context)).not.toMatch(/npc:npc-split|"messageId"/);
     expect(context.messages.map(row=>row.text)).toContain('雪，今晚几点回？');
     expect(context.messages.map(row=>row.text)).toContain('我可以顺路买牛奶。');
     expect(storySmsContext(state).filter(row=>row.channel==='npc').map(row=>row.text))

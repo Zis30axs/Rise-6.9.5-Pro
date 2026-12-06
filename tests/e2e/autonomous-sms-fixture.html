@@ -39,9 +39,9 @@ window.generateRaw = async config => {
 };
 window.generate = async config => {
   const source = record.state.protagonists.npcPhone.messages.findLast(row=>row.direction==='outgoing'&&row.status==='pending');
-  if (!source || !config.user_input.includes(source.id)) throw Error('Fixture only supports explicit manual SMS replies');
+  if (!source || !config.user_input.includes(JSON.stringify(source.text)) || config.user_input.includes(source.id)) throw Error('Fixture only supports explicit manual SMS replies');
   record.manualCalls++;persist();
-  return '<phone_reply>'+JSON.stringify({messageId:source.id,text:'好呀，等你忙完再说。'})+'</phone_reply>';
+  return '<phone_reply>'+JSON.stringify({text:'好呀，等你忙完再说。'})+'</phone_reply>';
 };
 const bridge = createTavernBridge(window);
 if (!bridge) throw Error('Fixture bridge missing');

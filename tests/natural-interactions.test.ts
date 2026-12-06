@@ -5,7 +5,7 @@ import { commitStoryTurn, createInitialState, parseState, reduceState } from '..
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { worldScenePeople, worldSceneRoster } from '../src/runtime/world-presence';
 import { applySocialInvitationReply, parseSocialInvitations, protagonistHomeRooms } from '../src/runtime/natural-interactions';
-import { parsePhoneReplyWithScene } from '../src/runtime/phone-reply';
+import { phoneReplyContext, parsePhoneReplyWithScene } from '../src/runtime/phone-reply';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { kitchenAt } from '../src/runtime/cooking';
 import { residentById } from '../src/runtime/npc-cast';
@@ -154,6 +154,9 @@ describe('自然输入与面板操作共用真实状态', () => {
     const item = invited.protagonists!.socialInvitations![0]!;
     expect(item.status).toBe('pending');
     expect(item.messageId?.startsWith('dual:')).toBe(true);
+    const context = phoneReplyContext(invited, item.messageId!);
+    expect(context.invitation?.message).toBe('明天下午一起喝茶吗？');
+    expect(JSON.stringify(context)).not.toContain(item.messageId);
     expect(invited.protagonists?.conversations?.some(row => row.id === item.messageId)).toBe(true);
     const reply = parsePhoneReplyWithScene('<phone_reply>'+JSON.stringify({
       messageId: item.messageId, text: '好啊，我们明天见。', inviteDecision: 'accepted',

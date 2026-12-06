@@ -4,6 +4,7 @@ import { applyPhoneReply, enableProtagonists } from '../src/runtime/protagonist-
 import { applyNpcPhoneReply } from '../src/runtime/npc-phone';
 import { parsePhoneReply, parseNpcPhoneReply, parsePhoneReplyWithScene } from '../src/runtime/phone-reply';
 import { appendPhoneReplyScene, mainStoryEntries, phoneSceneId } from '../src/runtime/phone-scene';
+import { phoneThreads, threadBubbles } from '../src/frontend/phone/inbox';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
 
 const id = 'npc:42bbbc3d-eac6-4e5c-91a4-1b9dd455abb7';
@@ -48,12 +49,53 @@ describe('optional manual SMS off-screen narrative', () => {
       .toThrow('不允许的标签');
   });
 
-  it('rejects mismatched IDs, extra machine actions, invalid JSON and silence plus prose', () => {
+  it('validates old IDs and rejects invalid fields and extra actions', () => {
     expect(() => parsePhoneReplyWithScene(combined,'npc:other',true)).toThrow('事件 ID');
     expect(() => parsePhoneReplyWithScene(combined+'<world_actions>[]</world_actions>',id,true)).toThrow('不允许的标签');
-    expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":null}</phone_reply>\n'+narrated,id,true)).toThrow('不能附加');
-    expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":null}</phone_reply>',id)).toThrow('事件 ID');
-    expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":"A","extra":true}</phone_reply>',id,true)).toThrow('事件 ID');
+    expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":null}</phone_reply>',id)).toThrow('字段');
+    expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":"A","extra":true}</phone_reply>',id,true)).toThrow('字段');
+  });
+
+  it('accepts ID-free replies and the original silent SMS followed by Soyo’s scene', () => {
+    const originalId = 'npc:phone-6e75baf28905a392f25551eeb2237c7c';
+    const scene = '素世把手机翻了个面。客厅里只剩下冰箱的低鸣。';
+    for (const payload of [{ text: null }, { messageId: originalId, text: null }]) {
+      const raw = '小此的创作思考开始啦！\n<phone_reply>' + JSON.stringify(payload) + '</phone_reply>\n' + scene;
+      expect(parsePhoneReplyWithScene(raw, originalId, true)).toEqual({ text: null, sceneText: scene });
+    }
+    expect(parsePhoneReply('<phone_reply>{"text":"明天见。"}</phone_reply>', originalId)).toBe('明天见。');
+    expect(parseNpcPhoneReply('<phone_reply>{"text":null}</phone_reply>', originalId)).toBeNull();
+    expect(() => parsePhoneReplyWithScene('<phone_reply>{"text":null,"inviteDecision":"accepted"}</phone_reply>', originalId, true)).toThrow('邀约');
+    expect(() => parsePhoneReplyWithScene('<phone_reply>{"text":null}</phone_reply><world_actions>[]</world_actions>', originalId, true)).toThrow('标签');
+  });
+
+  it('reopens a silent perspective from the outgoing SMS after reload without creating incoming mail', () => {
+    let state = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'emma' });
+    state = reduceState(state, { type: 'phone_app', requestId: 'silent-dm', owner: 'emma',
+      command: { type: 'send_npc_message', npcId: 'majo-yuki', text: '晚点见。' } });
+    const source = 'npc:silent-dm', actor = 'majo-yuki';
+    const before = state;
+    expect(() => appendPhoneReplyScene(before, source, narrated, actor)).toThrow();
+    state = applyNpcPhoneReply(state, source, null, actor);
+    state = parseState(appendPhoneReplyScene(state, source, narrated, actor));
+    expect(state.phone).toEqual(before.phone);
+    expect(state.clock).toEqual(before.clock);
+    expect(state.protagonists!.npcPhone!.messages).toHaveLength(before.protagonists!.npcPhone!.messages.length);
+    expect(mainStoryEntries(state.story)).toEqual(mainStoryEntries(before.story));
+    expect(appendPhoneReplyScene(state, source, narrated, actor)).toEqual(state);
+    expect(() => appendPhoneReplyScene(state, source, narrated, 'wrong')).toThrow();
+    const thread = phoneThreads(state).find(t => t.id === 'npc:' + actor)!;
+    const bubble = threadBubbles(state, thread).find(r => r.id === source)!;
+    const [scene] = bubble.scenes!;
+    let opened = '';
+    const api = createWorldPhoneApi({ session: 'silent-dm', current: () => true, busy: () => false,
+      state: () => state, commit: () => state, openStory: (_, name) => { opened = name; } });
+    const view = api.read();
+    expect(view.phoneScenes).toContainEqual(scene);
+    api.returnToStory({ binding: view.binding, storyId: scene!.storyId });
+    expect(opened).toBe(thread.name);
+    state = reduceState(state, { type: 'switch_protagonist', target: 'soyo' });
+    expect(() => api.returnToStory({ binding: api.read().binding, storyId: scene!.storyId })).toThrow();
   });
 
   it('atomically records an NPC reply scene as one assistant story entry without changing game time', () => {
@@ -85,7 +127,7 @@ describe('optional manual SMS off-screen narrative', () => {
       commit:action=>{state=reduceState(state,action);return state;},openStory:(id,viewpoint)=>opened.push({id,viewpoint}),
     });
     const view=api.read();
-    expect(view.phoneScenes).toEqual([{messageId:'dual:scene-pro:reply',storyId:phoneSceneId('dual:scene-pro:reply')}]);
+    expect(view.phoneScenes).toEqual([{messageId:'dual:scene-pro:reply',storyId:phoneSceneId('dual:scene-pro:reply'),viewpoint:'丰川祥子'}]);
     api.returnToStory({binding:view.binding,storyId:view.phoneScenes[0].storyId});
     expect(opened).toEqual([{id:phoneSceneId('dual:scene-pro:reply'),viewpoint:'丰川祥子'}]);
     expect(() => api.returnToStory({binding:'wrong',storyId:view.phoneScenes[0].storyId})).toThrow('切换');

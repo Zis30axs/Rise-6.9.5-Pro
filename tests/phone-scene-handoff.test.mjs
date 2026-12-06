@@ -34,6 +34,16 @@ describe('on-demand phone perspective handoff', () => {
     expect(html.slice(action)).not.toContain('返回正文 · 继续剧情');
   });
 
+  it('places a silent perspective under the message that was sent', () => {
+    const source = base.conversation[0];
+    const html = render({ ...base, conversation: [source], phoneScenes: [
+      { messageId: source.id, storyId: 'silent-view', viewpoint: '丰川祥子' },
+    ] });
+    expect(html.indexOf('data-phone-scene-id="silent-view"')).toBeGreaterThan(html.indexOf('data-message-id="dual:demo"'));
+    expect(html).toContain('aria-label="查看丰川祥子的视角"');
+    expect(html).not.toContain('data-message-id="dual:demo:reply"');
+  });
+
   it('does not show the option without a linked saved off-screen scene', () => {
     expect(render({ ...base, phoneScenes: [] })).not.toContain('data-phone-scene-id=');
   });

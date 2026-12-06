@@ -20,6 +20,14 @@ export interface SocialAgenda {
   events: AgendaEvent[];
 }
 
+/** Read-only itinerary for an SMS recipient. Trigger receipts can contain message IDs. */
+export function appointmentForSms({ day, time, locationId, status, agenda }: SocialInvitation) {
+  return { agreedDay: day, agreedTime: time, locationId, status, agenda: agenda ? {
+    status: agenda.status, rationale: agenda.rationale, steps: agenda.steps,
+    events: agenda.events.map(({ at, kind, detail }) => ({ at, kind, detail })),
+  } : null };
+}
+
 const maxMinute = 365000 * 1440 - 1;
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const kinds = new Set<AgendaStepKind>(['prepare', 'depart', 'arrive', 'leave']);

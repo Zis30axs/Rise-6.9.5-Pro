@@ -419,8 +419,8 @@ export function mountShell(
         if(source && source.status!=='pending') break;
         const actorId=source?.responderId ?? undefined;
         const template = invitation
-          ? `<band_reply>{"messageId":${JSON.stringify(messageId)},"decision":"accept","text":""}</band_reply>`
-          : `<phone_reply>{"messageId":${JSON.stringify(messageId)},"text":""}</phone_reply>`;
+          ? `<band_reply>{"decision":"accept","text":""}</band_reply>`
+          : `<phone_reply>{"text":""}</phone_reply>`;
         await settleReply(invitation ? '乐队邀请回复' : '短信回复', template, () => stillCurrent(request),
           () => bridge.generate('请根据收到的短信和当前人物资料回复对方。',current,{kind:invitation?'band_invitation_reply':npc?'npc_phone_reply':'phone_reply',messageId}),
           reply => {
@@ -430,14 +430,22 @@ export function mountShell(
             if (reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length) throw new Error('短信回复包含了额外行动');
             const replied=invitation ? applyBandReply(snapshot(),messageId,reply.text,reply.bandDecision!) : npc ? applyNpcPhoneReply(snapshot(),messageId,reply.phoneDecision === 'silence' ? null : reply.text,actorId) : applyPhoneReply(snapshot(),messageId,reply.text);
             const answered=applySocialInvitationReply(replied,messageId,reply.inviteDecision,reply.phoneDecision === 'silence' ? null : reply.text,reply.inviteAgenda);
-            // The SMS and its optional off-screen novel share a single persisted
+            // The reply decision and its optional scene share a single persisted
             // snapshot. A failed scene validation never publishes a partial reply.
-            const savedReplyId = npc
-              ? answered.protagonists?.npcPhone?.messages.find(row => row.replyTo === messageId && row.speakerId === actorId)?.id
-              : answered.protagonists?.conversations?.find(row => row.replyTo === messageId)?.id;
-            if (reply.phoneSceneText && (!savedReplyId || invitation || reply.phoneDecision === 'silence'))
-              throw new Error('短信后的小说必须对应一条真实回复。');
-            const next=reply.phoneSceneText ? appendPhoneReplyScene(answered, savedReplyId!, reply.phoneSceneText) : answered;
+            let next = answered;
+            if (reply.phoneSceneText) {
+              if (invitation) throw new Error('乐队邀请回复不能附加视角。');
+              if (reply.phoneDecision === 'silence') {
+                if (!actorId) throw new Error('这段视角没有对应的收信人。');
+                next = appendPhoneReplyScene(answered, messageId, reply.phoneSceneText, actorId);
+              } else {
+                const received = npc
+                  ? answered.protagonists?.npcPhone?.messages.find(row => row.replyTo === messageId && row.speakerId === actorId)
+                  : answered.protagonists?.conversations?.find(row => row.replyTo === messageId);
+                if (!received) throw new Error('这段视角没有对应的短信。');
+                next = appendPhoneReplyScene(answered, received.id, reply.phoneSceneText);
+              }
+            }
             bridge.save(next);
             model.state=next;
             // Saved already: a notification hiccup must not reopen the reply for a second commit.

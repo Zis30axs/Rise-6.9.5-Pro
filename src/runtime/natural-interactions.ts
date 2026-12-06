@@ -34,6 +34,15 @@ export interface SocialInvitation {
   agenda?: SocialAgenda;
 }
 
+/** The local SMS request owns the link to this invitation. */
+export function pendingSmsInvitationContext(state: WorldState, messageId: string) {
+  const row = state.protagonists?.socialInvitations?.find(invite =>
+    invite.messageId === messageId && invite.status === 'pending');
+  if (!row) return null;
+  const { owner, targetId, targetName, source, locationId, day, time, message, status, createdAt, response } = row;
+  return { owner, targetId, targetName, source, locationId, day, time, message, status, createdAt, response };
+}
+
 const invitationLimit = 120;
 const ID_RE = /^[A-Za-z0-9][\w.:-]{0,127}$/;
 const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;

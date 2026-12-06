@@ -111,9 +111,12 @@ export function renderWorldMessenger({data,recipient,mode,drafts,pending},{esc,b
     const covered=outgoing && m.replyTo===null && index<lastRepliedIndex && (m.status==='silent' || m.expectsReply===false);
     const status=covered ? ' · 已回复' : outgoing && m.status==='silent' ? ' · 暂无回复' : '';
     const speaker=outgoing ? '我' : (m.speakerName||contact.name);
-    const scene=!outgoing && (data.phoneScenes||[]).find(row=>row.messageId===m.id);
-    const handoff=scene?'<div class="uc-scene-handoff" role="group" aria-label="对方视角" data-phone-scene-id="'+esc(scene.storyId)+'">'
-      +btn('return-to-story','查看TA的视角','secondary','data-id="'+esc(scene.storyId)+'" aria-label="查看'+esc(speaker)+'的视角"')+'</div>':'';
+    const handoff=(data.phoneScenes||[]).filter(row=>row.messageId===m.id).map(scene=>{
+      const name=scene.viewpoint||speaker;
+      const label=chosen.startsWith('group:')?'查看'+name+'的视角':'查看TA的视角';
+      return '<div class="uc-scene-handoff" role="group" aria-label="对方视角" data-phone-scene-id="'+esc(scene.storyId)+'">'
+        +btn('return-to-story',label,'secondary','data-id="'+esc(scene.storyId)+'" aria-label="查看'+esc(name)+'的视角"')+'</div>';
+    }).join('');
     return '<article class="msg'+(outgoing?' me':'')+'" data-message-id="'+esc(m.id)+'">'
       +(outgoing?'':'<span class="uc-portrait" style="width:32px;height:32px;border-radius:50%;font-size:12px" aria-hidden="true">'+esc(speaker.slice(0,1))+'</span>')
       +'<div class="m-body">'+(chosen.startsWith('group:')?'<span class="m-name">'+esc(speaker)+'</span>':'')

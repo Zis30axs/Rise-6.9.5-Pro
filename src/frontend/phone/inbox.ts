@@ -4,7 +4,7 @@ import { activeProtagonist, otherProtagonists, protagonistNames } from '../../ru
 import { npcPhoneView } from '../../runtime/npc-phone';
 import { smsReadReceipt } from '../../runtime/phone-sms';
 import { gameMinute, personState } from '../../runtime/protagonist-world';
-import { phoneSceneId } from '../../runtime/phone-scene';
+import { savedPhonePerspectives, type PhonePerspective } from '../../runtime/phone-scene';
 import type { PhoneCommand } from '../../runtime/protagonist-world';
 
 export function unreadByContact(phone: WorldState['phone'], groups: readonly { npcId: string }[] = []) {
@@ -14,7 +14,7 @@ export function unreadByContact(phone: WorldState['phone'], groups: readonly { n
   return [...counts].map(([npcId, unread]) => ({ npcId, unread }));
 }
 export interface HandsetThread { id: string; name: string; contactId: string; send?: (text: string) => PhoneCommand }
-export interface HandsetBubble { id: string; text: string; outgoing: boolean; speaker: string; at: number; receipt?: string; reply?: boolean; scene?: string }
+export interface HandsetBubble { id: string; text: string; outgoing: boolean; speaker: string; at: number; receipt?: string; reply?: boolean; scenes?: PhonePerspective[] }
 export function phoneThreads(s: WorldState): HandsetThread[] {
   const me = activeProtagonist(s), social = npcPhoneView(s, me);
   const threads: HandsetThread[] = [
@@ -29,15 +29,18 @@ export function phoneThreads(s: WorldState): HandsetThread[] {
 }
 export function threadBubbles(s: WorldState, thread: HandsetThread): HandsetBubble[] {
   const me=activeProtagonist(s), now=gameMinute(s), rows=new Map<string, HandsetBubble>();
-  const add=(b:HandsetBubble, replyTo?:string|null)=>{ const scene=replyTo && !b.outgoing ? phoneSceneId(b.id) : null;
-    if(scene && s.story.some(r=>r.id===scene && r.role==='assistant')) b.scene=scene; rows.set(b.id,b); };
+  const social = npcPhoneView(s, me);
   const all=s.protagonists?.conversations ?? [];
   for(const m of all) if((m.from===me && thread.id==='pro:'+m.to)||(m.to===me && thread.id==='pro:'+m.from)) {
     const answered=all.some(r=>r.replyTo===m.id), outgoing=m.from===me;
-    add({id:m.id,text:m.text,outgoing,at:m.at,speaker:protagonistNames[m.from],reply:outgoing && m.expectsReply && !answered,receipt:smsReadReceipt(m.at,now,answered,personState(s,m.to).phone.some(r=>r.id===m.id&&r.read))},m.replyTo);
+    rows.set(m.id,{id:m.id,text:m.text,outgoing,at:m.at,speaker:protagonistNames[m.from],reply:outgoing && m.expectsReply && !answered,receipt:smsReadReceipt(m.at,now,answered,personState(s,m.to).phone.some(r=>r.id===m.id&&r.read))});
   }
-  for(const m of npcPhoneView(s,me).messages) if(thread.id===m.channel+':'+m.targetId) {
-    const outgoing=m.direction==='outgoing'; add({id:m.id,text:m.text,outgoing,at:m.at,speaker:m.speakerName,reply:outgoing && m.status==='pending',receipt:smsReadReceipt(m.at,now,m.status==='answered')},m.replyTo);
+  for(const m of social.messages) if(thread.id===m.channel+':'+m.targetId) {
+    const outgoing=m.direction==='outgoing'; rows.set(m.id,{id:m.id,text:m.text,outgoing,at:m.at,speaker:m.speakerName,reply:outgoing && m.status==='pending',receipt:smsReadReceipt(m.at,now,m.status==='answered')});
+  }
+  for (const scene of savedPhonePerspectives(s, me, social)) {
+    const bubble = rows.get(scene.messageId);
+    if (bubble) (bubble.scenes ??= []).push(scene);
   }
   return mergeInbox(rows,s.phone.filter(m=>m.npcId===thread.contactId),(m,at)=>({id:m.id,text:m.text,outgoing:false,speaker:thread.name,at}));
 }

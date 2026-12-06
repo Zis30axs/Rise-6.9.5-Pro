@@ -2,7 +2,7 @@ import { livehousePhoneView } from '../runtime/livehouse';
 import { npcPeekPeople, npcPhoneView } from '../runtime/npc-phone';
 import type { WorldAction, WorldState } from './types';
 import { smsReadReceipt } from '../runtime/phone-sms';
-import { phoneSceneId, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
+import { savedPhonePerspectives, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
 import { activeProtagonist, defaultPhoneAppearance, enableProtagonists, gameMinute, otherProtagonist, otherProtagonists, personState, phoneAccess, protagonistNames, type PhoneCommand } from '../runtime/protagonist-world';
 import { locations } from '../runtime/model';
 import { gameCalendar, gameDayFromISO, registrationNotice } from '../runtime/game-calendar';
@@ -58,14 +58,7 @@ export function createWorldPhoneApi(options: {
     const now = gameMinute(enabled);
     const dual = p.conversations ?? [];
     const social = npcPhoneView(enabled, owner);
-    const savedScenes = new Set(person.story.filter(row => row.role === 'assistant' && row.id.startsWith(PHONE_SCENE_PREFIX)).map(row => row.id));
-    const phoneScenes = [
-      ...dual.filter(row => row.to === owner && row.replyTo !== null).map(row => row.id),
-      ...social.messages.filter(row => row.direction === 'incoming' && row.replyTo !== null).map(row => row.id),
-    ].flatMap(messageId => {
-      const storyId = phoneSceneId(messageId);
-      return savedScenes.has(storyId) ? [{ messageId, storyId }] : [];
-    });
+    const phoneScenes = savedPhonePerspectives(enabled, owner, social);
     const readByRecipient = (id: string, recipient: ProtagonistId) =>
       personState(enabled, recipient).phone.some(row => row.id === id && row.read);
     // Detach only the public projection, never hand out a mutable reference to a committed save.
@@ -229,17 +222,10 @@ export function createWorldPhoneApi(options: {
       if (!options.current() || options.busy()) throw Error('请等待当前操作完成后再返回正文');
       const state = options.state(), owner = activeProtagonist(state);
       if (!raw || raw.binding !== JSON.stringify([options.session, owner])) throw Error('主角或聊天已经切换，请重新打开应用');
-      const saved = new Set(state.story.filter(row => row.role === 'assistant').map(row => row.id));
-      const messages = [
-        ...(state.protagonists?.conversations ?? []).filter(row => row.to === owner && row.replyTo !== null),
-        ...(state.protagonists?.npcPhone?.messages ?? []).filter(row => row.owner === owner && row.direction === 'incoming' && row.replyTo !== null),
-      ];
-      const reply = typeof raw.storyId === 'string' ? messages.find(row => phoneSceneId(row.id) === raw.storyId) : undefined;
-      if (!reply || !saved.has(raw.storyId)) throw Error('这段视角记录已不可查看');
+      const scene = savedPhonePerspectives(state, owner).find(link => link.storyId === raw.storyId);
+      if (!scene) throw Error('这段视角记录已不可查看');
       if (!options.openStory) throw Error('当前界面无法打开视角记录');
-      const viewpoint = 'from' in reply ? protagonistNames[reply.from] :
-        npcPhoneView(state, owner).messages.find(row => row.id === reply.id)?.speakerName ?? '对方';
-      options.openStory(raw.storyId, viewpoint);
+      options.openStory(scene.storyId, scene.viewpoint);
     },
     async retryReply(messageId: string) {
       if(!options.current()||options.busy()) throw Error('请等待当前行动结束后重试回复');

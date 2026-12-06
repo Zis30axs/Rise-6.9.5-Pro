@@ -53,9 +53,10 @@ describe('manual invitation reply transaction',()=>{
   });
   it('uses strict band_reply parsing in the actual Tavern bridge with isolated character context',async()=>{
     const state=pendingInvitation();let prompt:any;
-    const fake={parent:{SillyTavern:{getContext:()=>({characterId:0,characters:[{avatar:'band.png'}],chatId:'one',mainApi:'openai'})}},getVariables:()=>({unread_city:state}),replaceVariables:()=>{},eventOn:()=>{},eventRemoveListener:()=>{},stopGenerationById:()=>{},tavern_events:{CHAT_CHANGED:'chat_changed'},generate:async(input:any)=>{prompt=input;return '<band_reply>{"messageId":"npc:invite-one","decision":"accept","text":"我来打鼓。"}</band_reply>';}};
+    const fake={parent:{SillyTavern:{getContext:()=>({characterId:0,characters:[{avatar:'band.png'}],chatId:'one',mainApi:'openai'})}},getVariables:()=>({unread_city:state}),replaceVariables:()=>{},eventOn:()=>{},eventRemoveListener:()=>{},stopGenerationById:()=>{},tavern_events:{CHAT_CHANGED:'chat_changed'},generate:async(input:any)=>{prompt=input;return '<band_reply>{"decision":"accept","text":"我来打鼓。"}</band_reply>';}};
     const bridge=createTavernBridge(fake as unknown as Window)!;expect(bridge).not.toBeNull();
     const reply=await bridge.generate('回复这条乐队邀请',state,{kind:'band_invitation_reply',messageId:'npc:invite-one'});
+    expect(JSON.stringify(prompt)).not.toMatch(/npc:invite-one|messageId/);
     expect(reply.bandDecision).toBe('accept');expect(prompt.user_input).toContain('椎名立希');expect(prompt.user_input).toContain('夜读');expect(prompt.injects[0].content).toContain('band_reply');bridge.dispose();
   });
 });

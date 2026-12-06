@@ -1,6 +1,9 @@
 import type { WorldState } from '../frontend/types';
 import { STATE_LIMITS, parseState } from './model';
-import { activeProtagonist, enableProtagonists } from './protagonist-world';
+import type { ProtagonistId } from './dual-protagonists';
+import { npcPhoneView, type NpcTextMessage } from './npc-phone';
+import { residentById } from './npc-cast';
+import { activeProtagonist, enableProtagonists, personState, protagonistNames } from './protagonist-world';
 
 export const PHONE_SCENE_PREFIX = 'phone-scene:';
 
@@ -57,18 +60,62 @@ export function mainStoryEntries(entries: WorldState['story']): WorldState['stor
   return entries.filter(entry => !(entry.role === 'assistant' && entry.id.startsWith(PHONE_SCENE_PREFIX)));
 }
 
-/** Append only a canonical, already-saved incoming reply's optional narrative.
- * This hidden entry is for optional reading, not a message, journal action or NPC fact.
+function silentResponders(row: Pick<NpcTextMessage, 'responsePlan' | 'responderId' | 'status'>): string[] {
+  if (row.responsePlan) return row.responsePlan.filter(member => member.status === 'silent').map(member => member.id);
+  return row.status === 'silent' && row.responderId ? [row.responderId] : [];
+}
+
+function silentSceneId(sourceId: string, actorId: string): string {
+  return phoneSceneId('silent:' + sourceId + ':' + actorId);
+}
+
+export interface PhonePerspective { messageId: string; storyId: string; viewpoint: string }
+
+export function savedPhonePerspectives(state: WorldState, owner: ProtagonistId, social = npcPhoneView(state, owner)): PhonePerspective[] {
+  const saved = new Set(personState(state, owner).story
+    .filter(row => row.role === 'assistant' && row.id.startsWith(PHONE_SCENE_PREFIX)).map(row => row.id));
+  const links: PhonePerspective[] = [];
+  if (!saved.size) return links;
+  for (const row of state.protagonists?.conversations ?? []) {
+    if (row.to !== owner || !row.replyTo) continue;
+    const storyId = phoneSceneId(row.id);
+    if (saved.has(storyId)) links.push({ messageId: row.id, storyId, viewpoint: protagonistNames[row.from] });
+  }
+  for (const row of social.messages) {
+    if (row.owner !== owner) continue;
+    if (row.direction === 'incoming' && row.replyTo) {
+      const storyId = phoneSceneId(row.id);
+      if (saved.has(storyId)) links.push({ messageId: row.id, storyId, viewpoint: row.speakerName });
+    } else if (row.direction === 'outgoing') {
+      for (const actorId of silentResponders(row)) {
+        const storyId = silentSceneId(row.id, actorId);
+        if (!saved.has(storyId)) continue;
+        const viewpoint = residentById(actorId)?.name ?? social.contacts.find(c => c.id === actorId)?.name ?? '对方';
+        links.push({ messageId: row.id, storyId, viewpoint });
+      }
+    }
+  }
+  return links;
+}
+
+/** A spoken scene belongs to an incoming reply. A silent scene belongs to
+ * the outgoing SMS and one recipient's committed decision to stay silent.
  */
-export function appendPhoneReplyScene(state: WorldState, replyMessageId: string, rawScene: string): WorldState {
+export function appendPhoneReplyScene(state: WorldState, messageId: string, rawScene: string, silentActor?: string): WorldState {
   if (!rawScene.trim()) return state;
   const next = enableProtagonists(state), owner = activeProtagonist(next);
-  const fromProtagonist = next.protagonists?.conversations?.some(row =>
-    row.id === replyMessageId && row.to === owner && row.replyTo !== null);
-  const fromNpc = next.protagonists?.npcPhone?.messages.some(row =>
-    row.id === replyMessageId && row.owner === owner && row.direction === 'incoming' && row.replyTo !== null);
-  if (!fromProtagonist && !fromNpc) throw new Error('离屏剧情未对应当前主角真实收到的短信。');
-  const sceneId = phoneSceneId(replyMessageId);
+  const npcMessage = next.protagonists?.npcPhone?.messages.find(row => row.id === messageId && row.owner === owner);
+  let sceneId = phoneSceneId(messageId);
+  if (silentActor !== undefined) {
+    if (npcMessage?.direction !== 'outgoing' || !silentResponders(npcMessage).includes(silentActor))
+      throw new Error('这段视角没有对应的人物或短信。');
+    sceneId = silentSceneId(messageId, silentActor);
+  } else {
+    const fromProtagonist = next.protagonists?.conversations?.some(row =>
+      row.id === messageId && row.to === owner && row.replyTo !== null);
+    if (!fromProtagonist && !(npcMessage?.direction === 'incoming' && npcMessage.replyTo))
+      throw new Error('离屏剧情未对应当前主角真实收到的短信。');
+  }
   const text = phoneSceneToNovel(rawScene);
   if (!text || text.length > STATE_LIMITS.storyText || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text))
     throw new Error('短信后的小说正文无效或过长。');

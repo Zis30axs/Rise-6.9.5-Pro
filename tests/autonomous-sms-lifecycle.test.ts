@@ -199,6 +199,32 @@ describe('automatic SMS lifecycle transactions', () => {
   });
 
 
+  it('commits each silent group perspective against the same outgoing bubble without sending mail', async () => {
+    let initial = enableProtagonists(createInitialState());
+    const members = ['reader-a', 'reader-b'];
+    for (const [index, id] of members.entries()) initial.contacts.push({
+      id, name: ['小夏', '小秋'][index]!, tag: '同学', summary: '排练同伴', affinity: 0, status: '好友',
+      portraitId: 'deepseek', sourcePersonId: null, isMain: false,
+    });
+    initial = reduceState(initial, { type: 'phone_app', requestId: 'make-group', owner: 'soyo',
+      command: { type: 'group_manage', op: 'create', groupId: null, name: '排练群', memberIds: members } });
+    initial = reduceState(initial, { type: 'phone_app', requestId: 'silent-group', owner: 'soyo',
+      command: { type: 'send_group_message', groupId: 'mine-soyo-1', text: '明天见！' } });
+    const x = shell(initial), api = x.handle.actions.phoneApi!;
+    x.generate.mockResolvedValueOnce({ text: '', phoneMessages: [], phoneDecision: 'silence', phoneSceneText: '她把手机收进口袋。' })
+      .mockResolvedValueOnce({ text: '', phoneMessages: [], phoneDecision: 'silence', phoneSceneText: '她低头收好琴谱。' });
+    const id = 'npc:silent-group';
+    await api.retryReply(id);
+    const view = api.read();
+    const scenes = view.phoneScenes.filter(link => link.messageId === id);
+    expect(new Set(scenes.map(link => link.storyId)).size).toBe(2);
+    expect(scenes.map(link => link.viewpoint).sort()).toEqual(['小夏', '小秋']);
+    expect(x.state().phone).toEqual(initial.phone);
+    expect(x.state().protagonists!.npcPhone!.messages.filter(row => row.replyTo === id)).toHaveLength(0);
+    await api.retryReply(id);
+    expect(x.generate).toHaveBeenCalledTimes(2);
+  });
+
   it('retires an unsent reservation when the player manually contacts the same NPC', async () => {
     const x = shell(), task = x.state().autonomousSms!.pending!, api = x.handle.actions.phoneApi!;
     expect(task.kind).toBe('npc');

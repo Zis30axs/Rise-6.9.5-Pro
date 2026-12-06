@@ -6,7 +6,8 @@ import { isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type Protago
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
 import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonAnchors } from './scene-context';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
-import { agendaTargetResident, residentSocialAgendaPresence } from './social-agenda';
+import { pendingSmsInvitationContext } from './natural-interactions';
+import { agendaTargetResident, appointmentForSms, residentSocialAgendaPresence } from './social-agenda';
 import { isCharacterPortraitId } from './characters';
 import { MAJO_GROUP_ID, MAJO_GROUP_NAME, residentById, residentCast, residentGroupById, residentGroups, residentGroupForNpc, residentPresence, WATANARE_GROUP_ID, WATANARE_GROUP_NAME, WATANARE_QUINTET_IDS } from './npc-cast';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
@@ -529,6 +530,10 @@ export function npcReplySource(s: WorldState, messageId: string): NpcTextMessage
   if (source.responderId && source.responderId === controlledPerson(s)) return fail('该人物现在由玩家控制，不再自动回复');
   return source;
 }
+function npcSmsForPrompt({ channel, targetId, speakerId, direction, text, at }: NpcTextMessage) {
+  return { channel, targetId, speakerId, direction, text, at };
+}
+
 export function npcPhoneReplyContext(s: WorldState, messageId: string) {
   const source = npcReplySource(s, messageId), social = s.protagonists!.npcPhone!;
   if (source.status !== 'pending') return fail('这条短信已经处理');
@@ -568,8 +573,8 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
       } : {}),
     },
     sender: { id: source.owner, name: protagonistNames[source.owner] },
-    message: source, clock: s.clock, minute: gameMinute(s),
-    invitation: s.protagonists?.socialInvitations?.find(row => row.messageId === messageId && row.status === 'pending') ?? null,
+    message: npcSmsForPrompt(source), clock: s.clock, minute: gameMinute(s),
+    invitation: pendingSmsInvitationContext(s, messageId),
     location: privateAppointment
       ? { locationId:privateAppointment.phase==='present'?privateAppointment.locationId:null,
         destinationId:privateAppointment.locationId,
@@ -580,8 +585,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
       : { locationId: anchor?.id ?? null, activity: '未记录当前行程', available: null },
     privateAppointments:(s.protagonists?.socialInvitations??[])
       .filter(row=>agendaTargetResident(s,row)===actorId)
-      .slice(-8).map(row=>({id:row.id,agreedDay:row.day,agreedTime:row.time,
-        locationId:row.locationId,status:row.status,agenda:row.agenda??null})),
+      .slice(-8).map(appointmentForSms),
     // Only this NPC's face-to-face words and this one thread. No global story,
     // weekly summary, player journal, other protagonist, or other NPC's DM.
     knownDialogue: social.evidence.filter(e => e.owner === source.owner && e.npcId === actorId).slice(-12)
@@ -590,7 +594,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
       ? s.phone.filter(m => m.npcId === contact.id && !social.messages.some(row => row.id === m.id)).slice(-12)
         .map(({ text, at }) => ({ text: text.slice(0,1000), at }))
       : [],
-    messages: thread,
+    messages: thread.map(npcSmsForPrompt),
     group: source.channel === 'group' ? { id: source.targetId, name: groupDef?.name ?? MAJO_GROUP_NAME,
       members: [...baseGroupMembers, ...extraGroupProtagonists],
       stickers: GROUP_STICKER_TOKENS,
