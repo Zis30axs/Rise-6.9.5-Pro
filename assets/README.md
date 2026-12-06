@@ -7,3 +7,5 @@
 人物GLB（原供漫游场景使用，已从仓库删除）：`characters/soyo.glb`、`deepseek.glb`、`xiaoyang.glb`、`claude.glb`。原压缩包保留在用户下载目录。来源与压缩统计见 [character-sources.md](character-sources.md)，`npc-portraits/` 立绘的署名也沿用它。
 
 NPC静态立绘：`npc-portraits/` 根目录三张透明WebP为原模型的设计参考。按用户确认的“更接近素世的简洁平涂动画风”和后续“完整全身、不截断”要求，图片工具重绘三套九情绪全身图集，最终仅 [expression-atlases-v3](npc-portraits/expression-atlases-v3/README.md) 的三张PNG内嵌同一脚本与角色卡。源图中头顶、手部、裙、双腿和两只鞋均完整；NPC采用静态图切换，没有新增NPC Live2D或运行时3D。提示词、原始输出、参考和哈希均有记录，PNG未经程序画脸、补腿或修图。v1画风稿与v2半身历史版保留，不重复入包。
+
+`story-cg/soyo-bass-practice.webp` 是长崎家音乐角的原创练琴插画。以项目内素世的月之森冬制服立绘为服装参考，用 ImageGen 绘制，按项目设置转为有损 WebP。

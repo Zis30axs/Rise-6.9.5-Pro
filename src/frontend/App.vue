@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
+import SoyoBassPractice from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import { buildActivityReceipt, moneyChip, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
@@ -236,6 +237,7 @@ const composer = ref<HTMLTextAreaElement>();
 const phoneSlot = ref<HTMLElement>();
 const draft = ref('');
 const composerError = ref('');
+const bassPractice = ref<InstanceType<typeof SoyoBassPractice>>();
 const bedRestPicker = ref(false);
 const cookOpen = ref(false);
 const livehouseMode = ref<'register' | 'book' | null>(null);
@@ -927,6 +929,7 @@ function onStoryScroll() {
   if (followsLatest.value) hasNewContent.value = false;
 }
 watch(() => props.model.memoryScope, closePhonePerspective);
+watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => bassPractice.value?.cancel(), { flush: 'sync' });
 function jumpToLatest() {
   const list = storyList.value;
   if (!list || !novelHistory.value) return;
@@ -1048,6 +1051,10 @@ async function quickRoomActivity(interactionId: string) {
     return;
   }
   localActivityReceipt.value = null;
+  if (interactionId === 'soyo-bass-practice') {
+    dismissActivityReceipt();
+    if (!await bassPractice.value?.play()) return;
+  }
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId })) return;
@@ -1144,6 +1151,7 @@ function claimMysteryGift() {
   }
 }
 function dismissOverlay() {
+  if (bassPractice.value?.cancel()) return true;
   if (novelDialogue.value?.closeSpeakerDetails()) return true;
   if (debugOpen.value) { debugOpen.value = false; return true; }
   if (editingStoryId.value) { cancelStoryEdit(); return true; }
@@ -1698,6 +1706,7 @@ onBeforeUnmount(() => {
         <footer><span>{{ editingStoryDraft.length }} / {{ editingStoryRole === 'user' ? 2000 : 6000 }} 字</span><button type="button" @click="cancelStoryEdit">取消</button><button type="button" class="story-editor-save" :disabled="model.busy || !editingStoryDraft.trim()" @click="saveStoryEdit">保存修改</button></footer>
       </section>
     </div>
+    <SoyoBassPractice ref="bassPractice" />
     <InteractionOverlay :model="model" :actions="actions" />
     <RejectedReplyEditor :model="model" :actions="actions" />
     <AcademicSetup v-if="!model.state.academics" :model="model" :actions="actions" />
