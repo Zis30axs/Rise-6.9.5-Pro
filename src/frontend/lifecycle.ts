@@ -70,7 +70,6 @@ export function mountShell(
   let epoch = 0;
   let stopSession: (() => void) | undefined;
   let timer: number | undefined;
-  let airTrafficTimer: number | undefined;
   let smsTimer: number | undefined;
   let smsWorking = false;
   // A completed model decision is retained through failed writes. Retrying local
@@ -172,7 +171,6 @@ export function mountShell(
       () => app?.unmount(),
       () => observer?.disconnect(),
       () => timer !== undefined && hostWindow.clearInterval(timer),
-      () => airTrafficTimer !== undefined && hostWindow.clearInterval(airTrafficTimer),
       () => smsTimer !== undefined && hostWindow.clearInterval(smsTimer),
       () => doc.removeEventListener('keydown', keydown, true),
       () => doc.removeEventListener('focusin', focusin, true),
@@ -228,7 +226,7 @@ export function mountShell(
         try {
           const reply = await bridge.generate('', snapshot(), { kind: 'autonomous_sms', ticketId: task.id });
           if (!stillCurrent(request)) return;
-          if (reply.text || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length || reply.weeklySummary || reply.bandDecision || reply.phoneDecision ||
+          if (reply.text || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length || reply.weeklySummary || reply.bandDecision || reply.phoneDecision ||
               reply.autonomousSmsText !== null && typeof reply.autonomousSmsText !== 'string') throw new Error('主动短信子任务包含了额外内容');
           smsResult = { id: task.id, text: reply.autonomousSmsText };
         } catch {
@@ -368,17 +366,6 @@ export function mountShell(
       }, 40);
     });
   }
-  function tickAirTraffic() {
-    if (dead || model.busy || model.switchingProtagonist || doc.hidden || !host.isConnected || bridge.session() !== session) return;
-    try {
-      const previous = snapshot();
-      const next = reduceState(previous, { type: 'air_traffic_tick', now: Date.now() });
-      if (JSON.stringify(next.airTraffic) === JSON.stringify(previous.airTraffic)) return;
-      // An aircraft becomes visible only after its world event has been saved.
-      bridge.save(next);
-      model.state = next;
-    } catch (error) { model.notice = message(error); }
-  }
   function closePhone() {
     if (profileRequest !== undefined) {
       profileRequest = undefined; epoch++; model.busy = false;
@@ -427,7 +414,7 @@ export function mountShell(
             if (!stillCurrent(request)) throw new StaleReply();
             // Commit every decision before asking the next group member, so a
             // partial failure resumes without replaying any completed messages.
-            if (reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length) throw new Error('短信回复包含了额外行动');
+            if (reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length) throw new Error('短信回复包含了额外行动');
             const replied=invitation ? applyBandReply(snapshot(),messageId,reply.text,reply.bandDecision!) : npc ? applyNpcPhoneReply(snapshot(),messageId,reply.phoneDecision === 'silence' ? null : reply.text,actorId) : applyPhoneReply(snapshot(),messageId,reply.text);
             const answered=applySocialInvitationReply(replied,messageId,reply.inviteDecision,reply.phoneDecision === 'silence' ? null : reply.text,reply.inviteAgenda);
             // The reply decision and its optional scene share a single persisted
@@ -824,7 +811,6 @@ export function mountShell(
     observer = new (hostWindow as Window & typeof globalThis).MutationObserver(integrity);
     observer.observe(doc.body, { childList: true, subtree: false });
     timer = hostWindow.setInterval(integrity, 500);
-    airTrafficTimer = hostWindow.setInterval(tickAirTraffic, 5000);
     smsTimer = hostWindow.setInterval(() => { void tickAutonomousSms(); }, 1200);
     app.mount(mount);
     if (dead) throw new Error('界面启动失败，已恢复原生界面。');

@@ -17,7 +17,6 @@ async function fixture(page: Page, hour: number) {
     start.locationId = 'haneda-airport';
     start.clock.hour = hour;
     start.clock.minute = 0;
-    start.airTraffic.nextAmbientAt = Date.now() + 3_600_000;
     start.academics = { majorId: 'computer-science', subjects: [
       { subjectId: 'cs-programming', points: 0 }, { subjectId: 'cs-algorithms', points: 0 },
       { subjectId: 'cs-networks', points: 0 },

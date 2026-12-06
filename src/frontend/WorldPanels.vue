@@ -14,7 +14,6 @@ import AcademicTimetable from './AcademicTimetable.vue';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { locations, getNovelTravelQuote } from '../runtime/model';
-import { getActiveAirliner } from '../runtime/air-traffic';
 import { getCampusInterior, getInteriorActivity } from '../runtime/campus-interiors';
 import { transitStops, transitVehicles } from '../runtime/transit';
 import { getStoreAvailability } from '../runtime/convenience-store';
@@ -87,23 +86,8 @@ async function travelToPlan(locationId: string) {
 function courseTravelBlocked(locationId: string) {
   return getNovelTravelQuote(props.model.state, locationId).blockedReason;
 }
-const airNow = ref(Date.now());
-const activeAirliner = computed(() => getActiveAirliner(props.model.state.airTraffic, airNow.value));
-const lastAirliner = computed(() => props.model.state.airTraffic.lastFlight);
 const interior = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const lastActivity = computed(() => interior.value ? getInteriorActivity(interior.value, props.model.state.interior?.activityId, props.model.state.interior?.lastRest, props.model.state.interior?.lastStudy) : undefined);
-const airlinerSource = computed(() => lastAirliner.value?.source === 'story' ? '剧情触发' : '随机环境');
-let airBoundaryTimer: ReturnType<typeof setTimeout> | undefined;
-function refreshAirStatus() {
-  if (airBoundaryTimer) { clearTimeout(airBoundaryTimer); airBoundaryTimer = undefined; }
-  airNow.value = Date.now();
-  const flight = lastAirliner.value;
-  if (props.panel !== 'status' || !flight) return;
-  const boundary = airNow.value < flight.startedAt ? flight.startedAt : flight.startedAt + flight.durationMs;
-  if (boundary > airNow.value) airBoundaryTimer = setTimeout(refreshAirStatus, Math.min(2_147_000_000, boundary - airNow.value + 1));
-}
-watch([() => props.panel, lastAirliner], refreshAirStatus, { immediate: true });
-onBeforeUnmount(() => { if (airBoundaryTimer) clearTimeout(airBoundaryTimer); });
 </script>
 
 <template>

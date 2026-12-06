@@ -7,22 +7,6 @@ export interface ScenePresence {
   encounterId: string | null;
 }
 
-/** A persisted high-altitude pass. Rendering never changes its start time. */
-export interface AirlinerPass {
-  id: string;
-  source: 'ambient' | 'story';
-  startedAt: number;
-  durationMs: 40000;
-  routeIndex: 0 | 1 | 2 | 3;
-}
-
-export interface AirTrafficState {
-  sequence: number;
-  nextAmbientAt: number;
-  cooldownUntil: number;
-  lastFlight: AirlinerPass | null;
-}
-
 /** Local room pose; the outdoor scene is retained separately for leaving. */
 export interface InteriorRestRecord {
   optionId: string;
@@ -157,7 +141,6 @@ export interface WorldState {
   locationId: string;
   scene: ScenePresence | null;
   interior: InteriorPresence | null;
-  airTraffic: AirTrafficState;
   transit: TransitState;
   /** Absent in old saves; populated after the first eligible event check. */
   interactionEventRate?: InteractionEventRateState;
@@ -239,7 +222,6 @@ export type WorldAction =
   | { type: 'courtroom'; phase: 'filter' | 'accept-preset' | 'confirm-filing' | 'migrate-legacy' | 'sherry' | 'enroll-law' | 'accept-settlement' | 'reject-settlement' | 'withdraw' | 'pay-term' | 'collect-term' | 'fulfill-term' | 'return-office'; offerId?: string; termId?: string; categories?: import('../runtime/courtroom').CourtCategory[] }
   | { type: 'novel_travel'; locationId: string; vehicleId?: string; mode?: 'walk' | 'bike' }
   | { type: 'novel_approach'; interactionId: string }
-  | { type: 'air_traffic_tick'; now: number }
   | { type: 'enter_interior'; roomId: string }
   | { type: 'leave_interior' }
   | { type: 'interior_interact'; interactionId: string; practiceMode?: import('../runtime/campus-interiors').BassPracticeMode; registration?: import('../runtime/livehouse').BandRegistrationInput; booking?: import('../runtime/livehouse').BookingInput }
@@ -355,7 +337,6 @@ export interface GeneratedStory {
   returnStory?: string;
   text: string;
   phoneMessages: { npcId: string; text: string }[];
-  worldEvents?: { type: 'airliner_pass' }[];
   worldActions?: StoryAction[];
   contactRequests?: import('../runtime/npc-phone').ContactProposal[];
   phoneDecision?: 'silence';

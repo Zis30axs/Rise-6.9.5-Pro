@@ -22,7 +22,6 @@ async function fixture(page: Page) {
     const { createInitialState, reduceState } = await import(path);
     const start = createInitialState();
     // Keep the existing real-time ambient-flight timer outside this map test.
-    start.airTraffic.nextAmbientAt = Date.now() + 3_600_000;
     start.academics = { majorId: 'computer-science', subjects: [
       { subjectId: 'cs-programming', points: 0 }, { subjectId: 'cs-algorithms', points: 0 },
       { subjectId: 'cs-networks', points: 0 },

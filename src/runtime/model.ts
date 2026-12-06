@@ -33,7 +33,6 @@ import { sceneAreas, sceneLandmarks } from '../frontend/scene-layout';
 import { historicalToYen, TOKYO_MONEY_FACTOR } from './tokyo-world';
 import { getSceneArea, getScenePeople, getInteriorPeopleForValidation, isSameScenePlace, sceneEnvironments, sceneLocationId } from './scene-context';
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
-import { advanceAirTraffic, createAirTrafficState, parseAirTrafficState, triggerAirliner } from './air-traffic';
 import { soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
 import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
@@ -417,7 +416,6 @@ export function createInitialState(): WorldState {
   const clock = { day: 1, hour: 17, minute: 20 };
   return {
     schema_version: '1.11.0', currency: 'JPY', clock, weather: weatherForDay(clock.day), locationId: 'gate', scene: null, interior: null,
-    airTraffic: createAirTrafficState(),
     transit: createTransitState(),
     lawCareer: initialLawCareer(),
     courtroom: initialCourtroom(),
@@ -878,9 +876,8 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasInventory = version === '1.7.0' || hasMorale;
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
-  const hasAirTraffic = hasInterior || version === '1.2.0';
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasAirTraffic ? ['airTraffic'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -928,7 +925,6 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     locationId,
     scene: version === '1.0.0' || savedScene === null ? null : parseScenePresence(savedScene, parsedInterior, deferProtagonists, parsedClock),
     interior: parsedInterior,
-    airTraffic: hasAirTraffic ? parseAirTrafficState(state.airTraffic) : createAirTrafficState(),
     transit: hasTransit ? parseTransitState(state.transit, parsedClock) : createTransitState(),
     ...(hasInteractionEventRate ? { interactionEventRate: parseInteractionEventRateState(state.interactionEventRate, parsedClock) } : {}),
     ...(hasAutonomousSms ? { autonomousSms: parseAutonomousSmsState(state.autonomousSms, (parsedClock.day - 1) * 1440 + parsedClock.hour * 60 + parsedClock.minute) } : {}),
@@ -1407,9 +1403,6 @@ function commitLegacyStoryTurn(
   );
   verifySocialConsentEvidence(worldAuthority ?? next, reply);
   const inputText = input.trim();
-  const flightId = `${ids.assistantId}:airliner`;
-  const hasFlight = reply.worldEvents?.length === 1;
-  const recordedFlight = next.airTraffic.lastFlight?.id === flightId || next.journal.some(entry => entry.id === flightId);
   const worldActions = reply.worldActions ?? [];
   const actionPrefix = `${ids.assistantId}:wa:`;
   const actionReceiptId = `${actionPrefix}${storyActionFingerprint(worldActions)}`;
@@ -1422,20 +1415,12 @@ function commitLegacyStoryTurn(
         return existing && existing.npcId === message.npcId && existing.text === message.text;
       });
       const prefix = `${ids.assistantId}:phone:`;
-      if (unchanged && next.phone.filter(item => item.id.startsWith(prefix)).length === reply.phoneMessages.length && hasFlight === recordedFlight && unchangedActions) return next;
+      if (unchanged && next.phone.filter(item => item.id.startsWith(prefix)).length === reply.phoneMessages.length && unchangedActions) return next;
     }
     throw new Error('剧情记录 ID 冲突；本轮未写入。');
   }
-  if (recordedFlight) throw new Error('空中事件 ID 冲突；本轮未写入。');
   if (recordedActions.length) throw new Error('剧情行动 ID 冲突；本轮未写入。');
   next = applyLegacyStoryActions(next, worldActions, ids.assistantId, worldAuthority, undefined, { input: inputText, reply });
-  // Reject the entire turn on cooldown. Accepting prose while dropping its
-  // requested pass would leave the narrated scene different from saved facts.
-  if (hasFlight) {
-    if (next.interior) throw new Error('玩家当前在室内，不能新增天空客机事件；本轮正文和状态均未写入。');
-    next.airTraffic = triggerAirliner(next.airTraffic, now, 'story', flightId);
-    note(next, '一架远处的客机在高空平稳经过。', flightId);
-  }
   const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
   const messages = reply.phoneMessages.map((message, index) => ({
     id: `${ids.assistantId}:phone:${index}`, npcId: message.npcId, text: message.text, read: false, at,
@@ -1896,10 +1881,6 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       clearIndoorEncounter(next);
       break;
     }
-    case 'air_traffic_tick':
-      if (next.interior) return next;
-      next.airTraffic = advanceAirTraffic(next.airTraffic, action.now, next.scene?.seed);
-      break;
     case 'encounter': {
       next.scene ??= worldScenePresence(next);
       if (!next.scene) throw new Error('只有在同一地点或同一房间的人才能搭话。');
@@ -2383,7 +2364,7 @@ function applyDebugUpdate(before: WorldState, action: Extract<WorldAction, { typ
 export function reduceState(state: WorldState, action: WorldAction, ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
   const before = action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId) ? enableProtagonists(parsed) : parsed;
-  if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','air_traffic_tick','debug_update'].includes(action.type))
+  if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','debug_update'].includes(action.type))
     throw new Error('当前正在庭审，结案前不能离开法庭或进行其他活动。');
   if (action?.type === 'debug_update') return parseState(applyDebugUpdate(before, action), ownerOverride);
   if (action?.type === 'wardrobe_choose') {
