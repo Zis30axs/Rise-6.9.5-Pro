@@ -1,6 +1,6 @@
 import type { CharacterContact, CharacterPortraitId, GeneratedStory, WorldState } from '../frontend/types';
 import { parseNpcPeekPages, reservedPeekIdentity, type NpcPeekPages } from './npc-peek-pages';
-import { worldSceneRoster } from './world-presence';
+import { residentEncounterCityBlock, worldSceneRoster } from './world-presence';
 import { inboxMinute } from './game-calendar';
 import { isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
@@ -356,7 +356,7 @@ function nearbyEncounterPerson(state: WorldState, npcId: string) {
     ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hiddenProtagonistPersons(state))
     : getScenePeople(state.scene, state.contacts, state.clock, hiddenProtagonistPersons(state))), ...storyNpcPeople(state)];
   return people.find(person => person.id === npcId && isSameScenePlace(person, targetLocationId, !!state.interior))
-    ?? residentEncounterPerson(npcId, state.scene, state.interior, state.contacts);
+    ?? (residentEncounterCityBlock(state, npcId) ? null : residentEncounterPerson(npcId, state.scene, state.interior, state.contacts));
 }
 
 /** Called only after the controlled, distance-checked encounter action. */

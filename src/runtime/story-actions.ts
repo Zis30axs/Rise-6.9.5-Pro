@@ -15,7 +15,7 @@ import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
 import { campusInteriors, novelScenePlaces, soyoBassPractice } from './campus-interiors';
 import { getAcademicSubjectById } from './academics';
 import { isSocialSkillId, type SocialDeviation } from './social-skills';
-import { worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
+import { residentEncounterCityBlock, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
 import { personState } from './protagonist-world';
 import { getConvenienceShelfItem, getInventoryCatalog, getServiceTakeawayItem, getStoreItem, sceneGiftItems, stationeryCatalog } from './convenience-store';
 import { isEquipmentSlot, canEquipItem } from './equipment';
@@ -128,7 +128,10 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const scene = worldScenePresence(state);
         const encounterState = scene ? { ...state, scene: { ...scene, encounterId: personId } } : state;
         const person = worldSceneRoster(encounterState).find(row => row.person.id === personId && row.canTalk)?.person;
-        if (!person) return invalid(`${path} 搭话对象必须是现场人物或已登记的常驻人物`);
+        if (!person) {
+          const away = residentEncounterCityBlock(state, personId);
+          return invalid(away ? `${path} ${away}` : `${path} 搭话对象必须是现场人物或同城的已登记常驻人物`);
+        }
         return { type: 'talk', personId: person.id };
       }
       case 'exchange_contact': {

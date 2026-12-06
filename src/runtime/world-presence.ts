@@ -11,6 +11,7 @@ import { isNpcUnderCourtRestriction } from './court-legal-effects';
 import { residentSocialAgendaPresence } from './social-agenda';
 import { resolveWeather, weatherNarrative } from './weather';
 import { storyNpcPeople } from './npc-world';
+import { cityOfLocation, type WorldCity } from './city';
 
 export interface WorldScenePerson extends ScenePerson {
   protagonistId?: ProtagonistId;
@@ -32,6 +33,37 @@ export function worldScenePresence(state: Pick<PersonalState, 'scene' | 'locatio
 
 export function worldScenePosition(state: Pick<PersonalState, 'scene' | 'locationId' | 'interior'>) {
   return state.interior ?? worldScenePresence(state);
+}
+
+/**
+ * Where a registered resident actually is right now: a committed meeting, then a
+ * story-set off-screen location, then the authored daily schedule, then home.
+ */
+export function residentCurrentLocationId(state: WorldState, residentId: string): string | null {
+  const resident = allResidentCast.find(row => row.id === residentId);
+  if (!resident) return null;
+  return residentSocialAgendaPresence(state, residentId)?.locationId
+    ?? activeOtherSideNpcLocation(state, residentId)?.locationId
+    ?? residentPresence(residentId, state.clock)?.locationId
+    ?? resident.home;
+}
+
+/** The current protagonist's city, counting a room as its parent place. */
+export function protagonistCity(state: Pick<WorldState, 'interior' | 'locationId'>): WorldCity {
+  return cityOfLocation(state.interior?.roomId ?? state.locationId);
+}
+
+/**
+ * A narrative encounter may only call a registered resident who is in the
+ * current protagonist's city. Returns null when allowed, otherwise the reason.
+ */
+export function residentEncounterCityBlock(state: WorldState, residentId: string): string | null {
+  const locationId = residentCurrentLocationId(state, residentId);
+  if (!locationId) return null;
+  const theirs = cityOfLocation(locationId), ours = protagonistCity(state);
+  if (theirs.id === ours.id) return null;
+  const name = allResidentCast.find(row => row.id === residentId)?.name ?? residentId;
+  return `${name}此刻在${theirs.name}，与当前主角（在${ours.name}）不在同一城市，不能当面相遇`;
 }
 
 function protagonistContact(contacts: readonly CharacterContact[], owner: ProtagonistId): CharacterContact | undefined {
@@ -166,11 +198,13 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
       contactId:contact?.id??null,isMain:contact?.isMain??false});
   }
   // A registered resident explicitly named by the active encounter is present here,
-  // even when their ordinary schedule points elsewhere. Ending the encounter removes
+  // even when their ordinary schedule points elsewhere in the same city. Ending the encounter removes
   // this projection and lets the authored schedule take over again.
   const encounterId = scene?.encounterId;
   const encounterLocationId = state.interior?.roomId ?? (scene ? sceneLocationId(scene.areaId) : state.locationId);
-  if (encounterId && !hidden.includes(encounterId) && !PROTAGONIST_PERSON_ID_LIST.includes(encounterId)) {
+  // Only a resident who is in the protagonist's city can be called over.
+  if (encounterId && !hidden.includes(encounterId) && !PROTAGONIST_PERSON_ID_LIST.includes(encounterId) &&
+      !residentEncounterCityBlock(state, encounterId)) {
     const alreadyHere = people.some(person =>
       person.id === encounterId && isSameScenePlace(person, encounterLocationId, !!state.interior));
     if (!alreadyHere) {

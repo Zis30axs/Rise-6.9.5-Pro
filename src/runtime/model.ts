@@ -16,7 +16,7 @@ import { commitStrategyCommand, projectTrainingSpirits } from './strategy-world'
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
-import { protagonistSceneId, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
+import { protagonistSceneId, residentEncounterCityBlock, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
 import { adjustedAffinity, availablePromotion, isConfessionStatus } from './affinity-tiers';
 import { applyConfession } from './confession';
 import { soyoInitialContacts } from './initial-contacts';
@@ -779,10 +779,18 @@ function hasLiveEncounter(state: WorldState): boolean {
   return worldSceneRoster(state).some(({ person, canTalk }) => person.id === state.scene?.encounterId && canTalk);
 }
 
+function isResidentEncounter(personId: string): boolean {
+  return !!residentById(personId) && !isProtagonistEncounter(personId);
+}
+
 /** Called after movement/clock settlement, never as a substitute for input validation. */
 function clearDepartedProtagonistEncounters(state: WorldState): WorldState {
   for (const view of protagonistViews(state)) {
-    if (view.scene?.encounterId && isProtagonistEncounter(view.scene.encounterId) && !hasLiveEncounter(view)) view.scene.encounterId = null;
+    const encounterId = view.scene?.encounterId;
+    if (!encounterId) continue;
+    if (isProtagonistEncounter(encounterId) && !hasLiveEncounter(view)) view.scene!.encounterId = null;
+    // A resident who has left for another city (or whose protagonist did) is no longer met.
+    else if (isResidentEncounter(encounterId) && residentEncounterCityBlock(view, encounterId)) view.scene!.encounterId = null;
   }
   return state;
 }
@@ -802,6 +810,8 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
     const encounterId = view.scene?.encounterId;
     if (encounterId && isStoryNpcEncounter(encounterId) && !state.npcWorld?.npcs.some(row => row.npcId === encounterId))
       return invalid('scene.encounterId 指向未登记的人物');
+    if (encounterId && isResidentEncounter(encounterId) && residentEncounterCityBlock(view, encounterId))
+      return invalid('scene.encounterId 指向不在当前主角所在城市的常驻人物');
   }
   for (const view of protagonistViews(state)) {
     if (!view.scene?.encounterId || !isProtagonistEncounter(view.scene.encounterId)) continue;
@@ -1888,15 +1898,15 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'encounter': {
       next.scene ??= worldScenePresence(next);
       if (!next.scene) throw new Error('只有在同一地点或同一房间的人才能搭话。');
-      // Preview the selected encounter before roster validation. Registered residents
-      // are projected into this scene only for this encounter; unknown IDs still fail.
+      // Preview the selected encounter before roster validation. Registered residents in
+      // the protagonist's city are projected here only for this encounter; others fail.
       const authorityState: WorldState = {
         ...next,
         protagonists: worldAuthority?.protagonists,
         scene: { ...next.scene, encounterId: action.personId },
       };
       const person = worldScenePeople(authorityState).find(person => person.id === action.personId);
-      if (!person) throw new Error('这位行人不属于当前场景。');
+      if (!person) throw new Error(residentEncounterCityBlock(authorityState, action.personId) ?? '这位行人不属于当前场景。');
       if (!worldSceneRoster(authorityState).some(({ person: row, canTalk }) => row.id === action.personId && canTalk))
         throw new Error('只有在同一地点或同一房间的人才能搭话。');
       next.scene.encounterId = person.id;
