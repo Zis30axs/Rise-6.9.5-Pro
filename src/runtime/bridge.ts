@@ -5,6 +5,7 @@ import { wardrobeStoryContext } from './wardrobe-state';
 import { COURT_PROMPT_RULES, COURT_RULE_TEXTS, selectCourtPromptRules } from './court-prompt';
 import { bandReplyContext, BAND_REPLY_PROTOCOL, parseBandReply, livehousePhoneView } from './livehouse';
 import { activeProtagonist, otherProtagonists, protagonistNames } from './protagonist-world';
+import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
 import { narrativeContext, omniscientContinuityContext, omniscientNarratorInstructions } from './protagonist-narrative';
 import { storyMemoryPrompt } from './story-memory';
 import { affinityPersonaPrompt, CONFESSION_INSTRUCTION } from './affinity-personas';
@@ -589,7 +590,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         // with a stale NPC lore record in the model context.
         // Compact author-side schedule hints: useful for judging likely appearances,
         // but never a whitelist or a claim that a resident cannot appear elsewhere.
-        residentPositionHints: allResidentCast.map(person => {
+        residentPositionHints: allResidentCast.filter(person => !PROTAGONIST_PERSON_ID_LIST.includes(person.id)).map(person => {
           const presence = residentPresence(person.id, snapshot.clock);
           return {
             id: person.id,
