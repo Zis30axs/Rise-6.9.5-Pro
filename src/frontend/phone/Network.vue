@@ -7,7 +7,7 @@ import type {NetworkPost} from '../../runtime/network-posts';
 import {gameMinute} from '../../runtime/protagonist-world';
 import {art} from './art';
 import {networkPhotos,profileCover} from './network-art';
-import {campusTopics,matchesPost,postedAgo} from './network-discovery';
+import {campusTopics,matchesPost} from './network-discovery';
 import {useHandset} from './session';
 import XitterIcon from './XitterIcon.vue';
 import XitterPost from './XitterPost.vue';
@@ -26,6 +26,7 @@ const scope=ref<'campus'|'following'>('campus'),profileTab=ref<'动态'|'媒体'
 const profileTabs=['动态','媒体','喜欢'] as const;
 const profile=computed(()=>screen.value.kind==='profile'?byId.value.get(screen.value.id):undefined);
 const thread=computed(()=>{const s=screen.value;return s.kind==='thread'?roots.value.find(p=>p.id===s.id):undefined;});
+const threadReplies=computed(()=>thread.value?comments.value.get(thread.value.id)??[]:[]);
 const search=ref(''),query=computed(()=>search.value.trim().toLowerCase()),recent=ref<string[]>([]),showAll=ref(false);
 const topics=computed(()=>campusTopics(roots.value)),topicResults=computed(()=>topics.value.filter(t=>!query.value||('#'+t.tag+'#').toLowerCase().includes(query.value.replaceAll('＃','#'))));
 const people=computed(()=>{
@@ -92,10 +93,17 @@ const refresh=(id?:string)=>run(()=>props.actions.refreshNetwork!(id));
         <h2>{{profile.nickname}}</h2><p class="xt-meta">@{{profile.username}}</p><p class="xt-bio">{{profile.bio}}</p><p class="xt-meta">{{profile.email}}</p>
         <p>{{edges.filter(([a])=>a===profile!.id).length}} 关注 · {{edges.filter(([,b])=>b===profile!.id).length}} 粉丝</p></section>
         <nav class="xt-tabs" aria-label="主页栏目"><button v-for="t in profileTabs" :key="t" :aria-pressed="profileTab===t" @click="profileTab=t">{{t}}</button></nav></template>
+      <section v-if="thread" class="xt-thread" aria-label="动态和回复">
+        <XitterPost :post="thread" :author="byId.get(thread.author)!" :me="me" :now="now" :replies="threadReplies.length" :busy="busy"
+          :thread-continues="threadReplies.length>0" @profile="openProfile" @thread="compose" @like="like"/>
+        <XitterPost v-for="(reply,index) in threadReplies" :key="reply.id" :post="reply" :author="byId.get(reply.author)!" :me="me" :now="now"
+          :replies="0" :busy="busy" is-reply :thread-continues="index<threadReplies.length-1" @profile="openProfile" @like="like"/>
+        <div class="xt-tools xt-pad"><button class="xt-primary" @click="compose(thread.id)">写评论</button><button :disabled="busy" @click="refresh(thread.id)">查看新回复</button></div>
+        <p v-if="!threadReplies.length" class="xt-empty">还没有评论。</p>
+      </section>
+      <template v-else>
       <XitterPost v-for="p in visiblePosts" :key="p.id" :post="p" :author="byId.get(p.author)!" :me="me" :now="now" :replies="comments.get(p.id)?.length??0" :busy="busy" @profile="openProfile" @thread="openThread" @like="like"/>
-      <template v-if="thread"><div class="xt-tools xt-pad"><button class="xt-primary" @click="compose(thread.id)">写评论</button><button :disabled="busy" @click="refresh(thread.id)">查看新回复</button></div>
-        <div v-for="c in comments.get(thread.id)" :key="c.id" class="xt-reply"><header class="xt-person"><button class="xt-name" @click="openProfile(c.author)">{{byId.get(c.author)?.nickname}}</button><time>{{postedAgo(c.at,now)}}</time></header><p class="xt-text">{{c.text}}</p></div>
-        <p v-if="!comments.get(thread.id)?.length" class="xt-empty">还没有评论。</p></template>
+      </template>
       <p v-if="!visiblePosts.length&&(screen.kind!=='search'||query)" class="xt-empty">{{screen.kind==='home'&&scope==='following'?'关注的账号还没有动态。':screen.kind==='profile'&&profileTab==='媒体'?'还没有配图动态。':screen.kind==='profile'&&profileTab==='喜欢'?'还没有喜欢的动态。':screen.kind==='search'?'没有找到相关动态。':'这里还没有动态。'}}</p>
     </template>
   </main>

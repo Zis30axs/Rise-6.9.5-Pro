@@ -4,7 +4,7 @@ import { ensurePersonalKeepsake } from './equipment';
 import { parseBandInviteCommand, sendBandInvitation, musicPersonId, performanceMemberIds, type BandInviteCommand } from './livehouse';
 import { appendPeekChat, applyNpcPhoneCommand, parseNpcPhone, parseNpcPhoneCommand, retireControlledNpcThreads, type NpcPhoneCommand, type NpcPhoneState } from './npc-phone';
 import type { StoryAction, WorldState, WorldAction } from '../frontend/types';
-import {appendNetworkPosts, parseNetworkDrafts, postText, type NetworkDraft} from './network-feed';
+import {NETWORK_UPDATE_LIMIT, appendNetworkPosts, parseNetworkDrafts, postText, type NetworkDraft} from './network-feed';
 import {networkPhoto, type NetworkPhotoId} from './network-media';
 import { changeNetworkFollow, networkOwnerId, parseInternetState, registerNetworkGuests, type InternetState } from './network-identities';
 import { appiePayBalance, applyCardTransaction, EMMA_START_CENTS, FICTIONAL_CARDS, makeDualLedger, PROTAGONISTS, PROTAGONIST_PERSON_IDS, PROTAGONIST_PERSON_ID_LIST, protagonistForPerson, recordPhoneAccess, RENAKO_START_CENTS, type DualProtagonistLedger, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
@@ -345,7 +345,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
     return {id:identifier(o.id),owner:actor(o.owner),actor:actor(o.actor),kind,storeId:identifier(o.storeId),itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
   }));
   const operations = distinct(array(p.operations,2000,raw => {
-    const r=exact(raw,['id','actor','owner','command']); return {id:identifier(r.id),actor:actor(r.actor),owner:actor(r.owner),command:string(r.command,2000)};
+    const r=exact(raw,['id','actor','owner','command']); return {id:identifier(r.id),actor:actor(r.actor),owner:actor(r.owner),command:string(r.command,typeof r.command==='string' && r.command.startsWith('{"type":"network_update",') ? NETWORK_UPDATE_LIMIT : 2000)};
   }));
   const conversations: ProtagonistTextMessage[] = Object.hasOwn(p,'conversations') ? distinct(array(p.conversations,10000,raw => {
     const item=exact(raw,['id','from','to','at','text','replyTo','expectsReply']);
@@ -669,7 +669,7 @@ function parseCommand(raw: unknown): PhoneCommand {
     const r=exact(raw,['type','text','parent',...(withPhoto?['photo']:[])]),photo=networkPhoto(r.photo);
     return {type,text:postText(r.text),parent:r.parent===null?null:identifier(r.parent),...(photo?{photo}:{})};
   }
-  if(type==='network_update'){const r=exact(raw,['type','items','parent']);const items=parseNetworkDrafts(r.items);if(JSON.stringify(raw).length>1950)fail('单次动态内容过长');return {type,items,parent:r.parent===null?null:identifier(r.parent)};}
+  if(type==='network_update'){const r=exact(raw,['type','items','parent']);const items=parseNetworkDrafts(r.items), command={type:type as 'network_update',items,parent:r.parent===null?null:identifier(r.parent)};if(JSON.stringify(command).length>NETWORK_UPDATE_LIMIT)fail('单次动态内容过长');return command;}
   if(type==='network_like'){const r=exact(raw,['type','id','liked']);return {type,id:identifier(r.id),liked:boolean(r.liked)};}
   if (type === 'network_register') {
     const c = exact(raw, ['type', 'nicknames']);

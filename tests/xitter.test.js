@@ -35,5 +35,33 @@ describe('native Xitter world transactions',()=>{
  s=apply(s,{type:'network_publish',parent:'forum-1:0',text:'看见了。'},'comment');const next=apply(s,{type:'network_publish',parent:'forum-1:0',text:'看见了。'},'comment');expect(parseState(next).protagonists.internet.posts).toEqual(s.protagonists.internet.posts);expect(s.protagonists.internet.posts[1].author).toBe('person:soyo');});
  it('keeps the public timeline in the same chat after a viewpoint switch without sharing private phones',()=>{const s=apply(initial(),update('@mutsumi'));const other=reduceState(s,{type:'switch_protagonist',target:'emma'});expect(other.protagonists.internet.posts[0].author).toBe('person:bang-mutsumi');expect(initial().protagonists.internet?.posts??[]).toEqual([]);expect(()=>apply(other,update('风'), 'wrong-owner','soyo')).toThrow();});
  it('blocks impersonation, dormant activity and unsupported official news; permits silence',()=>{const s=initial();for(const author of ['@crychic','band:crychic','@soyo','institution:weather']) expect(()=>apply(s,update(author))).toThrow();expect(apply(s,update('institution:weather','今天的天气。','weather')).protagonists.internet.posts).toHaveLength(1);expect(parseNetworkDrafts([])).toEqual([]);});
+ it('saves seeded comments and verified likes atomically with a new post, without author spoofing',()=>{
+   const cmd=update('person:bang-anon','这周想加练。');
+   cmd.items[0].likes=['person:bang-tomori','person:bang-tomori','person:bang-anon','person:soyo','band:crychic','not-an-account'];
+   cmd.items[0].comments=[
+     {author:'person:soyo',text:'伪造玩家回复'},
+     {author:'person:bang-taki',text:'那就周五。',likes:['person:bang-tomori','person:bang-taki']},
+     {author:'新来的听众',text:'期待！'},
+   ];
+   let s=apply(initial(),cmd,'with-engagement');
+   s=parseState(JSON.parse(JSON.stringify(apply(s,cmd,'with-engagement'))));
+   const [root,taki,guest]=s.protagonists.internet.posts;
+   expect(s.protagonists.internet.posts).toHaveLength(3);
+   expect(root).toMatchObject({id:'with-engagement:0',likes:['person:bang-tomori']});
+   expect(taki).toMatchObject({author:'person:bang-taki',parent:root.id,likes:['person:bang-tomori']});
+   expect(guest).toMatchObject({author:guestAccount('新来的听众').id,parent:root.id});
+   s=apply(s,{type:'network_like',id:root.id,liked:true},'manual-like');
+   expect(s.protagonists.internet.posts[0].likes).toEqual(['person:bang-tomori','person:soyo']);
+   s=apply(s,{type:'network_update',parent:root.id,items:[{author:'person:bang-rana',text:'好。',comments:[{author:'person:bang-tomori',text:'不会嵌套'}]}]},'manual-refresh');
+   expect(parseState(s).protagonists.internet.posts.at(-1)).toMatchObject({id:'manual-refresh:0',parent:root.id});
+   expect(s.protagonists.internet.posts).toHaveLength(4);
+ });
+ it('can load a bounded Xitter operation receipt larger than the legacy 2000-character limit',()=>{
+   const base=initial(), ids=['bang-anon','bang-tomori','bang-taki','bang-rana'];
+   const items=ids.map(id=>({author:'person:'+id,text:'公'.repeat(220),comments:ids.slice(0,3).map(author=>({author:'person:'+author,text:'评'.repeat(100)}))}));
+   const s=apply(base,{type:'network_update',parent:null,items},'long-feed');
+   expect(s.protagonists.operations.at(-1).command.length).toBeGreaterThan(2000);
+   expect(parseState(s).protagonists.internet.posts).toHaveLength(16);
+ });
  it('does not mix private messages or narrative into public evidence',()=>{const s=initial();s.story.push({id:'private',role:'user',text:'PRIVATE-DIARY'});s.phone.push({id:'private-sms',npcId:s.contacts[0].id,text:'PRIVATE-SMS',read:false,at:'第 1 天 17:20'});expect(JSON.stringify(publicFacts(s))).not.toMatch(/PRIVATE-DIARY|PRIVATE-SMS/);});
 });

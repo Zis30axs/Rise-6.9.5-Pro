@@ -36,3 +36,7 @@ node node_modules/@playwright/test/cli.js test --config playwright.xitter.config
 新版浏览器用例使用正式 Xitter Vue 页面、原解析器和世界事务，夹具单独用浏览器本地存储保留合成进度，生成端以示例回复代替，不使用旧 AppStore、Agent Edition 或真实模型。开发服务中的 `tests/e2e/xitter-preview.html` 可直接试玩这三个页面。覆盖 1440×900、1280×800、390×844、320×568。独立预览不是主小说界面或完整酒馆验收；生产内嵌构建与 Lite 资源检查单列记录。未运行远程 CI，未部署到本机酒馆，未完成 TauriTavern 真机验证。
 
 本轮结果见 `outputs/xitter-qa/verification.json`，素材完整性与 PNG 元数据检查见 `outputs/xitter-release/verification.json`。交付普通 Lite PNG、Tauri 压缩元数据 PNG 和同一素材 ZIP；Lite 仍需按现有流程导入本地素材包，并安装、授权酒馆助手。独立预览 `outputs/xitter-qa/index.html` 仅使用演示帖子和隔离的测试存储。
+
+## 刷新新帖时初始化互动
+
+首页刷新仍为同一次手机生成。新主帖可附 0–3 条公开评论和不超过 8 个实际点赞账号；空互动是有效结果。评论跟随主帖落入原帖子账本，赞按有效账号去重并过滤当前主角、作者和休眠账号。查看单帖新回复与玩家点赞仍走原入口。单帖使用同一套头像和点赞组件，沿左侧时间线展示平级回复，不引入新的多级评论结构。
