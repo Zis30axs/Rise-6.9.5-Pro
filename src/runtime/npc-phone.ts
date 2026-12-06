@@ -15,6 +15,7 @@ import { mutsumiBalanceStatus, mutsumiBalanceValue } from './mutsumi-balance';
 import { MUTSUMI_OWNER_ID } from './strategy';
 import { storyNpcPeople } from './npc-world';
 import { GROUP_STICKER_TOKENS } from './group-stickers';
+import { openingPhoneGroups, openingPhoneId, openingPhoneLines } from './viewpoint-opening-messages';
 
 export interface ContactProposal {
   kind: 'contact' | 'group';
@@ -99,7 +100,7 @@ function unique<T>(rows: T[], key: (row: T) => string): T[] {
 function ensure(s: WorldState): NpcPhoneState { return s.protagonists!.npcPhone ??= empty(); }
 const RENAKO_BUILTIN_GROUP_REQUEST_ID = 'builtin-watanare-quintet';
 function isBuiltinGroup(g: PhoneGroup): boolean {
-  return g.owner === 'renako' && g.id === WATANARE_GROUP_ID && g.requestId === RENAKO_BUILTIN_GROUP_REQUEST_ID && g.joinedAt === 0 && g.joinedAfter === 0;
+  return openingPhoneGroups[g.owner] === g.id && g.requestId === 'builtin-' + g.id && g.joinedAt === 0 && g.joinedAfter === 0;
 }
 function effectiveGroups(social: NpcPhoneState, who: ProtagonistId): PhoneGroup[] {
   if (who === 'renako' && !social.groups.some(g => g.owner === 'renako' && g.id === WATANARE_GROUP_ID)) {
@@ -268,6 +269,8 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
           replies.length !== m.responsePlan.filter(p => p.status === 'answered').length ||
           m.responsePlan.some(p => replies.filter(r => r.speakerId === p.id).length !== (p.status === 'answered' ? 1 : 0))) fail('群聊回复计划不一致');
       } else if (replies.length !== (m.status === 'answered' ? 1 : 0)) fail('短信回复数量不一致');
+    } else if (m.replyTo === null && m.status === 'answered' && m.responderId === null && isOpeningPhoneLine(m)) {
+      // Authored opening messages have no earlier player send.
     } else if (m.replyTo === null && (m.id === 'auto:' + m.owner + ':' + m.at || /:phone:\d+$/.test(m.id)) && m.channel === 'npc' && m.speakerId === m.targetId && m.status === 'answered' && m.responderId === null) {
       // Strictly shaped unsolicited DM, sent on the NPC's own initiative or in a story turn: no parent send.
     } else if (m.status !== 'answered' || m.responderId !== null || !messages.some(parent => parent.id === m.replyTo && parent.owner === m.owner &&
@@ -283,6 +286,43 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
   }),p=>p.owner+':'+p.npcId);
   if (options.retireControlled) retireControlledNpcThreads(result);
   return result;
+}
+
+function isOpeningPhoneLine(m: NpcTextMessage): boolean {
+  const line = openingPhoneLines.find(row => openingPhoneId(row.key) === m.id);
+  if (!line || m.owner !== line.owner || m.speakerId !== line.speakerId || m.text !== line.text) return false;
+  return line.group
+    ? m.channel === 'group' && m.targetId === openingPhoneGroups[line.owner] && (m.unreadFor ?? []).every(who => who === line.owner)
+    : m.channel === 'npc' && m.targetId === line.speakerId;
+}
+
+/** Called only by new-game creation. Visiting a phone or reloading an old save never writes an opening message. */
+export function seedOpeningPhone(s: WorldState): void {
+  const social = ensure(s);
+  const now = gameMinute(s);
+  for (const who of PROTAGONISTS) {
+    const groupId = openingPhoneGroups[who], group = groupId ? residentGroupById(groupId) : null;
+    if (group && !social.groups.some(row => row.id === group.id && row.owner === who)) {
+      social.groups.push({ id: group.id, owner: who, name: group.name, memberIds: [...group.memberIds],
+        requestId: 'builtin-' + group.id, joinedAt: 0, joinedAfter: 0 });
+    }
+  }
+  for (const line of [...openingPhoneLines].sort((a,b)=>b.ago-a.ago)) {
+    const id = openingPhoneId(line.key);
+    if (social.messages.some(row=>row.id===id)) continue;
+    const group = line.group ? activeGroups(social,line.owner).find(g=>g.id===openingPhoneGroups[line.owner]) : undefined;
+    const contact = line.group ? undefined : contactFor(s,line.owner,line.speakerId);
+    if (line.group ? !group?.memberIds.includes(line.speakerId) : !contact) return fail('开场消息的联系人或群成员不一致');
+    const at = Math.max(0,now-line.ago);
+    social.messages.push({ id, owner:line.owner, channel:line.group?'group':'npc', targetId:group?.id??line.speakerId,
+      direction:'incoming', speakerId:line.speakerId, responderId:null, text:line.text, at, replyTo:null,
+      status:'answered', ...(group?{unreadFor:line.read?[]:[line.owner]}:{}) });
+    if (contact) {
+      const day = Math.floor(at/1440)+1, minuteOfDay=at%1440;
+      const stamp = `第 ${day} 天 ${String(Math.floor(minuteOfDay/60)).padStart(2,'0')}:${String(minuteOfDay%60).padStart(2,'0')}`;
+      personState(s,line.owner).phone.push({id,npcId:contact.id,text:line.text,at:stamp,read:!!line.read});
+    }
+  }
 }
 
 /** Called when an existing resident becomes a controllable protagonist. */

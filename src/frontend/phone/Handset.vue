@@ -3,13 +3,12 @@ import {computed,nextTick,onMounted,onBeforeUnmount,ref,toRaw,watch} from 'vue';
 import type {ShellActions,ShellModel} from '../types';
 import {activeProtagonist,defaultPhoneAppearance,enableProtagonists,gameMinute,protagonistNames,type PhoneAppearance} from '../../runtime/protagonist-world';
 import {resolveWeather,weatherNarrative} from '../../runtime/weather';
-import {inboxMinute} from '../../runtime/game-calendar';
 import {handsetClock} from '../phone-game-clock';
 import {spatialPhoneLease} from '../phone-spatial';
 import {phoneModels} from '../phone-spatial-model';
 import {livehousePhoneView} from '../../runtime/livehouse';
 import {art,icon} from './art';
-import {phoneThreads} from './inbox';
+import {unreadLockPreview} from './inbox';
 import {dayLabel,minuteLabel,whenLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
@@ -57,9 +56,9 @@ const upcoming=computed(()=>{const now=gameMinute(props.model.state);
     .slice(0,appearance.value.layout==='focus'?3:1).map(e=>({id:e.id,title:e.title,when:`${dayLabel(e.start,now)} ${minuteLabel(e.start)}`}));});
 // Previews on the lock screen never mark anything as read.
 const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)return [];
-  const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)),now=gameMinute(state),threads=phoneThreads(state);
-  return state.phone.filter(m=>!m.read).slice(-3).reverse().map(m=>{const thread=threads.find(t=>t.contactId===m.npcId),name=thread?.name??'新消息';
-    return {id:m.id,name,text:m.text,when:whenLabel(inboxMinute(m.at),now),avatar:thread?art.avatars[thread.id.slice(thread.id.indexOf(':')+1)]:undefined};});});
+  const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)), now=gameMinute(state);
+  return unreadLockPreview(state).map(row=>({id:row.id,name:row.name,text:row.text,when:whenLabel(row.at,now),
+    avatar:row.avatarKey?art.avatars[row.avatarKey]:undefined}));});
 function go(id:Page,key='',editor=false){if(id!==page.value)themePreview.value=undefined;page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
 function back() {
   if (lockedScreen.value) return false;

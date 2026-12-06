@@ -1,5 +1,5 @@
 import type { WorldState } from '../frontend/types';
-import { npcPhoneView } from './npc-phone';
+import { groupUnread, npcPhoneView } from './npc-phone';
 import { activeProtagonist, gameMinute, personState, protagonistNames } from './protagonist-world';
 
 /**
@@ -34,6 +34,7 @@ export function storySmsContext(state: WorldState) {
     channel: 'protagonist' as const,
     with: protagonistNames[m.from === owner ? m.to : m.from],
     direction: m.from === owner ? 'outgoing' as const : 'incoming' as const,
+    speaker: undefined,
     at: m.at,
     text: m.text,
     // An incoming message being delivered is not proof the player opened it.
@@ -45,23 +46,26 @@ export function storySmsContext(state: WorldState) {
   const social = npcPhoneView(state, owner);
   const contacts = new Map(social.contacts.map(c => [c.id, c.name] as const));
   const groups = new Map(social.groups.map(g => [g.id, g.name] as const));
+  const unreadGroups = new Set(groupUnread(state).map(m=>m.id));
   const npcMessages = social.messages.map(m => ({
     id: m.id,
     channel: m.channel,
     with: m.channel === 'group' ? groups.get(m.targetId) ?? '群聊' : contacts.get(m.targetId) ?? '联系人',
     direction: m.direction,
+    speaker: m.channel === 'group' ? m.speakerName : undefined,
     at: m.at,
     text: m.text,
     receipt: m.direction === 'outgoing'
       ? smsReadReceipt(m.at, now, m.status === 'answered')
-      : received.has(m.id) ? (received.get(m.id) ? 'read' as const : 'unread' as const) : 'received' as const,
+      : m.channel === 'group' ? (unreadGroups.has(m.id) ? 'unread' as const : 'read' as const)
+        : received.has(m.id) ? (received.get(m.id) ? 'read' as const : 'unread' as const) : 'received' as const,
   }));
   // Bounded context: full histories remain in the save and in dedicated SMS
   // reply prompts, while ordinary narrative receives only the latest facts.
   return [...canonical, ...npcMessages]
     .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
     .slice(-24)
-    .map(({ channel, with: peer, direction, at, text, receipt }) => ({
-      channel, peer, direction, at, text: text.slice(0, 400), receipt,
+    .map(({ channel, with: peer, direction, speaker, at, text, receipt }) => ({
+      channel, peer, direction, ...(speaker ? { speaker } : {}), at, text: text.slice(0, 400), receipt,
     }));
 }

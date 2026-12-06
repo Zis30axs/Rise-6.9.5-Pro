@@ -1,7 +1,9 @@
 import type { WorldState } from '../types';
 import { mergeInbox } from './phone-history';
 import { activeProtagonist, otherProtagonists, protagonistNames } from '../../runtime/protagonist-world';
-import { npcPhoneView } from '../../runtime/npc-phone';
+import { groupUnread, npcPhoneView } from '../../runtime/npc-phone';
+import { inboxMinute } from '../../runtime/game-calendar';
+import { groupMessagePreview } from '../../runtime/group-stickers';
 import { smsReadReceipt } from '../../runtime/phone-sms';
 import { gameMinute, personState } from '../../runtime/protagonist-world';
 import { savedPhonePerspectives, type PhonePerspective } from '../../runtime/phone-scene';
@@ -43,4 +45,22 @@ export function threadBubbles(s: WorldState, thread: HandsetThread): HandsetBubb
     if (bubble) (bubble.scenes ??= []).push(scene);
   }
   return mergeInbox(rows,s.phone.filter(m=>m.npcId===thread.contactId),(m,at)=>({id:m.id,text:m.text,outgoing:false,speaker:thread.name,at}));
+}
+
+/** Read-only lock screen view. Opening the phone doesn't consume a group or private unread. */
+export function unreadLockPreview(s: WorldState) {
+  const me=activeProtagonist(s), threads=new Map(phoneThreads(s).map(t=>[t.contactId,t]));
+  const unread=new Set(groupUnread(s).map(row=>row.id));
+  const groups=npcPhoneView(s,me).messages.flatMap(m=>{
+    const t=threads.get('group:'+m.targetId);
+    return m.channel==='group'&&unread.has(m.id)&&t
+      ? [{id:m.id,name:t.name,text:m.speakerName+'：'+groupMessagePreview(m.text),at:m.at,avatarKey:m.speakerId}]
+      : [];
+  });
+  const personal=s.phone.filter(m=>!m.read).map(m=>{
+    const t=threads.get(m.npcId);
+    return {id:m.id,name:t?.name??'新消息',text:m.text,at:inboxMinute(m.at),
+      avatarKey:t?.id.slice(t.id.indexOf(':')+1)};
+  });
+  return [...personal,...groups].reverse().sort((a,b)=>b.at-a.at).slice(0,3);
 }
