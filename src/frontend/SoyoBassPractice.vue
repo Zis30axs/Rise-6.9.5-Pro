@@ -4,15 +4,38 @@ import type { activityStatSummary } from './activity-receipt';
 
 export type BassPracticeEntry =
   | { line: string; phase: 'intro' | 'playing' }
-  | {
+  | ({
       line: string;
       phase: 'result';
       minutes: number;
-      practiceMode: BassPracticeMode;
       changes: ReturnType<typeof activityStatSummary>;
       energy: string;
       endedAt: string;
-    };
+    } & (
+      | { practiceMode: BassPracticeMode; teaActivity?: never }
+      | { teaActivity: SoyoTeaActivity; practiceMode?: never }
+    ));
+
+export type SoyoTeaActivity = 'soyo-brew-tea' | 'soyo-mother-chat';
+export function isSoyoTeaActivity(id: string): id is SoyoTeaActivity {
+  return id === 'soyo-brew-tea' || id === 'soyo-mother-chat';
+}
+
+export const soyoTeaLines = [
+  '嗯……等它凉一点，佛手柑的香气反而更清楚了。',
+  '第一口先不加糖吧。我想试试今天泡得怎么样。',
+  '杯子还暖着呢。再坐一小会儿也没关系吧。',
+  '这次泡得稍微浓了点……再添一点热水好了。',
+  '刚才还在想要做什么来着……算了，喝完再说吧。',
+  '每次闻到这个味道，总觉得总算到家了。',
+  '这只杯子拿着正好。难怪每次都下意识拿它。',
+  '啊，茶叶忘了滤出来。还好，还没有泡得太涩。',
+] as const;
+
+export function nextSoyoTeaLine(previous: string): string {
+  const choices = soyoTeaLines.filter(line => line !== previous);
+  return choices[Math.floor(Math.random() * choices.length)];
+}
 
 const lines = [
   '嗯……刚才换弦的声音有点大。那两小节，再来一次吧。',
@@ -34,6 +57,8 @@ export function nextBassPracticeLine(previous: string): string {
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import illustration from '../../assets/story-cg/soyo-bass-practice.webp?inline';
+// 用户选定的品茶图，保留原构图，仅转换为轻量 WebP。
+import teaIllustration from '../../assets/story-cg/soyo-tea.webp?inline';
 
 const props = defineProps<{ entry: BassPracticeEntry }>();
 const emit = defineEmits<{ confirm: [mode: BassPracticeMode]; close: [] }>();
@@ -47,19 +72,21 @@ watch(() => props.entry.phase, phase => {
 </script>
 
 <template>
-  <article class="soyo-bass-practice" :data-phase="entry.phase" aria-label="素世的贝斯练习">
+  <article class="soyo-bass-practice" :data-phase="entry.phase" :aria-label="entry.phase === 'result' && entry.teaActivity ? '素世品茶' : '素世的贝斯练习'">
     <div ref="scroller" class="soyo-bass-thread">
       <template v-if="entry.phase === 'result'">
         <div class="soyo-coda-scene">
-          <img :src="illustration" alt="穿着月之森校服的素世坐在窗边，手指搭在贝斯琴弦上。" />
+          <img v-if="entry.teaActivity" data-soyo-tea-cg :src="teaIllustration" alt="穿着月之森冬服的素世端起茶杯。" />
+          <img v-else :src="illustration" alt="穿着月之森校服的素世坐在窗边，手指搭在贝斯琴弦上。" />
           <div class="soyo-coda-voice">
             <strong>长崎素世</strong>
             <p>“{{ entry.line }}”</p>
           </div>
         </div>
-        <section class="soyo-coda-record" data-bass-receipt aria-label="本次练习效果">
+        <section class="soyo-coda-record" :data-bass-receipt="entry.teaActivity ? undefined : ''"
+          :data-tea-receipt="entry.teaActivity" :aria-label="entry.teaActivity ? '本次茶歇效果' : '本次练习效果'">
           <header class="soyo-coda-heading">
-            <h2>练习结束</h2>
+            <h2>{{ entry.teaActivity ? '茶歇结束' : '练习结束' }}</h2>
             <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.1"/><path d="M10 5.6V10l3.2 1.8"/></svg>{{ entry.minutes }} 分钟</span>
           </header>
           <dl v-if="entry.changes.primary.length" class="soyo-coda-metrics">
@@ -68,7 +95,7 @@ watch(() => props.entry.phase, phase => {
             </div>
           </dl>
           <details open class="soyo-coda-details">
-            <summary>{{ entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
+            <summary>{{ entry.teaActivity ? '茶歇详情' : entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
             <dl>
               <div v-for="chip in entry.changes.secondary" :key="chip.label"><dt>{{ chip.label }}</dt><dd>{{ chip.text }}</dd></div>
               <div><dt>当前精力</dt><dd>{{ entry.energy }}</dd></div>

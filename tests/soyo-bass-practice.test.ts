@@ -112,3 +112,44 @@ it('自然语言照谱给正在练习的另一位主角记跨专业乐理，拒�
   expect(instrumentSkill(broke)).toBe(0);
   expect(broke.academics?.lastGain).toBeNull();
 });
+
+it('两种茶歇共享插画和台词池，各自只结算一次', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
+  const state = reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' });
+  const model = reactive({ state, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
+  const dispatch = vi.fn((action: WorldAction) => { model.state = reduceState(toRaw(model.state), action); });
+  const root = document.body.appendChild(document.createElement('div'));
+  const app = createApp(App, { model, actions: { dispatch } as unknown as ShellActions });
+  try {
+    app.mount(root);
+    const minute = () => model.state.clock.day * 1440 + model.state.clock.hour * 60 + model.state.clock.minute;
+    const image = () => root.querySelector('[data-soyo-tea-cg]')?.getAttribute('src');
+    const line = () => root.querySelector('.soyo-coda-voice p')?.textContent;
+    let previousImage: string | null | undefined;
+    let previousLine: string | null | undefined;
+    for (const [id, minutes] of [['soyo-brew-tea', 20], ['soyo-mother-chat', 25]] as const) {
+      const before = minute();
+      const button = root.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${id}"]`)!;
+      button.click(); button.click();
+      await vi.waitFor(() => expect(root.querySelector(`[data-tea-receipt="${id}"]`)?.textContent).toContain(`${minutes} 分钟`));
+      expect(image()).toBeTruthy();
+      expect(line()).toBeTruthy();
+      if (previousImage) expect(image()).toBe(previousImage);
+      expect(line()).not.toBe(previousLine);
+      previousImage = image();
+      previousLine = line();
+      expect(minute() - before).toBe(minutes);
+      expect(root.querySelector('[data-bass-receipt], [data-practice-mode], [data-room-activity-receipt]')).toBeNull();
+      root.querySelector<HTMLButtonElement>('.soyo-bass-next')!.click();
+      await nextTick();
+      expect(root.querySelector('[data-soyo-tea-cg]')).toBeNull();
+      expect(minute() - before).toBe(minutes);
+    }
+    expect(dispatch.mock.calls.map(([action]) => action).filter(action => action.type === 'interior_interact'))
+      .toEqual([{ type: 'interior_interact', interactionId: 'soyo-brew-tea' }, { type: 'interior_interact', interactionId: 'soyo-mother-chat' }]);
+  } finally {
+    app.unmount(); root.remove(); vi.unstubAllGlobals();
+  }
+});
