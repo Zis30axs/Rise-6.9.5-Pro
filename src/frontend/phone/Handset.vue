@@ -8,6 +8,7 @@ import {spatialPhoneLease} from '../phone-spatial';
 import {phoneModels} from '../phone-spatial-model';
 import {livehousePhoneView} from '../../runtime/livehouse';
 import {art,icon} from './art';
+import {handsetGroupAvatar} from './group-avatar';
 import {unreadLockPreview} from './inbox';
 import {dayLabel,minuteLabel,whenLabel} from './session';
 import Avatar from './Avatar.vue';
@@ -58,7 +59,7 @@ const upcoming=computed(()=>{const now=gameMinute(props.model.state);
 const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)return [];
   const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)), now=gameMinute(state);
   return unreadLockPreview(state).map(row=>({id:row.id,name:row.name,text:row.text,when:whenLabel(row.at,now),
-    avatar:row.avatarKey?art.avatars[row.avatarKey]:undefined}));});
+    avatar:row.avatarKey?.startsWith('group:')?handsetGroupAvatar(row.avatarKey,art.avatars):row.avatarKey?art.avatars[row.avatarKey]:undefined}));});
 function go(id:Page,key='',editor=false){if(id!==page.value)themePreview.value=undefined;page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
 function back() {
   if (lockedScreen.value) return false;

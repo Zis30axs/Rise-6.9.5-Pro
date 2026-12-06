@@ -54,7 +54,7 @@ export function unreadLockPreview(s: WorldState) {
   const groups=npcPhoneView(s,me).messages.flatMap(m=>{
     const t=threads.get('group:'+m.targetId);
     return m.channel==='group'&&unread.has(m.id)&&t
-      ? [{id:m.id,name:t.name,text:m.speakerName+'：'+groupMessagePreview(m.text),at:m.at,avatarKey:m.speakerId}]
+      ? [{id:m.id,name:t.name,text:m.speakerName+'：'+groupMessagePreview(m.text),at:m.at,avatarKey:t.id}]
       : [];
   });
   const personal=s.phone.filter(m=>!m.read).map(m=>{

@@ -11,6 +11,7 @@ import type {ShellActions,ShellModel,ContactProfileDraft} from '../types';
 import {phoneThreads,threadBubbles,type HandsetThread} from './inbox';
 import {dayLabel,minuteLabel,useHandset,whenLabel} from './session';
 import {art} from './art';
+import {handsetGroupAvatar} from './group-avatar';
 import {GROUP_STICKER_PACKS,groupMessageParts,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
 import {groupStickerSource} from './group-sticker-art';
 import Avatar from './Avatar.vue';
@@ -26,7 +27,7 @@ const notifications=computed(()=>state.value.protagonists!.devices[owner].notifi
 const typing=computed(()=>!!props.model.phoneReplyFor&&rows.value.some(r=>r.outgoing&&r.id===props.model.phoneReplyFor));
 const latest=computed(()=>[...rows.value].reverse().find(r=>r.outgoing && r.reply && !music.value.invitations.some(i=>i.messageId===r.id&&i.status==='cancelled')));
 const profile=ref<ContactProfileDraft>({name:'',summary:'',portraitId:'deepseek'}), drafts=ref<Record<string,string>>({}), box=ref<HTMLElement>();
-const authoredAvatarOf=(t:HandsetThread)=>art.avatars[t.id.slice(t.id.indexOf(':')+1)];
+const authoredAvatarOf=(t:HandsetThread)=>t.id.startsWith('group:')?handsetGroupAvatar(t.id,art.avatars):art.avatars[t.id.slice(t.id.indexOf(':')+1)];
 const portraitAvatarOf=(t:HandsetThread)=>staticNpcPortraitSource(state.value.contacts.find(c=>c.id===t.contactId)?.portraitId);
 const avatarOf=(t:HandsetThread)=>authoredAvatarOf(t)??portraitAvatarOf(t);
 const usesFullSprite=(t:HandsetThread)=>!authoredAvatarOf(t)&&!!portraitAvatarOf(t);
@@ -90,7 +91,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
   <button type="button" :disabled="model.busy||working" @click="run(async()=>{profile.summary=await actions.generatePhoneIntro!(profile)})">写一段介绍</button><button class="hs-primary" :disabled="model.busy||working">保存名片</button></form>
 
 <form v-else-if="groupForm" class="hs-form hs-card ms-group" @submit.prevent="formGroup?renameGroup():createGroup()">
-  <div class="ms-editor-head"><Avatar :name="groupForm.name||'群'"/><h3>{{formGroup?'群聊设置':'发起群聊'}}</h3></div>
+  <div class="ms-editor-head"><Avatar :name="groupForm.name||'群'" :src="handsetGroupAvatar(groupForm.groupId??'',art.avatars)"/><h3>{{formGroup?'群聊设置':'发起群聊'}}</h3></div>
   <template v-if="!formGroup||formGroup.custom">
     <label>群名<input v-model="groupForm.name" required :maxlength="CUSTOM_GROUP_LIMITS.name" placeholder="给群起个名字"></label>
     <button v-if="formGroup" class="hs-primary" :disabled="model.busy||working||!groupForm.name.trim()||groupForm.name.trim()===formGroup.name">保存群名</button>
