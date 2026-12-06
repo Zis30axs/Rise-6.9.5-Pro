@@ -257,6 +257,16 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
   return people.filter(person => !isNpcUnderCourtRestriction(state,person.id,state.clock.day,state.clock.hour));
 }
 
+/** A shared tea break requires the mother in the current room, not just a contact or a home address. */
+export function isInteriorInteractionAvailable(
+  state: WorldState, interactionId: string, population?: readonly WorldScenePerson[],
+): boolean {
+  if (interactionId !== 'soyo-mother-chat') return true;
+  return state.interior?.roomId === 'soyo-house' &&
+    (population ?? worldScenePeople(state)).some(person =>
+      person.id === 'nagasaki-mother' && isSameScenePlace(person, 'soyo-house', true));
+}
+
 /** Rendering, talk targeting and model context share the same saved population. */
 export function worldSceneRoster(state: WorldState, population = worldScenePeople(state)) {
   const position = worldScenePosition(state);

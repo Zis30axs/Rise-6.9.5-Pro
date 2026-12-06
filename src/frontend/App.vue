@@ -106,7 +106,7 @@ import { resolveWeather, WEATHER_EFFECTS } from '../runtime/weather';
 import { gameCalendarOccasions } from '../runtime/japan-calendar-events';
 import { getAdjacentLocations } from '../runtime/location-links';
 import { getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonLabel } from '../runtime/scene-context';
-import { worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
+import { isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
 import type { PlayerState, ShellActions, ShellModel } from './types';
 import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
 import { instrumentSkill } from '../runtime/livehouse-visit';
@@ -462,6 +462,8 @@ function endDrawerDrag(e: PointerEvent) {
 
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
+const availableRoomInteractions = computed(() => (currentRoom.value?.interactions ?? [])
+  .filter(item => isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const academicProgress = computed(() => getAcademicProgress(props.model.state.academics, studySubjectId.value));
 const bookReadingAvailable = computed(() => !!bookReadingVenueAt(props.model.state));
@@ -588,7 +590,7 @@ const hasHereActions = computed(() =>
   Boolean(
     (props.model.state.locationId === 'court-hearing' && props.model.state.courtroom?.active) ||
     nearbyPeople.value.length ||
-    currentRoom.value?.interactions.length ||
+    availableRoomInteractions.value.length ||
     currentRoom.value?.id === LAW_OFFICE_ID ||
     (!currentRoom.value && props.model.state.locationId === 'courthouse') ||
     kitchenAvailable.value ||
@@ -1108,7 +1110,7 @@ async function finishBassPractice(practiceMode: BassPracticeMode) {
 }
 async function quickRoomActivity(interactionId: string) {
   if (soyoScene.value || pendingSoyoHome || props.model.busy || !props.model.state.academics) return;
-  const interaction = currentRoom.value?.interactions.find(item => item.id === interactionId);
+  const interaction = availableRoomInteractions.value.find(item => item.id === interactionId);
   if (!interaction) return;
   if (!approachNovelActivity(interactionId)) return;
   closeWindow(false);
@@ -1639,7 +1641,7 @@ onBeforeUnmount(() => {
               </button>
             </template>
 
-            <button v-for="activity in currentRoom?.interactions ?? []" :key="'act-' + activity.id"
+            <button v-for="activity in availableRoomInteractions" :key="'act-' + activity.id"
               type="button" class="hchip" :data-place-activity="activity.id"
               :disabled="hereActivityDisabled(activity.id)"
               :title="hereActivityBlockedReason(activity.id) ?? activity.description"

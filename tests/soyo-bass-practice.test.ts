@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createApp, nextTick, reactive, toRaw } from 'vue';
 import App from '../src/frontend/App.vue';
+import PlaceActions from '../src/frontend/PlaceActions.vue';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
 import { applyStoryActions, createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
@@ -118,6 +119,7 @@ it('两种茶歇共用插画，沙发小憩用独立插画，且每次只结算�
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
   const state = reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' });
+  state.clock = { ...state.clock, hour: 18, minute: 0 };
   const model = reactive({ state, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
   const dispatch = vi.fn((action: WorldAction) => { model.state = reduceState(toRaw(model.state), action); });
   const root = document.body.appendChild(document.createElement('div'));
@@ -171,5 +173,37 @@ it('两种茶歇共用插画，沙发小憩用独立插画，且每次只结算�
         { type: 'interior_interact', interactionId: 'soyo-mother-chat' }, sofa, sofa]);
   } finally {
     app.unmount(); root.remove(); vi.unstubAllGlobals();
+  }
+});
+
+it('妈妈离开客餐厅就移除两处茶歇入口，文字与直接动作也不能结算', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
+  const home = reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' });
+  const away = { ...home, clock: { ...home.clock, hour: 12, minute: 0 } };
+  const present = { ...home, clock: { ...home.clock, hour: 18, minute: 0 } };
+  const interactionId = 'soyo-mother-chat';
+  expect(() => reduceState(away, { type: 'interior_interact', interactionId })).toThrow(/妈妈现在不在客餐厅/);
+  expect(() => applyStoryActions(away, [{ type: 'interact', interactionId }])).toThrow(/妈妈现在不在客餐厅/);
+  const arrived = reduceState(present, { type: 'novel_approach', interactionId });
+  expect(reduceState(arrived, { type: 'interior_interact', interactionId }).clock.minute).toBe(25);
+  const model = reactive({ state: away, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
+  const reader = document.body.appendChild(document.createElement('div'));
+  const catalog = document.body.appendChild(document.createElement('div'));
+  const app = createApp(App, { model, actions: { dispatch: vi.fn() } as unknown as ShellActions });
+  const place = createApp(PlaceActions, { model, catalog: true });
+  try {
+    app.mount(reader); place.mount(catalog);
+    for (const root of [reader, catalog]) {
+      expect(root.querySelector('[data-place-activity="soyo-brew-tea"]')).toBeTruthy();
+      expect(root.querySelector('[data-place-activity="soyo-mother-chat"]')).toBeNull();
+    }
+    model.state = present; await nextTick();
+    for (const root of [reader, catalog]) expect(root.querySelector('[data-place-activity="soyo-mother-chat"]')).toBeTruthy();
+    model.state = away; await nextTick();
+    for (const root of [reader, catalog]) expect(root.querySelector('[data-place-activity="soyo-mother-chat"]')).toBeNull();
+  } finally {
+    app.unmount(); place.unmount(); reader.remove(); catalog.remove(); vi.unstubAllGlobals();
   }
 });

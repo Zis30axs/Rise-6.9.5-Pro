@@ -36,7 +36,7 @@ import type { Bridge, GeneratedStory, StoryGenerationOptions, WorldState } from 
 import { isParisLocation, parisLocalClock } from './paris';
 import { californiaLocalClock, isCaliforniaLocalLocation } from './california';
 import { createNewGameState, locations, novelDestinations, parseState, STATE_LIMITS } from './model';
-import { protagonistCity, residentCurrentLocationId, residentEncounterCityBlock, worldSceneContext } from './world-presence';
+import { isInteriorInteractionAvailable, protagonistCity, residentCurrentLocationId, residentEncounterCityBlock, worldSceneContext } from './world-presence';
 import { parseGeneratedStory, STORY_ACTION_LIMITS } from './story-protocol';
 import { loadStoryApiSettings, requestStoryFromCustomApi } from './story-api';
 import { applyMandatoryStoryTagContract } from './story-tag-contract';
@@ -712,7 +712,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           ...(storeAvailability.available ? {} : { storeItems: topics.shopping ? minimalStore : storeNameIndex }),
           rooms: catalogLines(campusInteriors.map(room => [room.id, `${room.label}@${room.parentLocationId}`])),
           roomInteractions: campusInteriors.filter(room => room.id === snapshot.interior?.roomId || topics.room)
-            .map(room => ({ roomId: room.id, interactions: room.interactions.map(({ id, label, description, minutes, energyDelta }) => ({ id, label, description, minutes, energyDelta })) })),
+            .map(room => ({ roomId: room.id, interactions: room.interactions
+              .filter(item => isInteriorInteractionAvailable(snapshot, item.id))
+              .map(({ id, label, description, minutes, energyDelta }) => ({ id, label, description, minutes, energyDelta })) })),
           majors: topics.study ? catalogLines(academicMajors.map(major => [major.id, major.name])) : '',
           subjects: topics.study ? catalogLines(academicMajors.flatMap(major => major.subjects.map(subject => [subject.id, `${subject.name}@${major.id}`]))) : '',
         },

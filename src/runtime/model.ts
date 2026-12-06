@@ -16,7 +16,7 @@ import { commitStrategyCommand, projectTrainingSpirits } from './strategy-world'
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
-import { protagonistSceneId, residentEncounterCityBlock, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
+import { isInteriorInteractionAvailable, protagonistSceneId, residentEncounterCityBlock, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
 import { adjustedAffinity, availablePromotion, isConfessionStatus } from './affinity-tiers';
 import { applyConfession } from './confession';
 import { soyoInitialContacts } from './initial-contacts';
@@ -1982,6 +1982,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const room = getCampusInterior(next.interior.roomId)!;
       const interaction = room.interactions.find(item => item.id === action.interactionId);
       if (!interaction) throw new Error('这项交互不属于当前房间。');
+      const presenceState = worldAuthority?.protagonists ? { ...next, protagonists: worldAuthority.protagonists } : next;
+      if (!isInteriorInteractionAvailable(presenceState, interaction.id)) throw new Error('妈妈现在不在客餐厅，暂时不能一起喝茶。');
       if (action.practiceMode !== undefined && (interaction.id !== soyoBassPractice.id ||
         (action.practiceMode !== 'score' && action.practiceMode !== 'fingering'))) throw new Error('无效的练琴方式。');
       if (room.id === MARGO_CAFE_ROOM_ID) {
