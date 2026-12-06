@@ -85,7 +85,7 @@ export interface AcademicGain {
   at: string;
   /** Null means a 1.9 historical record without outcome evidence. */
   outcome: 'normal' | 'inspiration' | 'confusion' | null;
-  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | null;
+  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | 'soyo-house' | null;
   interactionId: string | null;
   energyConsumed: number | null;
   moraleChange: number | null;
@@ -242,7 +242,7 @@ export type WorldAction =
   | { type: 'air_traffic_tick'; now: number }
   | { type: 'enter_interior'; roomId: string }
   | { type: 'leave_interior' }
-  | { type: 'interior_interact'; interactionId: string; registration?: import('../runtime/livehouse').BandRegistrationInput; booking?: import('../runtime/livehouse').BookingInput }
+  | { type: 'interior_interact'; interactionId: string; practiceMode?: import('../runtime/campus-interiors').BassPracticeMode; registration?: import('../runtime/livehouse').BandRegistrationInput; booking?: import('../runtime/livehouse').BookingInput }
   | { type: 'interior_rest'; optionId: string }
   | { type: 'interior_study'; interactionId: string; optionId: string; subjectId: string }
   | { type: 'read_subject'; subjectId: string; optionId: string }
@@ -304,7 +304,7 @@ export type StoryAction =
   | { type: 'mutsumi_balance'; delta: number; reason: string }
   | { type: 'equip' | 'unequip'; itemId: string; slot?: import('../runtime/equipment').EquipmentSlot | null }
   | { type: 'use'; itemId: string }
-  | { type: 'interact'; interactionId: string }
+  | { type: 'interact'; interactionId: string; practiceMode?: import('../runtime/campus-interiors').BassPracticeMode }
   | { type: 'study'; subjectId: string; minutes: number }
   | { type: 'schedule'; title: string; locationId: string; time: string }
   | { type: 'complete_schedule'; id: string }

@@ -2,8 +2,12 @@ import { expect, it, vi } from 'vitest';
 import { createApp, nextTick, reactive, toRaw } from 'vue';
 import App from '../src/frontend/App.vue';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
-import { createInitialState, reduceState } from '../src/runtime/model';
-import { enableProtagonists } from '../src/runtime/protagonist-world';
+import { applyStoryActions, createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
+
+import { emptyLivehouseVisit, instrumentSkill, prepareLivehouseService } from '../src/runtime/livehouse-visit';
+import { validateStoryActions } from '../src/runtime/story-actions';
+import { MAX_ACADEMIC_POINTS } from '../src/runtime/academics';
 
 it('先展示练琴插画和台词，返回不耗时，继续只完成一次练习', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
@@ -32,12 +36,16 @@ it('先展示练琴插画和台词，返回不耗时，继续只完成一次练�
     practice().click(); await nextTick();
     expect(scene().querySelector('p')!.textContent).not.toBe(firstLine);
     const secondLine = scene().querySelector('p')!.textContent;
-    const confirm = scene().querySelector<HTMLButtonElement>('.soyo-bass-next')!;
+    const confirm = scene().querySelector<HTMLButtonElement>('[data-practice-mode="score"]')!;
     confirm.click(); confirm.click();
     await vi.waitFor(() => expect(scene().querySelector('[data-bass-receipt]')?.textContent).toContain('35 分钟'));
     expect(scene().querySelector('.soyo-coda-voice p')?.textContent).toBe(secondLine);
     expect(scene().querySelector('[data-bass-receipt] h2')?.textContent).toBe('练习结束');
-    expect(scene().querySelector('.soyo-coda-metrics dt')).toBeTruthy();
+    const metrics = Array.from(scene().querySelectorAll('.soyo-coda-metrics > div'), row =>
+      [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent]);
+    expect(metrics).toContainEqual(['乐器熟练度', '+4']);
+    expect(metrics).toContainEqual(['基础乐理', '+7']);
+    expect(model.state.academics?.lastGain?.points).toBe(7);
     const details = scene().querySelector<HTMLDetailsElement>('details')!;
     expect(details.open).toBe(true);
     const detailRows = Array.from(details.querySelectorAll('dl > div'), row =>
@@ -53,4 +61,54 @@ it('先展示练琴插画和台词，返回不耗时，继续只完成一次练�
   } finally {
     app.unmount(); root.remove(); vi.unstubAllGlobals();
   }
+});
+
+const exercise = { type: 'interior_interact', interactionId: 'soyo-bass-practice' } as const;
+
+function atMusicCorner() {
+  const student = reduceState(createInitialState(), { type: 'choose_academics', majorId: 'music' });
+  const home = reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' });
+  return reduceState(home, { type: 'novel_approach', interactionId: exercise.interactionId });
+}
+
+it('默认指法和显式指法收益相同，RiNG 读取同一熟练度，满级可继续照谱学乐理', () => {
+  const home = atMusicCorner();
+  const finger = reduceState(home, exercise);
+  expect(finger).toEqual(reduceState(home, { ...exercise, practiceMode: 'fingering' }));
+  expect(finger.academics).toEqual(home.academics);
+  expect(prepareLivehouseService(finger, 'livehouse-practice-1h')?.facts.skillBefore).toBe(4);
+  finger.livehouseVisit!.skill.soyo = 99;
+  const last = reduceState(finger, exercise);
+  expect(instrumentSkill(last)).toBe(100);
+  const score = parseState(reduceState(last, { ...exercise, practiceMode: 'score' }));
+  expect(instrumentSkill(score)).toBe(100);
+  expect(score.academics?.lastGain).toMatchObject({ subjectId: 'music-theory', points: 7, minutes: 35, channel: 'soyo-house' });
+  expect(score.academics?.subjects.filter(row => row.subjectId !== 'music-theory').every(row => row.points === 0)).toBe(true);
+  const full = score.academics!.subjects.find(row => row.subjectId === 'music-theory')!;
+  full.points = MAX_ACADEMIC_POINTS - 0.25;
+  score.academics!.lastGain!.totalPoints = full.points;
+  const capped = parseState(reduceState(score, { ...exercise, practiceMode: 'score' }));
+  expect(capped.academics?.lastGain).toMatchObject({ points: 0.25, totalPoints: MAX_ACADEMIC_POINTS });
+  expect(reduceState(capped, { ...exercise, practiceMode: 'score' }).academics).toEqual(capped.academics);
+});
+
+it('自然语言照谱给正在练习的另一位主角记跨专业乐理，拒绝给其他互动附加练琴收益', () => {
+  let state = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'sakiko' });
+  state = reduceState(state, { type: 'choose_academics', majorId: 'law' });
+  state = reduceState(state, { type: 'novel_travel', locationId: 'soyo-house' });
+  const input = { type: 'interact', interactionId: exercise.interactionId, practiceMode: 'score' };
+  const actions = validateStoryActions([input], state);
+  const beforeSoyo = personState(state, 'soyo').academics;
+  const next = parseState(applyStoryActions(state, actions));
+  expect(next.livehouseVisit?.skill).toEqual({ ...emptyLivehouseVisit().skill, sakiko: 4 });
+  expect(personState(next, 'soyo').academics).toEqual(beforeSoyo);
+  expect(personState(next, 'sakiko').academics?.subjects).toContainEqual({ subjectId: 'music-theory', points: 7 });
+  expect(next.journal.at(-1)?.text).toContain('基础乐理 +7');
+  expect(() => validateStoryActions([{ ...input, interactionId: 'soyo-brew-tea' }], state)).toThrow();
+  expect(() => validateStoryActions([{ ...input, practiceMode: 'anything' }], state)).toThrow();
+  const broke = atMusicCorner();
+  broke.player.energy = 0;
+  expect(() => reduceState(broke, { ...exercise, practiceMode: 'score' })).toThrow(/精力不足/);
+  expect(instrumentSkill(broke)).toBe(0);
+  expect(broke.academics?.lastGain).toBeNull();
 });

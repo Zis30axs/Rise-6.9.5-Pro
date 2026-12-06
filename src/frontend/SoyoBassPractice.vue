@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { BassPracticeMode } from '../runtime/campus-interiors';
 import type { activityStatSummary } from './activity-receipt';
 
 export type BassPracticeEntry =
@@ -7,6 +8,7 @@ export type BassPracticeEntry =
       line: string;
       phase: 'result';
       minutes: number;
+      practiceMode: BassPracticeMode;
       changes: ReturnType<typeof activityStatSummary>;
       energy: string;
       endedAt: string;
@@ -34,7 +36,7 @@ import { onMounted, ref, watch } from 'vue';
 import illustration from '../../assets/story-cg/soyo-bass-practice.webp?inline';
 
 const props = defineProps<{ entry: BassPracticeEntry }>();
-const emit = defineEmits<{ confirm: []; close: [] }>();
+const emit = defineEmits<{ confirm: [mode: BassPracticeMode]; close: [] }>();
 const nextButton = ref<HTMLButtonElement>();
 const scroller = ref<HTMLElement>();
 onMounted(() => nextButton.value?.focus({ preventScroll: true }));
@@ -66,7 +68,7 @@ watch(() => props.entry.phase, phase => {
             </div>
           </dl>
           <details open class="soyo-coda-details">
-            <summary>练习详情</summary>
+            <summary>{{ entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
             <dl>
               <div v-for="chip in entry.changes.secondary" :key="chip.label"><dt>{{ chip.label }}</dt><dd>{{ chip.text }}</dd></div>
               <div><dt>当前精力</dt><dd>{{ entry.energy }}</dd></div>
@@ -86,10 +88,12 @@ watch(() => props.entry.phase, phase => {
     </div>
     <footer v-if="entry.phase !== 'playing'" class="soyo-bass-controls">
       <button v-if="entry.phase === 'intro'" type="button" class="soyo-bass-back" @click="emit('close')">返回</button>
-      <button ref="nextButton" type="button" class="soyo-bass-next" @click="entry.phase === 'intro' ? emit('confirm') : emit('close')">
-        {{ entry.phase === 'intro' ? '继续' : '回到故事' }}
-        <span v-if="entry.phase === 'intro'" aria-hidden="true">›</span>
-        <svg v-else viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg>
+      <div v-if="entry.phase === 'intro'" class="soyo-bass-choices" aria-label="练习方式" role="group">
+        <button ref="nextButton" type="button" class="soyo-bass-technique" data-practice-mode="fingering" @click="emit('confirm', 'fingering')">练指法</button>
+        <button type="button" class="soyo-bass-next" data-practice-mode="score" @click="emit('confirm', 'score')">照谱练习</button>
+      </div>
+      <button v-else ref="nextButton" type="button" class="soyo-bass-next" @click="emit('close')">
+        回到故事 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg>
       </button>
     </footer>
   </article>

@@ -25,6 +25,15 @@ export interface InteriorInteraction {
   moraleDelta?: number;
   result: string; prompt: string;
 }
+export type BassPracticeMode = 'fingering' | 'score';
+export const soyoBassPractice = {
+  id: 'soyo-bass-practice', label: '练习贝斯与低音提琴', description: '练 35 分钟指法或照谱弹奏，积累乐器熟练度；照谱练习也计入基础乐理。',
+  x: -2.4, z: 1.4, minutes: 35, energyDelta: -6, moraleDelta: 12, stressDelta: -10,
+  result: '在安静的高层公寓里抱起贝斯专注练习了三十五分钟，低沉平稳的弦音让心绪逐渐沉淀。',
+  prompt: '你在长崎家高层公寓练了三十五分钟贝斯。请承接日记中本次练习的方式与实际收获。'
+} as const satisfies InteriorInteraction;
+export const BASS_SCORE_THEORY_POINTS = 7;
+
 export interface BedRestOption extends InteriorInteraction {
   minMinutes: number;
   maxMinutes: number;
@@ -190,10 +199,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
       { id: 'soyo-dining-table', kind: 'desk', minX: 0.4, maxX: 2.8, minZ: -0.6, maxZ: 1.2 },
     ],
     interactions: [
-      { id: 'soyo-bass-practice', label: '练习贝斯与低音提琴', description: '在音乐角抱起贝斯专注练习指法与乐队曲目（35 分钟），精力 -6，精神 +12，压力 -10。',
-        x: -2.4, z: 1.4, minutes: 35, energyDelta: -6, moraleDelta: 12, stressDelta: -10,
-        result: '在安静的高层公寓里抱起贝斯专注练习了三十五分钟，低沉平稳的弦音让心绪逐渐沉淀。',
-        prompt: '你在长崎家高层公寓的音乐角练习了三十五分钟贝斯，程序已推进 35 分钟并扣除 6 点精力、提升精神与缓解压力。请根据现场继续叙述。' },
+      soyoBassPractice,
       { id: 'soyo-brew-tea', label: '冲泡伯爵红茶与香氛放松', description: '在开放式岛台冲泡温热的伯爵红茶并点亮木质调香氛（20 分钟），精力 +8，精神 +10，压力 -12，健康 +2。',
         x: 3.8, z: -1.4, minutes: 20, energyDelta: 8, moraleDelta: 10, stressDelta: -12, healthDelta: 2,
         result: '在开放式料理岛台前冲泡了香气舒缓的伯爵红茶，伴着淡雅的木质香氛小口慢饮，紧绷的神经渐渐柔和下来。',

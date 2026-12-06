@@ -12,7 +12,7 @@ const groups = computed(() => overview.value ? [
 const lastGain = computed(() => overview.value?.lastGain);
 const lastSubject = computed(() => lastGain.value ? getAcademicSubjectById(lastGain.value.subjectId) : null);
 const outcomeLabel = computed(() => lastGain.value?.outcome ? crossMajorOutcomes.find(item => item.id === lastGain.value!.outcome)?.label ?? '普通' : '历史学习');
-const channelLabels: Record<string,string> = { classroom: '教室', 'study-room': '图书馆', bookshop: '书店' };
+const channelLabels: Record<string,string> = { classroom: '教室', 'study-room': '图书馆', bookshop: '书店', 'soyo-house': '长崎家 · 照谱练习' };
 const channelLabel = computed(() => channelLabels[lastGain.value?.channel ?? ''] ?? '已保存记录');
 function signed(value: number) { return `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatGameNumber(Math.abs(value))}`; }
 </script>

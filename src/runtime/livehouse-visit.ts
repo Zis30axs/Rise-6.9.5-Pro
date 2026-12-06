@@ -25,7 +25,6 @@ const PRACTICE_PLANS = {
   '1h': { minutes: 60, price: 1600, energy: -8, morale: 3, stress: -4, label: '租练习室一小时' },
   '2h': { minutes: 120, price: 3000, energy: -16, morale: 4, stress: -6, label: '租练习室两小时' },
 } as const;
-type PracticeHours = keyof typeof PRACTICE_PLANS;
 
 const MYGO_PARTNERS = [
   { id: 'bang-tomori', name: '高松灯' },
@@ -184,12 +183,14 @@ export function liveBillWithout(day: number, venue: string, busyActIds: readonly
   ];
 }
 
-function practiceGain(skill: number, hours: PracticeHours, withBand: boolean): number {
+export function instrumentPracticeGain(skill: number, minutes: number, withBand: boolean, advisorRate: number): number {
   const room = Math.max(0, INSTRUMENT_SKILL_CAP - skill);
   if (room === 0) return 0;
-  const base = hours === '1h' ? 6 : 10;
+  // Solo rehearsal yields 6 points in the first hour and 4 more in the second.
+  const base = 6 * Math.min(minutes, 60) / 60 + 4 * Math.max(0, minutes - 60) / 60;
   const scaled = Math.max(1, Math.round(base * room / INSTRUMENT_SKILL_CAP));
-  return Math.min(room, scaled + (withBand ? 1 : 0));
+  const baseGain = Math.min(room, scaled + (withBand ? 1 : 0));
+  return Math.min(room, Math.max(1, Math.round(baseGain * advisorRate)));
 }
 
 export interface PracticePartnerFact {
@@ -301,12 +302,8 @@ export function prepareLivehouseService(state: WorldState, serviceId: string, au
   const together = serviceId.endsWith('-band');
   const partners = practicePartners(state);
   const joined = together ? partners.filter(person => person.eligible && person.contactId) : [];
-  const baseGain = practiceGain(skillBefore, hours, joined.length > 0);
   const advisorRate = advisorModifierMultiplier(authority ?? state, owner, 'practice_skill_rate');
-  const room = Math.max(0, INSTRUMENT_SKILL_CAP - skillBefore);
-  const gain = advisorRate === 1 || baseGain === 0
-    ? baseGain
-    : Math.min(room, Math.max(1, Math.round(baseGain * advisorRate)));
+  const gain = instrumentPracticeGain(skillBefore, plan.minutes, joined.length > 0, advisorRate);
   let blockedCode: LivehouseBlockedCode | null = together && joined.length === 0 ? 'no_partner' : null;
   const names = joined.map(person => person.name).join('、');
   const rent = priced(plan.price);

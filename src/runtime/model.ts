@@ -35,7 +35,7 @@ import { historicalToYen, TOKYO_MONEY_FACTOR } from './tokyo-world';
 import { getSceneArea, getScenePeople, getInteriorPeople, getInteriorPeopleForValidation, isSameScenePlace, sceneEnvironments, sceneLocationId } from './scene-context';
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
 import { advanceAirTraffic, createAirTrafficState, parseAirTrafficState, triggerAirliner } from './air-traffic';
-import { bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
+import { soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
 import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
 import { advancePlayerNutrition, getConvenienceShelfItem, getInventoryCatalog, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
@@ -61,6 +61,7 @@ import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { detectIllnessTransition, getIllnessDebuffs } from './illness';
 import { initialLawCareer, parseLawCareerState, quoteLawCase, settleLawCase } from './law-career';
 import { activeProtagonistId, getGameWeek, parseFengjinClinicState, recordFengjinCounseling } from './fengjin-clinic';
+import { settleBassPractice } from './bass-practice';
 import { applyLivehouseVisit, parseLivehouseVisit } from './livehouse-visit';
 import { initialNpcProfessions, parseNpcProfessions } from './npc-professions';
 import { initialCourtroom, parseCourtroom, courtAction, courtStoryAction, abandonTrialOnSwitch, deliverCourtRecap, isCourtInSession, acknowledgeCourtTransfers } from './courtroom';
@@ -678,8 +679,19 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const outcome = gain.outcome;
   if (outcome !== 'normal' && outcome !== 'inspiration' && outcome !== 'confusion') return invalid('academics.lastGain.outcome');
   const channel = gain.channel;
-  if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop' && channel !== 'court-hearing') return invalid('academics.lastGain.channel');
+  if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop' && channel !== 'court-hearing' && channel !== 'soyo-house') return invalid('academics.lastGain.channel');
   const interactionId = gain.interactionId === null ? null : id(gain.interactionId, 'academics.lastGain.interactionId');
+  if (channel === 'soyo-house') {
+    const { energyDelta, id: practiceId, minutes: duration } = soyoBassPractice;
+    if (hasEquipment || hasStationery || outcome !== 'normal' || subjectId !== 'music-theory' ||
+      interactionId !== practiceId || minutes !== duration || gain.energyConsumed !== -energyDelta ||
+      points <= 0 || points > BASS_SCORE_THEORY_POINTS || (points < BASS_SCORE_THEORY_POINTS && totalPoints !== MAX_ACADEMIC_POINTS))
+      return invalid('academics.lastGain 照谱练习记录不一致');
+    const moraleChange = number(gain.moraleChange, 'academics.lastGain.moraleChange', -100, 100, false);
+    const stressChange = number(gain.stressChange, 'academics.lastGain.stressChange', -100, 100, false);
+    return { majorId, subjects, lastGain: { subjectId, minutes, points, totalPoints, at, outcome, channel,
+      interactionId, energyConsumed: -energyDelta, moraleChange, stressChange }, ...correctionField };
+  }
   if (channel === 'court-hearing') {
     if (hasEquipment || hasStationery) return invalid('academics.lastGain 法庭旁听不使用装备加成');
     const observe = courtObservationServiceForMinutes(minutes);
@@ -1238,7 +1250,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       case 'interact':
         if (action.interactionId === 'dorm-rest' || isStudyInteraction(action.interactionId)) throw new Error('休息或学习请使用包含明确分钟数的剧情行动。');
         next = reduceLegacyState(next, { type: 'novel_approach', interactionId: action.interactionId });
-        next = reduceLegacyState(next, { type: 'interior_interact', interactionId: action.interactionId });
+        next = reduceLegacyState(next, { ...action, type: 'interior_interact' }, worldAuthority, ownerOverride);
         break;
       case 'rest': {
         const before = { ...next.player };
@@ -1961,6 +1973,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const room = getCampusInterior(next.interior.roomId)!;
       const interaction = room.interactions.find(item => item.id === action.interactionId);
       if (!interaction) throw new Error('这项交互不属于当前房间。');
+      if (action.practiceMode !== undefined && (interaction.id !== soyoBassPractice.id ||
+        (action.practiceMode !== 'score' && action.practiceMode !== 'fingering'))) throw new Error('无效的练琴方式。');
       if (room.id === MARGO_CAFE_ROOM_ID) {
         const venue = getLocationStatus(MARGO_CAFE_LOCATION_ID, next.clock)!;
         if (!venue.isOpen || (venue.minutesUntilClose !== null && interaction.minutes > venue.minutesUntilClose)) throw new Error('这项活动无法在咖啡馆打烊前完成。');
@@ -1997,7 +2011,10 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const balanceNote = interaction.balanceDelta ? `余额${interaction.balanceDelta > 0 ? '+' : ''}${interaction.balanceDelta} 日元。` : '';
       const transition = detectIllnessTransition(playerBefore, next.player);
       const transitionNote = transition.transitionNote ? ` ${transition.transitionNote}` : '';
-      note(next, `${formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result}${interaction.minutes ? `耗时 ${interaction.minutes} 分钟，${interaction.energyDelta > 0 ? `恢复至多 ${interaction.energyDelta}` : `消耗 ${-interaction.energyDelta}`} 点精力。${balanceNote}${activityChangeNote(playerBefore, next.player)}` : (balanceNote ? ` ${balanceNote}${activityChangeNote(playerBefore, next.player)}` : '未消耗时间或精力。')}${transitionNote}`);
+      const result = interaction.id === soyoBassPractice.id
+        ? settleBassPractice(next, worldAuthority ?? next, equipmentOwner, action.practiceMode ?? 'fingering', playerBefore)
+        : formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result;
+      note(next, `${result}${interaction.minutes ? `耗时 ${interaction.minutes} 分钟，${interaction.energyDelta > 0 ? `恢复至多 ${interaction.energyDelta}` : `消耗 ${-interaction.energyDelta}`} 点精力。${balanceNote}${activityChangeNote(playerBefore, next.player)}` : (balanceNote ? ` ${balanceNote}${activityChangeNote(playerBefore, next.player)}` : '未消耗时间或精力。')}${transitionNote}`);
       break;
     }
     case 'interior_rest': {

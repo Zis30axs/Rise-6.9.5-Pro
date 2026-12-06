@@ -2,7 +2,7 @@
 import ReceiptClose from './ReceiptClose.vue';
 import SoyoBassPractice, { nextBassPracticeLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
-import { activityStatSummary, buildActivityReceipt, moneyChip, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
+import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import NovelLive2DPortrait from './NovelLive2DPortrait.vue';
@@ -108,7 +108,8 @@ import { getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocati
 import { worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
 import type { PlayerState, ShellActions, ShellModel } from './types';
 import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
-import { bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
+import { instrumentSkill } from '../runtime/livehouse-visit';
+import { soyoBassPractice, type BassPracticeMode, bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
 import { getBoardingStop, transitStops, transitVehicles } from '../runtime/transit';
 
@@ -1035,15 +1036,17 @@ function closeBassPractice() {
   dismissActivityReceipt();
   void nextTick(() => shell.value?.querySelector<HTMLButtonElement>('[data-here-strip] [data-place-activity="soyo-bass-practice"]')?.focus({ preventScroll: true }));
 }
-async function finishBassPractice() {
+async function finishBassPractice(practiceMode: BassPracticeMode) {
   const entry = bassPractice.value;
-  const interaction = currentRoom.value?.interactions.find(item => item.id === 'soyo-bass-practice');
+  const interaction = currentRoom.value?.interactions.find(item => item.id === soyoBassPractice.id);
   if (entry?.phase !== 'intro' || !interaction || props.model.busy) return;
   const playing = { line: entry.line, phase: 'playing' } as const;
   bassPractice.value = playing;
   const before = { ...props.model.state.player };
   const started = clockMinutes();
-  const saved = await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId: interaction.id });
+  const skillBefore = instrumentSkill(props.model.state);
+  const theoryBefore = getAcademicProgress(props.model.state.academics, 'music-theory')?.points ?? 0;
+  const saved = await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId: interaction.id, practiceMode });
   if (unmounting || bassPractice.value !== playing) return;
   if (!saved) {
     if (props.model.notice) bassPractice.value = entry;
@@ -1052,11 +1055,19 @@ async function finishBassPractice() {
   }
   dismissActivityReceipt();
   const after = props.model.state.player;
+  const skillGain = instrumentSkill(props.model.state) - skillBefore;
+  const progress: ReceiptChip[] = [{ label: '乐器熟练度', text: signedReceiptNumber(skillGain), tone: skillGain ? 'good' : 'neutral' }];
+  if (practiceMode === 'score') {
+    const theoryGain = (getAcademicProgress(props.model.state.academics, 'music-theory')?.points ?? 0) - theoryBefore;
+    progress.push({ label: '基础乐理', text: signedReceiptNumber(theoryGain), tone: theoryGain ? 'good' : 'neutral' });
+  }
+  const effects = activityStatSummary(playerStatDeltas(before, after), MAX_RECEIPT_CHIPS - progress.length);
   bassPractice.value = {
     line: entry.line,
     phase: 'result',
     minutes: clockMinutes() - started,
-    changes: activityStatSummary(playerStatDeltas(before, after)),
+    changes: { primary: [...progress, ...effects.primary], secondary: effects.secondary },
+    practiceMode,
     energy: formatGameNumber(after.energy),
     endedAt: `${civilDateLabel.value} ${time.value}`,
   };
@@ -1087,7 +1098,7 @@ async function quickRoomActivity(interactionId: string) {
     return;
   }
   localActivityReceipt.value = null;
-  if (interactionId === 'soyo-bass-practice') {
+  if (interactionId === soyoBassPractice.id) {
     dismissActivityReceipt();
     novelHistory.value = false;
     if (mobileSnap.value === 'peek') mobileSnap.value = 'half';

@@ -12,7 +12,7 @@ import { californiaPlaces } from './california';
 import { PROTAGONISTS } from './dual-protagonists';
 import { getInteriorPeopleForValidation, sceneLocationId } from './scene-context';
 import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
-import { campusInteriors, novelScenePlaces } from './campus-interiors';
+import { campusInteriors, novelScenePlaces, soyoBassPractice } from './campus-interiors';
 import { getAcademicSubjectById } from './academics';
 import { isSocialSkillId, type SocialDeviation } from './social-skills';
 import { worldScenePeople, worldScenePosition, worldSceneRoster } from './world-presence';
@@ -365,8 +365,14 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         return { type: 'use', itemId: item.itemId };
       }
       case 'interact': {
-        const item = record(raw, ['type', 'interactionId'], path);
+        const hasMode = Object.hasOwn(raw, 'practiceMode');
+        const item = record(raw, ['type', 'interactionId', ...(hasMode ? ['practiceMode'] : [])], path);
         if (typeof item.interactionId !== 'string' || !campusInteriors.some(room => room.interactions.some(interaction => interaction.id === item.interactionId))) return invalid(`${path} 室内交互`);
+        if (hasMode) {
+          if (item.interactionId !== soyoBassPractice.id || (item.practiceMode !== 'fingering' && item.practiceMode !== 'score'))
+            return invalid(`${path} 练琴方式`);
+          return { type: 'interact', interactionId: item.interactionId, practiceMode: item.practiceMode };
+        }
         return { type: 'interact', interactionId: item.interactionId };
       }
       case 'study': {
