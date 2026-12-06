@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
-import SoyoBassPractice, { isSoyoTeaActivity, nextBassPracticeLine, nextSoyoTeaLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
+import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
@@ -239,8 +239,8 @@ const draft = ref('');
 const composerError = ref('');
 const soyoScene = shallowRef<BassPracticeEntry | null>(null);
 let lastBassLine = '';
-let lastSoyoTeaLine = '';
-let pendingSoyoTea = false;
+const lastSoyoHomeLine = { tea: '', sofa: '' };
+let pendingSoyoHome = false;
 const shellBlocked = computed(() => !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
 const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
@@ -966,7 +966,7 @@ function onStoryScroll() {
   if (followsLatest.value) hasNewContent.value = false;
 }
 watch(() => props.model.memoryScope, closePhonePerspective);
-watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { soyoScene.value = null; lastSoyoTeaLine = ''; }, { flush: 'sync' });
+watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { soyoScene.value = null; lastSoyoHomeLine.tea = ''; lastSoyoHomeLine.sofa = ''; }, { flush: 'sync' });
 watch(activeWindow, panel => { if (panel && soyoScene.value?.phase !== 'playing') soyoScene.value = null; });
 function jumpToLatest() {
   const list = storyList.value;
@@ -1065,7 +1065,7 @@ async function enterInterior(roomId: string) {
 }
 function closeBassPractice() {
   const entry = soyoScene.value;
-  const activityId = entry?.phase === 'result' && entry.teaActivity ? entry.teaActivity : soyoBassPractice.id;
+  const activityId = entry?.phase === 'result' && entry.homeActivity ? entry.homeActivity : soyoBassPractice.id;
   soyoScene.value = null;
   dismissActivityReceipt();
   void nextTick(() => shell.value?.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${activityId}"]`)?.focus({ preventScroll: true }));
@@ -1107,7 +1107,7 @@ async function finishBassPractice(practiceMode: BassPracticeMode) {
   };
 }
 async function quickRoomActivity(interactionId: string) {
-  if (soyoScene.value || pendingSoyoTea || props.model.busy || !props.model.state.academics) return;
+  if (soyoScene.value || pendingSoyoHome || props.model.busy || !props.model.state.academics) return;
   const interaction = currentRoom.value?.interactions.find(item => item.id === interactionId);
   if (!interaction) return;
   if (!approachNovelActivity(interactionId)) return;
@@ -1142,24 +1142,26 @@ async function quickRoomActivity(interactionId: string) {
   }
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
-  const teaActivity = currentProtagonist.value === 'soyo' && currentRoom.value?.id === 'soyo-house' &&
-    isSoyoTeaActivity(interactionId) ? interactionId : null;
+  const homeActivity = currentProtagonist.value === 'soyo' && currentRoom.value?.id === 'soyo-house' &&
+    isSoyoHomeActivity(interactionId) ? interactionId : null;
   const scope = props.model.memoryScope;
-  pendingSoyoTea = !!teaActivity;
+  pendingSoyoHome = !!homeActivity;
   try {
     if (!await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId })) return;
   } finally {
-    pendingSoyoTea = false;
+    pendingSoyoHome = false;
   }
-  if (teaActivity) {
+  if (homeActivity) {
     if (unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== 'soyo' ||
-      currentRoom.value?.id !== 'soyo-house' || props.model.state.interior?.activityId !== teaActivity) return;
+      currentRoom.value?.id !== 'soyo-house' || props.model.state.interior?.activityId !== homeActivity) return;
     dismissActivityReceipt();
     novelHistory.value = false;
     if (mobileSnap.value === 'peek') mobileSnap.value = 'half';
-    lastSoyoTeaLine = nextSoyoTeaLine(lastSoyoTeaLine);
+    const linePool = homeActivity === 'soyo-sofa-rest' ? 'sofa' : 'tea';
+    const line = nextSoyoHomeLine(homeActivity, lastSoyoHomeLine[linePool]);
+    lastSoyoHomeLine[linePool] = line;
     soyoScene.value = {
-      phase: 'result', line: lastSoyoTeaLine, teaActivity,
+      phase: 'result', line, homeActivity,
       minutes: clockMinutes() - started,
       changes: activityStatSummary(playerStatDeltas(playerBefore, props.model.state.player), MAX_RECEIPT_CHIPS),
       energy: formatGameNumber(props.model.state.player.energy),

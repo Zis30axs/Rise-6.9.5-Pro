@@ -137,3 +137,20 @@
   .soyo-coda-details dl > div:last-child { grid-column: 1 / -1; }
   .soyo-coda-record { padding-block: 10px 5px; }
 }
+
+/* Keep the whole seated pose visible in the sofa illustration. */
+.soyo-sofa-scene img {
+  position: static;
+  width: 57%;
+  height: auto;
+  max-height: min(34cqh, 280px);
+  object-fit: contain;
+  object-position: center;
+  mask-image: none;
+}
+.soyo-sofa-scene .soyo-coda-voice { flex: 1; min-width: 0; margin-left: 0; padding-left: 9px; }
+@container (min-height: 490px) {
+  .soyo-sofa-scene { flex-direction: column; align-items: center; justify-content: center; }
+  .soyo-sofa-scene img { width: 100%; max-height: min(43cqh, 390px); }
+  .soyo-sofa-scene .soyo-coda-voice { flex: none; padding: 10px var(--coda-inset) 13px; background: none; }
+}

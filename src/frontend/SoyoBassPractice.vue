@@ -12,13 +12,14 @@ export type BassPracticeEntry =
       energy: string;
       endedAt: string;
     } & (
-      | { practiceMode: BassPracticeMode; teaActivity?: never }
-      | { teaActivity: SoyoTeaActivity; practiceMode?: never }
+      | { practiceMode: BassPracticeMode; homeActivity?: never }
+      | { homeActivity: SoyoHomeActivity; practiceMode?: never }
     ));
 
 export type SoyoTeaActivity = 'soyo-brew-tea' | 'soyo-mother-chat';
-export function isSoyoTeaActivity(id: string): id is SoyoTeaActivity {
-  return id === 'soyo-brew-tea' || id === 'soyo-mother-chat';
+export type SoyoHomeActivity = SoyoTeaActivity | 'soyo-sofa-rest';
+export function isSoyoHomeActivity(id: string): id is SoyoHomeActivity {
+  return id === 'soyo-brew-tea' || id === 'soyo-mother-chat' || id === 'soyo-sofa-rest';
 }
 
 export const soyoTeaLines = [
@@ -32,8 +33,19 @@ export const soyoTeaLines = [
   '啊，茶叶忘了滤出来。还好，还没有泡得太涩。',
 ] as const;
 
-export function nextSoyoTeaLine(previous: string): string {
-  const choices = soyoTeaLines.filter(line => line !== previous);
+export const soyoSofaLines = [
+  '只躺一小会儿，剩下的事等起来再说',
+  '这个靠枕放得刚刚好，再往这边挪一点就更好了',
+  '手机先扣过来吧，亮起来就又想看了',
+  '……我刚才真的睡着了吗',
+  '好像听见楼下有车开过去，之后就什么也不记得了',
+  '本来只想闭一下眼，结果连刚才在想什么都忘了',
+  '不用现在就起来吧，再靠一会儿',
+  '醒了，手倒是还压在靠枕下面呢',
+] as const;
+
+export function nextSoyoHomeLine(activity: SoyoHomeActivity, previous: string): string {
+  const choices = (activity === 'soyo-sofa-rest' ? soyoSofaLines : soyoTeaLines).filter(line => line !== previous);
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
@@ -55,12 +67,15 @@ export function nextBassPracticeLine(previous: string): string {
 </script>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import illustration from '../../assets/story-cg/soyo-bass-practice.webp?inline';
 // 用户选定的品茶图，保留原构图，仅转换为轻量 WebP。
 import teaIllustration from '../../assets/story-cg/soyo-tea.webp?inline';
+import sofaIllustration from '../../assets/story-cg/soyo-sofa-rest.webp?inline';
 
 const props = defineProps<{ entry: BassPracticeEntry }>();
+const homeActivity = computed(() => props.entry.phase === 'result' ? props.entry.homeActivity : undefined);
+const isSofa = computed(() => homeActivity.value === 'soyo-sofa-rest');
 const emit = defineEmits<{ confirm: [mode: BassPracticeMode]; close: [] }>();
 const nextButton = ref<HTMLButtonElement>();
 const scroller = ref<HTMLElement>();
@@ -72,21 +87,22 @@ watch(() => props.entry.phase, phase => {
 </script>
 
 <template>
-  <article class="soyo-bass-practice" :data-phase="entry.phase" :aria-label="entry.phase === 'result' && entry.teaActivity ? '素世品茶' : '素世的贝斯练习'">
+  <article class="soyo-bass-practice" :data-phase="entry.phase" :aria-label="isSofa ? '素世小憩' : homeActivity ? '素世品茶' : '素世的贝斯练习'">
     <div ref="scroller" class="soyo-bass-thread">
       <template v-if="entry.phase === 'result'">
-        <div class="soyo-coda-scene">
-          <img v-if="entry.teaActivity" data-soyo-tea-cg :src="teaIllustration" alt="穿着月之森冬服的素世端起茶杯。" />
+        <div class="soyo-coda-scene" :class="{ 'soyo-sofa-scene': isSofa }">
+          <img v-if="isSofa" data-soyo-sofa-cg :src="sofaIllustration" alt="素世侧靠在沙发上小憩，双脚落地。" />
+          <img v-else-if="homeActivity" data-soyo-tea-cg :src="teaIllustration" alt="穿着月之森冬服的素世端起茶杯。" />
           <img v-else :src="illustration" alt="穿着月之森校服的素世坐在窗边，手指搭在贝斯琴弦上。" />
           <div class="soyo-coda-voice">
             <strong>长崎素世</strong>
             <p>“{{ entry.line }}”</p>
           </div>
         </div>
-        <section class="soyo-coda-record" :data-bass-receipt="entry.teaActivity ? undefined : ''"
-          :data-tea-receipt="entry.teaActivity" :aria-label="entry.teaActivity ? '本次茶歇效果' : '本次练习效果'">
+        <section class="soyo-coda-record" :data-bass-receipt="homeActivity ? undefined : ''"
+          :data-sofa-receipt="isSofa ? homeActivity : undefined" :data-tea-receipt="isSofa ? undefined : homeActivity" :aria-label="isSofa ? '本次小憩效果' : homeActivity ? '本次茶歇效果' : '本次练习效果'">
           <header class="soyo-coda-heading">
-            <h2>{{ entry.teaActivity ? '茶歇结束' : '练习结束' }}</h2>
+            <h2>{{ isSofa ? '小憩结束' : homeActivity ? '茶歇结束' : '练习结束' }}</h2>
             <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.1"/><path d="M10 5.6V10l3.2 1.8"/></svg>{{ entry.minutes }} 分钟</span>
           </header>
           <dl v-if="entry.changes.primary.length" class="soyo-coda-metrics">
@@ -95,7 +111,7 @@ watch(() => props.entry.phase, phase => {
             </div>
           </dl>
           <details open class="soyo-coda-details">
-            <summary>{{ entry.teaActivity ? '茶歇详情' : entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
+            <summary>{{ isSofa ? '小憩详情' : homeActivity ? '茶歇详情' : entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
             <dl>
               <div v-for="chip in entry.changes.secondary" :key="chip.label"><dt>{{ chip.label }}</dt><dd>{{ chip.text }}</dd></div>
               <div><dt>当前精力</dt><dd>{{ entry.energy }}</dd></div>

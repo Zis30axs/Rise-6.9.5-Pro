@@ -113,7 +113,7 @@ it('自然语言照谱给正在练习的另一位主角记跨专业乐理，拒�
   expect(broke.academics?.lastGain).toBeNull();
 });
 
-it('两种茶歇共享插画和台词池，各自只结算一次', async () => {
+it('两种茶歇共用插画，沙发小憩用独立插画，且每次只结算一次', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
@@ -147,8 +147,28 @@ it('两种茶歇共享插画和台词池，各自只结算一次', async () => {
       expect(root.querySelector('[data-soyo-tea-cg]')).toBeNull();
       expect(minute() - before).toBe(minutes);
     }
+    let lastSofaLine: string | null | undefined;
+    const sofa = { type: 'interior_interact', interactionId: 'soyo-sofa-rest' };
+    for (let i = 0; i < 2; i++) {
+      const before = minute();
+      const rest = root.querySelector<HTMLButtonElement>('[data-here-strip] [data-place-activity="soyo-sofa-rest"]')!;
+      rest.click(); rest.click();
+      await vi.waitFor(() => expect(root.querySelector('[data-sofa-receipt="soyo-sofa-rest"]')?.textContent).toContain('30 分钟'));
+      const sofaArt = root.querySelector('[data-soyo-sofa-cg]')?.getAttribute('src');
+      expect(sofaArt).toBeTruthy();
+      expect(sofaArt).not.toBe(previousImage);
+      expect(line()).toBeTruthy();
+      expect(line()).not.toBe(lastSofaLine);
+      lastSofaLine = line();
+      expect(minute() - before).toBe(30);
+      root.querySelector<HTMLButtonElement>('.soyo-bass-next')!.click();
+      await nextTick();
+      expect(root.querySelector('[data-soyo-sofa-cg]')).toBeNull();
+      expect(minute() - before).toBe(30);
+    }
     expect(dispatch.mock.calls.map(([action]) => action).filter(action => action.type === 'interior_interact'))
-      .toEqual([{ type: 'interior_interact', interactionId: 'soyo-brew-tea' }, { type: 'interior_interact', interactionId: 'soyo-mother-chat' }]);
+      .toEqual([{ type: 'interior_interact', interactionId: 'soyo-brew-tea' },
+        { type: 'interior_interact', interactionId: 'soyo-mother-chat' }, sofa, sofa]);
   } finally {
     app.unmount(); root.remove(); vi.unstubAllGlobals();
   }
