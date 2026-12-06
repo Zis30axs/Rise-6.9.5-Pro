@@ -173,7 +173,7 @@ const STORY_PROTOCOL_PARTS = [
   '本轮必须输出关键标签块：<story>当前主角小说正文与角色对白（允许真实换行）</story><phone_messages>[]</phone_messages>，两个标签块缺一不可，必须正确闭合，随后再输出 <turn_summary>本轮总结</turn_summary>，禁止改为其它外层格式。有实际行动时，添加 <world_actions>有效 JSON 数组</world_actions>，例如 <world_actions>[{"type":"rest","kind":"rest","minutes":10}]</world_actions>。符合旁线抽样机会才可额外使用 <otherside>合法 JSON 数组</otherside>，有真实旁线且希望回到当前主角的叙事时，随后可追加 <story_continue>当前主角继续的中文正文</story_continue>。衣着变化可额外附加 <wardrobe_updates>受限 JSON 数组</wardrobe_updates>，说话人的心声可额外附加 <inner_thoughts>受限 JSON 数组</inner_thoughts>。每类标签最多一次，手机消息只含 npcId 和 text。禁止输出额外思考、解释或任意状态补丁；旧版 JSON 仅供程序读取历史记录，本轮禁止使用。',
   '你可以根据玩家本轮明确的行动直接管理游戏，通过 world_actions 执行出行、睡眠、等待、消费、使用物品、学习、日程、关系与日常活动。程序按顺序结算后将状态、正文和手机消息一起保存；按钮仍可使用，但不再要求玩家先点按钮。不要替玩家决定没有表达的新台词或内心。',
   '“睡了10个小时”“回宿舍睡10小时”“买瓶水喝掉”属于可直接执行的本轮行动：分别用 rest 的600分钟、travel后rest、buy后use，正文接续完成后的状态。玩家说“回家”时必须直接用 {"type":"go_home"} 进入当前主角自己的家，切勿只把人物放在住宅区门外。当前主角的 home.roomId 为真实住所，不能与其他主角混淆；如果已在家不需要重复移动。尊重明确的时长，不受按钮的时长档位限制。只是询问、假设、否定或回顾已有记录时不执行；普通交谈和观察默认不耗时。遇到确实缺少的关键选择可以在正文询问，不要机械地让玩家去点按钮。',
-  `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
+  `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；actionCatalog 的 destinations、services、storeItems、rooms、majors、subjects，以及 store.items、stationeryCounter.items、residentPositionHints、residentProfessions 都是多行文本，每行“英文ID=中文名”，@ 后是所在地点或专业的 ID（多个用逗号分隔），| 后依次是附加字段：商品为日元价格|类别|每包件数，文具为日元价格，常驻人物为当前活动，职业为专业ID|职业ID|资格|职业经验（- 表示无，未列出的常驻人物没有专业或职业）；roomInteractions 是所列房间可执行的互动。输出行动和标签时只写 = 左边的英文 ID，不得写中文名。create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
   '行动格式：{"type":"travel","locationId":"目的地ID"}，支持室外、进入或离开房间及城市交通联程，路线费用与时间由程序结算；东京市内步行前往加 "mode":"walk"，不花车费，精力为乘车的 3 倍、耗时为 2 倍，高尾山和其他城市不能步行；已在常驻道具栏装备折叠自行车时，玩家明确选择骑车可用 "mode":"bike"，骑行只到东京室外地点（含高尾山山脚），精力和时间由程序结算。{"type":"rest","kind":"sleep或rest或wait","minutes":600}，整数1–10080分钟，可在当前地点直接执行，不强制回床铺；sleep满7小时恢复精力，其余休息按时长恢复，等待恢复较少。不得只在正文跳时间而遗漏行动。',
   COURT_PROMPT_RULES.observation,
   '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店、超市或街边商店（store.shop 是当前所在的店）按货架买商品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业；每家店只卖自己货架上的商品。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用；不得重复收费、增加学习点。',
@@ -326,6 +326,11 @@ function buildNotebookComposeContext(
     playerInstruction: (options.instruction ?? '').trim().slice(0, 200),
     catalog: scrapbookCatalogPromptLegend(),
   };
+}
+
+/** Prompt catalogs: one `id=text` per line instead of an array of JSON objects. */
+function catalogLines(rows: readonly (readonly [string, string])[]): string {
+  return rows.map(([id, text]) => `${id}=${text}`).join('\n');
 }
 
 function cancelled(): Error {
@@ -540,10 +545,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const storeAvailability = { available: shopAvailability.available, blockedReason: shopAvailability.blockedReason,
         ...(shopAvailability.shop ? { shop: shopAvailability.shop.label } : {}) };
       const minimalStore = storeAvailability.available || topics.shopping
-        ? (storeAvailability.available ? shopAvailability.shop!.items : retailCatalog).map(({ id, name, price, category, packSize }) => ({ id, name, price, category, ...(packSize > 1 ? { packSize } : {}) })) : [];
+        ? catalogLines((storeAvailability.available ? shopAvailability.shop!.items : retailCatalog)
+          .map(({ id, name, price, category, packSize }) => [id, `${name}|${price}|${category}${packSize > 1 ? `|${packSize}件装` : ''}`])) : '';
       // Small permanent ID/name index keeps natural-language shopping possible
       // even when an indirect request doesn't match the topic hint regex.
-      const storeNameIndex = retailCatalog.map(({ id, name }) => ({ id, name }));
+      const storeNameIndex = catalogLines(retailCatalog.map(({ id, name }) => [id, name]));
       const strategyFocus = options?.kind === 'contact_introduction' ? null : strategyPromptContext(snapshot.protagonists?.strategy);
       const npcGiftOffer = options?.kind === 'contact_introduction'
         ? { allowed: false, firstMeetingInRange: false, offers: [] }
@@ -639,19 +645,16 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         // with a stale NPC lore record in the model context.
         // Compact author-side schedule hints: useful for judging likely appearances,
         // but never a whitelist or a claim that a resident cannot appear elsewhere.
-        residentPositionHints: allResidentCast.filter(person => !PROTAGONIST_PERSON_ID_LIST.includes(person.id)).map(person => {
+        residentPositionHints: catalogLines(allResidentCast.filter(person => !PROTAGONIST_PERSON_ID_LIST.includes(person.id)).map(person => {
           const presence = residentPresence(person.id, snapshot.clock);
-          return {
-            id: person.id,
-            name: person.name,
-            locationId: presence?.locationId ?? person.home,
-            ...(presence?.activity ? { activity: presence.activity.slice(0, 72) } : {}),
-          };
-        }),
-        residentProfessions: allResidentCast.flatMap(person => {
-          const profession = npcProfession(snapshot, person.id);
-          return profession ? [{ id: person.id, name: person.name, ...profession }] : [];
-        }),
+          return [person.id, `${person.name}@${presence?.locationId ?? person.home}${presence?.activity ? `|${presence.activity.slice(0, 72)}` : ''}`];
+        })),
+        // Only residents with something on record; everyone else has no major or career.
+        residentProfessions: catalogLines(allResidentCast.flatMap(person => {
+          const p = npcProfession(snapshot, person.id);
+          return p && (p.majorId || p.careerId || p.qualification || p.careerExperience)
+            ? [[person.id, `${person.name}|${p.majorId ?? '-'}|${p.careerId ?? '-'}|${p.qualification ?? '-'}|${p.careerExperience}`] as const] : [];
+        })),
         phoneCalendar: (snapshot.protagonists?.devices[activeProtagonist(snapshot)].calendar ?? [])
           .filter(e => e.start + e.duration >= currentMinute && e.start <= currentMinute + 14 * 1440)
           .slice(0, PROMPT_CONTEXT_LIMITS.calendarEntries),
@@ -693,23 +696,24 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         equipmentSlots: EQUIPMENT_SLOTS.map(slot => ({ slot, itemId: equippedItem(snapshot, slot) })),
         actionCatalog: {
           limits: STORY_ACTION_LIMITS,
-          destinations: novelDestinations.map(({ id, name }) => ({ id, name })),
+          destinations: catalogLines(novelDestinations.map(({ id, name }) => [id, name])),
           adjacentLocations: getAdjacentLocations(snapshot),
           // Global IDs stay available without re-uploading every service description,
           // effect and opening-hours snapshot. Local, actionable quotes are below.
-          services: reachableServices.map(({ id, label, locationIds }) => ({ id, label, locationIds })),
+          services: catalogLines(reachableServices.map(({ id, label, locationIds }) => [id, `${label}@${locationIds.join(',')}`])),
           takeawayPackagingFeePerPortion: PACKAGING_FEE,
           // Preserve all purchasable IDs for free-form actions. Full prices and
           // categories are sent only when relevant; don't duplicate store.items.
           ...(storeAvailability.available ? {} : { storeItems: topics.shopping ? minimalStore : storeNameIndex }),
-          rooms: campusInteriors.map(room => ({ id: room.id, label: room.label, parentLocationId: room.parentLocationId,
-            ...(room.id === snapshot.interior?.roomId || topics.room
-              ? { interactions: room.interactions.map(({ id, label, description, minutes, energyDelta }) => ({ id, label, description, minutes, energyDelta })) } : {}) })),
-          subjects: topics.study ? academicMajors.flatMap(major => major.subjects.map(subject => ({ id: subject.id, name: subject.name, majorId: major.id, major: major.name }))) : [],
+          rooms: catalogLines(campusInteriors.map(room => [room.id, `${room.label}@${room.parentLocationId}`])),
+          roomInteractions: campusInteriors.filter(room => room.id === snapshot.interior?.roomId || topics.room)
+            .map(room => ({ roomId: room.id, interactions: room.interactions.map(({ id, label, description, minutes, energyDelta }) => ({ id, label, description, minutes, energyDelta })) })),
+          majors: topics.study ? catalogLines(academicMajors.map(major => [major.id, major.name])) : '',
+          subjects: topics.study ? catalogLines(academicMajors.flatMap(major => major.subjects.map(subject => [subject.id, `${subject.name}@${major.id}`]))) : '',
         },
         schedule: snapshot.schedule,
         store: storeAvailability.available ? { ...storeAvailability, items: minimalStore } : storeAvailability,
-        stationeryCounter: { ...getStationeryAvailability(snapshot), items: getStationeryAvailability(snapshot).available ? stationeryCatalog.map(({ id, name, price }) => ({ id, name, price })) : [] },
+        stationeryCounter: { ...getStationeryAvailability(snapshot), items: getStationeryAvailability(snapshot).available ? catalogLines(stationeryCatalog.map(({ id, name, price }) => [id, `${name}|${price}`])) : '' },
         venue: getLocationStatus(snapshot.locationId, snapshot.clock),
         serviceAlternatives: topics.shopping ? [...new Set(getLocationServices(snapshot).flatMap(service => service.locationIds))]
           .filter(locationId => locationId !== snapshot.locationId)

@@ -24,7 +24,7 @@ async function catalogServices(input: string, state: WorldState) {
     const user = h.generate.mock.calls[0]![0].user_input;
     const start = user.indexOf('{');
     const summary = JSON.parse(user.slice(start, user.indexOf('\n玩家本次行动：')));
-    return { ids: (summary.actionCatalog.services as { id: string }[]).map(row => row.id),
+    return { ids: (summary.actionCatalog.services as string).split('\n').filter(Boolean).map(line => line.slice(0, line.indexOf('='))),
       local: (summary.locationServices as { id: string }[]).map(row => row.id) };
   } finally { h.bridge.dispose(); }
 }

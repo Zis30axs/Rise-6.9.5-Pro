@@ -16,9 +16,9 @@ describe('Lite narrative prompt context budget', () => {
 
   it('keeps free-form action IDs and SMS evidence when a request uses no topic keyword', () => {
     const bridge = readFileSync('src/runtime/bridge.ts', 'utf8');
-    expect(bridge).toContain('storeNameIndex = storeCatalog.map(({ id, name }) => ({ id, name }))');
+    expect(bridge).toContain('storeNameIndex = catalogLines(retailCatalog.map(({ id, name }) => [id, name]))');
     expect(bridge).toContain('storeItems: topics.shopping ? minimalStore : storeNameIndex');
-    expect(bridge).toContain('rooms: campusInteriors.map(room');
+    expect(bridge).toContain('rooms: catalogLines(campusInteriors.map(room');
     expect(bridge).toContain('recentSms: storySmsContext(snapshot),');
     expect(bridge).toContain('continuationReference || input.includes(shortName)');
     expect(bridge).not.toContain('storySmsContext(snapshot).slice(');
