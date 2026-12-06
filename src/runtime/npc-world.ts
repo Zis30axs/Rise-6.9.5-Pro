@@ -1,5 +1,5 @@
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
-import { characterForPerson } from '../frontend/character-appearance';
+import { characterForPerson, TSUKINOMORI_STUDENT_TYPE, TSUKINOMORI_STUDENT_LABEL, isAppearanceNpcType, type AppearanceNpcType } from '../frontend/character-appearance';
 import { getStoreItem, INVENTORY_ITEM_LIMIT, type StoreItem } from './convenience-store';
 import { isProtagonistPerson as isPlayableResident } from './dual-protagonists';
 import { sceneLocationId } from './scene-context';
@@ -7,7 +7,7 @@ import { parseStoryItemCatalog, type RegisteredStoryItem } from './story-items';
 import type { WorldScenePerson } from './world-presence';
 
 /** A story-created person. The model writes the words; the program owns the ID, place and time. */
-export interface StoryNpcDetails { name: string; identity: string; description: string }
+export interface StoryNpcDetails { name: string; identity: string; description: string; npcType?: AppearanceNpcType }
 export interface StoryNpcPresence { locationId: string; x: number; z: number; until: number }
 export interface StoryNpc { npcId: string; definition: StoryNpcDetails; presence: StoryNpcPresence | null }
 export interface NpcBagEntry { itemId: string; quantity: number }
@@ -50,12 +50,15 @@ export function storyNpcId(value: unknown): string {
   return value;
 }
 export function parseStoryNpcDetails(raw: unknown): StoryNpcDetails {
-  const row = fields(raw, ['name', 'identity', 'description'], '原创人物的字段无效。');
+  const row = fields(raw, ['name', 'identity', 'description', 'npcType'], '原创人物的字段无效。');
   if (!['name', 'identity', 'description'].every(key => Object.hasOwn(row, key))) throw new Error('原创人物需要姓名、身份和简介。');
+  const npcType = row.npcType;
+  if (Object.hasOwn(row, 'npcType') && !isAppearanceNpcType(npcType)) throw new Error('原创人物的类型无效。');
   return {
     name: label(row.name, 40, '原创人物的姓名无效。'),
     identity: label(row.identity, 40, '原创人物的身份无效。'),
     description: label(row.description, 300, '原创人物的简介无效。'),
+    ...(isAppearanceNpcType(npcType) ? { npcType } : {}),
   };
 }
 
@@ -195,9 +198,10 @@ export function storyNpcPeople(state: WorldState, scene: ScenePresence | null = 
     const contact = state.contacts.find(row => row.sourcePersonId === npc.npcId || row.id === npc.npcId);
     return [{
       id: npc.npcId, name: contact?.name ?? npc.definition.name, candidateName: npc.definition.name,
-      identity: npc.definition.identity, tags: ['剧情人物'], description: npc.definition.description,
+      identity: npc.definition.identity, tags: npc.definition.npcType === TSUKINOMORI_STUDENT_TYPE ? ['剧情人物', TSUKINOMORI_STUDENT_LABEL] : ['剧情人物'],
+      description: npc.definition.description, ...(npc.definition.npcType ? { npcType: npc.definition.npcType } : {}),
       x: presence.x, z: presence.z, locationId: presence.locationId, pinned: true, color: 0x8a7f99,
-      portraitId: contact?.portraitId ?? characterForPerson(npc.npcId), contactId: contact?.id ?? null,
+      portraitId: contact?.portraitId ?? characterForPerson(npc.npcId, npc.definition.npcType), contactId: contact?.id ?? null,
       isMain: contact?.isMain ?? false,
     }];
   });
@@ -228,7 +232,7 @@ export function npcBagContext(state: WorldState, personIds: readonly string[]) {
 }
 
 export const STORY_NPC_INSTRUCTION =
-  '【原创人物】剧情需要一位现有名单里没有的人物（新同学、店员、邻居、路上结识的人等）当面出现时，可在 <world_actions> 提交 {"type":"create_npc","npcId":"npc-night-clerk-kana","reason":"便利店夜班店员替我找零时搭了话","definition":{"name":"白石加奈","identity":"便利店夜班店员","description":"二十出头，说话很快，收银台下藏着一本翻旧的乐谱。"}}。新 ID 自拟，以 npc- 开头，后接小写英文或数字，可用短横分词，最长80位；name 不超过40字，identity 不超过40字，description 不超过300字，三项必填。人物出现在当前主角此刻所在的地点或房间、就在身边，约三小时后离开现场；之后同一人物再次当面出现时复用 npcId 并省略 definition，knownStoryNpcs 可查。不能新建已有人物、主角或其他固定角色的分身，不能改写已登记人物，不改变任何主角的数值。新人物不是联系人：要交换号码仍用 exchange_contact，要搭话仍用 talk，均可在同轮 create_npc 之后提交。只是提到、远望、回忆或想象的人不要创建。';
+  '【原创人物】剧情需要一位现有名单里没有的人物（新同学、店员、邻居、路上结识的人等）当面出现时，可在 <world_actions> 提交 {"type":"create_npc","npcId":"npc-night-clerk-kana","reason":"便利店夜班店员替我找零时搭了话","definition":{"name":"白石加奈","identity":"便利店夜班店员","description":"二十出头，说话很快，收银台下藏着一本翻旧的乐谱。"}}。新 ID 自拟，以 npc- 开头，后接小写英文或数字，可用短横分词，最长80位；name 不超过40字，identity 不超过40字，description 不超过300字，三项必填。新人物确为月之森女子学园在读学生时，在 definition 内加 "npcType":"tsukinomori-student"，普通路人也可选 npcType："busin" 对应西装通勤男职员，"elder" 对应散步的长者，"teene" 对应休闲装青年，"woman" 对应拎菜的成年女性居民。依据人物实际形象选一种；不匹配则省略，不要把这些编号写进正文。校门口的在场学生已有 ID 时直接沿用，不另建同一人。人物出现在当前主角此刻所在的地点或房间、就在身边，约三小时后离开现场；之后同一人物再次当面出现时复用 npcId 并省略 definition，knownStoryNpcs 可查。不能新建已有人物、主角或其他固定角色的分身，不能改写已登记人物，不改变任何主角的数值。新人物不是联系人：要交换号码仍用 exchange_contact，要搭话仍用 talk，均可在同轮 create_npc 之后提交。只是提到、远望、回忆或想象的人不要创建。';
 
 export const NPC_BAG_INSTRUCTION =
   '【人物持有物】每位联系人和原创人物都有自己的背包，npcBags 列出本轮相关人物现在持有的物品。玩家用 gift 赠出的物品会进入收礼人的背包。人物要当面把自己背包里的东西交给当前主角时，提交 {"type":"npc_give","npcId":"在场人物稳定ID","itemId":"该人物背包中的物品ID","quantity":1,"reason":"对方递给我的原因"}；对方必须在场且确实持有，quantity 为1–20，不超过持有数。地点礼物和特质赠礼沿用原行动，对方背包里有同样物品时程序会先从中扣除。正文不能让人物拿出背包里没有、也不是剧情新得的东西当作原有持有物。';

@@ -1,8 +1,8 @@
 import type { CharacterContact, CharacterPortraitId, ContactProfileDraft, ContactProfileInput } from '../frontend/types';
-import { characterForPerson } from '../frontend/character-appearance';
+import { characterForPerson, npcPortraitIds } from '../frontend/character-appearance';
 
 /** Only built-in artwork can be selected; profiles never introduce executable image URLs. */
-export const characterPortraitIds = ['deepseek', 'xiaoyang', 'claude'] as const;
+export const characterPortraitIds = npcPortraitIds;
 export const CONTACT_PROFILE_LIMITS = { contacts: 50, id: 80, name: 40, summary: 500 } as const;
 export const EMPTY_CHARACTER_SUMMARY = '尚未填写人物介绍。';
 

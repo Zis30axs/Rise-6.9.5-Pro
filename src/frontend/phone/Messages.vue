@@ -5,7 +5,8 @@ import {isProtagonistPerson} from '../../runtime/dual-protagonists';
 import {livehousePhoneView} from '../../runtime/livehouse';
 import {gameMinute} from '../../runtime/protagonist-world';
 import {characterForPerson} from '../character-appearance';
-import {getScenePeople,getInteriorPeople,hiddenProtagonistPersons} from '../../runtime/scene-context';
+import {worldScenePeople} from '../../runtime/world-presence';
+import {staticNpcPortraitSource} from '../novel-npc-atlases';
 import type {ShellActions,ShellModel,ContactProfileDraft} from '../types';
 import {phoneThreads,threadBubbles,type HandsetThread} from './inbox';
 import {dayLabel,minuteLabel,useHandset,whenLabel} from './session';
@@ -23,7 +24,10 @@ const notifications=computed(()=>state.value.protagonists!.devices[owner].notifi
 const typing=computed(()=>!!props.model.phoneReplyFor&&rows.value.some(r=>r.outgoing&&r.id===props.model.phoneReplyFor));
 const latest=computed(()=>[...rows.value].reverse().find(r=>r.outgoing && r.reply && !music.value.invitations.some(i=>i.messageId===r.id&&i.status==='cancelled')));
 const profile=ref<ContactProfileDraft>({name:'',summary:'',portraitId:'deepseek'}), drafts=ref<Record<string,string>>({}), box=ref<HTMLElement>();
-const avatarOf=(t:HandsetThread)=>art.avatars[t.id.slice(t.id.indexOf(':')+1)];
+const authoredAvatarOf=(t:HandsetThread)=>art.avatars[t.id.slice(t.id.indexOf(':')+1)];
+const portraitAvatarOf=(t:HandsetThread)=>staticNpcPortraitSource(state.value.contacts.find(c=>c.id===t.contactId)?.portraitId);
+const avatarOf=(t:HandsetThread)=>authoredAvatarOf(t)??portraitAvatarOf(t);
+const usesFullSprite=(t:HandsetThread)=>!authoredAvatarOf(t)&&!!portraitAvatarOf(t);
 const unreadOf=(t:HandsetThread)=>props.model.phoneContactUnread.find(row=>row.npcId===t.contactId)?.unread;
 // Newest conversation first; threads without messages keep the contact order.
 const search=ref('');
@@ -35,8 +39,8 @@ const group=computed(()=>!!thread.value?.id.startsWith('group:'));
 const divider=(i:number)=>{const row=rows.value[i]!,prior=rows.value[i-1];
   return !prior||row.at-prior.at>=30||Math.floor(row.at/1440)!==Math.floor(prior.at/1440)?`${dayLabel(row.at,gameMinute(state.value))} ${minuteLabel(row.at)}`:'';};
 function startEditor(id='') {const c=state.value.contacts.find(c=>c.id===id||c.sourcePersonId===id), s=state.value;
- const nearby=id&&!c?(s.interior?getInteriorPeople(s.interior.roomId,s.contacts,s.clock,hiddenProtagonistPersons(s)):s.scene?getScenePeople(s.scene,s.contacts,s.clock,hiddenProtagonistPersons(s)):[]).find(p=>p.id===id):null;
- profile.value=c?{id:c.id,name:c.name,summary:c.summary,portraitId:c.portraitId,sourcePersonId:c.sourcePersonId}:{name:nearby?.name??'',summary:nearby?.description??'',portraitId:id?characterForPerson(id):'deepseek',sourcePersonId:nearby?.id??null};editing.value=true;}
+ const nearby=id&&!c?worldScenePeople(s).find(p=>p.id===id):null;
+ profile.value=c?{id:c.id,name:c.name,summary:c.summary,portraitId:c.portraitId,sourcePersonId:c.sourcePersonId}:{name:nearby?.name??'',summary:nearby?.description??'',portraitId:nearby?.portraitId??(id?characterForPerson(id):'deepseek'),sourcePersonId:nearby?.id??null};editing.value=true;}
 if(props.editor)startEditor(props.target);
 /** 群设置：新建（groupId 为空）或查看当前群。只有自建群能改名、加人、移出成员。 */
 const groupForm=ref<{groupId:string|null;name:string;picked:string[];leaving:boolean}|null>(null);
@@ -70,7 +74,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 <template><div ref="root" class="hs-page ms" :class="{'ms-chat':thread&&!editing}"><p v-if="error" role="alert">{{error}} <button v-if="receiptIds.length" @click="markVisible">重试已读</button></p>
 <form v-if="editing" class="hs-form hs-card" @submit.prevent="run(()=>{actions.savePhoneContact!(profile);editing=false})">
   <div class="ms-editor-head"><Avatar :name="profile.name||'新'"/><h3>人物名片</h3></div>
-  <label>姓名<input v-model="profile.name" required maxlength="40"></label><label>形象<select v-model="profile.portraitId"><option value="deepseek">形象一</option><option value="xiaoyang">形象二</option><option value="claude">形象三</option></select></label><label>介绍<textarea v-model="profile.summary" rows="4" maxlength="500"/></label>
+  <label>姓名<input v-model="profile.name" required maxlength="40"></label><label>形象<select v-model="profile.portraitId"><option value="deepseek">形象一</option><option value="xiaoyang">形象二</option><option value="claude">形象三</option><option value="busin">下班职员</option><option value="elder">散步老人</option><option value="teene">休闲装青年</option><option value="woman">拎菜居民</option><option value="tsukinomori-short">月之森 · 短发</option><option value="tsukinomori-ponytail">月之森 · 马尾</option><option value="tsukinomori-medium">月之森 · 中长发</option></select></label><label>介绍<textarea v-model="profile.summary" rows="4" maxlength="500"/></label>
   <button type="button" :disabled="model.busy||working" @click="run(async()=>{profile.summary=await actions.generatePhoneIntro!(profile)})">写一段介绍</button><button class="hs-primary" :disabled="model.busy||working">保存名片</button></form>
 
 <form v-else-if="groupForm" class="hs-form hs-card ms-group" @submit.prevent="formGroup?renameGroup():createGroup()">
@@ -95,7 +99,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 </form>
 
 <template v-else-if="thread">
-  <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)"/><h3>{{thread.name}}</h3>
+  <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)" :class="{'ms-avatar-sprite':usesFullSprite(thread)}"/><h3>{{thread.name}}</h3>
     <button v-if="state.contacts.some(c=>c.id===thread!.contactId)" class="hs-chip" @click="startEditor(thread.contactId)">编辑名片</button>
     <button v-if="currentGroup" class="hs-chip" @click="openGroupForm(currentGroup.id)">群设置</button></header>
   <div ref="box" class="hs-conversation" role="log">
@@ -117,8 +121,12 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
   <label class="hs-search"><Glyph name="search"/><input v-model="search" type="search" maxlength="40" aria-label="搜索联系人" placeholder="搜索联系人"></label>
   <section v-if="notifications.length" class="hs-card ms-record"><strong>通知</strong><p v-for="n in notifications" :key="n.id">{{n.text}}</p><button class="hs-chip" @click="run(()=>act({type:'read_notifications'}))">通知标为已读</button></section>
   <article v-for="r in requests" :key="r.id" class="hs-card ms-record"><strong>{{r.name}}</strong><p>{{r.quote}}</p><div class="ms-toolbar"><button v-for="accept in [true,false]" :key="String(accept)" :class="accept?'hs-primary':''" @click="run(()=>act({type:'resolve_contact_request',id:r.id,accept}))">{{accept?'接受':'婉拒'}}</button></div></article>
-  <div v-if="list.length" class="ms-list"><button v-for="row in list" :key="row.t.id" class="hs-row ms-row" :data-thread="row.t.id" @click="selected=row.t.id"><Avatar :name="row.t.name" :src="avatarOf(row.t)"/>
+  <div v-if="list.length" class="ms-list"><button v-for="row in list" :key="row.t.id" class="hs-row ms-row" :data-thread="row.t.id" @click="selected=row.t.id"><Avatar :name="row.t.name" :src="avatarOf(row.t)" :class="{'ms-avatar-sprite':usesFullSprite(row.t)}"/>
     <span class="ms-row-body"><strong>{{row.t.name}}</strong><span>{{row.preview}}</span></span>
     <span class="ms-row-side"><time>{{row.when}}</time><b v-if="unreadOf(row.t)" class="hs-badge">{{unreadOf(row.t)}}</b></span></button></div>
   <p v-else class="hs-empty">没有找到联系人。</p>
 </template></div></template>
+
+<style scoped>
+.ms-avatar-sprite :deep(img){object-position:center top;transform:scale(1.55);transform-origin:center top}
+</style>

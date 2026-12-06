@@ -1,3 +1,4 @@
+import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER, gymTrainingProgress, parseGymTraining, recordGymTraining } from './neighborhood-gym';
@@ -513,11 +514,11 @@ function parseScenePresence(
   const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
   // Story-created people are checked against the shared registry once the whole save is read.
   if (scene.encounterId && !(deferProtagonists && isProtagonistEncounter(scene.encounterId)) && !isStoryNpcEncounter(scene.encounterId)) {
-    const cafeInterior = interior?.roomId === MARGO_CAFE_ROOM_ID ? interior : null;
-    const targetLocationId = cafeInterior?.roomId ?? sceneLocationId(scene.areaId);
-    const people = cafeInterior ? getInteriorPeopleForValidation(cafeInterior.roomId) : getScenePeople(scene, [], clock);
+    const encounterRoom = interior && (interior.roomId === MARGO_CAFE_ROOM_ID || interior.roomId === TSUKINOMORI_GATE_ID) ? interior.roomId : null;
+    const targetLocationId = encounterRoom ?? sceneLocationId(scene.areaId);
+    const people = encounterRoom ? getInteriorPeopleForValidation(encounterRoom) : getScenePeople(scene, [], clock);
     const person = people.find(person => person.id === scene.encounterId);
-    if (!person || !isSameScenePlace(person, targetLocationId, !!cafeInterior)) return invalid('scene.encounterId 当前不在同一地点');
+    if (!person || !isSameScenePlace(person, targetLocationId, !!encounterRoom)) return invalid('scene.encounterId 当前不在同一地点');
   }
   return scene;
 }
@@ -1479,6 +1480,8 @@ export function acknowledgePhoneRead(state: WorldState, ids: readonly string[]):
 
 function clearIndoorEncounter(state: WorldState) {
   // Dynamic protagonists are checked after the personal view is reassembled.
+  if (state.interior?.roomId === TSUKINOMORI_GATE_ID && state.scene?.encounterId && isStoryNpcEncounter(state.scene.encounterId) &&
+      worldScenePeople(state).some(person => person.id === state.scene!.encounterId)) return;
   if (state.interior && state.scene?.encounterId && !isProtagonistEncounter(state.scene.encounterId) && !getInteriorPeople(state.interior.roomId, state.contacts, state.clock).some(person =>
     person.id === state.scene!.encounterId && isSameScenePlace(person, state.interior!.roomId, true))) state.scene.encounterId = null;
 }

@@ -3,7 +3,7 @@ import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { housingForInterior, housingForPerson, residentOutfit } from './majo-housing';
 import { PROTAGONIST_PERSON_IDS } from './dual-protagonists';
-import { characterForPerson } from '../frontend/character-appearance';
+import { characterForPerson, TSUKINOMORI_GATE_ID, TSUKINOMORI_STUDENT_TYPE, TSUKINOMORI_STUDENT_LABEL, type AppearanceNpcType, type StreetNpcType } from '../frontend/character-appearance';
 export type { ScenePresence } from '../frontend/types';
 import { sceneAreas, sceneBounds, sceneLandmarks } from '../frontend/scene-layout';
 import { getCampusInterior, getInteriorActivity } from './campus-interiors';
@@ -69,6 +69,7 @@ export interface ScenePerson {
   pinned?: boolean;
   color: number;
   portraitId: CharacterPortraitId;
+  npcType?: AppearanceNpcType;
   contactId: string | null;
   isMain: boolean;
 }
@@ -178,6 +179,14 @@ export function sampleSceneIdentity(seed: string, schoolWeighted: boolean): { id
   return { identity, tags: [identity] };
 }
 
+/** Keep the existing role weights and names; choose clothes compatible with the sampled role. */
+export function streetNpcTypeFor(id: string, identity: string): StreetNpcType | undefined {
+  if (identity === '职员') return 'busin';
+  if (identity === '同学' || identity === '访客') return 'teene';
+  if (identity === '居民') return hashString(`resident-portrait|${id}`) % 2 === 0 ? 'elder' : 'woman';
+  return undefined;
+}
+
 export function sampleScenePerson(seed: string, anchor: ScenePersonAnchor): ScenePerson {
   const identity = sampleSceneIdentity(`${seed}|${anchor.id}`, anchor.schoolWeighted);
   const random = randomFrom(`appearance|${seed}|${anchor.id}`);
@@ -188,11 +197,16 @@ export function sampleScenePerson(seed: string, anchor: ScenePersonAnchor): Scen
     居民: '穿着轻便，正沿附近的步道散步。', 访客: '不时看一眼周围的路标，像是第一次来这里。', 店员: '穿着整洁，正在店外短暂停留。',
     骑手: '带着配送用的随身装备，正查看附近的方向。', 自由职业者: '背着轻便的随身包，暂时停在路边。',
   };
+  const id = `ped-${hashString(seed).toString(36)}-${anchor.id}`;
+  const npcType = streetNpcTypeFor(id, identity.identity);
+  const description = npcType === 'elder' ? '戴着便帽，拄着手杖沿步道缓慢散步。'
+    : npcType === 'woman' ? '拎着装菜的帆布袋，沿街往家走。'
+    : descriptions[identity.identity]!;
   return {
-    id: `ped-${hashString(seed).toString(36)}-${anchor.id}`, name, candidateName: name, ...identity,
-    description: descriptions[identity.identity]!, x: anchor.x, z: anchor.z, locationId: anchor.locationId,
+    id, name, candidateName: name, ...identity, ...(npcType ? { npcType } : {}),
+    description, x: anchor.x, z: anchor.z, locationId: anchor.locationId,
     color: colors[Math.floor(random() * colors.length)]!,
-    portraitId: characterForPerson(`ped-${hashString(seed).toString(36)}-${anchor.id}`), contactId: null, isMain: false,
+    portraitId: characterForPerson(id, npcType), contactId: null, isMain: false,
   };
 }
 
@@ -204,6 +218,16 @@ export const hiddenProtagonistPersons = (state: { protagonists?: { accounts?: { 
 };
 /** Static identity/position authority for stored encounters; never a live population. */
 export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
+  if (roomId === TSUKINOMORI_GATE_ID) return [
+    { id: 'ped-tsukinomori-gate-west', name: '相原真帆', x: -2.4, z: 1.5 },
+    { id: 'ped-tsukinomori-gate-outer', name: '藤本千夏', x: 2.1, z: 1.9 },
+    { id: 'ped-tsukinomori-gate-path', name: '松井莉子', x: 0.8, z: -0.4 },
+  ].map(person => ({
+    ...person, candidateName: person.name, locationId: roomId,
+    identity: TSUKINOMORI_STUDENT_LABEL, tags: [TSUKINOMORI_STUDENT_LABEL], npcType: TSUKINOMORI_STUDENT_TYPE,
+    description: '穿着月之森制服，正在校门外的人行道上。', color: 0x798ca5,
+    portraitId: characterForPerson(person.id, TSUKINOMORI_STUDENT_TYPE), contactId: null, isMain: false,
+  }));
   if (roomId === 'court-hearing') return [
     {id:'court-judge',name:'审判长',candidateName:'审判长',identity:'法官',tags:['法庭'],
       description:'端坐于审判席，主持庭审与秩序。',x:0,z:-3.1,locationId:roomId,color:0x7f6a5b,
@@ -279,10 +303,11 @@ export function getInteriorPeople(roomId: string, contacts: readonly CharacterCo
   if (roomId === 'court-hearing') return getInteriorPeopleForValidation(roomId);
   return getInteriorPeopleForValidation(roomId).flatMap(person => {
     if (hiddenPersonIds.includes(person.id)) return [];
-    const presence = residentPresence(person.id, clock);
-    if (!presence?.available || presence.locationId !== roomId) return [];
+    const gateStudent = roomId === TSUKINOMORI_GATE_ID && person.npcType === TSUKINOMORI_STUDENT_TYPE;
+    const presence = gateStudent ? null : residentPresence(person.id, clock);
+    if (!gateStudent && (!presence?.available || presence.locationId !== roomId)) return [];
     const contact = contacts.find(contact => contact.sourcePersonId === person.id || contact.id === person.id);
-    return [{ ...person, locationId: roomId, description: `${person.description}${presence.activity}。`, ...(contact ? { name: contact.name, description: contact.summary, portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : {}) }];
+    return [{ ...person, locationId: roomId, description: presence ? `${person.description}${presence.activity}。` : person.description, ...(contact ? { name: contact.name, description: contact.summary, portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : {}) }];
   });
 }
 
@@ -454,7 +479,7 @@ export function getSceneContext(scene: ScenePresence | null, interior: InteriorP
   const nearby = selectSceneRoster(people, scene, false, scene.encounterId, {
     locationId: areaLocationId, seed: scene.seed, clock,
   });
-  const personContext = (person: ScenePerson) => ({ id: person.id, name: person.name, identity: person.identity, tags: person.tags, description: person.description, portraitId: person.portraitId, contactId: person.contactId, isMain: person.isMain,
+  const personContext = (person: ScenePerson) => ({ id: person.id, name: person.name, identity: person.identity, tags: person.tags, description: person.description, ...(person.npcType ? { npcType: person.npcType } : {}), portraitId: person.portraitId, contactId: person.contactId, isMain: person.isMain,
     outfit: residentOutfit(person.id), housing: housingForPerson(person.id)?.id ?? null, ...relationshipOf(person, contacts) });
   const encounter = nearby.find(entry => entry.person.id === scene.encounterId)?.person ?? null;
   return {

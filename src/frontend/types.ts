@@ -102,7 +102,7 @@ export interface AcademicState {
   lastGain: AcademicGain | null;
 }
 
-export type CharacterPortraitId = 'deepseek' | 'xiaoyang' | 'claude';
+export type CharacterPortraitId = import('./character-appearance').NpcCharacterModelId;
 
 export type ConfessionStatus = 'pending' | 'declined' | 'dating';
 

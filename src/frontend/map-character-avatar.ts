@@ -1,5 +1,6 @@
 import soyoHeadshot from '../../assets/map-avatars/soyo.webp?inline';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
+import { isStreetNpcType } from './character-appearance';
 import type { CharacterPortraitId } from './types';
 import { downtownArtPack } from './generated/downtown-art';
 import { getAnonArt, getMutsumiArt, getNagasakiMotherArt, getRaanaArt, getTakiArt, getTomoriArt } from './downtown-art-runtime';
@@ -16,7 +17,7 @@ import { isUmiriSpeaker, resolveUmiriExpressionPortrait } from './umiri-art';
 import { isNyamuSpeaker, resolveNyamuExpressionPortrait } from './nyamu-art';
 import { majoExpressionFor, resolveMajoSpeaker } from './majo-art';
 import { watanareExpressionFor } from './watanare-art';
-import { novelNpcAtlases } from './novel-npc-atlases';
+import { novelNpcAtlases, staticNpcPortraitSource } from './novel-npc-atlases';
 
 
 // Only generated map crops are considered headshots. Other existing full-body art
@@ -184,6 +185,13 @@ export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHe
     const motherSpeaker = isNagasakiMotherSpeaker(person.personId ?? '') ? person.personId : person.name;
     const art = getNagasakiMotherArt(downtownArtPack, { speaker: motherSpeaker, expression: 'neutral' });
     return art ? { kind: 'sprite', src: art.src } : null;
+  }
+  const staticArt = staticNpcPortraitSource(person.portraitId);
+  if (staticArt) {
+    if (isStreetNpcType(person.portraitId)) {
+      return { kind: 'atlas', src: staticArt, x: 136, y: 0, width: 174, height: 184, atlasWidth: 444, atlasHeight: 887 };
+    }
+    return { kind: 'atlas', src: staticArt, x: 136, y: 10, width: 240, height: 246, atlasWidth: 512, atlasHeight: 1024 };
   }
   const atlas = person.portraitId && Object.hasOwn(novelNpcAtlases, person.portraitId)
     ? novelNpcAtlases[person.portraitId] : null;

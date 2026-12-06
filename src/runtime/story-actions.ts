@@ -10,7 +10,8 @@ import { sceneLandmarks } from '../frontend/scene-layout';
 import { parisPlaces } from './paris';
 import { californiaPlaces } from './california';
 import { PROTAGONISTS } from './dual-protagonists';
-import { sceneLocationId } from './scene-context';
+import { getInteriorPeopleForValidation, sceneLocationId } from './scene-context';
+import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
 import { campusInteriors, novelScenePlaces } from './campus-interiors';
 import { getAcademicSubjectById } from './academics';
 import { isSocialSkillId, type SocialDeviation } from './social-skills';
@@ -73,7 +74,8 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
   const createdThisTurn = (personId: unknown, before: number) => value.slice(0, before).some(prior => !!prior && typeof prior === 'object' &&
     (prior as Record<string, unknown>).type === 'create_npc' && (prior as Record<string, unknown>).npcId === personId);
   const takenNames = () => new Set([...Object.values(protagonistNames), ...state.contacts.map(row => row.name.trim()),
-    ...allResidentCast.flatMap(row => [row.name, ...row.aliases]), ...[...storyNpcs.values()].map(row => row.name)]);
+    ...allResidentCast.flatMap(row => [row.name, ...row.aliases]), ...getInteriorPeopleForValidation(TSUKINOMORI_GATE_ID).map(row => row.name),
+    ...[...storyNpcs.values()].map(row => row.name)]);
   const seenNpcTraitGifts = new Set<string>();
   const courtObservations = value.filter(item => !!item && typeof item === 'object' &&
     (item as Record<string, unknown>).type === 'service' &&
