@@ -45,6 +45,16 @@
 .ms-composer{flex:none;display:flex;flex-direction:column;gap:7px;padding:8px 10px 3px;border-top:1px solid var(--hs-line)}
 .ms-quick{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
 .ms-input{display:flex;align-items:flex-end;gap:8px}
+.handset .ms-sticker-toggle{flex:none;width:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--hs-card)}
+.handset .ms-sticker-toggle[aria-expanded=true],.handset .ms-sticker-tabs [aria-pressed=true]{background:var(--hs-accent);color:var(--hs-accent-ink)}
+.ms-sticker-picker{overflow:auto;max-height:30dvh;border:1px solid var(--hs-line);border-radius:14px;padding:6px;background:var(--hs-card)}
+.ms-sticker-tabs{display:flex;gap:4px;overflow-x:auto}
+.handset .ms-sticker-tabs button{flex:none;min-height:30px;padding:3px 7px;font-size:11px}
+.ms-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
+.handset .ms-sticker-grid button{display:grid;place-items:center;min-width:0;padding:3px;background:var(--hs-fill);border-radius:10px}
+.ms-sticker-grid img{width:min(100%,64px);height:auto;display:block}
+.hs-bubble .ms-sticker{width:min(110px,100%);height:auto;object-fit:contain;display:block}
+.handset .ms-input textarea{min-width:0}
 .handset .ms-input textarea{flex:1;max-height:104px;resize:none;field-sizing:content;border:1px solid var(--hs-line);border-radius:21px;background:var(--hs-card);padding:9px 14px;line-height:1.45}
 .handset .ms-input textarea:disabled{background:var(--hs-fill);color:var(--hs-muted);cursor:default}
 .handset .ms-send{flex:none;display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;background:var(--hs-accent);color:var(--hs-accent-ink)}

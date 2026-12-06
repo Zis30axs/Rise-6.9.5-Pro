@@ -11,6 +11,8 @@ import type {ShellActions,ShellModel,ContactProfileDraft} from '../types';
 import {phoneThreads,threadBubbles,type HandsetThread} from './inbox';
 import {dayLabel,minuteLabel,useHandset,whenLabel} from './session';
 import {art} from './art';
+import {GROUP_STICKER_SETS,groupMessageParts,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
+import {groupStickerSource} from './group-sticker-art';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
 const props=defineProps<{model:ShellModel;actions:ShellActions;target:string;editor:boolean}>();
@@ -33,8 +35,16 @@ const unreadOf=(t:HandsetThread)=>props.model.phoneContactUnread.find(row=>row.n
 const search=ref('');
 const list=computed(()=>{const word=search.value.trim().toLowerCase(),now=gameMinute(state.value);
   return threads.value.filter(t=>!word||t.name.toLowerCase().includes(word)).map(t=>{const last=threadBubbles(state.value,t).at(-1);
-    return {t,at:last?.at??-1,preview:last?(last.outgoing?'我：':'')+last.text:'还没有消息',when:last?whenLabel(last.at,now):''};}).sort((a,b)=>b.at-a.at);});
+    return {t,at:last?.at??-1,preview:last?(last.outgoing?'我：':'')+(t.id.startsWith('group:')?groupMessagePreview(last.text):last.text):'还没有消息',when:last?whenLabel(last.at,now):''};}).sort((a,b)=>b.at-a.at);});
 const group=computed(()=>!!thread.value?.id.startsWith('group:'));
+const showStickers=ref(false), stickerSet=ref<(typeof GROUP_STICKER_SETS)[number]['id']>('anon');
+const selectedStickers=computed(()=>GROUP_STICKER_SETS.find(pack=>pack.id===stickerSet.value) ?? GROUP_STICKER_SETS[0]);
+watch([selected,editing],()=>{showStickers.value=false;});
+async function sendSticker(token:string){
+  const t=thread.value;
+  if(!group.value||!t?.send||typing.value||working.value||props.model.busy)return;
+  if(await run(()=>act(t.send!(token))))showStickers.value=false;
+}
 /** A time divider opens the conversation and follows each half-hour gap. */
 const divider=(i:number)=>{const row=rows.value[i]!,prior=rows.value[i-1];
   return !prior||row.at-prior.at>=30||Math.floor(row.at/1440)!==Math.floor(prior.at/1440)?`${dayLabel(row.at,gameMinute(state.value))} ${minuteLabel(row.at)}`:'';};
@@ -48,7 +58,7 @@ const currentGroup=computed(()=>group.value?social.value.groups.find(g=>'group:'
 const formGroup=computed(()=>groupForm.value?.groupId?social.value.groups.find(g=>g.id===groupForm.value!.groupId):undefined);
 const groupCandidates=computed(()=>social.value.contacts.filter(c=>!isProtagonistPerson(c.id)&&!formGroup.value?.members.some(m=>m.id===c.id)));
 const pickLimit=computed(()=>CUSTOM_GROUP_LIMITS.members-(formGroup.value?.members.length??0));
-function openGroupForm(groupId:string|null=null){const g=groupId?social.value.groups.find(row=>row.id===groupId):undefined;
+function openGroupForm(groupId:string|null=null){showStickers.value=false;const g=groupId?social.value.groups.find(row=>row.id===groupId):undefined;
   groupForm.value={groupId,name:g?.name??'',picked:[],leaving:false};}
 const manage=(op:GroupManageOp,groupId:string|null,name:string|null,memberIds:string[])=>act({type:'group_manage',op,groupId,name,memberIds});
 async function createGroup(){const f=groupForm.value!,before=new Set(social.value.groups.map(g=>g.id));
@@ -58,7 +68,7 @@ async function renameGroup(){const f=groupForm.value!;if(await run(()=>manage('r
 async function addMembers(){const f=groupForm.value!;if(await run(()=>manage('add',f.groupId,null,f.picked)))f.picked=[];}
 const removeMember=(id:string)=>run(()=>manage('remove',groupForm.value!.groupId,null,[id]));
 async function leaveGroup(){const f=groupForm.value!;if(await run(()=>manage('leave',f.groupId,null,[]))){groupForm.value=null;selected.value='';}}
-function back(){if(groupForm.value){groupForm.value=null;return true;}if(editing.value){editing.value=false;return true;}if(selected.value){selected.value='';return true;}return false;}
+function back(){if(showStickers.value){showStickers.value=false;return true;}if(groupForm.value){groupForm.value=null;return true;}if(editing.value){editing.value=false;return true;}if(selected.value){selected.value='';return true;}return false;}
 defineExpose({back});
 async function send(){const t=thread.value; if(!t?.send||typing.value)return;const id=t.id,text=drafts.value[id]; if(!text?.trim())return;const cmd=t.send(text);if(await run(()=>act(cmd)))drafts.value[id]='';}
 const receiptIds=computed(()=>{const visible=new Set(rows.value.map(m=>m.id));const unread=thread.value?.id.startsWith('group:')?groupUnread(state.value):state.value.phone.filter(m=>!m.read);return unread.filter(m=>m.npcId===thread.value?.contactId&&visible.has(m.id)).map(m=>m.id);});
@@ -104,7 +114,10 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
     <button v-if="currentGroup" class="hs-chip" @click="openGroupForm(currentGroup.id)">群设置</button></header>
   <div ref="box" class="hs-conversation" role="log">
     <template v-for="(r,i) in rows" :key="r.id"><p v-if="divider(i)" class="ms-time">{{divider(i)}}</p>
-      <article class="hs-bubble" :data-message-id="r.id" :data-out="r.outgoing"><small v-if="group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small><p>{{r.text}}</p>
+      <article class="hs-bubble" :data-message-id="r.id" :data-out="r.outgoing"><small v-if="group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small><template v-if="group"><template v-for="(part,index) in groupMessageParts(r.text)" :key="index">
+          <img v-if="part.kind==='sticker'" class="ms-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162">
+          <p v-else>{{part.text}}</p>
+        </template></template><p v-else>{{r.text}}</p>
         <small class="ms-meta">{{minuteLabel(r.at)}}<template v-if="r.outgoing"> · {{r.receipt==='read'?'已读':'已送达'}}</template></small>
         <button v-if="r.scene" class="hs-chip" @click="run(()=>api.returnToStory({binding,storyId:r.scene!}))">查看对方视角</button></article></template>
     <article v-if="typing" class="hs-bubble ms-typing" role="status" aria-label="对方正在输入"><p><i/><i/><i/></p></article>
@@ -112,7 +125,18 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
   </div>
   <form v-if="thread.send" class="ms-composer" @submit.prevent="send">
     <div class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
-    <div class="ms-input"><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
+    <section v-if="group&&showStickers" class="ms-sticker-picker" aria-label="MyGO 表情包">
+      <div class="ms-sticker-tabs" role="group" aria-label="选择角色">
+        <button v-for="pack in GROUP_STICKER_SETS" :key="pack.id" type="button" class="hs-chip" :aria-pressed="stickerSet===pack.id" @click="stickerSet=pack.id">{{pack.name}}</button>
+      </div>
+      <div class="ms-sticker-grid">
+        <button v-for="sticker in selectedStickers.stickers" :key="sticker.id" type="button" :aria-label="'发送'+selectedStickers.name+' · '+sticker.label"
+          :title="sticker.label" :disabled="typing||working||model.busy" @click="sendSticker(groupStickerToken(selectedStickers.name,sticker.label))">
+          <img :src="groupStickerSource(sticker.id)" alt="" width="162" height="162">
+        </button>
+      </div>
+    </section>
+    <div class="ms-input"><button v-if="group" class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
   </form>
 </template>
 

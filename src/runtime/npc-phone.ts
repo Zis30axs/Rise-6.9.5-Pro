@@ -13,6 +13,7 @@ import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { mutsumiBalanceStatus, mutsumiBalanceValue } from './mutsumi-balance';
 import { MUTSUMI_OWNER_ID } from './strategy';
 import { storyNpcPeople } from './npc-world';
+import { GROUP_STICKER_TOKENS } from './group-stickers';
 
 export interface ContactProposal {
   kind: 'contact' | 'group';
@@ -592,6 +593,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     messages: thread,
     group: source.channel === 'group' ? { id: source.targetId, name: groupDef?.name ?? MAJO_GROUP_NAME,
       members: [...baseGroupMembers, ...extraGroupProtagonists],
+      stickers: GROUP_STICKER_TOKENS,
       ...(ownGroup ? { createdBy: protagonistNames[source.owner] } : {}),
       rule: ownGroup
         ? `这是${protagonistNames[source.owner]}自己建的群，群名和成员都由她决定；成员彼此不一定相熟。你只扮演当前指定的这一位成员，其他被选成员会依次单独回复；可以回应本轮前面的群发言，不得冒充他人。群聊内容对成员可见，私聊与其他人物的经历不可见。`
