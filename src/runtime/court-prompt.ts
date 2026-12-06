@@ -36,15 +36,10 @@ export const COURT_PROMPT_GROUPS = {
 export const COURT_RULE_TEXTS: ReadonlySet<string> = new Set(Object.values(COURT_PROMPT_RULES));
 const ALL_STAGES = Object.keys(COURT_PROMPT_GROUPS) as CourtPromptStage[];
 
-// The whole request must fit a closed, single-action grammar to omit anything.
-// These are positive proofs of a narrow request, NOT a legal-keyword blacklist.
-// Arbitrary objects, pronouns, extra clauses, quotations and unfamiliar language
-// deliberately fall back to every rule. Extending vocabulary is optional for
-// savings, never required to make a new natural-language action work.
-const DAILY_REQUESTS = [
-  /^(?:我(?:想|要)?|请)?(?:去)?(?:食堂吃饭|便利店买(?:一)?瓶水|便利店购物|图书馆看书|教室上课|校园散步|商店购物|商业街逛街|逛街|吃饭|喝水|看看窗外|回家睡觉)$/u,
-  /^(?:我(?:想|要)?|请)?(?:休息|睡觉|睡|等候|等待)(?:[0-9一二三四五六七八九十半]+)(?:分钟|小时|min)$/iu,
-];
+// Court rules are sent only when the court actually matters this turn: an open
+// case or obligation, a legal place, legal words in the request (or in a
+// prepared event / retrieved memory), or recent legal story. Everything else
+// gets none; backend validation of court actions is unchanged either way.
 const OBSERVATION_REQUEST = /^(?:我(?:想|要)?|请)?(?:在法院大厅|在法院|去法院|前往法院|到法院)?旁听(?:[0-9一二三四五六七八九十半]+(?:分钟|小时|min))?$/iu;
 const CONSULTATION_REQUEST = /^(?:我(?:想|要)?|请)?(?:咨询法律问题|咨询起诉费用|了解起诉风险)$/u;
 const COMMISSION_REQUESTS = new Set([
@@ -52,13 +47,19 @@ const COMMISSION_REQUESTS = new Set([
   '请让我看看今天枫庭律师事务所的委托目录。我想先挑选一份合适的案件，不急着开庭',
   '我想看看今天是否有需要特别办理的重大刑事委托。先让我看一看案情概要',
 ]);
-// History hints can only ADD rules. In particular, do not truncate before this
-// check: a legal reference near the end of a long previous turn still counts.
+// What a player or a memory might say when the court is the point of the turn.
+const LEGAL_REQUEST = /法院|法庭|审判法庭|审判席|法官|律师|律所|事务所|枫庭|法律|法务|诉讼|起诉|提告|告他|告她|告到|状告|官司|委托|旁听|开庭|庭审|案件|案子|案情|和解|撤诉|结案|纠纷|诉前|判决|判罚|赔偿|索赔|证据|证言|证人|质证|被告|原告|检察|刑事|民事|拘留|社区服务|讨说法|维权|court|lawsuit|lawyer|attorney|legal|\bsue\b/iu;
+// History hints. Do not truncate before this check: a legal reference near the
+// end of a long previous turn still counts.
 const LEGAL_CONTINUITY = /court[_-]|legal-office|法院|法庭|律师|法律|诉讼|起诉|委托|证言|质证|案卷|判决|和解|撤诉|赔偿|拘留|社区服务|履行|败诉|被告|原告|受理|官司|court|lawsuit|lawyer/iu;
+
+export function mentionsLegalMatter(text: string): boolean {
+  return LEGAL_REQUEST.test(text);
+}
 
 export interface CourtPromptPlan {
   stages: CourtPromptStage[];
-  reason: 'uncertain-request' | 'court-state' | 'court-place' | 'legal-continuity' | 'bounded-request';
+  reason: 'none' | 'court-state' | 'court-place' | 'legal-request' | 'legal-continuity' | 'bounded-request' | 'open-obligation';
 }
 
 /** Include successors reachable within the SAME generated action batch. */
@@ -72,6 +73,13 @@ function expandStages(seeds: readonly CourtPromptStage[]): CourtPromptStage[] {
   return ALL_STAGES.filter(stage => selected.has(stage));
 }
 
+function hasOpenObligation(state: WorldState): boolean {
+  const court = state.courtroom;
+  return !!(court?.agreements?.some(agreement => agreement.terms.some(term => term.status !== 'fulfilled'))
+    || court?.sanctions?.some(row => row.endDay >= state.clock.day)
+    || Object.values(court?.pendingRecaps ?? {}).some(Boolean));
+}
+
 export function courtPromptPlan(state: WorldState, input: string, options?: StoryGenerationOptions): CourtPromptPlan {
   const all = (reason: CourtPromptPlan['reason']): CourtPromptPlan => ({ stages: [...ALL_STAGES], reason });
   const court = state.courtroom;
@@ -79,31 +87,34 @@ export function courtPromptPlan(state: WorldState, input: string, options?: Stor
   // courtStoryContext hides another protagonist's private active-case details.
   if (court?.active || court?.filing || court?.pendingSettlement ||
     Object.values(state.lawCareer?.owners ?? {}).some(owner => owner?.active)) return all('court-state');
-  if (options) return all('uncertain-request'); // Prepared events may introduce a legal transition.
 
   const request = input.trim().replace(/[。！!？?]$/u, '');
-  const daily = DAILY_REQUESTS.some(pattern => pattern.test(request));
+  const prepared = options?.kind === 'interaction_event' ? options.interaction.label : '';
   const observation = OBSERVATION_REQUEST.test(request);
   const consultation = CONSULTATION_REQUEST.test(request);
   const commissions = COMMISSION_REQUESTS.has(request);
-  if (!daily && !observation && !consultation && !commissions) return all('uncertain-request');
 
-  // A closed request in a legal scene may continue a consultation or resume an
-  // old offer. Public observation without an active case is the narrow exception.
+  // A request in a legal place may continue a consultation or resume an old
+  // offer. Public observation without an active case is the narrow exception.
   const places = [state.locationId, state.interior?.roomId, state.scene?.areaId];
   if (places.includes('legal-office') || (!observation &&
     places.some(id => id === 'courthouse' || id === 'court-hearing'))) return all('court-place');
 
+  const bounded = (reason: CourtPromptPlan['reason']): CourtPromptPlan => {
+    const stages: CourtPromptStage[] = ['entry', 'consultation', 'observation'];
+    if (commissions) stages.push('commissions');
+    if (hasOpenObligation(state)) stages.push('enforcement');
+    return { stages: expandStages(stages), reason };
+  };
+  if (observation || consultation || commissions) return bounded('bounded-request');
+  if (mentionsLegalMatter(request) || mentionsLegalMatter(prepared)) return all('legal-request');
+
   if (state.story.slice(-6).some(row => LEGAL_CONTINUITY.test(row.text + '\n' + (row.returnStory ?? ''))) ||
     state.journal.slice(-7).some(row => LEGAL_CONTINUITY.test(row.text))) return all('legal-continuity');
 
-  // Entry rules, quotation/consent and travel+observation remain available even
-  // in ordinary scenes. No new output tag, model request, or save field is used.
-  const stages: CourtPromptStage[] = ['entry', 'consultation', 'observation'];
-  if (commissions) stages.push('commissions');
-  if (court?.agreements?.length || court?.sanctions?.some(row => row.endDay >= state.clock.day) ||
-    court?.results.length || Object.values(court?.pendingRecaps ?? {}).some(Boolean)) stages.push('enforcement');
-  return { stages: expandStages(stages), reason: 'bounded-request' };
+  // Judgments and settlements still being carried out stay enforceable.
+  if (hasOpenObligation(state)) return { stages: ['enforcement'], reason: 'open-obligation' };
+  return { stages: [], reason: 'none' };
 }
 
 export function selectCourtPromptRules(state: WorldState, input: string, options?: StoryGenerationOptions): ReadonlySet<string> {

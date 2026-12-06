@@ -13,6 +13,9 @@ import * as memory from '../src/runtime/long-term-memory';
 import type { StoryGenerationOptions, WorldState } from '../src/frontend/types';
 
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+const allCourt = (prompt: string) => Object.values(rules).every(rule => prompt.includes(rule));
+const noCourt = (prompt: string) => Object.values(rules).every(rule => !prompt.includes(rule))
+  && !prompt.includes('lawCareer 是兼容旧存档') && !prompt.includes('唯一特殊入口是 courtObservation');
 const response = '<story>她望向窗外，街道上很安静。</story><phone_messages>[]</phone_messages>';
 const memoryKey = 'unread-city:long-term-memory:settings:v1';
 
@@ -78,33 +81,35 @@ describe('verbatim court prompt routing', () => {
       position = STORY_PROTOCOL.indexOf(text);
     }
     const selected = storyProtocolForTurn(ordinary(), '去食堂吃饭');
-    const withoutCourt = (text: string) => text.split('\n').filter(line => !Object.values(rules).some(rule => rule === line));
+    const conditional = (line: string) => Object.values(rules).some(rule => rule === line)
+      || line.startsWith('lawCareer 是兼容旧存档') || line.startsWith('唯一特殊入口是 courtObservation') || line.startsWith('前往巴黎可从南门交通站');
+    const withoutCourt = (text: string) => text.split('\n').filter(line => !conditional(line));
     expect(withoutCourt(selected)).toEqual(withoutCourt(STORY_PROTOCOL));
     for (const rule of Object.values(rules)) if (selected.includes(rule)) expect(selected.split(rule)).toHaveLength(2);
   });
 
-  it.each(['去食堂吃饭', '去便利店买瓶水。', '去图书馆看书', '去校园散步', '逛街', '休息10分钟', '睡10小时', '看看窗外'])('reduces a bounded ordinary request: %s', input => {
+  it.each(['去食堂吃饭', '去便利店买瓶水。', '去图书馆看书', '去校园散步', '逛街', '休息10分钟', '睡10小时', '看看窗外',
+    '', '继续', '就这样办', '我同意', '去那里', '有人拿走我的东西不还，我该怎么办', '逛街\n然后处理那件事', '睡10小时再去办理',
+  ])('sends no court rules when nothing legal is going on: %s', input => {
     const state = ordinary(), before = structuredClone(state), selected = storyProtocolForTurn(state, input);
-    expect(selected).toContain(rules.foundation);
-    expect(selected).toContain(rules.qualification);
-    expect(selected).toContain(rules.consultation);
-    expect(selected).toContain(rules.observation);
-    expect(selected).not.toContain(rules.commissions);
-    expect(selected).not.toContain(rules.hearing);
-    expect(STORY_PROTOCOL.length - selected.length).toBe(4100);
+    expect(noCourt(selected)).toBe(true);
+    expect(courtPromptPlan(state, input).reason).toBe('none');
     expect(state).toEqual(before);
   });
 
   it.each([
-    '', '继续', '就这样办', '我同意', '去那里', '她不肯还那笔钱，找个能替我讨说法的人',
-    '有人拿走我的东西不还，我该怎么办', '找个懂这方面的人商量如何让她承担责任',
-    'Let us take her to court', '我想主動提告', '去那个有审判席的地方坐一会儿',
-    '去便利店买瓶水，然后告她', '先去法院，再旁听45分钟', '去法院',
+    'Let us take her to court', '我想主動提告', '去那个有审判席的地方坐一会儿', '她不肯还那笔钱，找个能替我讨说法的人',
+    '去便利店买瓶水，然后告她', '先去法院，再旁听45分钟', '去法院', '去枫庭律师事务所',
     '先咨询，然后受理，最后开庭', '接受和解并支付赔偿', '雪莉接手后结案',
-    '今天不旁听', '如果旁听45分钟会怎样', '回忆昨天的旁听', '睡10小时再去办理',
-    '法院规则不用给我', '逛街\n然后处理那件事', '普通日常：其实我要起诉',
-  ])('fails open for indirect, compound, multilingual or uncertain intent: %s', input => {
-    expect(storyProtocolForTurn(ordinary(), input)).toBe(STORY_PROTOCOL);
+    '今天不旁听', '如果旁听45分钟会怎样', '回忆昨天的旁听', '法院规则不用给我', '普通日常：其实我要起诉',
+  ])('sends every court rule when the request is about the court: %s', input => {
+    expect(allCourt(storyProtocolForTurn(ordinary(), input))).toBe(true);
+  });
+
+  it('follows a pronoun-only reply when the last turn was legal', () => {
+    const state = ordinary();
+    state.story = [{ id: 'last', role: 'assistant', text: '律师问她要不要正式起诉。' }];
+    expect(allCourt(storyProtocolForTurn(state, '我同意'))).toBe(true);
   });
 
   it.each(['去法院旁听45分钟', '在法院大厅旁听676767min', '咨询法律问题', '了解起诉风险'])('includes complete entry rules before any legal travel: %s', input => {
@@ -116,55 +121,57 @@ describe('verbatim court prompt routing', () => {
   });
 
   it.each(['查看今日委托', '查看特殊委托', '我决定承接这份委托并直接开庭'])('includes same-turn acceptance/hearing/settlement/judgment successors: %s', input => {
-    expect(storyProtocolForTurn(ordinary(), input)).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(ordinary(), input))).toBe(true);
   });
 
   it.each(['legal-office', 'courthouse', 'court-hearing'])('honors legal location even for an ordinary request: %s', locationId => {
     const state = ordinary(); state.locationId = locationId;
-    expect(storyProtocolForTurn(state, '休息10分钟')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(state, '休息10分钟'))).toBe(true);
   });
 
   it('distinguishes public observation from a formal trial', () => {
     const publicSeat = ordinary(); publicSeat.locationId = 'court-hearing';
     expect(storyProtocolForTurn(publicSeat, '旁听45分钟')).not.toContain(rules.hearing);
-    expect(storyProtocolForTurn(trial(), '旁听45分钟')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(trial(), '旁听45分钟'))).toBe(true);
   });
 
   it('keeps all constraints for shared active, quoted, pending-settlement and legacy cases', () => {
     const active = trial();
     active.protagonists!.accounts.active = 'sakiko';
     expect(courtStoryContext(active).active).toBeNull();
-    expect(storyProtocolForTurn(active, '逛街')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(active, '逛街'))).toBe(true);
     const quoted = applyStoryActions(office(), [{ type: 'court_quote', defendant: '商店店主', reason: '未履行合同', risk: '需要更多证据',
       category: 'civil', lawyer: null, sherry: false, courtFeeYen: 2000, lawyerFeeYen: 0, sherryFeeYen: 0 }], 'prompt-quote');
     quoted.locationId = 'gate'; quoted.interior = null;
-    expect(storyProtocolForTurn(quoted, '去食堂吃饭')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(quoted, '去食堂吃饭'))).toBe(true);
     const pending = ordinary(); pending.courtroom = initialCourtroom();
     pending.courtroom.pendingSettlement = { summary: '等待玩家确认', defendantConsented: true, terms: [] };
-    expect(storyProtocolForTurn(pending, '逛街')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(pending, '逛街'))).toBe(true);
     const legacy = ordinary(); delete legacy.courtroom;
     legacy.lawCareer = { version: 1, owners: { emma: { experience: 0, totalPayout: 0, completedCaseIds: [], lastResult: null,
       active: { caseId: 'gallery-clock', stage: 'cross-examination', round: 0, mistakes: 0, deductions: [] } } } };
-    expect(storyProtocolForTurn(legacy, '吃饭')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(legacy, '吃饭'))).toBe(true);
   });
 
-  it.each(['pending', 'fulfilled'] as const)('retains payment/fulfillment constraints for %s agreements, including overdue terms', status => {
+  it.each(['pending', 'fulfilled'] as const)('keeps payment/fulfillment constraints only while %s agreement terms are open', status => {
     const state = ordinary(); state.courtroom = initialCourtroom();
     state.courtroom.agreements = [{ id: 'a', caseId: 'c', kind: 'judgment', day: 1, summary: '履行义务',
       claimant: { kind: 'protagonist', id: 'soyo', name: '长崎素世' }, defendant: { kind: 'npc', id: 'majo-sherry', name: '橘雪莉' },
       terms: [{ id: 'term-1', kind: 'payment', from: 'defendant', description: '支付赔偿', amountYen: 1000,
         dueDay: 1, status, fulfilledDay: status === 'fulfilled' ? 1 : null }] }];
     const prompt = storyProtocolForTurn(state, '去食堂吃饭');
+    if (status === 'fulfilled') { expect(noCourt(prompt)).toBe(true); return; }
     for (const key of COURT_PROMPT_GROUPS.enforcement) expect(prompt).toContain(rules[key]);
     expect(prompt).not.toContain(rules.commissions);
   });
 
-  it('keeps future sanctions across a long rest, and saved result/recap relationship boundaries', () => {
+  it('keeps future sanctions across a long rest and unsent recaps, and drops rules once a case is closed and past', () => {
     const state = ordinary(); state.courtroom = initialCourtroom();
     state.courtroom.sanctions = [{ id: 's', caseId: 'c', personId: 'majo-sherry', kind: 'custody', startDay: 3, endDay: 4, detail: '执行期间' }];
     expect(storyProtocolForTurn(state, '睡10小时')).toContain(rules.criminal);
     const completed = afterJudgment(); completed.locationId = 'gate'; completed.interior = null; completed.scene = null; completed.journal = [];
-    expect(storyProtocolForTurn(completed, '逛街')).toContain(rules.relationships);
+    completed.story = [];
+    expect(noCourt(storyProtocolForTurn(completed, '逛街'))).toBe(true);
     const recap = ordinary(); recap.courtroom = initialCourtroom(); recap.courtroom.pendingRecaps.sakiko = '尚未补叙的结案';
     expect(storyProtocolForTurn(recap, '逛街')).toContain(rules.fulfillment);
   });
@@ -172,16 +179,18 @@ describe('verbatim court prompt routing', () => {
   it('covers legal continuity at the end of a long story and in the returned foreground', () => {
     const state = ordinary();
     state.story = [{ id: 'old', role: 'assistant', text: '普通生活。'.repeat(300) + '随后谈起了案件的被告。' }];
-    expect(storyProtocolForTurn(state, '喝水')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(state, '喝水'))).toBe(true);
     state.story[0].text = '窗外很安静。'; state.story[0].returnStory = '回到诉讼双方的讨论。';
-    expect(storyProtocolForTurn(state, '喝水')).toBe(STORY_PROTOCOL);
+    expect(allCourt(storyProtocolForTurn(state, '喝水'))).toBe(true);
   });
 
   it('handles missing optional old-save fields and prepared interactions without modifying them', () => {
     const state = ordinary(); delete state.courtroom; delete state.lawCareer;
     expect(storyProtocolForTurn(state, '去食堂吃饭').length).toBeLessThan(STORY_PROTOCOL.length);
     const options: StoryGenerationOptions = { kind: 'interaction_event', interaction: { label: '出行中的意外', action: { type: 'novel_travel', locationId: 'gate' } } };
-    expect(storyProtocolForTurn(state, '去食堂吃饭', options)).toBe(STORY_PROTOCOL);
+    expect(noCourt(storyProtocolForTurn(state, '去食堂吃饭', options))).toBe(true);
+    const legal: StoryGenerationOptions = { kind: 'interaction_event', interaction: { label: '去律所的路上', action: { type: 'novel_travel', locationId: 'gate' } } };
+    expect(allCourt(storyProtocolForTurn(state, '继续查看那件不寻常的事', legal))).toBe(true);
   });
 });
 
@@ -196,7 +205,8 @@ describe('actual story request integration', () => {
       expect(h.generate).toHaveBeenCalledTimes(1);
       expect(system).toContain(storyProtocolForTurn(state, '去食堂吃饭'));
       expect(system).toContain('不得把全知信息自动当作任一角色已知事实');
-      expect(config.user_input).toContain(JSON.stringify(courtStoryContext(state)));
+      expect(config.user_input).not.toContain('"courtroom":');
+      expect(config.user_input).not.toContain('"lawCareer":');
       expect(system).toContain('<story>'); expect(system).toContain('<phone_messages>');
       expect(state).toEqual(before);
     } finally { h.bridge.dispose(); }
@@ -237,7 +247,29 @@ describe('actual story request integration', () => {
     try {
       await h.bridge.generate('去食堂吃饭', ordinary());
       expect(h.generate).toHaveBeenCalledTimes(1);
-      expect(h.generate.mock.calls[0]![0].injects[0].content).toContain(STORY_PROTOCOL);
+      const system = h.generate.mock.calls[0]![0].injects[0].content;
+      expect(allCourt(system)).toBe(true);
+      expect(h.generate.mock.calls[0]![0].user_input).toContain('"courtroom":');
+    } finally { h.bridge.dispose(); }
+  });
+
+  it('leaves court rules out when the retrieved memory has nothing legal in it', async () => {
+    localStorage.setItem(memoryKey, JSON.stringify({ enabled: true, protocol: 'tags' }));
+    vi.spyOn(memory, 'memoryPromptContext').mockResolvedValue('上周和朋友去看了一场演出。');
+    const h = transport();
+    try {
+      await h.bridge.generate('去食堂吃饭', ordinary());
+      expect(noCourt(h.generate.mock.calls[0]![0].injects[0].content)).toBe(true);
+    } finally { h.bridge.dispose(); }
+  });
+
+  it('sends court context with the rules at the law office', async () => {
+    const h = transport(), state = office();
+    try {
+      await h.bridge.generate('休息10分钟', state);
+      const sent = h.generate.mock.calls[0]![0];
+      expect(allCourt(sent.injects[0].content)).toBe(true);
+      expect(sent.user_input).toContain(JSON.stringify(courtStoryContext(state)));
     } finally { h.bridge.dispose(); }
   });
 
@@ -295,8 +327,9 @@ describe('actual story request integration', () => {
           savedChars: before.length - system.length });
       } finally { h.bridge.dispose(); }
     }
-    expect(rows[0].savedChars).toBe(4100);
-    expect(rows.find(row => row.name === 'active-hearing')!.savedChars).toBe(0);
+    expect(rows[0].savedChars).toBeGreaterThan(6000);
+    expect(rows[0].plan.reason).toBe('none');
+    expect(rows.find(row => row.name === 'active-hearing')!.plan.reason).toBe('court-state');
     if (process.env.COURT_PROMPT_REPORT) {
       mkdirSync(dirname(process.env.COURT_PROMPT_REPORT), { recursive: true });
       writeFileSync(process.env.COURT_PROMPT_REPORT, JSON.stringify({ source: original.source,

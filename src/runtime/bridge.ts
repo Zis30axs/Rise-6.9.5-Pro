@@ -2,7 +2,7 @@ import { equipmentContext, getEquipmentItem } from './equipment';
 import { INNER_THOUGHT_INSTRUCTION } from './inner-thoughts';
 import { live2dAppearancePrompt, confirmedWardrobeBootstrap } from './live2d-wardrobe';
 import { wardrobeStoryContext } from './wardrobe-state';
-import { COURT_PROMPT_RULES, COURT_RULE_TEXTS, selectCourtPromptRules } from './court-prompt';
+import { COURT_PROMPT_RULES, COURT_RULE_TEXTS, mentionsLegalMatter, selectCourtPromptRules } from './court-prompt';
 import { bandReplyContext, BAND_REPLY_PROTOCOL, parseBandReply, livehousePhoneView } from './livehouse';
 import { activeProtagonist, otherProtagonists, protagonistNames } from './protagonist-world';
 import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
@@ -127,12 +127,28 @@ export const MANDATORY_CHARACTER_SPEECH_RULE = [
 
 export const CHARACTER_SPEECH_FINAL_CHECK = '【输出前必须自检】逐句检查 <story> 标签块：只要是任何人物直接说出的原话，无论是否夹在引号、冒号、动作描写或回忆里，都必须转换成完整的 |说话人|九选一情绪|台词| 独立行；若存在一条无标签的对白，就先补全再提交。不要输出检查过程，不要省略任一角色的标签。';
 
+// Rules that only matter at the court or abroad. They are left out of a
+// turn that has nothing to do with either; see storyProtocolForTurn.
+const LAW_CAREER_RULE = 'lawCareer 是兼容旧存档的律师职业记录；新案件以 courtroom 为准。橘雪莉保持法学专业、律师路线、见习身份，不凭空赋予正式执业资格。正常雪莉救场取得职业收益40%，主角切换中断仅得0%；不得用普通 activity、service、transfer 或其他叙事补偿。法律专业不自动等于正式律师资格。';
+const COURT_OBSERVATION_ENTRY_RULE = '唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。';
+const OVERSEAS_TRAVEL_RULE = '前往巴黎可从南门交通站经羽田机场飞抵戴高乐机场，换乘 CDGVAL 和 RER B 进城；按 adjacentLocations 逐段提交 travel，浏览沙盘不会移动角色。前往加州须经羽田飞抵旧金山机场，返程同样经过机场。机场可接驳旧金山市区或南湾的 Apple Park、Google 访客中心，两处访客中心之间也有巴士。到场后从 locationServices 选择实际体验。OpenAI 访客大厅可使用 openai-pro200-claim 领取虚构 Pro200 收藏凭证，每名主角七个游戏日限领一张；在湾区交易市场使用 pro200-resell 出售背包中实际持有的一张凭证。只提交合法 service 行动，不凭空创建凭证、资金或真实订阅。';
+const COURT_EXTRA_RULES: ReadonlySet<string> = new Set([LAW_CAREER_RULE, COURT_OBSERVATION_ENTRY_RULE]);
+const OVERSEAS_PLACES = new Set(['bus-stop', 'haneda-airport', 'sfo-airport']);
+const OVERSEAS_REQUEST = /巴黎|法国|戴高乐|加州|加利福尼亚|美国|旧金山|湾区|硅谷|南湾|萨克拉门托|苹果园|苹果公司|谷歌|Apple|Google|OpenAI|Anthropic|Pro200|机场|羽田|航班|飞机|出国|国外|海外|签证|paris|france|california/iu;
+
+/** Whether the overseas travel rules (Paris, California, Pro200) matter this turn. */
+export function overseasTravelRelevant(state: WorldState, text: string): boolean {
+  const room = state.interior?.roomId;
+  return [state.locationId, room].some(id => !!id && (OVERSEAS_PLACES.has(id) || isParisLocation(id) || isCaliforniaLocalLocation(id)))
+    || OVERSEAS_REQUEST.test(text);
+}
+
 const STORY_PROTOCOL_PARTS = [
   '世界舞台为日本东京丰岛区、新宿及邻近街区。高田／西早稻田是校园生活圈，池袋／东池袋是商业街区，商业区街角的全科诊所由风堇医生坐诊，新宿大型商业区是都会娱乐、Live House 与 KTV 娱乐中心，艾玛与雪住在杂司谷，丰川家位于目白台，神田川沿岸有住宅与绿地，近郊高尾山是登高健行、展望眺望与温泉疗愈胜地。所有日常购物和车费均用日元，时间、位置与结算以当前游戏存档为准。',
   '本轮由《未读之城》前端接收并处理结果，请继续简短的场景叙事。以下是当前存档中的人物和地点。',
   '世界设定和叙事风格可作为内容参考；其他提示中关于展示标签、状态栏、思考过程、选项、变量更新或旧输出格式的要求不适用于本轮。',
   'music 中的乐队名册、邀请状态和演出预约是正式登记的唯一依据。MyGO!!!!! 的 Leader 是千早爱音，Ave Mujica 的 Leader 是丰川祥子；已有名册无需重新建队或再次邀请。素世初始是 MyGO!!!!! 贝斯手，祥子初始是 Ave Mujica 的 Leader 兼键盘手；后续以当前 music.bands 和 formerBands 的在队、退队事实为准。完成「延续 CRYCHIC」会让素世退出 MyGO!!!!!，不会自动重建 CRYCHIC 或让任何人加入。新建其他乐队或预约演出需由玩家填写 Live House 表单；新成员加入需由玩家从手机发送邀请、收件人明确同意后登记。不得用普通 interact、activity、schedule、手机闲聊或叙事文字代替这些确认流程，不得编造已确定的成员、能力或档期。',
-  'lawCareer 是兼容旧存档的律师职业记录；新案件以 courtroom 为准。橘雪莉保持法学专业、律师路线、见习身份，不凭空赋予正式执业资格。正常雪莉救场取得职业收益40%，主角切换中断仅得0%；不得用普通 activity、service、transfer 或其他叙事补偿。法律专业不自动等于正式律师资格。',
+  LAW_CAREER_RULE,
   COURT_PROMPT_RULES.foundation,
   COURT_PROMPT_RULES.commissions,
   COURT_PROMPT_RULES.special,
@@ -185,13 +201,14 @@ const STORY_PROTOCOL_PARTS = [
   'equipment 是本人合照的实际使用状态和按当前专业确定的效果。仅当玩家明确要求装备或卸下时提交 {"type":"equip","itemId":"crychic-photo"} 或 {"type":"unequip","itemId":"crychic-photo"}；不自主换装、不消耗或赠送合照。经验倍率由程序按动作顺序结算，不能另发奖励、修改倍率或重算历史。正常描写回忆对人物的影响，不在小说中解释数值协议。',
   'lastGain 是最近一次已保存的学习历史，只承接不重抽、不重复奖励。旧记录新增字段为null表示当时没有这些信息，不推断随机结果。普通对话、观察、整理、十分钟浏览书架和完成日程不增加学习点；打开课表、选科或切换场景也不会学习。阶段目标是游戏进度，不代表考试成绩、学位或现实资格。academics 为null时尚未选择，不代设专业或补发历史点数。',
   'travel沿用纯小说路线：基础精力消耗为原路线的0.1倍，再由出发时健康、饱腹和压力调整。精力不足不会阻止场景切换，只扣到0；学习、整理等耗能交互仍受资源限制。父地点与对应房间进出不重复计算长途旅行。',
-  'venue提供当前地点营业时间和确定的营业状态，locationServices提供此地实际支持的菜单、活动、费用、时长及blockedReason。营业与否以这些数据为准，不再用灯光猜测或说不清是否营业；打烊时自然说明营业时间，临近关门无法完成的服务也不接受。serviceAlternatives是有同类服务的其他地点此刻状态，可提示由地图前往，但不承诺到达时仍营业。未配置服务的地点不杜撰店铺、商品或可用操作。唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。到达门外仍可观察，不因闭店禁止旅行。',
+  'venue提供当前地点营业时间和确定的营业状态，locationServices提供此地实际支持的菜单、活动、费用、时长及blockedReason。营业与否以这些数据为准，不再用灯光猜测或说不清是否营业；打烊时自然说明营业时间，临近关门无法完成的服务也不接受。serviceAlternatives是有同类服务的其他地点此刻状态，可提示由地图前往，但不承诺到达时仍营业。未配置服务的地点不杜撰店铺、商品或可用操作。actionCatalog.services 只列当前、相邻和本轮提到的地点的服务，没列出不代表别处没有，到场后以 locationServices 为准。到达门外仍可观察，不因闭店禁止旅行。',
+  COURT_OBSERVATION_ENTRY_RULE,
   '玩家要求点咖啡、吃饭或运动时，直接选择当前地点相符的service；不要把咖啡馆需求统一赶到便利店。当前已打烊或服务不可用则说明原因和可行去处，除非玩家表达出行意图，不自动带去另一家店。服务描述为门前窗口或露台取用时，不写成已进入未实现的店内。',
   'store.available仅表示当前所在商店（store.shop）的货架可购买，不能据此否认其他地点的locationServices。inventory是实际持有物品，持有食物可从常驻背包使用。商店 buy 直接入包；餐饮服务的 service 是堂食，不生成库存，takeaway 是外带。商品品牌、品质、菜单与价格以目录为准，不自行增加商品、折扣、赠品或库存。书店阅读（街角书店、神保町旧书店街、书架咖啡馆）须遵守venue营业时间和本轮学习时长。',
   'player.energy是行动精力，foodEnergy是游戏中的食物能量储备（kcal），satiety是饱腹，stress越高压力越大，health越低健康状况越差。食物能量与饱腹随游戏中已结算的时间消耗；普通对话不推进。香烟的短时提神和减压伴随健康下降，不把高价品牌写成无害，也不把游戏数值解释为现实疗效。',
   '当健康过低、过度疲劳、空腹饥饿或严重压力时，角色可能处于感冒、胃痛、重度疲劳或神经衰弱等不适状态（详见illnesses字段）。生病时行动消耗加剧、休息质量受损且无法从事重体力搬运兼职。可在便利店购买对应非处方药、前往校医室或向街区全科诊所的风堇医生问诊、或按时休息与补充饮食逐渐恢复；叙事中应自然流露身体不适与疗愈过程，避免违背角色的虚弱状态。风堇医生有着浑然天成如母亲般的包容与温柔，对主角格外体贴宠溺，她本人对此早已习惯甚至乐在其中。主角在疲惫烦恼时每周可前往全科诊所找风堇医生谈一次心（clinic-counseling），在温柔抚慰中彻底清空压力值并恢复全部精力。',
   '城市交通包括都营巴士与东京Metro联程，玩家作为乘客出行；街道上是普通的民用车辆。',
-  '前往巴黎可从南门交通站经羽田机场飞抵戴高乐机场，换乘 CDGVAL 和 RER B 进城；按 adjacentLocations 逐段提交 travel，浏览沙盘不会移动角色。前往加州须经羽田飞抵旧金山机场，返程同样经过机场。机场可接驳旧金山市区或南湾的 Apple Park、Google 访客中心，两处访客中心之间也有巴士。到场后从 locationServices 选择实际体验。OpenAI 访客大厅可使用 openai-pro200-claim 领取虚构 Pro200 收藏凭证，每名主角七个游戏日限领一张；在湾区交易市场使用 pro200-resell 出售背包中实际持有的一张凭证。只提交合法 service 行动，不凭空创建凭证、资金或真实订阅。',
+  OVERSEAS_TRAVEL_RULE,
   '乘车可由travel执行，程序结算车程与车费。transit.lastRide 是已经到站下车的历史结果，使用保存的车辆、起终点、实际耗时和车费，不重复扣费、推进时间或移动玩家。',
   '<story> 标签内的正文用于点击推进的视觉小说。旁白按短段落写；人物所有直接台词（不限于当面交谈）每句独占一行，格式严格为 |charac|emot|says|，三个字段分别替换为实际角色名、情绪和一句台词。例如 |素世|开心|今天天气真好|。示例只说明格式，不强制素世说话或改写玩家身份。不得替玩家决定新台词。',
   '已有 NPC 的 charac 必须使用联系人、附近人物、当前搭话对象、residentPositionHints 或 knownStoryNpcs 中的完整姓名，使立绘与原人物对应；不得把人物改名为外观模型或素材文件名。',
@@ -211,9 +228,27 @@ const STORY_PROTOCOL_PARTS = [
 
 export const STORY_PROTOCOL = STORY_PROTOCOL_PARTS.join('\n');
 
-export function storyProtocolForTurn(state: WorldState, input: string, options?: StoryGenerationOptions): string {
-  const selected = selectCourtPromptRules(state, input, options);
-  return STORY_PROTOCOL_PARTS.filter(part => !COURT_RULE_TEXTS.has(part) || selected.has(part)).join('\n');
+export interface StoryProtocolExtras {
+  /** Text that reached the prompt from elsewhere this turn, e.g. retrieved memory. */
+  context?: string;
+}
+
+export function storyProtocolForTurn(state: WorldState, input: string, options?: StoryGenerationOptions, extras?: StoryProtocolExtras): string {
+  const selected = extras?.context && mentionsLegalMatter(extras.context)
+    ? COURT_RULE_TEXTS : selectCourtPromptRules(state, input, options);
+  const prepared = options?.kind === 'interaction_event' ? options.interaction.label : '';
+  const overseas = overseasTravelRelevant(state, [input, prepared, extras?.context ?? ''].join('\n'));
+  return STORY_PROTOCOL_PARTS.filter(part => {
+    if (COURT_RULE_TEXTS.has(part)) return selected.has(part);
+    if (COURT_EXTRA_RULES.has(part)) return selected.size > 0;
+    if (part === OVERSEAS_TRAVEL_RULE) return overseas;
+    return true;
+  }).join('\n');
+}
+
+/** Whether this turn's protocol carries any court rule, so court context is worth sending. */
+export function protocolHasCourtRules(protocol: string): boolean {
+  return [...COURT_RULE_TEXTS].some(rule => protocol.includes(rule));
 }
 
 const INTERACTION_EVENT_PROTOCOL = [
@@ -531,6 +566,26 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const affinityPersonas = affinityPersonaPrompt(snapshot, scene, input, options?.kind);
       const confessionInstruction = snapshot.contacts.some(contact => contact.affinity >= 69 || contact.confession === 'pending')
         ? CONFESSION_INSTRUCTION : '';
+      // Native tool continuations may introduce a legal transition or a trip
+      // that was absent from the initial snapshot/request; retrieved history
+      // brings in the court rules only when it mentions a legal matter.
+      const turnProtocol = memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom'
+        ? STORY_PROTOCOL : storyProtocolForTurn(snapshot, input, options, { context: retrievedMemory });
+      const courtTurn = protocolHasCourtRules(turnProtocol);
+      // Only services the protagonist can reach this turn: where she is, next
+      // door, places the request names, and services the request asks for.
+      const requestText = input + (options?.kind === 'interaction_event' ? '\n' + options.interaction.label : '');
+      const localServiceIds = new Set(getLocationServices(snapshot).map(service => service.id));
+      const reachable = new Set<string>([snapshot.locationId, ...getAdjacentLocations(snapshot).map(place => place.id)]);
+      if (snapshot.interior?.roomId) reachable.add(snapshot.interior.roomId);
+      const room = campusInteriors.find(row => row.id === (snapshot.interior?.roomId ?? snapshot.locationId));
+      if (room) reachable.add(room.parentLocationId);
+      for (const place of novelDestinations) if (place.name && requestText.includes(place.name)) reachable.add(place.id);
+      const requestBigrams = new Set([...requestText.matchAll(/(?=([\u4e00-\u9fff]{2}))/gu)].map(match => match[1]));
+      const reachableServices = locationServiceCatalog.filter(service => !service.reveal && !localServiceIds.has(service.id)
+        && (service.locationIds.some(id => reachable.has(id))
+          || (topics.shopping && /吃|喝|品尝|饮/.test(service.label))
+          || [...requestBigrams].some(pair => service.label.includes(pair))));
       const summary = {
         ...(strategyFocus ? { strategyFocus } : {}),
         ...(factionFocus ? { factionFocus } : {}),
@@ -562,8 +617,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           abilities: socialSkillOverview(snapshot, activeProtagonist(snapshot))
             .map(({ id, label, level }) => ({ id, label, level })) },
         illnesses: diagnosePlayerIllnesses(snapshot.player).map(illness => ({ id: illness.id, name: illness.name, severity: illness.severityLabel, symptoms: illness.symptoms })),
-        lawCareer: lawCareerStoryContext(snapshot),
-        courtroom: courtStoryContext(snapshot),
+        ...(courtTurn ? { lawCareer: lawCareerStoryContext(snapshot), courtroom: courtStoryContext(snapshot) } : {}),
         // Available even at the courtyard entrance before locationServices
         // exposes the indoor hearing-room service.
         courtObservation: snapshot.locationId === 'courthouse' || snapshot.locationId === 'court-hearing' ? {
@@ -641,8 +695,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           adjacentLocations: getAdjacentLocations(snapshot),
           // Global IDs stay available without re-uploading every service description,
           // effect and opening-hours snapshot. Local, actionable quotes are below.
-          services: locationServiceCatalog.filter(service => !service.reveal)
-             .map(({ id, label, locationIds }) => ({ id, label, locationIds })),
+          services: reachableServices.map(({ id, label, locationIds }) => ({ id, label, locationIds })),
           takeawayPackagingFeePerPortion: PACKAGING_FEE,
           // Preserve all purchasable IDs for free-form actions. Full prices and
           // categories are sent only when relevant; don't duplicate store.items.
@@ -729,10 +782,6 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const npcGiftInstruction = [npcGiftPromptInstruction(npcGiftOffer), sceneGiftInstruction(sceneGifts)].filter(Boolean).join('\n');
       const mutsumiInstruction = mutsumiBalancePromptInstruction(mutsumiOffer);
       const factionFocusInstruction = factionFocusPromptInstruction(factionFocus);
-      // Retrieved history and native tool continuations may introduce a legal
-      // transition that was absent from the initial snapshot/request.
-      const turnProtocol = retrievedMemory || (memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom')
-        ? STORY_PROTOCOL : storyProtocolForTurn(snapshot, input, options);
       const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? NPC_PHONE_REPLY_PROTOCOL : options?.kind === 'phone_reply' ? PHONE_REPLY_PROTOCOL : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}\n${mutsumiInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}${CHARACTER_SPEECH_FINAL_CHECK}`;
       const sceneCalendar = isParisLocation(snapshot.locationId)
         ? 'clock 和 calendarDate 是东京存档时间。巴黎现场的日期和昼夜按 parisLocalClock 换算；weather 只描述东京，巴黎没有独立的实时天气数据。'

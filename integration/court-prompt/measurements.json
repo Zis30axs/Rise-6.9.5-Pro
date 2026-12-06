@@ -1,42 +1,34 @@
 {
   "source": "53b11282edcb001668ac590befdbe60a6d907479",
-  "methodology": "Captured Tavern bridge system+user prompts; baseline replaces only the selected protocol with the hash-verified original full protocol. Memory disabled. Estimate = non-ASCII code points + ASCII characters / 4, rounded up. Excludes inherited Tavern presets/lore and model-specific message overhead.",
+  "methodology": "Captured Tavern bridge system+user prompts; baseline replaces only the selected protocol with the current full protocol. Memory disabled. Estimate = non-ASCII code points + ASCII characters / 4, rounded up. Excludes inherited Tavern presets/lore and model-specific message overhead.",
   "rows": [
     {
       "name": "campus-meal",
       "plan": {
-        "stages": [
-          "entry",
-          "consultation",
-          "observation"
-        ],
-        "reason": "bounded-request"
+        "stages": [],
+        "reason": "none"
       },
-      "systemCharsBefore": 23994,
-      "systemCharsAfter": 19894,
-      "requestCharsBefore": 46208,
-      "requestCharsAfter": 42108,
-      "estimatedTokensBefore": 25298,
-      "estimatedTokensAfter": 22819,
-      "savedChars": 4100
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 32826,
+      "requestCharsBefore": 73964,
+      "requestCharsAfter": 67411,
+      "estimatedTokensBefore": 40545,
+      "estimatedTokensAfter": 36274,
+      "savedChars": 6553
     },
     {
       "name": "shopping",
       "plan": {
-        "stages": [
-          "entry",
-          "consultation",
-          "observation"
-        ],
-        "reason": "bounded-request"
+        "stages": [],
+        "reason": "none"
       },
-      "systemCharsBefore": 23994,
-      "systemCharsAfter": 19894,
-      "requestCharsBefore": 46210,
-      "requestCharsAfter": 42110,
-      "estimatedTokensBefore": 25300,
-      "estimatedTokensAfter": 22821,
-      "savedChars": 4100
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 32826,
+      "requestCharsBefore": 74048,
+      "requestCharsAfter": 67495,
+      "estimatedTokensBefore": 40572,
+      "estimatedTokensAfter": 36301,
+      "savedChars": 6553
     },
     {
       "name": "consultation-entry",
@@ -48,13 +40,13 @@
         ],
         "reason": "bounded-request"
       },
-      "systemCharsBefore": 23994,
-      "systemCharsAfter": 19894,
-      "requestCharsBefore": 46209,
-      "requestCharsAfter": 42109,
-      "estimatedTokensBefore": 25299,
-      "estimatedTokensAfter": 22820,
-      "savedChars": 4100
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 34947,
+      "requestCharsBefore": 72739,
+      "requestCharsAfter": 68307,
+      "estimatedTokensBefore": 40428,
+      "estimatedTokensAfter": 37721,
+      "savedChars": 4432
     },
     {
       "name": "travel-observation",
@@ -66,13 +58,13 @@
         ],
         "reason": "bounded-request"
       },
-      "systemCharsBefore": 23994,
-      "systemCharsAfter": 19894,
-      "requestCharsBefore": 46212,
-      "requestCharsAfter": 42112,
-      "estimatedTokensBefore": 25300,
-      "estimatedTokensAfter": 22822,
-      "savedChars": 4100
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 34947,
+      "requestCharsBefore": 72818,
+      "requestCharsAfter": 68386,
+      "estimatedTokensBefore": 40456,
+      "estimatedTokensAfter": 37749,
+      "savedChars": 4432
     },
     {
       "name": "indirect-lawsuit",
@@ -87,15 +79,15 @@
           "enforcement",
           "observation"
         ],
-        "reason": "uncertain-request"
+        "reason": "legal-request"
       },
-      "systemCharsBefore": 23994,
-      "systemCharsAfter": 23994,
-      "requestCharsBefore": 46219,
-      "requestCharsAfter": 46219,
-      "estimatedTokensBefore": 25309,
-      "estimatedTokensAfter": 25309,
-      "savedChars": 0
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 39047,
+      "requestCharsBefore": 73855,
+      "requestCharsAfter": 73523,
+      "estimatedTokensBefore": 41496,
+      "estimatedTokensAfter": 41267,
+      "savedChars": 332
     },
     {
       "name": "office-docket",
@@ -112,13 +104,13 @@
         ],
         "reason": "court-place"
       },
-      "systemCharsBefore": 24035,
-      "systemCharsAfter": 24035,
-      "requestCharsBefore": 45688,
-      "requestCharsAfter": 45688,
-      "estimatedTokensBefore": 25229,
-      "estimatedTokensAfter": 25229,
-      "savedChars": 0
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 39047,
+      "requestCharsBefore": 73179,
+      "requestCharsAfter": 72847,
+      "estimatedTokensBefore": 40702,
+      "estimatedTokensAfter": 40474,
+      "savedChars": 332
     },
     {
       "name": "active-hearing",
@@ -135,32 +127,27 @@
         ],
         "reason": "court-state"
       },
-      "systemCharsBefore": 24035,
-      "systemCharsAfter": 24035,
-      "requestCharsBefore": 48579,
-      "requestCharsAfter": 48579,
-      "estimatedTokensBefore": 26312,
-      "estimatedTokensAfter": 26312,
-      "savedChars": 0
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 39047,
+      "requestCharsBefore": 75516,
+      "requestCharsAfter": 75184,
+      "estimatedTokensBefore": 41607,
+      "estimatedTokensAfter": 41378,
+      "savedChars": 332
     },
     {
       "name": "post-judgment",
       "plan": {
-        "stages": [
-          "entry",
-          "consultation",
-          "enforcement",
-          "observation"
-        ],
-        "reason": "bounded-request"
+        "stages": [],
+        "reason": "none"
       },
-      "systemCharsBefore": 23994,
-      "systemCharsAfter": 21095,
-      "requestCharsBefore": 47523,
-      "requestCharsAfter": 44624,
-      "estimatedTokensBefore": 25758,
-      "estimatedTokensAfter": 24098,
-      "savedChars": 2899
+      "systemCharsBefore": 39379,
+      "systemCharsAfter": 32826,
+      "requestCharsBefore": 71435,
+      "requestCharsAfter": 64882,
+      "estimatedTokensBefore": 39906,
+      "estimatedTokensAfter": 35635,
+      "savedChars": 6553
     }
   ]
 }
