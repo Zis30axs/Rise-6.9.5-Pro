@@ -1,4 +1,3 @@
-import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER, gymTrainingProgress, parseGymTraining, recordGymTraining } from './neighborhood-gym';
@@ -32,7 +31,7 @@ import { CAFE_EMMA_DRINK_ID, EMMA_CAFE_SERVING_TEXT, getCafePurchaseQuote, remem
 import { MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import { sceneAreas, sceneLandmarks } from '../frontend/scene-layout';
 import { historicalToYen, TOKYO_MONEY_FACTOR } from './tokyo-world';
-import { getSceneArea, getScenePeople, getInteriorPeople, getInteriorPeopleForValidation, isSameScenePlace, sceneEnvironments, sceneLocationId } from './scene-context';
+import { getSceneArea, getScenePeople, getInteriorPeopleForValidation, isSameScenePlace, sceneEnvironments, sceneLocationId } from './scene-context';
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
 import { advanceAirTraffic, createAirTrafficState, parseAirTrafficState, triggerAirliner } from './air-traffic';
 import { soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
@@ -67,6 +66,7 @@ import { initialNpcProfessions, parseNpcProfessions } from './npc-professions';
 import { initialCourtroom, parseCourtroom, courtAction, courtStoryAction, abandonTrialOnSwitch, deliverCourtRecap, isCourtInSession, acknowledgeCourtTransfers } from './courtroom';
 import { acknowledgeWorldChronicle, parseWorldChronicleState } from './world-chronicle';
 import { parseStoryItemCatalog } from './story-items';
+import { residentById } from './npc-cast';
 import { sceneGiftOffers } from './scene-gifts';
 import { acknowledgeNpcGiftDaily, parseNpcGiftDailyState } from './npc-gift-traits';
 import { applyMutsumiBalanceTurn, hasMutsumiBalanceReceipt, mutsumiBalanceOpportunity } from './mutsumi-balance';
@@ -514,13 +514,18 @@ function parseScenePresence(
     }
   }
   const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
+  // Canonical residents are identity-validated, not schedule-validated: an active
+  // narrative encounter may temporarily place them anywhere without editing their routine.
   // Story-created people are checked against the shared registry once the whole save is read.
-  if (scene.encounterId && !(deferProtagonists && isProtagonistEncounter(scene.encounterId)) && !isStoryNpcEncounter(scene.encounterId)) {
-    const encounterRoom = interior && (interior.roomId === MARGO_CAFE_ROOM_ID || interior.roomId === TSUKINOMORI_GATE_ID) ? interior.roomId : null;
+  const residentEncounter = !!scene.encounterId && !!residentById(scene.encounterId) && !isProtagonistEncounter(scene.encounterId);
+  if (scene.encounterId && !(deferProtagonists && isProtagonistEncounter(scene.encounterId)) &&
+      !isStoryNpcEncounter(scene.encounterId) && !residentEncounter) {
+    const encounterRoom = interior?.roomId ?? null;
     const targetLocationId = encounterRoom ?? sceneLocationId(scene.areaId);
     const people = encounterRoom ? getInteriorPeopleForValidation(encounterRoom) : getScenePeople(scene, [], clock);
     const person = people.find(person => person.id === scene.encounterId);
-    if (!person || !isSameScenePlace(person, targetLocationId, !!encounterRoom)) return invalid('scene.encounterId 当前不在同一地点');
+    if (!person || !isSameScenePlace(person, targetLocationId, !!encounterRoom))
+      return invalid('scene.encounterId 人物身份或场景引用无效');
   }
   return scene;
 }
@@ -1492,11 +1497,12 @@ export function acknowledgePhoneRead(state: WorldState, ids: readonly string[]):
 }
 
 function clearIndoorEncounter(state: WorldState) {
-  // Dynamic protagonists are checked after the personal view is reassembled.
-  if (state.interior?.roomId === TSUKINOMORI_GATE_ID && state.scene?.encounterId && isStoryNpcEncounter(state.scene.encounterId) &&
-      worldScenePeople(state).some(person => person.id === state.scene!.encounterId)) return;
-  if (state.interior && state.scene?.encounterId && !isProtagonistEncounter(state.scene.encounterId) && !getInteriorPeople(state.interior.roomId, state.contacts, state.clock).some(person =>
-    person.id === state.scene!.encounterId && isSameScenePlace(person, state.interior!.roomId, true))) state.scene.encounterId = null;
+  // Check the complete projected population, including an active narrative override.
+  if (state.interior && state.scene?.encounterId && !isProtagonistEncounter(state.scene.encounterId) &&
+      !worldScenePeople(state).some(person =>
+        person.id === state.scene!.encounterId && isSameScenePlace(person, state.interior!.roomId, true))) {
+    state.scene.encounterId = null;
+  }
 }
 
 function parseWeather(value: unknown, day: number): WeatherState {
@@ -1897,10 +1903,17 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'encounter': {
       next.scene ??= worldScenePresence(next);
       if (!next.scene) throw new Error('只有在同一地点或同一房间的人才能搭话。');
-      const authorityState: WorldState = { ...next, protagonists: worldAuthority?.protagonists };
+      // Preview the selected encounter before roster validation. Registered residents
+      // are projected into this scene only for this encounter; unknown IDs still fail.
+      const authorityState: WorldState = {
+        ...next,
+        protagonists: worldAuthority?.protagonists,
+        scene: { ...next.scene, encounterId: action.personId },
+      };
       const person = worldScenePeople(authorityState).find(person => person.id === action.personId);
       if (!person) throw new Error('这位行人不属于当前场景。');
-      if (!worldSceneRoster(authorityState).some(({ person: row, canTalk }) => row.id === action.personId && canTalk)) throw new Error('只有在同一地点或同一房间的人才能搭话。');
+      if (!worldSceneRoster(authorityState).some(({ person: row, canTalk }) => row.id === action.personId && canTalk))
+        throw new Error('只有在同一地点或同一房间的人才能搭话。');
       next.scene.encounterId = person.id;
       break;
     }

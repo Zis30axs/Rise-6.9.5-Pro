@@ -4,7 +4,7 @@ import { worldSceneRoster } from './world-presence';
 import { inboxMinute } from './game-calendar';
 import { isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
-import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonAnchors } from './scene-context';
+import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPersons, isSameScenePlace, residentEncounterPerson, sceneLocationId, scenePersonAnchors } from './scene-context';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { pendingSmsInvitationContext } from './natural-interactions';
 import { agendaTargetResident, appointmentForSms, residentSocialAgendaPresence } from './social-agenda';
@@ -355,7 +355,8 @@ function nearbyEncounterPerson(state: WorldState, npcId: string) {
   const people = [...(state.interior
     ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hiddenProtagonistPersons(state))
     : getScenePeople(state.scene, state.contacts, state.clock, hiddenProtagonistPersons(state))), ...storyNpcPeople(state)];
-  return people.find(person => person.id === npcId && isSameScenePlace(person, targetLocationId, !!state.interior)) ?? null;
+  return people.find(person => person.id === npcId && isSameScenePlace(person, targetLocationId, !!state.interior))
+    ?? residentEncounterPerson(npcId, state.scene, state.interior, state.contacts);
 }
 
 /** Called only after the controlled, distance-checked encounter action. */
