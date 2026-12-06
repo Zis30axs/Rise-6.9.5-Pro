@@ -8,6 +8,7 @@ import { locations } from '../runtime/model';
 import { gameCalendar, gameDayFromISO, registrationNotice } from '../runtime/game-calendar';
 import { resolveWeather, weatherNarrative } from '../runtime/weather';
 import type { StoreItem } from '../runtime/convenience-store';
+import { shopProductGameplay } from '../runtime/shop-product-effects';
 import { deliveryListings, deliveryStoreStatus, ONLINE_SHOP_ID, SHOP_AISLES, shopListings } from '../runtime/phone-commerce';
 import { protagonistHomeRooms } from '../runtime/natural-interactions';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
@@ -16,12 +17,17 @@ import { publicFacts } from '../runtime/network-feed';
 import { canTradeStocks, stockAccount, STOCK_CALENDAR_LOCATION, stockName } from '../runtime/stock-world';
 import { TOKYO_DELIVERY_FEE } from '../runtime/tokyo-world';
 
-const product = ({ id, name, price, category, purchaseUnit, packSize, useUnit, description }: StoreItem) =>
-  ({ id, name, price, category, purchaseUnit, packSize, useUnit, description: description ?? '' });
+const product = ({ id, name, brand, price, category, purchaseUnit, packSize, useUnit, description }: StoreItem) =>
+  ({ id, name, brand, price, category, purchaseUnit, packSize, useUnit, description: description ?? '' });
+
+function buildShopProducts() {
+  return shopListings().map(({ item, aisle }) => ({ ...product(item), aisle, gameplay: shopProductGameplay(item) }));
+}
+let shopProducts: ReturnType<typeof buildShopProducts> | undefined;
 
 /** What the shopping and delivery apps list. Delivery menus follow each eatery's hours at this minute. */
 function phoneStores(s: WorldState, owner: ProtagonistId) {
-  const shop = shopListings().map(row => ({ ...product(row.item), aisle: row.aisle }));
+  const shop = shopProducts ??= buildShopProducts();
   const menu = deliveryListings();
   const delivery = [...new Set(menu.map(row => row.storeId))].map(storeId => ({ id: storeId, ...deliveryStoreStatus(storeId, s.clock),
     items: menu.filter(row => row.storeId === storeId).map(row => product(row.item)) }));

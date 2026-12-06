@@ -83,37 +83,37 @@ export interface CookingRecipe {
   dishes: Record<CookTier, DishProfile>;
 }
 
-const ingredient = (id: string, name: string, price: number, packSize = 1): StoreItem => Object.freeze({
-  id, name, brand: '巷口', tier: 'basic', category: 'ingredient', price, packSize,
+const ingredient = (id: string, name: string, description: string, price: number, packSize = 1): StoreItem => Object.freeze({
+  id, name, description, brand: '巷口', tier: 'basic', category: 'ingredient', price, packSize,
   purchaseUnit: packSize > 1 ? '包' : '份', useUnit: '份', kcal: 0, useMinutes: 0,
   effects: Object.freeze({ energy: 0, satiety: 0, stress: 0, health: 0 }),
 });
 
 export const cookingIngredientItems: readonly StoreItem[] = Object.freeze([
-  ingredient('ingredient-miso', '味噌', 100, 5),
-  ingredient('ingredient-tofu', '豆腐', 80),
-  ingredient('ingredient-stock', '高汤块', 60, 6),
-  ingredient('ingredient-egg', '鸡蛋', 144, 6),
-  ingredient('ingredient-sugar', '砂糖', 80, 10),
-  ingredient('ingredient-soy', '酱油', 100, 10),
-  ingredient('ingredient-rice', '米饭', 90),
-  ingredient('ingredient-curry', '咖喱块', 120, 4),
-  ingredient('ingredient-vegetable', '蔬菜', 90, 2),
-  ingredient('ingredient-meat', '肉', 180),
-  ingredient('ingredient-onion', '洋葱', 60, 2),
-  ingredient('ingredient-breadcrumb', '面包粉', 80, 8),
-  ingredient('ingredient-noodles', '面条', 140, 2),
-  ingredient('ingredient-bread', '吐司', 120, 4),
-  ingredient('ingredient-chicken', '鸡肉', 140),
-  ingredient('ingredient-salmon', '三文鱼', 210),
-  ingredient('ingredient-potato', '土豆', 100, 2),
-  ingredient('ingredient-scallion', '葱', 60, 4),
-  ingredient('ingredient-seaweed', '海苔', 60, 6),
-  ingredient('ingredient-cheese', '芝士', 120, 4),
-  ingredient('ingredient-butter', '黄油', 90, 6),
-  ingredient('ingredient-milk', '牛奶', 120, 3),
-  ingredient('ingredient-flour', '面粉', 80, 8),
-  ingredient('ingredient-mushroom', '蘑菇', 120, 2),
+  ingredient('ingredient-miso', '味噌', '带豆香的咸味酱。盛一点热汤化开，配豆腐和高汤就能煮一碗味噌汤。', 100, 5),
+  ingredient('ingredient-tofu', '豆腐', '细嫩的方块豆腐，切丁适合煮味噌汤，切厚些可以和蘑菇一起烧。', 80),
+  ingredient('ingredient-stock', '高汤块', '浓缩成块的汤底，遇热化开。做葱花蛋汤、青菜汤面时都用得上。', 60, 6),
+  ingredient('ingredient-egg', '鸡蛋', '打散能煎蛋卷，轻轻滑进热汤里就成了蛋花。做一盘蛋炒饭要用两份。', 144, 6),
+  ingredient('ingredient-sugar', '砂糖', '细砂糖易溶进蛋液，可以调出微甜的煎蛋卷，也可以用来做牛奶布丁。', 80, 10),
+  ingredient('ingredient-soy', '酱油', '带酱香的咸味调料。烧豆腐时用来收汁，煎三文鱼时出锅前淋一点。', 100, 10),
+  ingredient('ingredient-rice', '米饭', '蒸好的米饭，趁温热可以捏饭团，拨散后也适合做蛋炒饭。', 90),
+  ingredient('ingredient-curry', '咖喱块', '把块状咖喱化进炖软的肉和蔬菜中，汤汁浓稠时正好浇饭。', 120, 4),
+  ingredient('ingredient-vegetable', '蔬菜', '一包分成两份，取一份配面条煮清汤，另一份留着炒饭或炖咖喱。', 90, 2),
+  ingredient('ingredient-meat', '肉', '一份做主菜的肉，切块适合炖咖喱，剁成馅则能配洋葱做汉堡排。', 180),
+  ingredient('ingredient-onion', '洋葱', '切丝煮软后带甜味，配鸡肉做滑蛋盖饭，切成碎末可以拌汉堡排肉馅。', 60, 2),
+  ingredient('ingredient-breadcrumb', '面包粉', '细碎的面包屑，和鸡蛋一起拌进肉馅，煎汉堡排时容易成形。', 80, 8),
+  ingredient('ingredient-noodles', '面条', '一包两份，清淡时配青菜和高汤，想吃浓郁些就拌奶油蘑菇酱。', 140, 2),
+  ingredient('ingredient-bread', '吐司', '切片面包，两面烘脆后抹黄油，也可以铺土豆泥和芝士一起烤。', 120, 4),
+  ingredient('ingredient-chicken', '鸡肉', '一份鸡肉，配洋葱和鸡蛋适合浇饭，也可以切块和土豆一起焗烤。', 140),
+  ingredient('ingredient-salmon', '三文鱼', '一份带皮鱼肉，鱼皮朝下煎脆后淋酱油，配黄油和热米饭。', 210),
+  ingredient('ingredient-potato', '土豆', '口感粉糯的土豆。压成泥可以铺吐司，切块则适合配鸡肉和芝士焗烤。', 100, 2),
+  ingredient('ingredient-scallion', '葱', '切成细葱花，蛋汤盛出前撒一把，剩下的也能给青菜汤面添香。', 60, 4),
+  ingredient('ingredient-seaweed', '海苔', '薄而脆的海苔，趁饭团还有余温包在外面，拿着吃不容易粘手。', 60, 6),
+  ingredient('ingredient-cheese', '芝士', '加热后融化的芝士，可以盖在土豆吐司或鸡肉焗土豆上烤到金黄。', 120, 4),
+  ingredient('ingredient-butter', '黄油', '带奶香的黄油，能抹在热吐司上，也能用来煎三文鱼或炒制白酱。', 90, 6),
+  ingredient('ingredient-milk', '牛奶', '既能和蛋液调成布丁，也能慢慢拌进黄油面糊，做奶油蘑菇面的白酱。', 120, 3),
+  ingredient('ingredient-flour', '面粉', '和黄油一起炒香，再慢慢加牛奶，能做成焗土豆和蘑菇面用的白酱。', 80, 8),
+  ingredient('ingredient-mushroom', '蘑菇', '切片炒出香气，浓一点配白酱拌面，清淡一些就加高汤和豆腐同烧。', 120, 2),
 ]);
 
 export const ingredientById = new Map(cookingIngredientItems.map(item => [item.id, item]));

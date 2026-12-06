@@ -249,3 +249,44 @@
 .tw-stage-status{inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
 .tw-poster{flex:none;position:relative;overflow:hidden;border-radius:18px}
 .tw-poster .tw-performer{position:absolute;height:96%;width:auto;max-width:78%;object-fit:contain;bottom:0;left:50%;transform:translateX(-50%)}
+
+/* The shop has one handset header and keeps checkout below the product scroller. */
+.hs-nav.ga-detail-nav {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  padding: 1px 10px 5px;
+  border-bottom: 1px solid var(--hs-line);
+}
+.ga-detail-nav strong { text-align: center; font-size: 18px; }
+.handset .ga-detail-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  padding: 4px;
+  background: transparent;
+  font-size: 14px;
+}
+.handset .ga-detail-nav button:last-child { justify-self: end; padding-inline: 8px; }
+.hs-page.ga-detail-open { height: 100%; padding: 0; gap: 0; }
+.handset .ga-shop-grid li { padding: 0; }
+.handset .ga-open-product {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 10px;
+  gap: 3px;
+  border-radius: 18px;
+  background: transparent;
+  text-align: start;
+}
+.ga-open-product .ga-thumb { height: auto; aspect-ratio: 1.5; overflow: hidden; border-radius: 18px 18px 0 0; }
+.ga-product-photo { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.ga-open-product .ga-product-icon { width: 50%; height: 70%; }
+.ga-product-symbol { font-size: 30px; }
+.ga-open-product .ga-shop-brand, .ga-open-product > strong, .ga-shop-price { padding-inline: 10px; }
+.ga-shop-brand { margin-top: 4px; font-size: 11px; color: var(--hs-muted); font-weight: 500; }
+.ga-shop-price { margin-top: auto; color: var(--hs-accent); font-variant-numeric: tabular-nums; }
+.ga-shop-price small { font-size: 11px; color: var(--hs-muted); font-weight: 400; }

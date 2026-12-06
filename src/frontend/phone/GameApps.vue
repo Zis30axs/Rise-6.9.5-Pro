@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue';
+import {computed,nextTick,ref,watch} from 'vue';
 import {saveDevicePrivacy} from '../phone-device-settings';
 import {phoneRequestId} from './request-id';
 import {art,cardFace} from './art';
@@ -10,7 +10,9 @@ import {type FictionalCardId} from '../../runtime/dual-protagonists';
 import {useHandset,minuteLabel,dayLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
-import {shopProductIcon} from './shop-product-icons';
+import {shopProductIcon, shopProductPhoto, shopProductSymbol} from './shop-product-icons';
+import ShopProductDetail from './ShopProductDetail.vue';
+import {shopArrivalMinute} from '../../runtime/phone-commerce';
 const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();defineEmits<{stock:[string]}>();
 const {api,act,binding,run,error,working}=useHandset(props);
 // Only mounted applications request a detailed snapshot. The clock/badge never subscribes to it.
@@ -32,8 +34,21 @@ function savePrivacy(){saved.value='';return run(async()=>{const next=await save
 function saveAppearance(){saved.value='';return run(async()=>{await act({type:'appearance',appearance:{...appearance.value}});saved.value='外观已保存';});}
 const pending=ref<{command:PhoneCommand;label:string;revision:number;id:string}|null>(null);
 function propose(command:PhoneCommand,label:string){saved.value='';pending.value={command,label,revision:data.value.revision,id:phoneRequestId()};}
-function pay(){const p=pending.value;if(!p)return;void run(async()=>{await api.act({binding,revision:p.revision,requestId:p.id,owner:data.value.owner,command:p.command});pending.value=null;
-  if(p.command.type==='order')saved.value='已下单，可在“我的订单”里查看';else{amount.value=undefined;saved.value='转账完成';}});}
+function pay() {
+  const transaction = pending.value;
+  if (!transaction) return;
+  void run(async () => {
+    await api.act({binding, revision:transaction.revision, requestId:transaction.id, owner:data.value.owner, command:transaction.command});
+    pending.value = null;
+    if (transaction.command.type === 'order') {
+      if (transaction.command.kind === 'shop') showOrders();
+      saved.value = '已下单，可在“我的订单”里查看';
+    } else {
+      amount.value = undefined;
+      saved.value = '转账完成';
+    }
+  });
+}
 function transfer(){const cents=Math.round(Number(amount.value)*100);
   propose(payee.value?{type:'send_transfer',to:payee.value,from:card.value,cents}:{type:'transfer',from:card.value,to:toCard.value,cents},
     '从'+cards[card.value]+'向'+(payee.value?[...data.value.others,...data.value.npcPhone.contacts].find(p=>p.id===payee.value)?.name:cards[toCard.value])+'转账 '+money(cents));}
@@ -42,7 +57,65 @@ function transfer(){const cents=Math.round(Number(amount.value)*100);
 type Product=(typeof data.value.shop)[number]|(typeof data.value.delivery)[number]['items'][number];
 const tab=ref<'goods'|'orders'>('goods'),aisle=ref(''),storeId=ref('');
 const shownAisles=computed(()=>(Object.keys(data.value.aisles) as (keyof typeof data.value.aisles)[]).filter(key=>data.value.shop.some(i=>i.aisle===key)));
-const shownShop=computed(()=>data.value.shop.filter(i=>!aisle.value||i.aisle===aisle.value).map(i=>({item:i,icon:shopProductIcon(i.id)})));
+const shownShop = computed(() => data.value.shop
+  .filter(item => !aisle.value || item.aisle === aisle.value)
+  .map(item => ({ item, photo: shopProductPhoto(item.id), icon: shopProductIcon(item.id), symbol: shopProductSymbol(item.id) })));
+const root = ref<HTMLElement>();
+watch(pending, transaction => {
+  if (transaction && props.page === 'worldshop') {
+    void nextTick(() => root.value?.querySelector<HTMLElement>('.hs-confirm .hs-primary')?.focus({preventScroll:true}));
+  }
+});
+const productId = ref('');
+const selectedProduct = computed(() => productId.value ? data.value.shop.find(item => item.id === productId.value) : undefined);
+const arrival = computed(() => '明天 ' + minuteLabel(shopArrivalMinute(data.value.now)));
+let catalogScroll = 0;
+let aisleScroll = 0;
+let lastProductId = '';
+function openProduct(id: string) {
+  catalogScroll = root.value?.parentElement?.scrollTop ?? 0;
+  aisleScroll = root.value?.querySelector('.ga-chips')?.scrollLeft ?? 0;
+  lastProductId = id;
+  saved.value = '';
+  error.value = '';
+  productId.value = id;
+  void nextTick(() => {
+    if (root.value?.parentElement) root.value.parentElement.scrollTop = 0;
+    root.value?.querySelector<HTMLElement>('.shop-detail')?.focus({preventScroll:true});
+  });
+}
+function showCatalog() {
+  productId.value = '';
+  tab.value = 'goods';
+  error.value = '';
+  saved.value = '';
+  void nextTick(() => {
+    const container = root.value;
+    if (!container) return;
+    const chips = container.querySelector('.ga-chips');
+    if (chips) chips.scrollLeft = aisleScroll;
+    if (container.parentElement) container.parentElement.scrollTop = catalogScroll;
+    container.querySelector<HTMLElement>(`[data-shop-id="${lastProductId}"]`)?.focus({preventScroll:true});
+  });
+}
+function showOrders() {
+  if (pending.value) return;
+  productId.value = '';
+  tab.value = 'orders';
+  void nextTick(() => { if (root.value?.parentElement) root.value.parentElement.scrollTop = 0; });
+}
+function back() {
+  if (props.page !== 'worldshop') return false;
+  if (pending.value) {
+    if (!working.value) { pending.value = null; error.value = ''; }
+    return true;
+  }
+  if (!selectedProduct.value && tab.value !== 'orders') return false;
+  showCatalog();
+  return true;
+}
+const detailOpen = computed(() => !!selectedProduct.value);
+defineExpose({ back, detailOpen, showOrders });
 // Open eateries first; closed ones stay visible with their hours.
 const eateries=computed(()=>[...data.value.delivery].sort((a,b)=>Number(b.isOpen)-Number(a.isOpen)));
 const eatery=computed(()=>eateries.value.find(e=>e.id===storeId.value)??null);
@@ -52,7 +125,7 @@ const openOrders=computed(()=>myOrders.value.filter(o=>o.status==='paid'||o.stat
 const orderStatus={paid:'配送中',delivered:'已送达',received:'已领取',cancelled:'已取消'},orderTone={paid:'warn',delivered:'ok',received:'muted',cancelled:'danger'};
 const storeName=(id:string)=>data.value.delivery.find(e=>e.id===id)?.label??'';
 function order(i:Product){
-  if(kind.value==='shop') propose({type:'order',kind:'shop',storeId:data.value.shopId,itemId:i.id,quantity:1,card:card.value,address:data.value.home.id},`${i.name} · ¥${i.price} · 明天上午送到${data.value.home.name}`);
+  if(kind.value==='shop') propose({type:'order',kind:'shop',storeId:data.value.shopId,itemId:i.id,quantity:1,card:card.value,address:data.value.home.id},`${i.name} · ¥${i.price} · ${arrival.value} 送到${data.value.home.name}`);
   else if(eatery.value) propose({type:'order',kind:'delivery',storeId:eatery.value.id,itemId:i.id,quantity:1,card:card.value,address:address.value},`${eatery.value.label} · ${i.name} · ¥${i.price+data.value.deliveryFee}（含配送费 ¥${data.value.deliveryFee}）`);
 }
 
@@ -72,8 +145,8 @@ function moveMonth(step:number){monthOffset.value+=step;selected.value=monthOffs
 watch(selected,value=>day.value=value);
 function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))throw Error('请选择开始时间');const [h,m]=time.value.split(':').map(Number);await act({type:'calendar_save',id:phoneRequestId(),locationId:address.value,title:title.value,start:(gameDayFromISO(day.value)-1)*1440+h*60+m,duration:duration.value});title.value='';adding.value=false;});}
 </script>
-<template><div class="hs-page ga" :data-ga="page"><p v-if="error&&!pending" role="alert">{{error}}</p><p v-if="saved" class="hs-note" role="status">{{saved}}</p>
-<div v-if="pending" class="hs-sheet"><div class="hs-confirm" role="group" aria-label="确认交易"><p>{{pending.label}}</p><p v-if="error" role="alert">{{error}}</p><button class="hs-primary" :disabled="working" @click="pay">确认支付</button><button @click="pending=null">取消</button></div></div>
+<template><div ref="root" class="hs-page ga" :class="{ 'ga-detail-open': detailOpen }" :data-ga="page"><p v-if="error&&!pending" role="alert">{{error}}</p><p v-if="saved" class="hs-note" role="status">{{saved}}</p>
+<div v-if="pending" class="hs-sheet"><div class="hs-confirm" role="group" aria-label="确认交易"><p>{{pending.label}}</p><p v-if="error" role="alert">{{error}}</p><button class="hs-primary" :disabled="working" @click="pay">确认支付</button><button :disabled="working" @click="pending=null;error=''">取消</button></div></div>
 
 <template v-if="page==='appie'">
   <header class="ga-total"><small>{{data.name}}的钱包</small><strong>{{money(total)}}</strong></header>
@@ -91,13 +164,25 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
 </template>
 
 <template v-else-if="page==='worldshop'||page==='worlddelivery'">
+  <ShopProductDetail v-if="selectedProduct" tabindex="-1" :product="selectedProduct" :aisle="data.aisles[selectedProduct.aisle]"
+    :home="data.home.name" :arrival="arrival" :cards="cards" :balances="data.cards" v-model:card="card" :working="working"
+    :photo="shopProductPhoto(selectedProduct.id)" :icon="shopProductIcon(selectedProduct.id)" :symbol="shopProductSymbol(selectedProduct.id)"
+    :inert="!!pending" @order="selectedProduct && order(selectedProduct)"/>
+  <template v-else>
   <div class="hs-segment"><button :aria-pressed="tab==='goods'" @click="tab='goods'">{{kind==='shop'?'逛商品':'点外卖'}}</button><button :aria-pressed="tab==='orders'" @click="tab='orders'">我的订单<b v-if="openOrders" class="hs-badge">{{openOrders}}</b></button></div>
   <template v-if="tab==='goods'&&kind==='shop'">
-    <div class="hs-form hs-card ga-delivery"><p class="ga-fee">免配送费，明天上午送到{{data.home.name}}</p><label>付款卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}} · {{money(data.cards[key])}}</option></select></label></div>
     <nav class="ga-chips" aria-label="商品分类"><button class="hs-chip" :aria-pressed="!aisle" @click="aisle=''">全部</button><button v-for="key in shownAisles" :key="key" class="hs-chip" :aria-pressed="aisle===key" @click="aisle=key">{{data.aisles[key]}}</button></nav>
-    <ul class="ga-goods"><li v-for="{item:i,icon} in shownShop" :key="i.id" class="hs-card">
-      <i class="ga-thumb" :data-category="i.category"><img v-if="icon" class="ga-product-icon" :src="icon" alt="" width="32" height="32"><Glyph v-else :name="i.category"/></i>
-      <strong>{{i.name}}</strong><small v-if="i.description">{{i.description}}</small><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" @click="order(i)">下单</button></footer>
+    <ul class="ga-goods ga-shop-grid"><li v-for="{item, photo, icon, symbol} in shownShop" :key="item.id" class="hs-card">
+      <button type="button" class="ga-open-product" :aria-label="'查看' + item.name + '详情'" :data-shop-id="item.id" @click="openProduct(item.id)">
+        <span class="ga-thumb" :data-category="item.category">
+          <img v-if="photo" class="ga-product-photo" :src="photo" alt="" loading="lazy">
+          <img v-else-if="icon" class="ga-product-icon" :src="icon" alt="">
+          <span v-else-if="symbol" class="ga-product-symbol" aria-hidden="true">{{symbol}}</span>
+          <Glyph v-else :name="item.category"/>
+        </span>
+        <span class="ga-shop-brand">{{item.brand}}</span><strong>{{item.name}}</strong>
+        <span class="ga-shop-price">¥{{item.price.toLocaleString('zh-CN')}} <small>/ {{item.purchaseUnit}}</small></span>
+      </button>
     </li></ul>
   </template>
   <template v-else-if="tab==='goods'&&!eatery">
@@ -115,6 +200,7 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
       <p>{{money(o.totalCents)}}<template v-if="o.kind==='delivery'&&storeName(o.storeId)"> · {{storeName(o.storeId)}}</template> · 送到{{place(o.address)}}</p><p><small>{{o.kind==='shop'?'预计送达':'送达时间'}} {{stamp(o.due)}}</small></p>
       <button v-if="o.status==='paid'" class="hs-chip" @click="run(()=>act({type:'cancel_order',id:o.id}))">取消并退款</button><button v-if="o.status==='delivered'" class="hs-primary" @click="run(()=>act({type:'receive_order',id:o.id}))">领取</button></article>
     <p v-if="!myOrders.length" class="hs-empty">还没有订单。</p>
+  </template>
   </template>
 </template>
 
