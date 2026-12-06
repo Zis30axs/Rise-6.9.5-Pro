@@ -11,7 +11,7 @@ import type { StoreItem } from '../runtime/convenience-store';
 import { shopProductGameplay } from '../runtime/shop-product-effects';
 import { deliveryListings, deliveryStoreStatus, ONLINE_SHOP_ID, SHOP_AISLES, shopListings } from '../runtime/phone-commerce';
 import { protagonistHomeRooms } from '../runtime/natural-interactions';
-import type { ProtagonistId } from '../runtime/dual-protagonists';
+import type { LedgerEntry, ProtagonistId } from '../runtime/dual-protagonists';
 import { allNetworkAccounts, guestAccount, networkLegacyAliases, networkOwnerId, resolveNetworkAccount } from '../runtime/network-identities';
 import { publicFacts } from '../runtime/network-feed';
 import { canTradeStocks, stockAccount, STOCK_CALENDAR_LOCATION, stockName } from '../runtime/stock-world';
@@ -38,6 +38,28 @@ function phoneStores(s: WorldState, owner: ProtagonistId) {
     // Order history refers to items from either app.
     catalog: [...shop, ...delivery.flatMap(store => store.items)].map(({ id, name }) => ({ id, name })),
   };
+}
+
+function walletNote({ note, deltaCents }: LedgerEntry): string {
+  const income = deltaCents > 0;
+  if (note.startsWith('世界行动：')) {
+    switch (note.slice('世界行动：'.length)) {
+      case 'novel_travel':
+      case 'ride_transit': return '交通费';
+      case 'buy_item':
+      case 'pack_item': return '购物付款';
+      case 'pack_service': return '餐点打包';
+      case 'law_case': return income ? '律师业务收入' : '律师业务支出';
+      default: return income ? '日常收入' : '日常支出';
+    }
+  }
+  if (note.startsWith('后台出行：')) {
+    const appointment = /^后台出行：为日程「(.+)」前往目标地点$/u.exec(note);
+    return appointment ? `交通费 · ${appointment[1]}` : '交通费';
+  }
+  if (note === '剧情行动' || note === '剧情结算') return income ? '日常收入' : '日常支出';
+  if (note === '调试调整余额' || note === '调试调整时间') return '余额调整';
+  return note;
 }
 
 type PhoneRequest<C extends PhoneCommand = PhoneCommand> = {
@@ -68,7 +90,8 @@ export function createWorldPhoneApi(options: {
       calendarDate: gameCalendar(s.clock.day), weather: weatherNarrative(resolveWeather(s)), reporting: registrationNotice(s.clock.day),
       deviceId: p.accounts.people[owner].deviceId, appearance: d.appearance ?? defaultPhoneAppearance(owner),
       locationId: person.locationId, theme: p.accounts.people[owner].theme,
-      cards: p.accounts.people[owner].cards, ledger: p.accounts.ledger.filter(e=>e.actor===owner).slice(-60),
+      cards: p.accounts.people[owner].cards,
+      ledger: p.accounts.ledger.filter(e => e.actor === owner).slice(-60).map(e => ({ ...e, note: walletNote(e) })),
       calendar: d.calendar, dailyPlans: person.schedule, notifications: d.notifications,
       locked: d.locked, share: d.share,
       music: livehousePhoneView(enabled, owner),

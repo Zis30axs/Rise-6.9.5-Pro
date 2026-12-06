@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
-import {applyStoryActions,createInitialState,parseState,reduceState} from '../src/runtime/model';
+import {applyStoryActions,createInitialState,createNewGameState,parseState,reduceState} from '../src/runtime/model';
 import {enableProtagonists} from '../src/runtime/protagonist-world';
-import {WATANARE_GROUP_ID} from '../src/runtime/npc-cast';
+import {AVE_MUJICA_GROUP_ID,WATANARE_GROUP_ID} from '../src/runtime/npc-cast';
 import {npcPhoneView,ownPhoneGroups} from '../src/runtime/npc-phone';
 import {validateStoryActions} from '../src/runtime/story-actions';
 import {phoneThreads} from '../src/frontend/phone/inbox';
@@ -14,6 +14,20 @@ const manage=(s:WorldState,owner:'soyo'|'renako',op:Op,groupId:string|null,name:
 const send=(s:WorldState,owner:'soyo'|'renako',groupId:string,text:string)=>
   reduceState(s,{type:'phone_app',requestId:`send-${++seq}`,owner,command:{type:'send_group_message',groupId,text}});
 const soyoGroups=(s:WorldState)=>npcPhoneView(s,'soyo').groups;
+
+it('祥子开局可直接在 Ave Mujica 群发言，主动退群后读档不会重新加入', () => {
+  const initial = parseState(createNewGameState());
+  expect(phoneThreads(initial).some(t => t.id === 'group:' + AVE_MUJICA_GROUP_ID)).toBe(false);
+  const sakiko = reduceState(initial, { type: 'switch_protagonist', target: 'sakiko' });
+  expect(npcPhoneView(sakiko, 'sakiko').groups.find(g => g.id === AVE_MUJICA_GROUP_ID)).toMatchObject({ memberCount: 5, custom: false });
+  const thread = phoneThreads(sakiko).find(t => t.id === 'group:' + AVE_MUJICA_GROUP_ID)!;
+  const sent = reduceState(sakiko, { type: 'phone_app', owner: 'sakiko', requestId: 'opening-band-message', command: thread.send!('大家下周什么时候方便合练？') });
+  expect(npcPhoneView(sent, 'sakiko').messages.at(-1)).toMatchObject({ targetId: AVE_MUJICA_GROUP_ID, direction: 'outgoing' });
+  const left = reduceState(sent, { type: 'phone_app', owner: 'sakiko', requestId: 'leave-opening-band', command: {
+    type: 'group_manage', op: 'leave', groupId: AVE_MUJICA_GROUP_ID, name: null, memberIds: [],
+  } });
+  expect(phoneThreads(parseState(left)).some(t => t.id === thread.id)).toBe(false);
+});
 
 describe('玩家自建群聊',()=>{
   it('建群、改名、拉人、移出、退群都走手机结算，存档能重新读取',()=>{

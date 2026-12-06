@@ -23,7 +23,6 @@ let dead = false;
 let updateSequence = 0;
 let loading: AbortController | undefined;
 let epoch = 0;
-let idleTimer: ReturnType<typeof setTimeout> | undefined;
 let unregisterOwner: (() => void) | undefined;
 let loadedKey = '';
 let appliedEmotion: string | undefined;
@@ -48,7 +47,6 @@ function registerActiveOwner(key: string) {
 function canParkLoaded() {
   return Boolean(
     !cache.disposed
-    && !document.hidden
     && portrait
     && canvasEl
     && status.value === 'ready'
@@ -64,7 +62,6 @@ function detachForTransfer(): Live2dCachedInstance | null {
     ...(appliedEmotion !== undefined ? { emotion: appliedEmotion } : {}),
   };
   epoch++; updateSequence++;
-  clearTimeout(idleTimer); idleTimer = undefined;
   clearActiveOwner();
   canvasEl.removeEventListener('webglcontextlost', contextLost, true);
   handed.portrait.setActive(false);
@@ -81,7 +78,6 @@ function release(forceDestroy = false) {
   const parkEmotion = appliedEmotion;
 
   epoch++; updateSequence++;
-  clearTimeout(idleTimer); idleTimer = undefined;
   clearActiveOwner();
   // Stop intentional context destruction from being handled as a new failure.
   activeCanvas?.removeEventListener('webglcontextlost', contextLost, true);
@@ -115,29 +111,17 @@ function refresh(previousToken?: number) {
 }
 
 function resize() {
+  if (!visible()) return;
   const bounds = host.value?.getBoundingClientRect();
   if (bounds) portrait?.resize(bounds.width, bounds.height);
 }
 function activity() {
   if (dead) return;
-  clearTimeout(idleTimer); idleTimer = undefined;
-  if (document.hidden) {
-    release(true);
-    localCache?.clear();
-    return;
-  }
   portrait?.setActive(visible() && status.value === 'ready');
   syncCanvasDisplay();
-  if (visible()) {
-    if (status.value === 'idle') void load();
-    else if (status.value === 'ready') resize();
-  } else if (portrait) {
-    // Brief panels, NPC speaker turns, and paired-stage handoffs keep the fallback
-    // portrait warm; prolonged inactivity parks into standby before GPU reclamation.
-    idleTimer = setTimeout(() => release(false), 60_000);
-  } else if (loading || status.value === 'loading') {
-    release(true);
-  }
+  if (!visible()) return;
+  if (status.value === 'idle') void load();
+  else if (status.value === 'ready') { resize(); void expression(); }
 }
 async function expression() {
   if (!portrait || dead) return;
@@ -153,7 +137,7 @@ async function expression() {
     }
   } catch { if (!dead && sequence === updateSequence) { release(true); status.value = 'error'; } }
 }
-watch(() => [props.emotion, props.speaker], () => { activity(); if (visible()) void expression(); }, { flush: 'post' });
+watch(() => [props.emotion, props.speaker], activity, { flush: 'post' });
 watch(() => props.active, activity, { flush: 'post' });
 watch(() => props.refreshToken, (_next, prev) => { void refresh(prev); });
 watch(status, syncCanvasDisplay, { flush: 'post' });
@@ -209,10 +193,11 @@ async function load() {
     canvasEl = nextCanvas;
 
     const { createSoyoPortrait } = await import('./live2d-soyo-runtime');
-    if (dead || request !== epoch || !visible() || !host.value || canvasEl !== nextCanvas) { nextCanvas.remove(); return; }
+    if (dead || request !== epoch || !host.value || canvasEl !== nextCanvas) { nextCanvas.remove(); return; }
     nextCanvas.addEventListener('webglcontextlost', contextLost, true);
     const ready = await createSoyoPortrait(nextCanvas, controller.signal);
-    if (dead || request !== epoch || !visible() || !host.value || canvasEl !== nextCanvas) { nextCanvas.remove(); ready.destroy(); return; }
+    if (dead || request !== epoch || !host.value || canvasEl !== nextCanvas) { nextCanvas.remove(); ready.destroy(); return; }
+    loading = undefined;
     portrait = ready;
     loadedKey = key;
     resize(); await expression();

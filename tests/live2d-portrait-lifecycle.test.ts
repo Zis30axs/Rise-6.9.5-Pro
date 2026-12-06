@@ -108,17 +108,23 @@ it('drops a late portrait from the previous person without replacing the current
   expect(root.querySelector('[data-legacy-portrait]')).toBeNull();
 });
 
-it('withdraws outfit confirmation while covered and frees a long-idle portrait', async () => {
+it('pauses across a long panel visit and backgrounding, then resumes the same portrait', async () => {
   const instance = portrait(); fake.loads.mockResolvedValueOnce(instance);
   const { root, props, context } = mount(); await ready(root);
   expect(live2dAppearancePrompt(context.session, context.state)).toContain('便服');
   vi.useFakeTimers(); props.active = false; await nextTick();
   expect(live2dAppearancePrompt(context.session, context.state)).toBe('');
-  await vi.advanceTimersByTimeAsync(30_000);
-  expect(instance.destroy).toHaveBeenCalledTimes(1);
-  expect(root.querySelector('[data-legacy-portrait]')).toBeNull();
-  vi.useRealTimers(); props.active = true; await ready(root);
-  expect(fake.loads).toHaveBeenCalledTimes(2);
+  const canvas = root.querySelector('canvas');
+  await vi.advanceTimersByTimeAsync(120_000);
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  document.dispatchEvent(new Event('visibilitychange'));
+  props.active = true; await nextTick();
+  expect(instance.setActive).toHaveBeenLastCalledWith(false);
+  hidden.mockReturnValue(false); document.dispatchEvent(new Event('visibilitychange'));
+  expect(instance.setActive).toHaveBeenLastCalledWith(true);
+  expect(instance.destroy).not.toHaveBeenCalled();
+  expect(root.querySelector('canvas')).toBe(canvas);
+  expect(fake.loads).toHaveBeenCalledTimes(1);
 });
 
 it('invalidates the optional model when the pack is disabled and restores the authored fallback', async () => {

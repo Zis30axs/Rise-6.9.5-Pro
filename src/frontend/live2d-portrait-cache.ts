@@ -21,7 +21,7 @@ interface ParkedEntry {
   portrait: SoyoPortrait;
   canvas: HTMLCanvasElement;
   emotion?: string;
-  timer: ReturnType<typeof setTimeout>;
+  timer?: ReturnType<typeof setTimeout>;
   onContextLost: (event: Event) => void;
 }
 
@@ -43,7 +43,6 @@ export interface Live2dPortraitCacheOptions {
 export const live2dPortraitCacheKey: InjectionKey<Live2dPortraitCache> = Symbol('live2d-portrait-cache');
 
 const DEFAULT_MAX_PARKED = 3;
-const DEFAULT_STANDBY_TTL_MS = 60_000;
 
 function destroyEntry(entry: ParkedEntry) {
   clearTimeout(entry.timer);
@@ -58,7 +57,6 @@ function destroyEntry(entry: ParkedEntry) {
  */
 export function createLive2dPortraitCache(options: Live2dPortraitCacheOptions = {}): Live2dPortraitCache {
   const maxParked = Math.max(0, options.maxParked ?? DEFAULT_MAX_PARKED);
-  const standbyTtlMs = Math.max(1, options.standbyTtlMs ?? DEFAULT_STANDBY_TTL_MS);
   const parked = new Map<string, ParkedEntry>();
   const owners = new Map<string, Set<Live2dActiveOwner>>();
   let isDisposed = false;
@@ -114,14 +112,15 @@ export function createLive2dPortraitCache(options: Live2dPortraitCacheOptions = 
       portrait: payload.portrait,
       canvas: payload.canvas,
       ...(payload.emotion !== undefined ? { emotion: payload.emotion } : {}),
-      timer: undefined as unknown as ReturnType<typeof setTimeout>,
       onContextLost: (event: Event) => {
         event.preventDefault();
         event.stopImmediatePropagation();
         removeParked(entry, true);
       },
     };
-    entry.timer = setTimeout(() => removeParked(entry, true), standbyTtlMs);
+    if (options.standbyTtlMs !== undefined) {
+      entry.timer = setTimeout(() => removeParked(entry, true), Math.max(1, options.standbyTtlMs));
+    }
     entry.canvas.addEventListener('webglcontextlost', entry.onContextLost, true);
     parked.set(payload.key, entry);
     return true;

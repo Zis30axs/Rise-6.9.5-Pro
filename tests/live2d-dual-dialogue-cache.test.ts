@@ -22,6 +22,7 @@ const runtimeMocks = vi.hoisted(() => {
       resize: vi.fn(),
       destroy: vi.fn(),
     };
+    _signal?.addEventListener('abort', () => portrait.destroy(), { once: true });
     instances.push(portrait);
     return portrait;
   });

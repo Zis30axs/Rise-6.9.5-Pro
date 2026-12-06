@@ -212,7 +212,7 @@ const graphicsRevision = ref(0);
 const novelHistory = ref(false);
 const live2dReady = ref(false);
 let cancelLive2dStartup: (() => void) | undefined;
-provide(live2dContext,()=>({session:props.model.memoryScope,state:props.model.state,enabled:!novelHistory.value}));
+provide(live2dContext,()=>({session:props.model.memoryScope,state:props.model.state,enabled:true}));
 const live2dCache = createLive2dPortraitCache();
 provide(live2dPortraitCacheKey, live2dCache);
 let trackedLive2dPack = live2dPack()?.status()?.pack;
@@ -225,8 +225,6 @@ const stopLive2dPackCacheSync = live2dPack()?.subscribe(() => {
   trackedLive2dPack = status?.pack;
   trackedLive2dGeneration = status?.generation;
 });
-const clearLive2dCacheOnHide = () => { if (document.hidden) live2dCache.clear(); };
-document.addEventListener('visibilitychange', clearLive2dCacheOnHide);
 watch(graphicsRevision, () => live2dCache.clear());
 const novelSegment = ref<NovelSegment>({ speaker: '', emotion: '平静', text: '' });
 const segmentSpeaker = computed(() => standingSpeaker(novelSegment.value.speaker, protagonistNames[currentProtagonist.value]));
@@ -283,10 +281,10 @@ const encounterPerson = computed(() => {
 // Click-selected dialogue is authoritative in the novel reader.
 const portraitSpeaker = computed(() => heldPortrait.value?.speaker ?? segmentSpeaker.value);
 // Keep standing portraits visible on the desktop left stage when browsing book-column panels; mute only for phone pose or full map.
-const portraitStageActive = computed(() => activeWindow.value !== 'phone' && activeWindow.value !== 'map'
+const portraitStageActive = computed(() => !novelHistory.value && activeWindow.value !== 'phone' && activeWindow.value !== 'map'
   && !(activeWindow.value === 'settings' && (extrasBusy.value || live2dPackBusy.value || sandboxPackBusy.value)));
 const portraitActive = computed(() => portraitStageActive.value
-  || (activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
+  || (!novelHistory.value && activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
 const novelNpcContext = computed(() => ({
   contacts: props.model.state.contacts,
   scenePeople: [...new Map([...portraitPeople.value, ...scenePeople.value].map(person => [person.id, person])).values()],
@@ -1294,7 +1292,6 @@ onBeforeUnmount(() => {
   cancelLive2dStartup?.();
   sandboxCache.close();
   stopLive2dPackCacheSync?.();
-  document.removeEventListener('visibilitychange', clearLive2dCacheOnHide);
   live2dCache.dispose();
   switchingLease.value?.release();
   unmounting = true; phoneMountRevision++;

@@ -25,6 +25,7 @@ const people = '<g fill="white"><circle cx="18.5" cy="18" r="5"/><circle cx="30.
 export function handsetGroupAvatar(key: string, avatars: Readonly<Record<string, string>>): string {
   const id = key.startsWith('group:') ? key.slice(6) : key;
   const band = bandIcons.get(id);
+  if (band && avatars[id]) return avatars[id]!;
   if (band && avatars[band]) return avatars[band]!;
   if (id === 'watanare-quintet') return quintet;
   if (id === 'majo-circle') return majo;

@@ -13,6 +13,7 @@ export interface ReadingRowItem {
 }
 
 const STORAGE_PREFIX = 'unread-city.novel-progress.v1';
+const openingEntryIds = new Set(['opening', 'sakiko-opening', 'emma-opening', 'renako-opening']);
 
 // In-memory hot cache ensuring instant, zero-latency access across reactive re-renders
 const memoryCache = new Map<string, NovelReadingProgress>();
@@ -109,23 +110,11 @@ export function resolveReadingCursor({
   if (saved) {
     const matchedIndex = rows.findIndex(row => row.id === saved.segmentId);
     if (matchedIndex >= 0) return matchedIndex;
-    if (saved.completed || saved.entryId === latestEntryId) {
-      return rows.length - 1;
-    }
   }
 
-  // Case 3: Fresh new game initial opening (first session load only, never when switching protagonists)
-  const isNewGameOpening =
-    !switchedHero &&
-    !lastKnownLatestEntryId &&
-    entries.length === 1 &&
-    entries[0]?.role === 'assistant' &&
-    !entries[0]?.otherSideBeats?.length &&
-    (!scope || scope === 'default' || scope.includes('fresh'));
-
-  if (isNewGameOpening) {
-    const start = rows.findIndex(row => row.entryId === latestEntryId);
-    return Math.max(0, start);
+  // Each protagonist's opening starts at its first line until it has a matching bookmark.
+  if (entries.length === 1 && latestEntry?.role === 'assistant' && openingEntryIds.has(latestEntryId)) {
+    return 0;
   }
 
   // Case 4: Existing conversation reopened, reloaded, or protagonist switched

@@ -130,25 +130,23 @@ describe('小说对白阅读进度（防切换重读）', () => {
     expect(cursor).toBe(3); // 精准恢复到 entry-2:1
   });
 
-  it('新游戏初始唯一开场白，从第 0 句开始读', () => {
-    const rows: ReadingRowItem[] = [
-      makeRow('opening-1', 0),
-      makeRow('opening-1', 1),
-      makeRow('opening-1', 2),
-    ];
-    const entries = [
-      { id: 'opening-1', role: 'assistant' as const },
-    ];
+  it.each([
+    ['soyo', 'opening'],
+    ['sakiko', 'sakiko-opening'],
+    ['emma', 'emma-opening'],
+    ['renako', 'renako-opening'],
+  ])('%s 首次进入开场白从第一句读，切回时接着已读位置', (protagonistId, entryId) => {
+    const scope = 'demo-a';
+    const rows = [makeRow(entryId, 0), makeRow(entryId, 1), makeRow(entryId, 2)];
+    const options = { rows, entries: [{ id: entryId, role: 'assistant' as const }], scope, protagonistId };
 
-    const cursor = resolveReadingCursor({
-      rows,
-      entries,
-      scope: 'fresh-new-game',
-      protagonistId: 'soyo',
-      lastKnownLatestEntryId: null,
+    expect(resolveReadingCursor(options)).toBe(0);
+    expect(resolveReadingCursor({ ...options, switchedHero: true })).toBe(0);
+
+    saveNovelReadingProgress(scope, protagonistId, {
+      entryId, segmentId: rows[1].id, segmentIndex: 1, completed: false, updatedAt: 1000,
     });
-
-    expect(cursor).toBe(0);
+    expect(resolveReadingCursor({ ...options, switchedHero: true })).toBe(1);
   });
 
   it('交互产生新生成（新条目到达）时，从新条目的第 0 句开始读', () => {

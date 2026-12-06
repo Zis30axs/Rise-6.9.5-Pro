@@ -24,6 +24,8 @@ export async function loadNetworkArt(root) {
   }
   const data = name => 'data:image/svg+xml;base64,' + Buffer.from(svg[name]).toString('base64');
   avatars.default = data('default');
+  const mygoGroupIcon = await readFile(path.join(root, 'assets/phone-visuals/groups/mygo-band.webp'));
+  avatars['mygo-band'] = 'data:image/webp;base64,' + mygoGroupIcon.toString('base64');
   for (const [id, name] of Object.entries({'band:mygo':'mygo', 'band:avemujica':'avemujica', 'band:crychic':'crychic', 'institution:reuters':'news', 'institution:nhk':'news', 'institution:weather':'weather', 'institution:transit':'transit', 'institution:tokyo':'city', 'chatter:midnight':'midnight', 'chatter:campus':'campus', 'chatter:livehouse':'livehouse', 'chatter:plants':'plants'})) avatars[id] = data(name);
   return {avatars, wallpapers, icon: svg.xitter, wordmark: svg.wordmark};
 }

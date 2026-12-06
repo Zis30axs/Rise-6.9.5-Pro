@@ -42,7 +42,6 @@ let abort: AbortController | undefined, observer: ResizeObserver | undefined;
 let unconfirm: (() => void) | undefined, unsubscribe: (() => void) | undefined;
 let unregisterOwner: (() => void) | undefined;
 let loadedMeta: { pack: string; generation: number; refreshToken: number } | undefined;
-let idleTimer: ReturnType<typeof setTimeout> | undefined;
 let epoch = 0, emotionSequence = 0, dead = false;
 
 function syncCanvasDisplay() {
@@ -63,7 +62,6 @@ function canParkLoaded() {
   const status = packStatus.value;
   return Boolean(
     !cache.disposed
-    && !document.hidden
     && portrait
     && canvasEl
     && phase.value === 'ready'
@@ -83,7 +81,6 @@ function detachForTransfer(): Live2dCachedInstance | null {
     ...(appliedEmotion !== undefined ? { emotion: appliedEmotion } : {}),
   };
   epoch++; emotionSequence++;
-  clearTimeout(idleTimer); idleTimer = undefined;
   unconfirm?.(); unconfirm = undefined;
   clearActiveOwner();
   canvasEl.removeEventListener('webglcontextlost', lost, true);
@@ -102,7 +99,6 @@ function release(forceDestroy = false) {
   const parkEmotion = appliedEmotion;
 
   epoch++; emotionSequence++; phase.value = 'idle'; loadedKey.value = ''; loadedMeta = undefined; appliedEmotion = undefined;
-  clearTimeout(idleTimer); idleTimer = undefined;
   unconfirm?.(); unconfirm = undefined;
   clearActiveOwner();
   activeCanvas?.removeEventListener('webglcontextlost', lost, true);
@@ -128,7 +124,11 @@ function fail() {
   phase.value = 'error';
 }
 function lost(event: Event) { event.preventDefault(); event.stopImmediatePropagation(); fail(); }
-function resize() { const box = host.value?.getBoundingClientRect(); if (box) portrait?.resize(box.width, box.height); }
+function resize() {
+  if (!props.active || document.hidden) return;
+  const box = host.value?.getBoundingClientRect();
+  if (box) portrait?.resize(box.width, box.height);
+}
 async function emotion(initial = false) {
   if (!portrait || dead || (!initial && (!selectionKey.value || loadedKey.value !== selectionKey.value))) return;
   const target = props.emotion;
@@ -149,22 +149,14 @@ function confirm() {
   }
 }
 function activity() {
-  clearTimeout(idleTimer); idleTimer = undefined;
-  if (dead || document.hidden) {
-    release(true);
-    if (document.hidden) localCache?.clear();
-    return;
-  }
-  portrait?.setActive(props.active && ready.value);
+  if (dead) return;
+  const visible = props.active && !document.hidden;
+  portrait?.setActive(visible && ready.value);
   syncCanvasDisplay();
   confirm();
-  if (props.active) {
-    if (phase.value === 'idle') void load();
-    else if (ready.value) { resize(); void emotion(); }
-  } else if (portrait || abort) {
-    // Briefly opening a panel pauses the current model; long absence releases it.
-    idleTimer = setTimeout(() => release(true), 30_000);
-  }
+  if (!visible) return;
+  if (phase.value === 'idle') void load();
+  else if (ready.value) { resize(); void emotion(); }
 }
 async function adoptCached(
   cached: Live2dCachedInstance,
@@ -236,6 +228,8 @@ async function load() {
     transferred = true;
     const result = await createSoyoPortrait(nextCanvas, controller.signal, source);
     if (dead || request !== epoch || canvasEl !== nextCanvas) { nextCanvas.remove(); result.destroy(); return; }
+    // The load has finished. From here the current owner or the cache disposes the instance.
+    abort = undefined;
     portrait = result;
     loadedMeta = { pack: selected.status.pack, generation: selected.status.generation, refreshToken: props.refreshToken };
     resize(); await emotion(true);
@@ -257,7 +251,7 @@ watch(packStatus, (next, prev) => {
 });
 watch(selection, confirm, { flush: 'post' });
 watch(() => props.active, activity, { flush: 'post' });
-watch(() => props.emotion, () => void emotion(), { flush: 'post' });
+watch(() => props.emotion, () => { if (props.active && !document.hidden) void emotion(); }, { flush: 'post' });
 watch(ready, syncCanvasDisplay, { flush: 'post' });
 watch(host, node => {
   observer?.disconnect();
