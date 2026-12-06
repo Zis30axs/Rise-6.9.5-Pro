@@ -87,7 +87,7 @@ def build(source: Path | None = None, install_only: bool = False, skip_tauri: bo
 
     print("Lite 角色卡：dist/unread-city-lite.png")
     print("Lite 离线资源 ZIP：dist/unread-city-lite-assets.zip")
-    print("可选立体沙盘 ZIP：dist/unread-city-sandbox.zip")
+    print("可选附属整合 ZIP：dist/unread-city-extras.zip")
     if not skip_tauri:
         print("Tauri 导入卡：dist/unread-city-lite-tauri.png")
     print("后续构建自动使用仓库内的同一份东京 GLB，不再要求手动指定模型文件。")

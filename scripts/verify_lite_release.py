@@ -13,6 +13,7 @@ from zipfile import ZipFile
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID
 from card_codec import extract_card
 from build_lite_release import PNG_LIMIT
+from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, MAX_EXTRAS_BYTES
 from build_sandbox_pack import PACK_PATH, SOURCES as SANDBOX_SOURCES
 from verify_downtown_art import extract_v2
 
@@ -82,11 +83,20 @@ def verify() -> dict:
             raw = zip_file.read(x['path'])
             if len(raw) != x['bytes']:
                 raise ValueError('ZIP asset length mismatch: ' + x['path'])
+    extras = archive.with_name(EXTRAS_NAME)
+    if extras.stat().st_size > MAX_EXTRAS_BYTES or extras.stat().st_size != report['extrasPackBytes']:
+        raise ValueError('附属整合包大小不正确')
+    with ZipFile(extras) as combined:
+        members = [LIVE2D_SOURCE, PACK_PATH]
+        if sorted(combined.namelist()) != sorted(path.name for path in members):
+            raise ValueError('附属整合包目录不正确')
+        for path in members:
+            if combined.getinfo(path.name).compress_type != 0 or combined.read(path.name) != path.read_bytes():
+                raise ValueError('附属素材与原包不一致：' + path.name)
     packs = data['extensions']['unread_city']['immersive'].get('assetPacks')
     expected_packs = [
         {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
-        {'id': 'live2d-ensemble', 'archive': 'unread-city-live2d.zip', 'required': False},
-        {'id': 'sandbox', 'archive': 'unread-city-sandbox.zip', 'required': False},
+        {'id': 'extras', 'archive': 'unread-city-extras.zip', 'required': False},
     ]
     if packs != expected_packs:
         raise ValueError('Lite 角色卡素材包登记不正确')
@@ -98,7 +108,7 @@ def verify() -> dict:
             'approvedNewArtExternalized': approved_count, 'offline': True,
             'physicalDeviceTested': False,
             'sandboxArchive': PACK_PATH.name, 'sandboxPackBytes': PACK_PATH.stat().st_size,
-            'sandboxInCoreZip': False}
+            'sandboxInCoreZip': False, 'extrasArchive': EXTRAS_NAME, 'extrasPackBytes': extras.stat().st_size}
 
 if __name__ == '__main__':
     result = verify()

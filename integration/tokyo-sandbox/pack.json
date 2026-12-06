@@ -11,6 +11,6 @@
   "bytes": 6230700,
   "sha256": "89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956",
   "mime": ["model/gltf-binary"],
-  "bundledIn": "unread-city-sandbox.zip",
+  "bundledIn": "unread-city-extras.zip",
   "consumer": "src/frontend/CitySandboxScene.vue"
 }

@@ -19,7 +19,7 @@ describe('Tokyo sandbox asset packaging', () => {
     expect(pack.bytes).toBe(6_230_700);
     expect(pack.id).toBe('tokyo-sandbox');
     expect(pack.archive).toBe('unread-city-sandbox.zip');
-    expect(pack.bundledIn).toBe('unread-city-sandbox.zip');
+    expect(pack.bundledIn).toBe('unread-city-extras.zip');
     expect(pack.manifestSchema).toBe('unread-city-sandbox-v1');
   });
 
@@ -41,8 +41,8 @@ describe('Tokyo sandbox asset packaging', () => {
     expect(scene).toContain("sandboxAsset('tokyo')");
     expect(scene).not.toMatch(/\.glb\?/);
     expect(scene).toContain('TOKYO_SANDBOX_MODEL_SHA256');
-    expect(card).toContain("'archive': 'unread-city-sandbox.zip', 'required': False");
-    expect(workflow).toContain('dist/unread-city-sandbox.zip');
+    expect(card).toContain("'archive': 'unread-city-extras.zip', 'required': False");
+    expect(workflow).toContain('dist/unread-city-extras.zip');
     expect(workflow).toContain('sandboxInCoreZip');
   });
 });

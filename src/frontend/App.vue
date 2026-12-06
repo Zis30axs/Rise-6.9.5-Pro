@@ -53,6 +53,7 @@ import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
 import MapView from './MapView.vue';
 import RoutePanel from './RoutePanel.vue';
 import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
+import ExtrasPackSettings, {extrasBusy, installExtras} from './ExtrasPackSettings.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
 import SandboxPackSettings, { sandboxPackBusy } from './SandboxPackSettings.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
@@ -276,7 +277,7 @@ const encounterPerson = computed(() => {
 const portraitSpeaker = computed(() => heldPortrait.value?.speaker ?? segmentSpeaker.value);
 // Keep standing portraits visible on the desktop left stage when browsing book-column panels; mute only for phone pose or full map.
 const portraitStageActive = computed(() => activeWindow.value !== 'phone' && activeWindow.value !== 'map'
-  && !(activeWindow.value === 'settings' && (live2dPackBusy.value || sandboxPackBusy.value)));
+  && !(activeWindow.value === 'settings' && (extrasBusy.value || live2dPackBusy.value || sandboxPackBusy.value)));
 const portraitActive = computed(() => portraitStageActive.value
   || (activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
 const novelNpcContext = computed(() => ({
@@ -1621,8 +1622,9 @@ onBeforeUnmount(() => {
             <button type="button" :aria-label="'关闭' + windowTitle + '窗口'" @click="closeWindow()"><span aria-hidden="true">×</span></button>
           </header>
           <div v-if="activeWindow === 'settings'" class="window-content">
-            <Live2dPackSettings />
-            <SandboxPackSettings />
+            <ExtrasPackSettings v-if="installExtras" :locked="live2dPackBusy || sandboxPackBusy" />
+            <Live2dPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
+            <SandboxPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
             <StoryEngineSettings :memory-scope="model.memoryScope || ''" />
             <div class="me-card" style="margin-top:14px">
               <div class="me-kv">

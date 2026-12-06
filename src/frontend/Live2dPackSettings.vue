@@ -9,6 +9,7 @@ const errorDetail = ref('');
 </script>
 
 <script setup lang="ts">
+defineProps<{integrated?: boolean; locked?: boolean}>();
 const api = live2dPack();
 const state = shallowRef(api?.status());
 const input = ref<HTMLInputElement>();
@@ -39,14 +40,14 @@ function selectFile(event: Event) {
 </script>
 
 <template>
-  <section v-if="api && state" class="uc-narrative-settings" aria-label="Live2D 素材">
+  <section v-if="api && state && (!integrated || state.installed)" class="uc-narrative-settings" aria-label="Live2D 素材">
     <div class="uc-narrative-heading"><h2>Live2D 素材</h2></div>
-    <input ref="input" type="file" accept=".zip,application/zip" style="display:none" @change="selectFile">
+    <input v-if="!integrated" ref="input" type="file" accept=".zip,application/zip" style="display:none" @change="selectFile">
     <div class="uc-narrative-buttons">
-      <button type="button" :disabled="live2dPackBusy || state.hydrating" @click="input?.click()">{{ state.installed ? '更换' : '安装' }} Live2D 素材 ZIP</button>
+      <button v-if="!integrated" type="button" :disabled="live2dPackBusy || state.hydrating" @click="input?.click()">{{ state.installed ? '更换' : '安装' }} Live2D 素材 ZIP</button>
       <template v-if="state.installed">
-        <button type="button" :disabled="live2dPackBusy" @click="perform(() => api!.setEnabled(!state!.enabled))">{{ state.enabled ? '停用' : '启用' }}</button>
-        <button type="button" :disabled="live2dPackBusy" @click="perform(() => api!.remove())">移除</button>
+        <button type="button" :disabled="live2dPackBusy || locked" @click="perform(() => api!.setEnabled(!state!.enabled))">{{ state.enabled ? '停用' : '启用' }}</button>
+        <button type="button" :disabled="live2dPackBusy || locked" @click="perform(() => api!.remove())">移除</button>
       </template>
     </div>
     <p v-if="notice" class="uc-narrative-notice" role="status" :title="errorDetail || undefined">{{ notice }}</p>

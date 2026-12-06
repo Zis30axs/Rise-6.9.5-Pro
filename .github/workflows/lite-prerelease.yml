@@ -93,7 +93,7 @@ jobs:
             dist/unread-city-lite-tauri.verification.json
             dist/unread-city-lite.png
             dist/unread-city-lite-assets.zip
-            dist/unread-city-sandbox.zip
+            dist/unread-city-extras.zip
             dist/lite-verification.json
             dist/lite-assets-report.json
           if-no-files-found: error
@@ -133,8 +133,7 @@ jobs:
           tauri_dst = out / f'unread-city-{tag}-tauri.png'
           canon_dst = out / f'unread-city-{tag}.png'
           zip_dst = out / f'unread-city-{tag}-assets.zip'
-          live2d_dst = out / 'unread-city-live2d.zip'
-          sandbox_dst = out / 'unread-city-sandbox.zip'
+          extras_dst = out / 'unread-city-extras.zip'
           ver_dst = out / f'unread-city-{tag}-verification.json'
           readme_dst = out / 'README.txt'
           sums_dst = out / 'SHA256SUMS.txt'
@@ -143,8 +142,7 @@ jobs:
           shutil.copy2(dist / 'unread-city-lite-tauri.png', tauri_dst)
           shutil.copy2(dist / 'unread-city-lite.png', canon_dst)
           shutil.copy2(dist / 'unread-city-lite-assets.zip', zip_dst)
-          shutil.copy2(Path('assets/live2d-ensemble/unread-city-live2d.zip'), live2d_dst)
-          shutil.copy2(dist / 'unread-city-sandbox.zip', sandbox_dst)
+          shutil.copy2(dist / 'unread-city-extras.zip', extras_dst)
 
           def sha256_of(p: Path) -> str:
               h = hashlib.sha256()
@@ -169,13 +167,11 @@ jobs:
               'liteVerification': lite_ver,
               'assetsReport': assets_rep,
               'tauriVerification': tauri_ver,
-              'live2dExtension': {
-                  'archive': 'unread-city-live2d.zip',
-                  'bytes': live2d_dst.stat().st_size,
-                  'sha256': sha256_of(live2d_dst),
-                  'models': 94,
-                  'assets': 1931,
-                  'coreReused': 1,
+              'extras': {
+                  'archive': extras_dst.name,
+                  'bytes': extras_dst.stat().st_size,
+                  'sha256': sha256_of(extras_dst),
+                  'includes': ['live2d-ensemble', 'sandbox'],
               },
           }
           ver_dst.write_text(json.dumps(verification, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -192,23 +188,20 @@ jobs:
               '   SillyTavern 规范 tEXt 角色卡',
               f'3. {zip_dst.name} ({zip_dst.stat().st_size} B)',
               f'   核心离线素材包（必装，共 {lite_ver["externalAssets"]} 项资源，含 36 张市区立绘、离线二维底图与贴纸）',
-              f'4. {live2d_dst.name} ({live2d_dst.stat().st_size} B)',
-              '   可选十人 Live2D 衣橱扩展包（选装，共 94 套造型，不装时保留现有立绘回退）',
-              f'5. {sandbox_dst.name} ({sandbox_dst.stat().st_size} B)',
-              '   可选 3D 立体沙盘包（选装，不装时地图为二维）',
+              f'4. {extras_dst.name} ({extras_dst.stat().st_size} B)',
+              '   可选附属整合包，含 94 套乐队角色 Live2D 服装及立体沙盘。',
               '',
               '安装步骤:',
               '1. 按客户端选择导入 -tauri.png（TauriTavern / 手机端）或规范 .png（桌面酒馆）。',
               f'2. 打开聊天后，点击页面上的「安装 Lite 素材 ZIP」按钮，选择 {zip_dst.name} 并刷新页面。建议新建聊天。',
-              '3. 进入《未读之城》，打开「更多选项（⋯）→ 叙事与界面设置 → Live2D 素材」，选择 unread-city-live2d.zip。',
-              '   立体沙盘同样在此页的「立体沙盘」处安装 unread-city-sandbox.zip，安装后地图上出现“立体”按钮。',
+              '3. 选择「更多选项 → 叙事与界面设置 → 附属素材」，导入 unread-city-extras.zip。',
               '注意: .zip 是离线素材包，不是角色卡，请勿用“导入角色卡”功能打开。',
               '',
               '说明: 尚未进行 iPhone / TauriTavern 真机实际导入验收；SHA256SUMS.txt 仅供校验参考，非安装前置条件。',
           ]
           readme_dst.write_text('\n'.join(readme_lines) + '\n', encoding='utf-8')
 
-          sum_files = [tauri_dst, canon_dst, zip_dst, live2d_dst, sandbox_dst, ver_dst, readme_dst]
+          sum_files = [tauri_dst, canon_dst, zip_dst, extras_dst, ver_dst, readme_dst]
           sums_dst.write_text(''.join(f'{sha256_of(p)}  {p.name}\n' for p in sum_files), encoding='utf-8')
 
           notes = f"""# 未读之城 Lite v{ver_num}
@@ -222,8 +215,7 @@ jobs:
           | `{tauri_dst.name}` | {tauri_dst.stat().st_size:,} B | TauriTavern / 移动端压缩角色卡（<25 MB，无损 zlib zTXt 元数据） |
           | `{canon_dst.name}` | {canon_dst.stat().st_size:,} B | 桌面 SillyTavern 规范 `tEXt` 角色卡 |
           | `{zip_dst.name}` | {zip_dst.stat().st_size:,} B | **必装** 核心离线素材包（{lite_ver['externalAssets']} 项资产） |
-          | `unread-city-live2d.zip` | {live2d_dst.stat().st_size:,} B | **选装** 十人 Live2D 衣橱扩展包（94 套造型 / 1,931 项资产） |
-          | `unread-city-sandbox.zip` | {sandbox_dst.stat().st_size:,} B | **选装** 3D 立体沙盘包（不装时地图为二维） |
+          | `{extras_dst.name}` | {extras_dst.stat().st_size:,} B | **选装** 乐队角色的 94 套 Live2D 服装和立体沙盘 |
           | `{ver_dst.name}` | - | 构建与资源核验报告 |
           | `SHA256SUMS.txt` | - | 文件 SHA-256 校验值（仅供参考，非安装门槛） |
           | `README.txt` | - | 离线安装说明 |
@@ -231,7 +223,7 @@ jobs:
           **安装步骤：**
           1. 按客户端导入对应角色卡 PNG（TauriTavern / 手机端用 `-tauri.png`，桌面 SillyTavern 用规范 `.png`）。
           2. 打开聊天后，点击页面中的「安装 Lite 素材 ZIP」按钮，选择 `{zip_dst.name}`，导入完成后刷新页面。建议新建聊天。
-          3. 如需 Live2D，进入《未读之城》，打开 **更多选项（⋯）→ 叙事与界面设置 → Live2D 素材**，选择 `unread-city-live2d.zip`。安装后可在同处更换、停用、启用或移除。3D 立体沙盘在同页 **立体沙盘** 处选择 `unread-city-sandbox.zip`。
+          3. 进入 **更多选项 → 叙事与界面设置 → 附属素材**，选择 `unread-city-extras.zip`。
           4. `.zip` 文件是离线素材包，不是角色卡，请勿用“导入角色卡”功能导入。
 
           ## 构建与校验边界
@@ -247,11 +239,10 @@ jobs:
             "dist/release-bundle/unread-city-${RELEASE_TAG}-tauri.png" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}.png" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-assets.zip" \
-            "dist/release-bundle/unread-city-live2d.zip" \
-            "dist/release-bundle/unread-city-sandbox.zip" \
+            "dist/release-bundle/unread-city-extras.zip" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-verification.json" \
             "dist/release-bundle/SHA256SUMS.txt" \
             "dist/release-bundle/README.txt" \
             --target "$GITHUB_SHA" --prerelease \
-            --title "未读之城 Lite v${RELEASE_TAG#lite-v} · 进入角色卡后安装 Live2D 素材" \
+            --title "未读之城 Lite v${RELEASE_TAG#lite-v} · 附属素材整合包" \
             --notes-file dist/release-bundle/RELEASE_NOTES.md

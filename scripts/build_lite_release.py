@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import zipfile
 
+from build_extras_pack import EXTRAS_NAME, build_extras
 from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
 from lossy_webp import lossless_payload
 
@@ -132,6 +133,7 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         'const legacy=host.document.getElementById("unread-city-live2d-import");legacy?.__ucDispose?.();legacy?.remove();\n')
     sandbox_zip, sandbox_descriptor = build_sandbox_pack()
     loader += host_bootstrap('sandbox_asset_loader.js', '__UC_SANDBOX_DESCRIPTOR__', '__UC_SANDBOX__', sandbox_descriptor)
+    loader += (ROOT / 'scripts/extras_asset_loader.js').read_text(encoding='utf-8')
     script = ('/* UNREAD_CITY_IMMERSIVE_BUNDLE LITE; extracted assets are data-only. */\n'
               '(async function(){\n' + loader + '\nif (await __uc_lite_init__()) {\n' + compact + '\n}\n' +
               '\n})().catch(error => console.error("[UnreadCity Lite] launch failed",error));\n')
@@ -178,6 +180,9 @@ def main() -> None:
     args.lite.write_text(script, encoding='utf-8')
     args.zip.write_bytes(archive)
     args.sandbox_zip.write_bytes(sandbox_zip)
+    extras_path = args.zip.with_name(EXTRAS_NAME)
+    build_extras(extras_path, sandbox_zip)
+    report['extrasPackBytes'] = extras_path.stat().st_size
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False))
 

@@ -87,14 +87,15 @@ async function __ucLiteZipEntries(file, expectedAssets, limits = {}) {
       throw Error('素材包只能使用未加密、无压缩的标准 ZIP');
     }
     const name = decode.decode(bytes.subarray(at + 46, at + 46 + nameLength));
-    if (!/^(manifest\.json|assets\/[0-9a-f]{64})$/.test(name) || entries.has(name)) throw Error('素材 ZIP 路径或文件重复');
+    const allowed = limits.allowedNames ? limits.allowedNames.includes(name) : /^(manifest\.json|assets\/[0-9a-f]{64})$/.test(name);
+    if (!allowed || entries.has(name)) throw Error('素材 ZIP 路径或文件重复');
     entries.set(name, {local, length: packed, unpacked, method, name, directory: offset});
     at = next;
   }
   if (at !== size || entries.size !== expectedAssets + 1) throw Error('素材 ZIP 文件数不符合本卡版本');
   return entries;
 }
-async function __ucLiteZipRead(file, entry) {
+async function __ucLiteZipSlice(file, entry) {
   if (entry.local + 30 > file.size) throw Error('ZIP 数据偏移错误');
   const header = new DataView(await file.slice(entry.local, entry.local + 30).arrayBuffer());
   if (header.getUint32(0, true) !== 0x04034b50 || header.getUint16(8, true) !== (entry.method || 0) || header.getUint16(6, true) & 1) throw Error('ZIP 数据头错误');
@@ -104,7 +105,10 @@ async function __ucLiteZipRead(file, entry) {
     const name = new TextDecoder('utf-8', {fatal: true}).decode(await file.slice(entry.local + 30, entry.local + 30 + header.getUint16(26, true)).arrayBuffer());
     if (name !== entry.name) throw Error('ZIP 文件名不一致');
   }
-  const blob = file.slice(start, start + entry.length);
+  return file.slice(start, start + entry.length);
+}
+async function __ucLiteZipRead(file, entry) {
+  const blob = await __ucLiteZipSlice(file, entry);
   if (entry.method !== 8) return new Uint8Array(await blob.arrayBuffer());
   const reader = blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   const chunks = []; let total = 0;
@@ -129,8 +133,16 @@ async function __ucLiteSha256(bytes) {
 async function __ucPackImport(file, pack, report) {
   const entries = await __ucLiteZipEntries(file, pack.entries.length);
   const manifest = entries.get('manifest.json');
-  if (!manifest || await __ucLiteSha256(await __ucLiteZipRead(file, manifest)) !== pack.sha) {
-    throw Error('资源包与 Lite 角色卡版本不匹配');
+  if (!manifest || manifest.length > 2_000_000) throw Error('缺少有效的核心素材清单');
+  const manifestBytes = await __ucLiteZipRead(file, manifest);
+  if (await __ucLiteSha256(manifestBytes) !== pack.sha) {
+    // A UI-only release changes sourceSha256. Accept the old pack only if every expected asset agrees.
+    const old = JSON.parse(new TextDecoder().decode(manifestBytes));
+    if (old.schema !== 'unread-city-lite-assets-v1' || !Array.isArray(old.assets) ||
+        old.assets.length !== pack.entries.length || !pack.entries.every((row, i) =>
+          ['sha256','mime','bytes','path'].every(key => old.assets[i]?.[key] === row[key]))) {
+      throw Error('资源包与 Lite 角色卡版本不匹配');
+    }
   }
   const db = await __ucLiteDb(pack.db);
   try {

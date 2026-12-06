@@ -3,7 +3,7 @@
 ## 仅构建 Lite 与 Tauri 角色卡（2026-11-29）
 
 - **不再构建 200 MB+ 的全量内嵌完整角色卡**（不再运行 `npm run card` 或 `python scripts/build_card.py --frontend dist/immersive-shell.js` 生成全量 `dist/unread-city.png`）。
-- 构建与交付只提供 **Lite 规范版**（`dist/unread-city-lite.png`，标准 `tEXt` 元数据，适配桌面 SillyTavern）和 **Tauri 压缩版**（`dist/unread-city-lite-tauri.png`，无损 `zTXt` 元数据，适配 TauriTavern / 移动端），配套必装核心离线素材包 `dist/unread-city-lite-assets.zip` 及可选 Live2D 扩展包 `assets/live2d-ensemble/unread-city-live2d.zip`。
+- 构建与交付只提供 **Lite 规范版**（`dist/unread-city-lite.png`，标准 `tEXt` 元数据，适配桌面 SillyTavern）和 **Tauri 压缩版**（`dist/unread-city-lite-tauri.png`，无损 `zTXt` 元数据，适配 TauriTavern / 移动端），配套必装核心离线素材包 `dist/unread-city-lite-assets.zip` 及可选附属整合包 `dist/unread-city-extras.zip`（Live2D 衣橱和立体沙盘合计不超过 100,000,000 字节）。
 - `dist/immersive-shell.js` 仅作为 `vite build` → `scripts/build_lite_release.py` 拆包的中间产物；统一通过 `npm run lite:build`（内部执行 `npm run build`、`build_tauri_import_card.py` 与 `verify_lite_release.py`）产出并校验 Lite 与 Tauri 双版本。
 
 ## 沙盘缓存与 Live2D 切换（2026-11-11）
