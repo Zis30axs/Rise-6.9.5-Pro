@@ -35,6 +35,10 @@ function shell(initial: WorldState = reserved()) {
     changeSession: () => { session = 'two'; } };
 }
 const tick = () => vi.advanceTimersByTimeAsync(1200);
+function setHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
 function deferred() {
   let resolve!: (value: GeneratedStory) => void;
   const promise = new Promise<GeneratedStory>(done => { resolve = done; });
@@ -152,22 +156,26 @@ describe('automatic SMS lifecycle transactions', () => {
     await tick(); expect(x.generate).not.toHaveBeenCalled();
   });
 
-  it('drops hidden-page results and resumes the saved reservation only when visible', async () => {
-    const x = shell(), job = deferred(); x.generate.mockReturnValueOnce(job.promise);
+  it('saves an in-flight autonomous SMS while hidden without generating it again on return', async () => {
+    const x = shell(), job = deferred(), id = x.state().autonomousSms!.pending!.id;
+    x.generate.mockReturnValueOnce(job.promise);
+    setHidden(true);
     await tick();
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-    expect(x.cancel).toHaveBeenCalled();
-    job.resolve({ text: '', phoneMessages: [], autonomousSmsText: '隐藏后迟到消息' });
-    await Promise.resolve(); await Promise.resolve();
-    await tick(); expect(x.generate).toHaveBeenCalledTimes(1);
-    expect(x.save).not.toHaveBeenCalled();
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
-    await tick(); expect(x.generate).toHaveBeenCalledTimes(2);
-    expect(x.state().phone.some(row => row.text === '隐藏后迟到消息')).toBe(false);
+    expect(x.generate).not.toHaveBeenCalled();
+    setHidden(false);
+    await tick();
+    setHidden(true);
+    job.resolve({ text: '', phoneMessages: [], autonomousSmsText: '晚点一起喝茶吗？' });
+    await tick();
+    expect(x.state().phone.filter(row => row.id === id)).toMatchObject([{ text: '晚点一起喝茶吗？', read: false }]);
+    expect(x.state().autonomousSms!.pending).toBeNull();
+    setHidden(false);
+    await tick();
+    expect(x.generate).toHaveBeenCalledTimes(1);
+    expect(x.cancel).not.toHaveBeenCalled();
   });
 
-  it('keeps ordinary NPC replies manual through shell polling', async () => {
+  it('waits for a manual NPC reply request and delivers its result while the page is hidden', async () => {
     const initial = reserved(); initial.autonomousSms!.pending = null;
     const x = shell(initial), api = x.handle.actions.phoneApi!;
     const view = api.read();
@@ -176,7 +184,15 @@ describe('automatic SMS lifecycle transactions', () => {
     await tick(); await tick();
     expect(x.generate).not.toHaveBeenCalled();
     expect(x.state().protagonists!.npcPhone!.messages.at(-1)).toMatchObject({ direction: 'outgoing', status: 'pending' });
-    x.generate.mockResolvedValueOnce({ text: '晚点有空。', phoneMessages: [] });
+    const job = deferred();
+    x.generate.mockReturnValueOnce(job.promise);
+    const reply = api.retryReply('npc:manual-only');
+    setHidden(true);
+    job.resolve({ text: '晚点有空。', phoneMessages: [] });
+    await reply;
+    expect(x.state().protagonists!.npcPhone!.messages.filter(row => row.replyTo === 'npc:manual-only'))
+      .toMatchObject([{ direction: 'incoming', text: '晚点有空。' }]);
+    setHidden(false);
     await api.retryReply('npc:manual-only');
     expect(x.generate).toHaveBeenCalledTimes(1);
     expect(x.generate.mock.calls[0]![2]).toEqual({ kind: 'npc_phone_reply', messageId: 'npc:manual-only' });
@@ -195,4 +211,18 @@ describe('automatic SMS lifecycle transactions', () => {
     expect(x.state().protagonists!.npcPhone!.messages.at(-1)).toMatchObject({ direction: 'outgoing', status: 'pending', text: '这次由我先联系你。' });
   });
 
+});
+
+it('settles a map trip started before the page was hidden', async () => {
+  const x = shell(createInitialState());
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  const trip = x.handle.actions.interact!({ type: 'novel_travel', locationId: 'commercial' });
+  expect(x.handle.model.interaction?.phase).toBe('progress');
+  setHidden(true);
+  await tick();
+  expect(x.handle.model.interaction).toBeNull();
+  expect(await trip).toBe(true);
+  expect(x.state().locationId).toBe('commercial');
+  expect(x.handle.model.busy).toBe(false);
+  setHidden(false);
 });

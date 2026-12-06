@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import city from '../assets/paris-sandbox/places.json';
 import airport from '../assets/paris-sandbox/airport.json';
 import ParisSandbox from '../src/frontend/ParisSandbox.vue';
+import * as parisScene from '../src/frontend/paris-sandbox/scene';
+import { Vector3 } from 'three';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 import { internationalConnections } from '../src/runtime/california';
 
@@ -53,5 +55,39 @@ describe('Paris city and airport exhibits', () => {
       host.querySelector<HTMLButtonElement>('[data-paris-to="paris-roissypole"]')!.click();
       expect(travel.mock.calls).toEqual([['paris-roissypole']]);
     } finally {app.unmount();host.remove();ctx.mockRestore();err.mockRestore();}
+  });
+
+  it('restores the chosen view and orbit control after releasing a hidden map', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const view: parisScene.ParisView = {
+      frame: { target: new Vector3(1, 2, 3), az: .45, elevation: .35, span: 60 },
+      zoom: 2, focused: 'cdg-airport',
+    };
+    const makeScene = () => ({
+      load: vi.fn(async () => {}), focus: vi.fn(), dispose: vi.fn(), setPaused: vi.fn(),
+      captureView: vi.fn(() => view), restoreView: vi.fn(), setSpinning: vi.fn(), zoom: vi.fn(), turn: vi.fn(),
+    });
+    const first = makeScene(), second = makeScene();
+    const create = vi.spyOn(parisScene, 'createParisScene')
+      .mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const app = createApp(ParisSandbox, { standalone: true, locationId: 'cdg-airport' });
+    try {
+      app.mount(host);
+      await vi.waitFor(() => expect(first.focus).toHaveBeenCalledWith('cdg-airport', false));
+      const orbit = [...host.querySelectorAll('button')].find(button => button.textContent === '环绕')!;
+      orbit.click();
+      hidden.mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(first.dispose).toHaveBeenCalledOnce();
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(() => expect(second.restoreView).toHaveBeenCalledWith(view));
+      expect(second.setSpinning).toHaveBeenCalledWith(true);
+      expect(second.focus).not.toHaveBeenCalled();
+    } finally {
+      app.unmount(); host.remove(); create.mockRestore(); hidden.mockRestore();
+    }
   });
 });

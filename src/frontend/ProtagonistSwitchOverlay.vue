@@ -16,7 +16,7 @@ const root = ref<HTMLElement>();
 const phase = ref<ProtagonistSwitchPhase>('ascent'), progress = ref(0);
 const size = ref({ width: 1, height: 1 });
 const committed = ref(false);
-let win: Window & typeof globalThis, doc: Document, shell: HTMLElement | undefined;
+let win: Window & typeof globalThis, shell: HTMLElement | undefined;
 let frame = 0, disposed = false, skipping = false;
 let pendingFrame: ((completed: boolean) => void) | undefined;
 let observer: ResizeObserver | undefined;
@@ -58,7 +58,7 @@ function animate(duration: number, update: (fraction: number) => void) {
     pendingFrame = resolve;
     const tick = (now: number) => {
       frame = 0;
-      if (disposed || doc.hidden) { pendingFrame = undefined; resolve(false); return; }
+      if (disposed) { pendingFrame = undefined; resolve(false); return; }
       const t = Math.min(1, (now - started) / duration);
       if (t === 1 || now - last >= 30) { last = now; update(t); }
       if (pendingFrame !== resolve) return;
@@ -131,7 +131,7 @@ async function run() {
 }
 onMounted(() => {
   if (!root.value) return;
-  doc = root.value.ownerDocument; win = doc.defaultView as Window & typeof globalThis;
+  win = root.value.ownerDocument.defaultView as Window & typeof globalThis;
   shell = root.value.closest<HTMLElement>('.uc-shell') ?? undefined;
   const resize = () => { if (root.value) size.value = { width: root.value.clientWidth, height: root.value.clientHeight }; };
   resize(); if (win.ResizeObserver) { observer = new win.ResizeObserver(resize); observer.observe(root.value); }

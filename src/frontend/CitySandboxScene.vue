@@ -746,7 +746,6 @@ function release(retain = false) {
   canvas.value?.remove(); canvas.value = undefined;
   appliedCanvasResolution = undefined;
   status.value = 'idle';
-  selectedPerson.value = '';
   cameraPosition.value = '';
 }
 
@@ -1086,7 +1085,13 @@ async function load() {
 }
 function selectDistrict(id: string) { if (isMapDistrict(id)) emit('select', id); }
 
-watch(() => props.active, active => { if (active) void load(); else release(true); });
+watch(() => props.active, active => {
+  if (active) void load();
+  else {
+    selectedPerson.value = '';
+    release(true);
+  }
+});
 watch(() => props.refreshToken, () => { void refresh(); });
 watch(() => [props.atmosphereMode, props.clockMinutes] as const, ([mode, mins]) => {
   if(software){activePreset.value=resolveTokyoAtmosphere(mode,mins).preset;render()}

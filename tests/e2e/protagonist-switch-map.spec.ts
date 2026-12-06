@@ -161,18 +161,37 @@ test('old generation is cancelled at ascent and its late reply cannot save', asy
   expect(errors).toEqual([]);
 });
 
-for (const cancel of ['exit', 'chat', 'hidden'] as const) {
+test('hiding the page during ascent preserves the selected protagonist switch', async ({ page }) => {
+  const { helper, errors } = await mountSwitchHost(page);
+  const before = await counts(helper);
+  await page.locator('[data-protagonist-select]').selectOption('emma');
+  await expect(overlay(page)).toHaveAttribute('data-switch-phase', 'ascent');
+  await page.evaluate(async () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    // A pending animation frame can still fire after the page is hidden.
+    await new Promise<void>(done => requestAnimationFrame(() => done()));
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(overlay(page)).toHaveCount(0, { timeout: 12_000 });
+  await expect(shell(page)).toHaveAttribute('data-current-protagonist', 'emma');
+  await expect(page.locator('[data-protagonist-select]')).toBeEnabled();
+  expect((await counts(helper)).switchSaves).toBe(before.switchSaves + 1);
+  expect(errors).toEqual([]);
+});
+
+for (const cancel of ['exit', 'chat'] as const) {
   test(`${cancel} during ascent cancels without saving and permits reentry`, async ({ page }) => {
     const { helper, errors } = await mountSwitchHost(page);
     const before = await counts(helper);
     await page.locator('[data-protagonist-select]').selectOption('emma');
     if (cancel === 'exit') await page.getByRole('button', { name: '切换动画中恢复酒馆' }).click();
-    else if (cancel === 'chat') await changeChat(page, helper);
-    else await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    else await changeChat(page, helper);
     await expect(overlay(page)).toHaveCount(0);
     expect((await counts(helper)).switchSaves).toBe(before.switchSaves);
-    if (cancel === 'hidden') await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
-    else { await expect(shell(page)).toHaveCount(0); await page.locator('#fixture-reenter').click(); }
+    await expect(shell(page)).toHaveCount(0);
+    await page.locator('#fixture-reenter').click();
     await expect(page.locator('[data-protagonist-select]')).toBeEnabled();
     await expect(shell(page)).toHaveAttribute('data-current-protagonist', 'soyo');
     expect(errors).toEqual([]);

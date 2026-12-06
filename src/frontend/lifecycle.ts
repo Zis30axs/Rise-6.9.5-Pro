@@ -176,7 +176,6 @@ export function mountShell(
       () => smsTimer !== undefined && hostWindow.clearInterval(smsTimer),
       () => doc.removeEventListener('keydown', keydown, true),
       () => doc.removeEventListener('focusin', focusin, true),
-      () => doc.removeEventListener('visibilitychange', visibilitychange),
       () => ownerWindow.removeEventListener('pagehide', pagehide),
       () => host.remove(),
     ];
@@ -204,6 +203,8 @@ export function mountShell(
   }
   /** Never compete with the main generation. A persisted reservation survives busy turns. */
   async function tickAutonomousSms() {
+    // Defer starting an automatic request while away. A request already in flight
+    // belongs to its chat and ticket even if the player switches tabs.
     if (smsWorking || dead || doc.hidden || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
     // No queued SMS: the idle timer must not parse/copy four protagonists and their history.
     if (!model.state.autonomousSms?.pending) { smsResult = undefined; return; }
@@ -226,18 +227,18 @@ export function mountShell(
       if (!smsResult) {
         try {
           const reply = await bridge.generate('', snapshot(), { kind: 'autonomous_sms', ticketId: task.id });
-          if (!stillCurrent(request) || doc.hidden) return;
+          if (!stillCurrent(request)) return;
           if (reply.text || reply.phoneMessages.length || reply.worldActions?.length || reply.worldEvents?.length || reply.contactRequests?.length || reply.weeklySummary || reply.bandDecision || reply.phoneDecision ||
               reply.autonomousSmsText !== null && typeof reply.autonomousSmsText !== 'string') throw new Error('主动短信子任务包含了额外内容');
           smsResult = { id: task.id, text: reply.autonomousSmsText };
         } catch {
           // A failed background call is silent. Persist its completed decision so
           // a broken provider cannot trap the player in automatic model retries.
-          if (!stillCurrent(request) || doc.hidden) return;
+          if (!stillCurrent(request)) return;
           smsResult = { id: task.id, text: null };
         }
       }
-      if (!stillCurrent(request) || doc.hidden) return;
+      if (!stillCurrent(request)) return;
       const current = snapshot();
       // Game-time advancement and protagonist switches can retire the ticket
       // while the low-priority request is in flight. Never apply it to a new one.
@@ -254,7 +255,7 @@ export function mountShell(
       smsWorking = false;
     }
   }
-  const currentInteraction = (pending: PendingInteraction) => pendingInteraction === pending && stillCurrent(pending.request) && !doc.hidden;
+  const currentInteraction = (pending: PendingInteraction) => pendingInteraction === pending && stillCurrent(pending.request);
   function clearInteractionTimer(pending: PendingInteraction) {
     if (pending.timer !== undefined) hostWindow.clearInterval(pending.timer);
     pending.timer = undefined;
@@ -330,7 +331,7 @@ export function mountShell(
     } catch (error) { interactionFailure(pending, error); }
   }
   async function interact(action: WorldAction): Promise<boolean> {
-    if (dead || model.busy || model.switchingProtagonist || doc.hidden || bridge.session() !== session) return false;
+    if (dead || model.busy || model.switchingProtagonist || bridge.session() !== session) return false;
     if (!isGameplayInteraction(action)) return false;
     let original: WorldState; let prepared: WorldState;
     let hasEvent = false;
@@ -367,25 +368,6 @@ export function mountShell(
       }, 40);
     });
   }
-  function visibilitychange() {
-    if (!doc.hidden) return;
-    // A foreground request may have preempted the SMS before its promise
-    // settled. Never cancel or reset an unrelated player generation.
-    if (smsWorking && !model.busy) {
-      epoch++;
-      try { bridge.cancel(); } catch { /* Keep the saved reservation for later. */ }
-    }
-    protagonistSwitch.release();
-    cancelInteraction();
-    if (activePhoneReply) {
-      // Phone work never keeps generating in a hidden or retired session.
-      epoch++;
-      try { bridge.cancel(); } catch { /* Preserve the saved question for retry. */ }
-      replyingTo(null);
-      model.busy = false;
-      model.notice = '短信已保存，隐藏页面时停止了自动回复；重新打开短信后可重试。';
-    }
-  }
   function tickAirTraffic() {
     if (dead || model.busy || model.switchingProtagonist || doc.hidden || !host.isConnected || bridge.session() !== session) return;
     try {
@@ -408,14 +390,14 @@ export function mountShell(
     worldPhone.endInspection();
   }
   function requireOpen() {
-    if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist || doc.hidden || !model.externalPhoneOpen) throw Error('请在当前手机中操作。');
+    if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist || !model.externalPhoneOpen) throw Error('请在当前手机中操作。');
   }
   /** A bounded turn: one DM reply or at most three saved group decisions. */
   let activePhoneReply: string | null = null;
   const replyingTo = (id: string | null) => { activePhoneReply = id; model.phoneReplyFor = id; };
   let phoneSceneJumpToken = 0;
   async function requestPhoneReply(messageId: string): Promise<void> {
-    if (dead || doc.hidden || bridge.session() !== session) throw new Error('请在当前游戏聊天中重试短信回复');
+    if (dead || bridge.session() !== session) throw new Error('请在当前游戏聊天中重试短信回复');
     if (model.busy || model.switchingProtagonist || activePhoneReply) throw new Error('上一项剧情、短信回复或角色切换仍在处理');
     const saved = snapshot();
     const npc = messageId.startsWith('npc:');
@@ -475,7 +457,7 @@ export function mountShell(
   const worldPhone = createWorldPhoneApi({
     session, current: () => !dead && bridge.session() === session,
     // Projections only read committed state. Mutating commands still parse, reduce and save before publication.
-    busy: () => model.busy || !!model.switchingProtagonist || doc.hidden, state: () => toRaw(model.state),
+    busy: () => model.busy || !!model.switchingProtagonist, state: () => toRaw(model.state),
     requestReply: requestPhoneReply,
     openStory(id, viewpoint) { model.phoneSceneJump = { id, viewpoint, token: ++phoneSceneJumpToken }; },
     commit(action) {
@@ -492,7 +474,7 @@ export function mountShell(
 
   const protagonistSwitch = createProtagonistSwitchController({
     state: snapshot,
-    current: () => !dead && !doc.hidden && bridge.session() === session,
+    current: () => !dead && bridge.session() === session,
     blocked: () => !!pendingInteraction || !!rejected,
     pending(value) { model.switchingProtagonist = value; },
     cancelWork() {
@@ -525,7 +507,7 @@ export function mountShell(
     resolveInteraction,
     cancelInteraction,
     dispatch(action) {
-      if (dead || doc.hidden || model.switchingProtagonist) return;
+      if (dead || bridge.session() !== session || model.switchingProtagonist) return;
       if (action.type === 'switch_protagonist') {
         const lease = actions.beginProtagonistSwitch?.(action.target);
         if (lease) { try { lease.commit(); } finally { lease.release(); } }
@@ -586,7 +568,7 @@ export function mountShell(
       }
     },
     editStoryEntry(entryId, expectedText, revisedText) {
-      if (dead || doc.hidden || model.busy || model.switchingProtagonist ||
+      if (dead || model.busy || model.switchingProtagonist ||
         pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) {
         model.notice = '当前有未完成的剧情或后台操作，暂时不能编辑，请稍后重试。';
         return false;
@@ -610,7 +592,7 @@ export function mountShell(
     },
     async submitRejectedReply(text) {
       const entry = rejected, view = model.rejectedReply;
-      if (!entry || !view || view.working || dead || doc.hidden || bridge.session() !== session) return false;
+      if (!entry || !view || view.working || dead || bridge.session() !== session) return false;
       if (typeof text !== 'string' || !text.trim()) { view.reason = '回复不能为空。'; return false; }
       view.working = true;
       try {
@@ -642,10 +624,10 @@ export function mountShell(
       if (!bridge.generatePhoneText) throw Error('暂时无法查看新的记录。');
       const request=++epoch,seq=phoneSequence;profileRequest=request;model.busy=true;
       const generatePhoneText=bridge.generatePhoneText.bind(bridge);
-      const live=()=>stillCurrent(request)&&seq===phoneSequence&&!doc.hidden&&model.externalPhoneOpen;
+      const live = () => stillCurrent(request) && seq === phoneSequence && model.externalPhoneOpen;
       try {
         return await settleReply('手机记录','{"chats":[],"notes":[],"searches":[],"cart":[],"photos":[]}',live,()=>generatePhoneText('写一部虚构人物手机中的日常记录。提供 previous 时接着上次的内容，没有时独立写一份。不替任何人执行行动。只返回 JSON 对象 {chats:[{peer,lines:[{from,text}]}],notes:[],searches:[],cart:[],photos:[]}。chats 是与其他普通人物的私聊，不能包含四位主角（包括别名），from 只能是 owner 或 peer。最多两段对话，每段两三条短句；备忘录、搜索词、尚未下单的购物车每类零到三条短文本，photos 只从给定场景键选零到两张。不要编造主角短信、购买或位置；不必填满每一栏。',JSON.stringify({name:person.name,about:person.about,date:view.calendarDate.iso,previous,photos:networkPhotoLabels,excluded:Object.values(protagonistNames)})),raw=>{
-          if (!stillCurrent(request)||seq!==phoneSequence||doc.hidden||!model.externalPhoneOpen||worldPhone.read().binding!==view.binding||(model.state.protagonists?.revision??0)!==view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
+          if (!live() || worldPhone.read().binding !== view.binding || (model.state.protagonists?.revision ?? 0) !== view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
           let rows:unknown;try {rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));} catch {throw Error('未能读出这部手机的记录，请重试。');}
           return continueNpcPeekPages(rows,previous);
         });
@@ -665,10 +647,10 @@ export function mountShell(
         thread:history.map(({speaker,text})=>({speaker,text})), recentLife:view.peekContext };
       const seq=phoneSequence, request=++epoch; profileRequest=request; model.busy=true;
       const generatePhoneText=bridge.generatePhoneText.bind(bridge);
-      const live=()=>stillCurrent(request)&&seq===phoneSequence&&!doc.hidden&&model.externalPhoneOpen;
+      const live = () => stillCurrent(request) && seq === phoneSequence && model.externalPhoneOpen;
       try {
         return await settleReply('续写短信','[{"speaker":"protagonist","text":""},{"speaker":"npc","text":""}]',live,()=>generatePhoneText('为这两位游戏人物写一至三轮新的日常短信。每轮主角先说、联系人后答。私下经历不等于对方知情；不能重放旧短信、替玩家作重大决定或声称发生交易、旅行和邀约。只返回 JSON 数组，每项只有 speaker（protagonist 或 npc）和 text（不超过 180 字）。',JSON.stringify(context)),raw=>{
-          if (!stillCurrent(request) || seq!==phoneSequence || doc.hidden || !model.externalPhoneOpen || (model.state.protagonists?.revision??0)!==view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
+          if (!live() || (model.state.protagonists?.revision ?? 0) !== view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
           return parsePeekDraft(raw, history);
         });
       } finally { if(profileRequest===request)profileRequest=undefined; if(stillCurrent(request))model.busy=false; }
@@ -680,9 +662,9 @@ export function mountShell(
       if(parentId&&!parent)throw Error('原动态不存在。');
       const request=++epoch, seq=phoneSequence; profileRequest=request; model.busy=true;
       const generatePhoneText=bridge.generatePhoneText.bind(bridge);
-      const live=()=>stillCurrent(request)&&seq===phoneSequence&&!doc.hidden&&model.externalPhoneOpen;
+      const live = () => stillCurrent(request) && seq === phoneSequence && model.externalPhoneOpen;
       try {await settleReply('动态','[]',live,()=>generatePhoneText('你在虚构的 Xitter 上写公开动态。只返回 JSON 数组，0–4 条，每条 {author,text,fact}，主帖可选 photo：只从 photos 中选一张与文字相符的公开风景，填键名，不合适就省略；不可提交网址、图片数据或推断人物真实位置。合适时可在正文带 #校园话题#。爱音、灯可以按各自的公开简介发图文，也要保留其他人物和随机路人的日常，不固定发帖人或条数。评论不带配图。author 用已有公开账号 ID 或新路人昵称。不能代当前主角发言，不得激活休眠账号。机构和乐队必须引用提供的公开事实 ID，其他 fact 可为 null；没有新动态可返回 []。若给定原帖，仅写对原帖的评论，不编造私信、秘密或尚未发生的新闻。',JSON.stringify({accounts:publicView.accounts.filter(a=>!a.dormant&&a.id!==publicView.ownerId).map(({id,nickname,username,bio})=>({id,nickname,username,bio})),facts:publicView.publicFacts,...(!parent?{photos:networkPhotoLabels}:{}),original:parent?{author:parent.author,text:parent.text,...(parent.photo?{caption:networkPhotoLabels[parent.photo]}:{})}:null,recent:posts.filter(p=>parent?p.parent===parent.id:p.parent===null).slice(-12).map(({author,text})=>({author,text})),mode:parent?'评论':'动态'})),raw=>{
-          if(!stillCurrent(request)||seq!==phoneSequence||!model.externalPhoneOpen||doc.hidden)throw new StaleReply();
+          if (!live()) throw new StaleReply();
           let rows:unknown;try{rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));}catch{throw Error('动态内容不是有效的 JSON。');}
           const items=parseNetworkDrafts(rows);
           if(!items.length)return;
@@ -723,7 +705,7 @@ export function mountShell(
       } finally { if(profileRequest===request) profileRequest=undefined; if(stillCurrent(request)) model.busy=false; }
     },
     performPhoneCommand(owner, command) {
-      if (dead || doc.hidden || model.busy || model.switchingProtagonist) {
+      if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist) {
         return { ok: false, error: '当前有其他操作正在进行，请稍候再试。' };
       }
       try {
@@ -740,7 +722,7 @@ export function mountShell(
       }
     },
     async clipNotebookItem(artifact) {
-      if (dead || doc.hidden || model.switchingProtagonist) return false;
+      if (dead || bridge.session() !== session || model.switchingProtagonist) return false;
       try {
         const current = snapshot();
         const owner = activeProtagonist(current);
@@ -754,7 +736,7 @@ export function mountShell(
     },
     retryPhoneSync() { /* World saves are already the inbox. */ },
     async composeNotebookPage(options) {
-      if (dead || doc.hidden || model.busy || model.switchingProtagonist || pendingInteraction || smsWorking || activePhoneReply || bridge.session() !== session) {
+      if (dead || model.busy || model.switchingProtagonist || pendingInteraction || smsWorking || activePhoneReply || bridge.session() !== session) {
         model.notice = '当前正在处理其他剧情或操作，请稍后再代写这一页。';
         return null;
       }
@@ -824,7 +806,6 @@ export function mountShell(
     appliedOverflowPriority = doc.body.style.getPropertyPriority('overflow');
     doc.addEventListener('keydown', keydown, true);
     doc.addEventListener('focusin', focusin, true);
-    doc.addEventListener('visibilitychange', visibilitychange);
     ownerWindow.addEventListener('pagehide', pagehide);
     stopSession = bridge.onSessionChange(() => dispose('聊天已切换，已恢复原生界面。'));
     const integrity = () => {

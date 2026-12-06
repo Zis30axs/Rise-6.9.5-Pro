@@ -14,6 +14,7 @@ export type ParisArea = 'city' | 'airport';
 export type Pin = { id: string; x: number; y: number };
 export type ViewUpdate = { pins: Pin[]; bearing: number };
 type Frame = { target: Vector3; az: number; elevation: number; span: number };
+export type ParisView = { frame: Frame; zoom: number; focused: string };
 const HOME: Frame = { target: new Vector3(0, 1.5, 0), az: .34, elevation: .60, span: 111 };
 const cityViews = [[.51,.33],[-.30,.29],[-.32,.58],[-.64,.38],[.43,.39],[.66,.31]];
 async function unpackModel(url: string) {
@@ -179,6 +180,16 @@ export function createParisScene(
     controls.dispose();freeMeshes(scene);sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();
   }
   return {load,focus,dispose,
+    captureView(): ParisView {
+      if (transition) return { frame: transition.to, zoom: 1, focused };
+      return { frame: { ...snapshot(), span }, zoom: camera.zoom, focused };
+    },
+    restoreView(view: ParisView) {
+      focused=view.focused;
+      camera.zoom=view.zoom;
+      transition=undefined;
+      apply(view.frame);schedule();
+    },
     setPaused(value:boolean){paused=value;previous=0;if(value){cancelAnimationFrame(raf);raf=0;transition=undefined;}else resize();},
     setSpinning(value:boolean){spinning=value;previous=0;schedule();},
     zoom(factor:number){transition=undefined;camera.zoom=Math.max(.62,Math.min(11,camera.zoom*factor));camera.updateProjectionMatrix();schedule();},

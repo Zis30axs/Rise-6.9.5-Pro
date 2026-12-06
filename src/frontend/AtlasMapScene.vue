@@ -931,6 +931,10 @@ function requestRender() {
   if (!dead && owner && !frame && props.active) frame = owner.requestAnimationFrame(render);
 }
 
+function resumeRender() {
+  if (!owner?.document.hidden) requestRender();
+}
+
 function panBy(dx: number, dy: number) {
   flyAnimation = undefined;
   const current = center.value ?? { lon: cameraTarget.value.lon, lat: cameraTarget.value.lat };
@@ -1200,12 +1204,14 @@ watch(
 
 onMounted(() => {
   owner = root.value?.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+  owner?.document.addEventListener('visibilitychange', resumeRender);
   if (canvas.value) canvas.value.addEventListener('webglcontextlost', contextLost);
   initialize();
 });
 
 onBeforeUnmount(() => {
   dead = true;
+  owner?.document.removeEventListener('visibilitychange', resumeRender);
   if (frame && owner) owner.cancelAnimationFrame(frame);
   canvas.value?.removeEventListener('webglcontextlost', contextLost);
   countryPickables.length = 0;

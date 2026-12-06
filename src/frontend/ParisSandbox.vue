@@ -7,7 +7,7 @@ import { isParisAirport, isParisLocation, parisPlaces } from '../runtime/paris';
 import type { InternationalLeg } from '../runtime/california';
 import type { SandboxAssetId } from '../runtime/sandbox-pack';
 import { sandboxAsset } from './sandbox-assets';
-import { createParisScene, type ParisArea, type Pin } from './paris-sandbox/scene';
+import { createParisScene, type ParisArea, type ParisView, type Pin } from './paris-sandbox/scene';
 
 const props=withDefaults(defineProps<{
   open?: boolean; standalone?: boolean; locationId?: string; busy?: boolean;
@@ -38,10 +38,12 @@ watch(posterId,async id=>{
 },{immediate:true});
 const num=(id:string)=>String(places.value.findIndex(p=>p.id===id)+1).padStart(2,'0');
 let scene: ReturnType<typeof createParisScene>|undefined;
+let savedView: ParisView|undefined;
 let generation=0, unmounted=false;
 const visible=()=>props.open && !document.hidden && !unmounted;
 
 function choose(id:string) {
+  savedView=undefined;
   selected.value=id;spinning.value=false;
   scene?.setSpinning(false);scene?.focus(id);
 }
@@ -55,9 +57,11 @@ watch(()=>props.locationId,id=>{
 function spin() {
   spinning.value=!spinning.value;scene?.setSpinning(spinning.value);
 }
-function release() {
+function release(preserveView=false) {
+  if (!preserveView) {savedView=undefined;spinning.value=false;}
+  else if (scene && mode.value==='live') savedView=scene.captureView();
   generation++;scene?.dispose();scene=undefined;
-  spinning.value=false;mode.value='loading';pins.value=[];canvasKey.value++;
+  mode.value='loading';pins.value=[];canvasKey.value++;
 }
 async function acquire() {
   if (!visible() || scene || mode.value==='still') return;
@@ -69,7 +73,9 @@ async function acquire() {
       ()=>{release();mode.value='still';},()=>{spinning.value=false;});
     scene=live;await live.load();
     if (token!==generation || unmounted) return;
-    live.focus(selected.value,false);live.setPaused(!visible());mode.value='live';
+    if (savedView) {live.restoreView(savedView);savedView=undefined;}
+    else live.focus(selected.value,false);
+    live.setSpinning(spinning.value);live.setPaused(!visible());mode.value='live';
   } catch {
     if (token!==generation) return;
     release();mode.value='still';
@@ -94,7 +100,10 @@ function sync() {
   if (visible()) {scene?.setPaused(false);void acquire();}
   else {spinning.value=false;scene?.setSpinning(false);scene?.setPaused(true);}
 }
-function visibility() {if(document.hidden) release();else sync();}
+function visibility() {
+  if (!document.hidden) sync();
+  else if (mode.value!=='still') release(true);
+}
 function close() {emit('back');}
 onMounted(()=>{document.addEventListener('visibilitychange',visibility);sync();});
 watch(()=>props.open,sync,{flush:'post'});
