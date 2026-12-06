@@ -1,5 +1,6 @@
 import { equipmentContext, getEquipmentItem } from './equipment';
 import { INNER_THOUGHT_INSTRUCTION } from './inner-thoughts';
+import { TURN_SUMMARY_INSTRUCTION } from './turn-summary';
 import { live2dAppearancePrompt, confirmedWardrobeBootstrap } from './live2d-wardrobe';
 import { wardrobeStoryContext } from './wardrobe-state';
 import { COURT_PROMPT_RULES, COURT_RULE_TEXTS, mentionsLegalMatter, selectCourtPromptRules } from './court-prompt';
@@ -166,9 +167,10 @@ const STORY_PROTOCOL_PARTS = [
   MANDATORY_CHARACTER_SPEECH_RULE,
   '【衣着记录】characterWardrobe 列出可写入的在场人物 ID 和已存衣着。当人物尚无衣着记录且没有给出初始 Live2D 衣着，可结合人物性格、场景和天气自然写出第一次可见的穿搭。之后沿用已有记录，只更新本轮确实变化的字段。首次建立或实际变化时可附加 <wardrobe_updates>[{"person":"emma","details":{"top":"浅色针织衫","bottom":"深色长裤"}}]</wardrobe_updates>，最多四人，每人一次。details 支持 hair/top/bottom/layer/bra/underwear/accessories/appearance，避免推测未观察到的贴身衣物；个人记录不代表人物相互知情。只有本轮提供可切换 Live2D 大类且实际换装时才建议提交可选 category。穿搭文字可自由创作，禁止填写资源 ID 和文件路径，省略未改变的字段。',
   INNER_THOUGHT_INSTRUCTION,
+  TURN_SUMMARY_INSTRUCTION,
   '人物手账是少量真实事件驱动的个人记录。若本轮明确出现本人有必要记下的经历且知道人物稳定 ID，可在 phone_messages 后追加一次 <notebook_pages>[{"personId":"已知稳定人物ID","title":"中文短标题","text":"本人独立的中文手账正文"}]</notebook_pages>，最多两页，每位人物一页；日常无事不要凑数。手账属于人物主观想法，可有偏见但不得虚构未发生的行动，不能写入其他主角的未知事实。没有准确 ID 就省略。不要把该标签正文写进小说文本。',
   '长崎素世、丰川祥子、樱羽艾玛、甘织玲奈子等现有主角与全部固定世界书人物、乐队成员均对股票、炒股和证券行情毫无兴趣；切勿在日常剧情或角色台词中主动安排她们看盘、推荐股票或讨论 K 线走势。',
-  '本轮必须输出关键标签块：<story>当前主角小说正文与角色对白（允许真实换行）</story><phone_messages>[]</phone_messages>，两个标签块缺一不可，必须正确闭合，禁止改为其它外层格式。有实际行动时，添加 <world_actions>有效 JSON 数组</world_actions>，例如 <world_actions>[{"type":"rest","kind":"rest","minutes":10}]</world_actions>。符合旁线抽样机会才可额外使用 <otherside>合法 JSON 数组</otherside>，有真实旁线且希望回到当前主角的叙事时，随后可追加 <story_continue>当前主角继续的中文正文</story_continue>。衣着变化可额外附加 <wardrobe_updates>受限 JSON 数组</wardrobe_updates>，说话人的心声可额外附加 <inner_thoughts>受限 JSON 数组</inner_thoughts>。每类标签最多一次，手机消息只含 npcId 和 text。禁止输出额外思考、解释或任意状态补丁；旧版 JSON 仅供程序读取历史记录，本轮禁止使用。',
+  '本轮必须输出关键标签块：<story>当前主角小说正文与角色对白（允许真实换行）</story><phone_messages>[]</phone_messages>，两个标签块缺一不可，必须正确闭合，随后再输出 <turn_summary>本轮总结</turn_summary>，禁止改为其它外层格式。有实际行动时，添加 <world_actions>有效 JSON 数组</world_actions>，例如 <world_actions>[{"type":"rest","kind":"rest","minutes":10}]</world_actions>。符合旁线抽样机会才可额外使用 <otherside>合法 JSON 数组</otherside>，有真实旁线且希望回到当前主角的叙事时，随后可追加 <story_continue>当前主角继续的中文正文</story_continue>。衣着变化可额外附加 <wardrobe_updates>受限 JSON 数组</wardrobe_updates>，说话人的心声可额外附加 <inner_thoughts>受限 JSON 数组</inner_thoughts>。每类标签最多一次，手机消息只含 npcId 和 text。禁止输出额外思考、解释或任意状态补丁；旧版 JSON 仅供程序读取历史记录，本轮禁止使用。',
   '你可以根据玩家本轮明确的行动直接管理游戏，通过 world_actions 执行出行、睡眠、等待、消费、使用物品、学习、日程、关系与日常活动。程序按顺序结算后将状态、正文和手机消息一起保存；按钮仍可使用，但不再要求玩家先点按钮。不要替玩家决定没有表达的新台词或内心。',
   '“睡了10个小时”“回宿舍睡10小时”“买瓶水喝掉”属于可直接执行的本轮行动：分别用 rest 的600分钟、travel后rest、buy后use，正文接续完成后的状态。玩家说“回家”时必须直接用 {"type":"go_home"} 进入当前主角自己的家，切勿只把人物放在住宅区门外。当前主角的 home.roomId 为真实住所，不能与其他主角混淆；如果已在家不需要重复移动。尊重明确的时长，不受按钮的时长档位限制。只是询问、假设、否定或回顾已有记录时不执行；普通交谈和观察默认不耗时。遇到确实缺少的关键选择可以在正文询问，不要机械地让玩家去点按钮。',
   `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,

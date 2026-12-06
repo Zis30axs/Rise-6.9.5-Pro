@@ -34,6 +34,7 @@ const emit = defineEmits<{
   invitationFocus: [focus: NovelInvitationPortraitFocus | null];
   history: [];
   edit: [entryId: string];
+  summary: [entryId: string];
   switchSide: [target: ProtagonistId];
   message: [contactId: string];
   profile: [personId: string];
@@ -67,6 +68,7 @@ const rows = computed<ViewingRow[]>(() => props.entries.flatMap(entry => {
 }));
 
 const current = computed(() => rows.value[cursor.value]);
+const currentIsReply = computed(() => props.entries.some(entry => entry.id === current.value?.entryId && entry.role === 'assistant'));
 const speakerAvatar = computed(() => {
   const row = current.value;
   const speaker = row?.speaker.trim();
@@ -256,6 +258,7 @@ function onDialogueWheel(event: WheelEvent) {
     </div>
     <div class="novel-dialogue-controls">
       <button v-if="current" :disabled="busy" aria-label="编辑本条剧情消息" @click="emit('edit', current.entryId)">编辑本条</button>
+      <button v-if="current && currentIsReply" type="button" data-summary-open :disabled="busy" aria-label="查看或修改本轮总结" @click="emit('summary', current.entryId)">本轮总结</button>
       <button :disabled="cursor === 0" aria-label="上一句剧情" @click="retreat">上一句</button>
       <button @click="emit('history')">全文回看</button>
       <button v-if="!sideChoice" :disabled="!canAdvance" aria-label="下一句剧情" @click="advance">{{ canAdvance ? '点击继续 ▸' : busy ? '等待下一段…' : '本段已读完' }}</button>

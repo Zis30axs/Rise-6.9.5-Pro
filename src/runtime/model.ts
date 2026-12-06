@@ -1,5 +1,6 @@
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
+import { parseSavedTurnSummary } from './turn-summary';
 import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER, gymTrainingProgress, parseGymTraining, recordGymTraining } from './neighborhood-gym';
 import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
@@ -975,10 +976,12 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       const hasSideBeats = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'otherSideBeats');
       const hasReturnStory = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'returnStory');
       const hasInnerThoughts = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'innerThoughts');
+      const hasSummary = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'summary');
       const item = object(value, ['id', 'role', 'text', ...(hasParticipants ? ['participantIds'] : []),
         ...(hasSideBeats ? ['otherSideBeats'] : []), ...(hasReturnStory ? ['returnStory'] : []),
-        ...(hasInnerThoughts ? ['innerThoughts'] : [])], path);
+        ...(hasInnerThoughts ? ['innerThoughts'] : []), ...(hasSummary ? ['summary'] : [])], path);
       if (hasInnerThoughts && item.role !== 'assistant') return invalid(`${path}.innerThoughts`);
+      if (hasSummary && item.role !== 'assistant') return invalid(`${path}.summary`);
       if (item.role !== 'user' && item.role !== 'assistant') return invalid(`${path}.role`);
       let participantIds: string[] | undefined;
       if (hasParticipants) {
@@ -1010,7 +1013,8 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
         ...(participantIds ? { participantIds } : {}),
         ...(otherSideBeats ? { otherSideBeats } : {}),
         ...(hasReturnStory ? { returnStory: text(item.returnStory, `${path}.returnStory`, 2000) } : {}),
-        ...(hasInnerThoughts ? { innerThoughts: parseSavedInnerThoughts(item.innerThoughts, `${path}.innerThoughts`) } : {}) };
+        ...(hasInnerThoughts ? { innerThoughts: parseSavedInnerThoughts(item.innerThoughts, `${path}.innerThoughts`) } : {}),
+        ...(hasSummary ? { summary: parseSavedTurnSummary(item.summary, `${path}.summary`) } : {}) };
     })),
   };
   if (result.scene?.areaId === 'construction-site' && result.locationId === 'neighborhood') result.locationId = 'construction-site';
@@ -2564,7 +2568,7 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
       ...(requestedMajor !== undefined ? { strategyMajor: requestedMajor } : {}) }
     : validateGeneratedStory(modelResult, before);
   const { weeklySummary, contactRequests, phoneDecision, otherSide, returnStory,
-    strategyUpdates, strategyMajor, wardrobeUpdates, notebookPages: _notebookPages, innerThoughts, ...legacyResult } = validated;
+    strategyUpdates, strategyMajor, wardrobeUpdates, notebookPages: _notebookPages, innerThoughts, turnSummary, ...legacyResult } = validated;
   if (alreadyCommitted && wardrobeUpdates?.some(update => before.wardrobe?.[update.person]?.changedTurnId !== ids.assistantId))
     throw new Error('重复剧情 ID 不得补写新的衣着变化');
   const narrativeActions = legacyResult.worldActions ?? [];
@@ -2609,6 +2613,11 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   if (!alreadyCommitted && innerThoughts?.length) {
     const entry = withBalance.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
     if (entry) entry.innerThoughts = innerThoughts.map(row => ({ ...row }));
+  }
+  // Likewise the summary: a replay keeps the saved (possibly player-edited) one.
+  if (!alreadyCommitted && turnSummary) {
+    const entry = withBalance.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
+    if (entry) entry.summary = turnSummary;
   }
   return parseState(commitWardrobeUpdates(seedWardrobe(withBalance, alreadyCommitted ? undefined : wardrobeBootstrap),
     alreadyCommitted ? [] : wardrobeUpdates ?? [], ids.assistantId));

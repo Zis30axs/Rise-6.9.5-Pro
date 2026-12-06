@@ -16,7 +16,7 @@ import App from './App.vue';
 import css from './shell.css?inline';
 import { acknowledgePhoneRead, commitStoryTurn, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
-import { editStoryEntry as editSavedStoryEntry } from '../runtime/story-editor';
+import { editStoryEntry as editSavedStoryEntry, editStorySummary as editSavedStorySummary } from '../runtime/story-editor';
 import type { Bridge, GeneratedStory, ShellActions, ShellModel, WorldAction, WorldState } from './types';
 import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
@@ -579,6 +579,28 @@ export function mountShell(
           model.state = validated;
         }
         model.notice = '消息已修改。以前发生的行动和其他记录保持不变。';
+        return true;
+      } catch (error) {
+        model.notice = message(error);
+        return false;
+      }
+    },
+    editStorySummary(entryId, expectedSummary, revisedSummary) {
+      if (dead || model.busy || model.switchingProtagonist ||
+        pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) {
+        model.notice = '当前有未完成的剧情或后台操作，暂时不能编辑，请稍后重试。';
+        return false;
+      }
+      try {
+        const current = snapshot();
+        const edited = editSavedStorySummary(current, entryId, expectedSummary, revisedSummary);
+        if (edited !== current) {
+          // Only the recap changes; nothing is replayed or regenerated.
+          const validated = parseState(edited);
+          bridge.save(validated);
+          model.state = validated;
+        }
+        model.notice = revisedSummary.trim() ? '本轮总结已保存。' : '本轮总结已清空。';
         return true;
       } catch (error) {
         model.notice = message(error);

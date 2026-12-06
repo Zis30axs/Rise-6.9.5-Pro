@@ -192,6 +192,8 @@ export interface WorldState {
     returnStory?: string;
     /** Unspoken thoughts of the speakers in this entry; readers see them on the person card. */
     innerThoughts?: import('../runtime/inner-thoughts').InnerThought[];
+    /** Fixed-format recap of this reply; the player may edit it. Older turns reach the model only through it. */
+    summary?: string;
   }[];
 }
 
@@ -325,6 +327,8 @@ export interface OtherSideEvent {
 export interface GeneratedStory {
   /** Unspoken thoughts of this turn's speakers, saved on the story entry for the person card. */
   innerThoughts?: import('../runtime/inner-thoughts').InnerThought[];
+  /** Fixed-format recap of this turn, saved on the story entry. */
+  turnSummary?: string;
   /** Structured in-scene clothing changes. These are committed atomically with the story. */
   wardrobeUpdates?: import('../runtime/wardrobe-state').WardrobeUpdate[];
   /** Optional character-authored pages; not world actions or character knowledge grants. */
@@ -449,6 +453,7 @@ export interface ShellActions {
   send(text: string, mode?: 'story' | 'law_narration'): Promise<void>;
   /** Only replaces the saved story body's text; no world actions are replayed. */
   editStoryEntry?(entryId: string, expectedText: string, revisedText: string): boolean;
+  editStorySummary?(entryId: string, expectedSummary: string, revisedSummary: string): boolean;
   /** Re-run the same checks on a corrected reply; on success it settles exactly like a normal reply. */
   submitRejectedReply?(text: string): Promise<boolean>;
   /** Give up on the refused reply; nothing from it is written. */

@@ -692,3 +692,14 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
   .debug-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .debug-add-row,.debug-item-row,.debug-add-cal,.debug-cal-row{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* One-line turn summary under each reply in the full transcript; opens the summary editor. */
+.uc-shell .story-entry .story-summary {
+  display:block; width:100%; margin:8px 0 2px; padding:6px 10px; text-align:left;
+  border:1px dashed rgba(231,197,132,.26); border-radius:8px; background:rgba(231,197,132,.05);
+  color:#cfc6b4; font-size:12.5px; line-height:1.6; cursor:pointer; overflow-wrap:anywhere;
+}
+.uc-shell .story-entry .story-summary > span { margin-right:8px; color:var(--gold); letter-spacing:.04em; }
+.uc-shell .story-entry .story-summary:not(:disabled):hover { background:rgba(231,197,132,.12); }
+.uc-shell .story-entry .story-summary.story-summary-empty { color:var(--dim); }
+.uc-shell .story-summary-dialog textarea { min-height:96px; }

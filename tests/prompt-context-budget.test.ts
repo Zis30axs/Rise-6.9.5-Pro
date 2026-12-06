@@ -39,7 +39,7 @@ describe('Lite narrative prompt context budget', () => {
     const compactSakiko = compact.find(person => person.id === 'sakiko')!;
     const focusedSakiko = focused.find(person => person.id === 'sakiko')!;
     expect(compactSakiko.recentStory).toHaveLength(1);
-    expect(compactSakiko.recentStory[0]!.text.length).toBeLessThanOrEqual(240);
+    expect(compactSakiko.recentStory[0]!.text!.length).toBeLessThanOrEqual(240);
     expect(focusedSakiko.recentStory).toHaveLength(4);
     expect(unchanged.find(person => person.id === 'sakiko')!.recentStory).toHaveLength(4);
     expect(JSON.stringify(state)).toBe(before);

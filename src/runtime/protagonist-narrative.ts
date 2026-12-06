@@ -73,6 +73,29 @@ const omniscientExcerpt = (raw: string, limit: number): string => {
   return text.length <= limit ? text : text.slice(0, leading) + '…' + text.slice(-(limit - leading - 1));
 };
 
+type ContinuityRow = { role: 'user' | 'assistant'; text: string; summary?: undefined } | { role: 'assistant'; summary: string; text?: undefined };
+
+/** Newest first: a reply's saved summary stands in for it and its player input; otherwise a short excerpt. */
+function continuityStory(story: WorldState['story'], detailed: boolean): ContinuityRow[] {
+  const summaryLimit = detailed ? 6 : 1, excerptLimit = detailed ? 4 : 1;
+  const picked: ContinuityRow[] = [];
+  let summaries = 0, excerpts = 0;
+  for (let index = story.length - 1; index >= 0 && summaries < summaryLimit && excerpts < excerptLimit; index--) {
+    const entry = story[index]!;
+    if (entry.role === 'assistant' && entry.summary) {
+      picked.push({ role: 'assistant', summary: entry.summary });
+      summaries++;
+      if (story[index - 1]?.role === 'user') index--;
+      continue;
+    }
+    const text = omniscientExcerpt(entry.text, detailed ? 600 : 240);
+    if (!text) continue;
+    picked.push({ role: entry.role, text });
+    excerpts++;
+  }
+  return picked.reverse();
+}
+
 /** Ordinary turns keep brief continuity; named characters and authorized side stories retain full evidence. */
 export function omniscientContinuityContext(state: WorldState, focused?: ReadonlySet<ProtagonistId>) {
   if (!state.protagonists) return [];
@@ -99,9 +122,7 @@ export function omniscientContinuityContext(state: WorldState, focused?: Readonl
       recentJournal: person.journal.slice(detailed ? -3 : -1).map(entry => ({
         at: entry.at, text: omniscientExcerpt(entry.text, detailed ? 270 : 180),
       })),
-      recentStory: person.story.slice(detailed ? -4 : -1).map(entry => ({
-        role: entry.role, text: omniscientExcerpt(entry.text, detailed ? 600 : 240),
-      })).filter(entry => entry.text),
+      recentStory: continuityStory(person.story, detailed),
     };
   });
 }

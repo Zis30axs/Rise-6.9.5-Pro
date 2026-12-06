@@ -1,3 +1,5 @@
+import { TURN_SUMMARY_RAW_TURNS } from './turn-summary';
+
 /** 
  * Regex pruning is deliberately limited to known generated-variable wrappers.
  * Do not regex-strip natural-language story or user input, and do not mutate
@@ -26,7 +28,9 @@ export function pruneVariableEcho(savedText: string): string {
 }
 
 export interface PromptJournal { id: string; at: string; text: string }
-export interface PromptStory { role: 'user' | 'assistant'; text: string; returnStory?: string }
+export interface PromptStory { role: 'user' | 'assistant'; text: string; returnStory?: string; summary?: string }
+/** A recent turn keeps its prose; an older turn with a saved summary is sent as that summary alone. */
+export type PromptStoryRow = { role: 'user' | 'assistant'; text: string; summary?: undefined } | { role: 'assistant'; summary: string; text?: undefined };
 export interface PromptPhone { npcId: string; text: string; read: boolean; at: string }
 
 export function selectPromptJournal(rows: readonly PromptJournal[], excludedIds: ReadonlySet<string> = new Set()): PromptJournal[] {
@@ -44,18 +48,35 @@ export function selectPromptJournal(rows: readonly PromptJournal[], excludedIds:
 }
 
 /** Send every saved foreground turn of the current protagonist, in order.
- * Keep both the original prose and any later foreground continuation intact.
+ * The newest `rawTurns` turns keep the original prose and any later foreground
+ * continuation intact. Older replies that carry a summary are sent as that
+ * summary only, and the player input they answered is folded into it.
+ * Replies without a summary keep their prose, so nothing is silently lost.
  * otherSideBeats remain separate private evidence, never appended here.
  * Save retention is governed independently by the WorldState schema.
  */
-export function selectPromptStory(rows: readonly PromptStory[]): PromptStory[] {
-  return rows.map(row => {
+export function selectPromptStory(rows: readonly PromptStory[], rawTurns = TURN_SUMMARY_RAW_TURNS): PromptStoryRow[] {
+  // Index of the first row that must stay verbatim: the user input opening the Nth newest turn.
+  let cut = rows.length;
+  for (let index = rows.length - 1, turns = 0; index >= 0 && turns < rawTurns; index--) {
+    if (rows[index]!.role === 'user') { cut = index; turns++; }
+    else if (index === 0 || rows[index - 1]!.role !== 'user') cut = index;
+  }
+  const result: PromptStoryRow[] = [];
+  rows.forEach((row, index) => {
+    if (index < cut) {
+      const next = rows[index + 1];
+      if (row.role === 'user' && next?.role === 'assistant' && next.summary && index + 1 < cut) return;
+      if (row.role === 'assistant' && row.summary) { result.push({ role: 'assistant', summary: row.summary }); return; }
+    }
     const beginning = pruneVariableEcho(row.text);
     const resumed = row.role === 'assistant' && row.returnStory
       ? pruneVariableEcho(row.returnStory) : '';
     const tail = resumed ? '\n【回到当前视角后已经发生的正文】\n' + resumed : '';
-    return { role: row.role, text: beginning + tail };
-  }).filter(row => row.text);
+    const text = beginning + tail;
+    if (text) result.push({ role: row.role, text });
+  });
+  return result;
 }
 
 export function selectPromptPhone(rows: readonly PromptPhone[]): PromptPhone[] {

@@ -4,6 +4,7 @@ import SoyoBassPractice, { nextBassPracticeLine, type BassPracticeEntry } from '
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
+import { TURN_SUMMARY_LIMIT } from '../runtime/turn-summary';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import NovelLive2DPortrait from './NovelLive2DPortrait.vue';
 import { live2dContext } from './live2d-context';
@@ -661,6 +662,37 @@ function saveStoryEdit() {
     editingStoryError.value = props.model.notice || '保存失败，请重新打开编辑器重试。';
   }
 }
+const editingSummaryId = ref<string | null>(null);
+const editingSummaryOriginal = ref('');
+const editingSummaryDraft = ref('');
+const editingSummaryError = ref('');
+function beginSummaryEdit(entry: ShellModel['state']['story'][number]) {
+  if (entry.role !== 'assistant' || props.model.busy || props.model.switchingProtagonist || props.model.interaction || switchingLease.value) return;
+  editingSummaryId.value = entry.id;
+  editingSummaryOriginal.value = entry.summary ?? '';
+  editingSummaryDraft.value = entry.summary ?? '';
+  editingSummaryError.value = '';
+  void nextTick(() => shell.value?.querySelector<HTMLTextAreaElement>('[data-summary-edit-input]')?.focus({ preventScroll: true }));
+}
+function beginSummaryEditById(entryId: string) {
+  const entry = storyEntries.value.find(row => row.id === entryId);
+  if (entry) beginSummaryEdit(entry);
+}
+function cancelSummaryEdit() {
+  editingSummaryId.value = null;
+  editingSummaryOriginal.value = '';
+  editingSummaryDraft.value = '';
+  editingSummaryError.value = '';
+}
+function saveSummaryEdit() {
+  const id = editingSummaryId.value;
+  if (!id || props.model.busy || props.model.switchingProtagonist || props.model.interaction) return;
+  if (props.actions.editStorySummary?.(id, editingSummaryOriginal.value, editingSummaryDraft.value)) {
+    cancelSummaryEdit();
+  } else {
+    editingSummaryError.value = props.model.notice || '保存失败，请重新打开后重试。';
+  }
+}
 const dismissedMeetingPrompts = ref<string[]>([]);
 const meetingPrompt = computed(() => {
   const state=props.model.state, now=socialMinute(state);
@@ -1204,6 +1236,7 @@ function dismissOverlay() {
   if (novelDialogue.value?.closeSpeakerDetails()) return true;
   if (debugOpen.value) { debugOpen.value = false; return true; }
   if (editingStoryId.value) { cancelStoryEdit(); return true; }
+  if (editingSummaryId.value) { cancelSummaryEdit(); return true; }
   if (menuOpen.value) { menuOpen.value = false; return true; }
   if (toolDock.value?.close(true)) return true;
   if (mysteryDialog.value) { mysteryDialog.value = null; return true; }
@@ -1531,7 +1564,7 @@ onBeforeUnmount(() => {
           @invitation-focus="invitationPortraitFocus = $event"
           :active="!bassPractice && !novelHistory" :entries="storyEntries"
           :busy="model.busy" @segment="novelSegment = $event"
-          @history="readEarlier" @edit="beginStoryEditById" @switch-side="switchToOtherSide" />
+          @history="readEarlier" @edit="beginStoryEditById" @summary="beginSummaryEditById" @switch-side="switchToOtherSide" />
 
         <div v-show="!bassPractice && novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
           <article v-for="entry in storyEntries" :key="entry.id" class="story-entry" :class="{ 'story-user': entry.role === 'user' }" :data-story-id="entry.id">
@@ -1542,6 +1575,12 @@ onBeforeUnmount(() => {
             <StoryEntryContent :text="entry.text" :role="entry.role" :protagonist="protagonistNames[currentProtagonist]"
               :other-side-beats="entry.otherSideBeats" :return-story="entry.returnStory"
               @segment="readDialogueSegment" @switch-side="switchToOtherSide" />
+            <button v-if="entry.role === 'assistant'" type="button" class="story-summary" data-story-summary
+              :class="{ 'story-summary-empty': !entry.summary }"
+              :disabled="model.busy || !!model.interaction || !!switchingLease"
+              :aria-label="entry.summary ? '修改本轮总结' : '添加本轮总结'" @click="beginSummaryEdit(entry)">
+              <span>本轮总结</span>{{ entry.summary || '暂无，点此补写' }}
+            </button>
           </article>
           <p v-if="!storyEntries.length" class="empty-story">{{ currentLocation.description }} 你想从什么开始？</p>
         </div>
@@ -1758,6 +1797,17 @@ onBeforeUnmount(() => {
         <p class="story-editor-advice">修改仅影响这条消息的文字。已经发生的事情及其他记录会保留原样。</p>
         <p v-if="editingStoryError" class="story-editor-error" role="alert">{{ editingStoryError }}</p>
         <footer><span>{{ editingStoryDraft.length }} / {{ editingStoryRole === 'user' ? 2000 : 6000 }} 字</span><button type="button" @click="cancelStoryEdit">取消</button><button type="button" class="story-editor-save" :disabled="model.busy || !editingStoryDraft.trim()" @click="saveStoryEdit">保存修改</button></footer>
+      </section>
+    </div>
+    <div v-if="editingSummaryId" class="story-editor-mask" data-summary-editor @click.self="cancelSummaryEdit">
+      <section class="story-editor-dialog story-summary-dialog" role="dialog" aria-modal="true" aria-label="本轮总结" @keydown.ctrl.enter.prevent="saveSummaryEdit">
+        <header><h2>本轮总结</h2><button type="button" aria-label="关闭本轮总结" @click="cancelSummaryEdit">×</button></header>
+        <label for="uc-summary-edit-input">总结</label>
+        <textarea id="uc-summary-edit-input" data-summary-edit-input v-model="editingSummaryDraft"
+          :maxlength="TURN_SUMMARY_LIMIT" rows="4" aria-label="编辑本轮总结"></textarea>
+        <p class="story-editor-advice">按“时间地点｜做了什么｜人物与对话｜变化｜待办”记下这一轮，后续剧情会参照它接续。改动不影响正文和已经发生的事；留空保存即清除。</p>
+        <p v-if="editingSummaryError" class="story-editor-error" role="alert">{{ editingSummaryError }}</p>
+        <footer><span>{{ editingSummaryDraft.length }} / {{ TURN_SUMMARY_LIMIT }} 字</span><button type="button" @click="cancelSummaryEdit">取消</button><button type="button" class="story-editor-save" data-summary-save :disabled="model.busy || editingSummaryDraft.trim() === editingSummaryOriginal" @click="saveSummaryEdit">保存总结</button></footer>
       </section>
     </div>
     <InteractionOverlay v-if="bassPractice?.phase !== 'playing'" :model="model" :actions="actions" />

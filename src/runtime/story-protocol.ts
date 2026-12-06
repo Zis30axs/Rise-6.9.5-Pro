@@ -10,6 +10,7 @@ import { validateStoryActions } from './story-actions';
 import { validateStrategyNarrativeUpdates, validateStrategyMajorUpdate } from './strategy-narrative';
 import { validateWardrobeUpdates } from './wardrobe-state';
 import { validateInnerThoughts } from './inner-thoughts';
+import { normalizeTurnSummary } from './turn-summary';
 export { STORY_ACTION_LIMITS } from './story-actions';
 
 export const STORY_OUTPUT_LIMITS = {
@@ -132,7 +133,7 @@ export function validateOtherSideEvents(value: unknown, state: WorldState): Othe
 
 /** Rebuild the only allowed data fields; never apply arbitrary model patches. */
 export function validateGeneratedStory(value: unknown, state: WorldState, replayTurnId?: string): GeneratedStory {
-  const result = record(value, ['text', 'phoneMessages'], '回复', ['worldActions', 'weeklySummary', 'contactRequests', 'otherSide', 'returnStory', 'strategyUpdates', 'strategyMajor', 'notebookPages', 'wardrobeUpdates', 'innerThoughts']);
+  const result = record(value, ['text', 'phoneMessages'], '回复', ['worldActions', 'weeklySummary', 'contactRequests', 'otherSide', 'returnStory', 'strategyUpdates', 'strategyMajor', 'notebookPages', 'wardrobeUpdates', 'innerThoughts', 'turnSummary']);
   const story = text(result.text, STORY_OUTPUT_LIMITS.storyText, '正文');
   if (!Array.isArray(result.phoneMessages) || result.phoneMessages.length > STORY_OUTPUT_LIMITS.phoneEvents) return invalid('手机消息数量');
   const knownNpcs = new Set(state.contacts.map(contact => contact.id));
@@ -170,6 +171,10 @@ export function validateGeneratedStory(value: unknown, state: WorldState, replay
     const thoughts = validateInnerThoughts(result.innerThoughts,
       [story, parsed.returnStory ?? '', ...(parsed.otherSide ?? []).map(event => event.text)]);
     if (thoughts.length) parsed.innerThoughts = thoughts;
+  }
+  if (Object.hasOwn(result, 'turnSummary')) {
+    const summary = normalizeTurnSummary(result.turnSummary);
+    if (summary) parsed.turnSummary = summary;
   }
   if (Object.hasOwn(result, 'contactRequests')) parsed.contactRequests = validateContactProposals(result.contactRequests);
   if (Object.prototype.hasOwnProperty.call(result, 'worldActions')) parsed.worldActions = validateStoryActions(result.worldActions, state, replayTurnId);
@@ -212,7 +217,7 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
     let end = close?.index ?? cleaned.length;
     if (!close) {
       // Even an unclosed story can be recovered when data tags follow it.
-      const next = /<(?:phone_messages|world_actions|weekly_summary|contact_requests|otherside|story_continue|strategy_updates|strategy_major|notebook_pages|wardrobe_updates|inner_thoughts)>/i.exec(cleaned.slice(start));
+      const next = /<(?:phone_messages|world_actions|weekly_summary|contact_requests|otherside|story_continue|strategy_updates|strategy_major|notebook_pages|wardrobe_updates|inner_thoughts|turn_summary)>/i.exec(cleaned.slice(start));
       if (next) end = start + next.index;
     }
     const candidate = cleaned.slice(start, end).trim();
@@ -252,6 +257,7 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
   const notebookPages = readJson('notebook_pages', 'array');
   const wardrobeUpdates = readJson('wardrobe_updates', 'array');
   const innerThoughts = readJson('inner_thoughts', 'array');
+  const turnSummary = readText('turn_summary');
   const continued = Array.isArray(otherSide) && otherSide.length ? readText('story_continue') : undefined;
   return {
     story,
@@ -266,6 +272,7 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
     ...(notebookPages !== undefined ? { notebook_pages: notebookPages } : {}),
     ...(wardrobeUpdates !== undefined ? { wardrobe_updates: wardrobeUpdates } : {}),
     ...(innerThoughts !== undefined ? { inner_thoughts: innerThoughts } : {}),
+    ...(turnSummary !== undefined ? { turn_summary: turnSummary } : {}),
   };
 }
 
@@ -281,7 +288,7 @@ export function parseGeneratedStory(value: unknown, state: WorldState, replayTur
   try { valueObject = JSON.parse(source); }
   catch { valueObject = parseTaggedStory(source); }
   if (!valueObject) return invalid('请返回完整 JSON 或包含 <story> 的标签块');
-  const envelope = record(valueObject, ['story', 'phone_messages'], '回复', ['world_actions', 'weekly_summary', 'contact_requests', 'other_side', 'story_continue', 'strategy_updates', 'strategy_major', 'notebook_pages', 'wardrobe_updates', 'inner_thoughts']);
+  const envelope = record(valueObject, ['story', 'phone_messages'], '回复', ['world_actions', 'weekly_summary', 'contact_requests', 'other_side', 'story_continue', 'strategy_updates', 'strategy_major', 'notebook_pages', 'wardrobe_updates', 'inner_thoughts', 'turn_summary']);
   return validateGeneratedStory({ text: envelope.story, phoneMessages: envelope.phone_messages,
     ...(Object.prototype.hasOwnProperty.call(envelope, 'contact_requests') ? { contactRequests: envelope.contact_requests } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'other_side') ? { otherSide: envelope.other_side } : {}),
@@ -293,6 +300,7 @@ export function parseGeneratedStory(value: unknown, state: WorldState, replayTur
     ...(Object.prototype.hasOwnProperty.call(envelope, 'notebook_pages') ? { notebookPages: envelope.notebook_pages } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'wardrobe_updates') ? { wardrobeUpdates: envelope.wardrobe_updates } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'inner_thoughts') ? { innerThoughts: envelope.inner_thoughts } : {}),
+    ...(Object.prototype.hasOwnProperty.call(envelope, 'turn_summary') ? { turnSummary: envelope.turn_summary } : {}),
   }, state, replayTurnId);
 }
 
