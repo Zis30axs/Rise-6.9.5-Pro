@@ -42,4 +42,14 @@ const sources = new Map<string, string>([
   ['mygo-tomori-03', mygo_tomori_03],
   ['mygo-tomori-04', mygo_tomori_04],
 ]);
+// Vite inlines the converted WebPs into the same offline pipeline as the classic pack.
+const extra = import.meta.glob<string>('../../../assets/stickers/mygo-chat/*/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?inline',
+});
+for (const [path, url] of Object.entries(extra)) {
+  const name = path.slice(path.lastIndexOf('/') + 1, -'.webp'.length);
+  sources.set(name, url);
+}
 export const groupStickerSource = (id?: string) => id ? sources.get(id) : undefined;

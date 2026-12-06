@@ -11,7 +11,7 @@ import type {ShellActions,ShellModel,ContactProfileDraft} from '../types';
 import {phoneThreads,threadBubbles,type HandsetThread} from './inbox';
 import {dayLabel,minuteLabel,useHandset,whenLabel} from './session';
 import {art} from './art';
-import {GROUP_STICKER_SETS,groupMessageParts,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
+import {GROUP_STICKER_PACKS,groupMessageParts,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
 import {groupStickerSource} from './group-sticker-art';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
@@ -37,8 +37,10 @@ const list=computed(()=>{const word=search.value.trim().toLowerCase(),now=gameMi
   return threads.value.filter(t=>!word||t.name.toLowerCase().includes(word)).map(t=>{const last=threadBubbles(state.value,t).at(-1);
     return {t,at:last?.at??-1,preview:last?(last.outgoing?'我：':'')+(t.id.startsWith('group:')?groupMessagePreview(last.text):last.text):'还没有消息',when:last?whenLabel(last.at,now):''};}).sort((a,b)=>b.at-a.at);});
 const group=computed(()=>!!thread.value?.id.startsWith('group:'));
-const showStickers=ref(false), stickerSet=ref<(typeof GROUP_STICKER_SETS)[number]['id']>('anon');
-const selectedStickers=computed(()=>GROUP_STICKER_SETS.find(pack=>pack.id===stickerSet.value) ?? GROUP_STICKER_SETS[0]);
+const showStickers=ref(false), stickerPack=ref('classic'), stickerSet=ref('anon');
+const selectedPack=computed(()=>GROUP_STICKER_PACKS.find(pack=>pack.id===stickerPack.value) ?? GROUP_STICKER_PACKS[0]!);
+const selectedStickers=computed(()=>selectedPack.value.sets.find(set=>set.id===stickerSet.value) ?? selectedPack.value.sets[0]!);
+function chooseStickerPack(id:string){stickerPack.value=id;stickerSet.value=selectedStickers.value.id;}
 watch([selected,editing],()=>{showStickers.value=false;});
 async function sendSticker(token:string){
   const t=thread.value;
@@ -125,14 +127,17 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
   </div>
   <form v-if="thread.send" class="ms-composer" @submit.prevent="send">
     <div class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
-    <section v-if="group&&showStickers" class="ms-sticker-picker" aria-label="MyGO 表情包">
+    <section v-if="group&&showStickers" class="ms-sticker-picker" aria-label="表情包">
+      <div class="ms-sticker-tabs" role="group" aria-label="选择表情包">
+        <button v-for="pack in GROUP_STICKER_PACKS" :key="pack.id" type="button" class="hs-chip" :aria-pressed="stickerPack===pack.id" @click="chooseStickerPack(pack.id)">{{pack.name}}</button>
+      </div>
       <div class="ms-sticker-tabs" role="group" aria-label="选择角色">
-        <button v-for="pack in GROUP_STICKER_SETS" :key="pack.id" type="button" class="hs-chip" :aria-pressed="stickerSet===pack.id" @click="stickerSet=pack.id">{{pack.name}}</button>
+        <button v-for="set in selectedPack.sets" :key="set.id" type="button" class="hs-chip" :aria-pressed="stickerSet===set.id" @click="stickerSet=set.id">{{set.name}}</button>
       </div>
       <div class="ms-sticker-grid">
         <button v-for="sticker in selectedStickers.stickers" :key="sticker.id" type="button" :aria-label="'发送'+selectedStickers.name+' · '+sticker.label"
           :title="sticker.label" :disabled="typing||working||model.busy" @click="sendSticker(groupStickerToken(selectedStickers.name,sticker.label))">
-          <img :src="groupStickerSource(sticker.id)" alt="" width="162" height="162">
+          <img :src="groupStickerSource(sticker.id)" alt="" loading="lazy" width="162" height="162">
         </button>
       </div>
     </section>

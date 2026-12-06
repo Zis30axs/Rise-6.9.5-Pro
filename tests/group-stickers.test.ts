@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {GROUP_STICKER_TOKENS,groupMessageParts,groupMessagePreview} from '../src/runtime/group-stickers';
+import {GROUP_STICKER_PACKS,GROUP_STICKER_TOKENS,groupMessageParts,groupMessagePreview} from '../src/runtime/group-stickers';
 import {groupStickerSource} from '../src/frontend/phone/group-sticker-art';
 import {createInitialState,parseState,reduceState} from '../src/runtime/model';
 import {enableProtagonists} from '../src/runtime/protagonist-world';
@@ -8,12 +8,16 @@ import {phoneThreads,threadBubbles} from '../src/frontend/phone/inbox';
 
 describe('群聊表情包',()=>{
   it('每个内置记号都有本地图片，兼容素材原文件里的素世名称',()=>{
-    expect(new Set(GROUP_STICKER_TOKENS).size).toBe(20);
+    expect(GROUP_STICKER_PACKS.map(pack=>pack.sets.flatMap(set=>set.stickers).length)).toEqual([20,60,45,15]);
+    expect(new Set(GROUP_STICKER_TOKENS).size).toBe(140);
     for(const token of GROUP_STICKER_TOKENS){
       const [part]=groupMessageParts(token);
       expect(part?.kind==='sticker'&&groupStickerSource(part.id)).toBeTruthy();
     }
     expect(groupMessageParts('[长崎爽世_侧目]')).toEqual(groupMessageParts('[长崎素世_侧目]'));
+    expect(groupMessageParts('[长崎爽世_生气]')[0]).toMatchObject({id:'mygo-soyo-02'});
+    expect(groupMessageParts('[长崎爽世_生气（动图）]')[0]).toMatchObject({id:'mygo-motion-soyo-03'});
+    expect(groupMessageParts('[丰川祥子_打call]')[0]).toMatchObject({id:'mujica-sakiko-02'});
   });
 
   it('可以单发、配文字，兼容 npc_1:；未知记号、句中引用与外链保留为文字',()=>{

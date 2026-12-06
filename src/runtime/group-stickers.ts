@@ -1,5 +1,18 @@
+import { EXTRA_GROUP_STICKER_PACKS } from './group-sticker-packs';
+
+interface GroupStickerSet {
+  id: string;
+  name: string;
+  stickers: readonly { id: string; label: string }[];
+}
+interface GroupStickerPack {
+  id: string;
+  name: string;
+  sets: readonly GroupStickerSet[];
+}
+
 /** Stable built-in group sticker IDs. No URLs or image bytes are stored in chat saves. */
-export const GROUP_STICKER_SETS = [
+const classic = [
   { id: 'anon', name: '千早爱音', stickers: [
     { id: 'mygo-anon-01', label: '得意' },
     { id: 'mygo-anon-02', label: '慌张' },
@@ -33,6 +46,12 @@ export const GROUP_STICKER_SETS = [
 ] as const;
 
 
+export const GROUP_STICKER_PACKS: readonly GroupStickerPack[] = [
+  { id: 'classic', name: 'MyGO 经典', sets: classic },
+  ...EXTRA_GROUP_STICKER_PACKS,
+];
+
+const GROUP_STICKER_SETS = GROUP_STICKER_PACKS.flatMap(pack => pack.sets);
 export const groupStickerToken = (name: string, label: string) => `[${name}_${label}]`;
 export const GROUP_STICKER_TOKENS = GROUP_STICKER_SETS.flatMap(set =>
   set.stickers.map(sticker => groupStickerToken(set.name, sticker.label)));

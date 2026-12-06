@@ -48,7 +48,8 @@
 .handset .ms-sticker-toggle{flex:none;width:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--hs-card)}
 .handset .ms-sticker-toggle[aria-expanded=true],.handset .ms-sticker-tabs [aria-pressed=true]{background:var(--hs-accent);color:var(--hs-accent-ink)}
 .ms-sticker-picker{overflow:auto;max-height:30dvh;border:1px solid var(--hs-line);border-radius:14px;padding:6px;background:var(--hs-card)}
-.ms-sticker-tabs{display:flex;gap:4px;overflow-x:auto}
+.ms-sticker-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+.ms-sticker-tabs + .ms-sticker-tabs{margin-top:4px}
 .handset .ms-sticker-tabs button{flex:none;min-height:30px;padding:3px 7px;font-size:11px}
 .ms-sticker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
 .handset .ms-sticker-grid button{display:grid;place-items:center;min-width:0;padding:3px;background:var(--hs-fill);border-radius:10px}
