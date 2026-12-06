@@ -31,12 +31,19 @@ it('先展示练琴插画和台词，返回不耗时，继续只完成一次练�
     expect(minute()).toBe(before);
     practice().click(); await nextTick();
     expect(scene().querySelector('p')!.textContent).not.toBe(firstLine);
+    const secondLine = scene().querySelector('p')!.textContent;
     const confirm = scene().querySelector<HTMLButtonElement>('.soyo-bass-next')!;
     confirm.click(); confirm.click();
     await vi.waitFor(() => expect(scene().querySelector('[data-bass-receipt]')?.textContent).toContain('35 分钟'));
+    expect(scene().querySelector('.soyo-coda-voice p')?.textContent).toBe(secondLine);
+    expect(scene().querySelector('[data-bass-receipt] h2')?.textContent).toBe('练习结束');
+    expect(scene().querySelector('.soyo-coda-metrics dt')).toBeTruthy();
     const details = scene().querySelector<HTMLDetailsElement>('details')!;
     expect(details.open).toBe(true);
-    expect(details.textContent).toContain('当前精力');
+    const detailRows = Array.from(details.querySelectorAll('dl > div'), row =>
+      [row.querySelector('dt')?.textContent, row.querySelector('dd')?.textContent]);
+    expect(detailRows).toContainEqual(['当前精力', String(Number(model.state.player.energy.toFixed(2)))]);
+    expect(detailRows).toContainEqual(['结束时间', expect.stringMatching(/\d\d:\d\d$/)]);
     expect(reader.querySelector('[data-room-activity-receipt]')).toBeNull();
     scene().querySelector<HTMLButtonElement>('.soyo-bass-next')!.click(); await nextTick();
     expect(practice()).toBeTruthy();

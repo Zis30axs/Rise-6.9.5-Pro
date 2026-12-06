@@ -53,24 +53,33 @@ export function buildActivityReceipt(input: ActivityReceiptInput): ActivityRecei
   const title = input.minutes && input.minutes > 0 ? `${input.title} · ${formatGameNumber(input.minutes)} 分钟` : input.title;
   const chips = (input.highlights ?? []).slice(0, MAX_RECEIPT_CHIPS);
   const overflow = (input.highlights ?? []).slice(MAX_RECEIPT_CHIPS).map(chip => `${chip.label} ${chip.text}`);
+  const { primary, secondary } = activityStatSummary(input.stats, MAX_RECEIPT_CHIPS - chips.length);
+  return {
+    title, chips: [...chips, ...primary],
+    details: [...overflow, ...secondary.map(chip => `${chip.label} ${chip.text}`), ...(input.details ?? [])],
+  };
+}
+
+export function activityStatSummary(stats: ActivityReceiptInput['stats'], slots = MAX_RECEIPT_CHIPS) {
   const changes = STAT_ORDER
-    .map(key => ({ key, value: Number((input.stats?.[key] ?? 0).toFixed(2)) }))
+    .map(key => ({ key, value: Number((stats?.[key] ?? 0).toFixed(2)) }))
     .filter(change => change.value !== 0);
   const major = changes
     .filter(change => change.key !== 'foodEnergy' && Math.abs(change.value) >= MINOR_STAT_CHANGE)
     // sort 是稳定排序：绝对值相同时保持精力、精神、健康、压力、饱腹的固定顺序。
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
-  const minor: string[] = [];
+  const primary: ReceiptChip[] = [];
+  const secondary: ReceiptChip[] = [];
   for (const change of major) {
     const chip = { label: RECEIPT_STAT_LABELS[change.key], text: statText(change.key, change.value), tone: statTone(change.key, change.value) };
-    if (chips.length < MAX_RECEIPT_CHIPS) chips.push(chip);
-    else minor.push(`${chip.label} ${chip.text}`);
+    if (primary.length < slots) primary.push(chip);
+    else secondary.push(chip);
   }
   for (const change of changes) {
     if (major.includes(change)) continue;
-    minor.push(`${RECEIPT_STAT_LABELS[change.key]} ${statText(change.key, change.value)}`);
+    secondary.push({ label: RECEIPT_STAT_LABELS[change.key], text: statText(change.key, change.value), tone: statTone(change.key, change.value) });
   }
-  return { title, chips, details: [...overflow, ...minor, ...(input.details ?? [])] };
+  return { primary, secondary };
 }
 
 /** 两次玩家状态之间的差值，只取提示里会用到的六项。 */

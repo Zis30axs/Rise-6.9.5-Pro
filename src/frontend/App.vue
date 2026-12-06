@@ -2,7 +2,7 @@
 import ReceiptClose from './ReceiptClose.vue';
 import SoyoBassPractice, { nextBassPracticeLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
-import { buildActivityReceipt, moneyChip, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
+import { activityStatSummary, buildActivityReceipt, moneyChip, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import NovelLive2DPortrait from './NovelLive2DPortrait.vue';
@@ -1051,7 +1051,15 @@ async function finishBassPractice() {
     return;
   }
   dismissActivityReceipt();
-  bassPractice.value = { line: entry.line, phase: 'result', receipt: localActivityResult(interaction.label, clockMinutes() - started, before) };
+  const after = props.model.state.player;
+  bassPractice.value = {
+    line: entry.line,
+    phase: 'result',
+    minutes: clockMinutes() - started,
+    changes: activityStatSummary(playerStatDeltas(before, after)),
+    energy: formatGameNumber(after.energy),
+    endedAt: `${civilDateLabel.value} ${time.value}`,
+  };
 }
 async function quickRoomActivity(interactionId: string) {
   if (bassPractice.value || props.model.busy || !props.model.state.academics) return;
