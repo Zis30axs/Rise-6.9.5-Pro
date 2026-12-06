@@ -241,3 +241,11 @@
 .ct-quick{flex:none;display:flex;flex-wrap:wrap;gap:6px}
 .handset .ct-quick button{min-height:30px;padding:3px 9px;border:1px solid var(--ct-line);border-radius:8px;background:transparent;color:var(--ct-fg);font:inherit;font-size:12px;font-weight:400}
 .handset .ct :focus-visible{outline-color:var(--ct-orange)}
+
+.tw-stage{position:relative;background:radial-gradient(ellipse at 30% 22%,#40375f 0%,#28233d 55%,#161322 100%)}
+.tw-stage canvas{width:100%;height:100%}
+.tw-stage-label,.tw-stage-status{position:absolute;color:#fff;background:#211a33db;border-radius:12px;padding:6px 10px}
+.tw-stage-label{top:10px;left:10px;font-size:12px;pointer-events:none}
+.tw-stage-status{inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center}
+.tw-poster{flex:none;position:relative;overflow:hidden;border-radius:18px}
+.tw-poster .tw-performer{position:absolute;height:96%;width:auto;max-width:78%;object-fit:contain;bottom:0;left:50%;transform:translateX(-50%)}

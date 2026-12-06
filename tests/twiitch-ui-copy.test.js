@@ -9,9 +9,9 @@ function channel(initialHour){const el=document.createElement('div'),hour=ref(in
  return {el,hour,click,close(){app.unmount();el.remove();}};}
 describe('native Twiitch channels',()=>{
  it('switches the poster at the game-hour boundaries without opening a stage',async()=>{const x=channel(17);try{
-   for(const [hour,live] of [[17,false],[18,true],[20,true],[21,false]]){x.hour.value=hour;await nextTick();expect(x.el.textContent).toContain(live?'直播中':'离线');}
+   for(const [hour,live] of [[17,false],[18,true],[20,true],[21,false]]){x.hour.value=hour;await nextTick();expect(x.el.textContent).toContain(live?'直播中':'离线');expect(!!x.el.querySelector('.tw-performer')).toBe(live);}
    await x.click('泽渡可可');for(const [hour,live] of [[19,false],[20,true],[22,true],[23,false]]){x.hour.value=hour;await nextTick();expect(x.el.textContent).toContain(live?'直播中':'离线');}
-   expect(x.el.querySelector('[data-stage],iframe')).toBeNull();expect(x.el.textContent).not.toContain('打开月读舞台');expect(x.el.textContent).toContain('最近的频道动态');
+   expect(x.el.querySelector('[data-stage],iframe,.tw-performer')).toBeNull();expect(x.el.textContent).not.toContain('打开月读舞台');expect(x.el.textContent).toContain('最近的频道动态');
  }finally{x.close();}});
  it('mounts only on demand, leaves the stage when changing channel, and shows no demo notes',async()=>{const x=channel(20);try{
    expect(x.el.querySelector('[data-stage]')).toBeNull();await x.click('打开月读舞台');expect(x.el.querySelector('[data-stage]')).not.toBeNull();
