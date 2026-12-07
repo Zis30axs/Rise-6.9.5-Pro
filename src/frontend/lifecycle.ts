@@ -674,7 +674,7 @@ export function mountShell(
       const generatePhoneText=bridge.generatePhoneText.bind(bridge);
       const live = () => stillCurrent(request) && seq === phoneSequence && model.externalPhoneOpen;
       try {
-        return await settleReply('续写短信','[{"speaker":"protagonist","text":""},{"speaker":"npc","text":""}]',live,()=>generatePhoneText('为这两位游戏人物写一至三轮新的日常短信。每轮主角先说、联系人后答。私下经历不等于对方知情；不能重放旧短信、替玩家作重大决定或声称发生交易、旅行和邀约。只返回 JSON 数组，每项只有 speaker（protagonist 或 npc）和 text（不超过 180 字）。',JSON.stringify(context)),raw=>{
+        return await settleReply('续写短信','["",""]',live,()=>generatePhoneText('为这两位游戏人物写一至三轮新的日常短信。每轮主角先说、联系人后答。私下经历不等于对方知情；不能重放旧短信、替玩家作重大决定或声称发生交易、旅行和邀约。只返回 JSON 字符串数组，例如 ["在忙吗？","刚结束排练。"]，每项不超过180字；程序按主角、联系人交替分配发言人。',JSON.stringify(context)),raw=>{
           if (!live() || (model.state.protagonists?.revision ?? 0) !== view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
           return parsePeekDraft(raw, history);
         });

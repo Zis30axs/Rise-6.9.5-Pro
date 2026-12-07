@@ -10,12 +10,12 @@ import {
 } from '../src/runtime/story-tag-contract';
 
 describe('mandatory <story> envelope despite conflicting presets', () => {
-  it('requires exact story and phone tags even when the preset asks for JSON or prose', () => {
+  it('requires story tags and optional phone tags even when the preset asks for JSON or prose', () => {
     const contract = MANDATORY_STORY_TAG_CONTRACT + STORY_TAG_FINAL_CHECK + STORY_TAG_USER_REMINDER;
     for (const phrase of [
       '第一个非空白字符必须是字面量 <story>',
       '唯一一对 <story> 与 </story>',
-      '<phone_messages>[]</phone_messages>',
+      '没有新短信就省略该标签',
       '必须正确闭合',
       '酒馆预设',
       'JSON、Markdown、YAML',

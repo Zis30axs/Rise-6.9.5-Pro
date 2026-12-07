@@ -6,8 +6,9 @@ export function parsePeekDraft(raw:string, history:readonly {outgoing:boolean;te
   if (!Array.isArray(rows) || rows.length<2 || rows.length>6 || rows.length%2) throw Error('对话需要一至三轮完整往来。');
   const lines = rows.map((row,i):PeekLine => {
     const speaker=i%2===0?'protagonist':'npc';
-    if (!row || Object.keys(row).length!==2 || row.speaker!==speaker || typeof row.text!=='string' || !row.text.trim() || row.text.length>180 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(row.text)) throw Error('这段对话的发言顺序或内容不完整。');
-    return {speaker,text:row.text.trim()};
+    const content = typeof row==='string' ? row : row && typeof row==='object' && Object.keys(row).length===2 && row.speaker===speaker ? row.text : undefined;
+    if (typeof content!=='string' || !content.trim() || content.length>180 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(content)) throw Error('这段对话的发言顺序或内容不完整。');
+    return {speaker,text:content.trim()};
   });
   // Only elide a whole exchange copied directly from the end of this same thread.
   // A repeated phrase elsewhere in the story is not evidence of a duplicate SMS.
