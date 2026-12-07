@@ -8,6 +8,18 @@ const initial=()=>enableProtagonists(createInitialState());
 const apply=(s,command,requestId='forum-1',owner='soyo')=>reduceState(s,{type:'phone_app',owner,requestId,command});
 const update=(author,text='晚风很凉。',fact=null)=>({type:'network_update',parent:null,items:[{author,text,fact}]});
 describe('native Xitter world transactions',()=>{
+ it('persists open image_search keywords on generated root posts only, with local photo priority',()=>{
+   const keyword='池袋 RiNG 演出舞台';
+   const draft=parseNetworkDrafts([{author:'纸飞机',text:'演出结束。',fact:null,image_search:'  '+keyword+'  ',comments:[{author:'person:bang-tomori',text:'好看',fact:null,image_search:'ignored'}]}]);
+   expect(draft[0].image_search).toBe(keyword);expect(draft[0].comments[0]).not.toHaveProperty('image_search');
+   let s=apply(initial(),{type:'network_update',parent:null,items:draft});
+   const root=s.protagonists.internet.posts[0];expect(root.image_search).toBe(keyword);
+   expect(parseState(JSON.parse(JSON.stringify(s))).protagonists.internet.posts[0].image_search).toBe(keyword);
+   expect(parseNetworkDrafts([{author:'纸飞机',text:'图',fact:null,photo:'park-day',image_search:keyword}])[0]).not.toHaveProperty('image_search');
+   expect(parseNetworkDrafts([{author:'纸飞机',text:'图',fact:null,image_search:'https://evil.invalid'}])[0]).not.toHaveProperty('image_search');
+   s=apply(s,{type:'network_update',parent:root.id,items:[{author:'person:bang-rana',text:'好。',fact:null,image_search:keyword}]},'image-comment');
+   expect(s.protagonists.internet.posts.at(-1)).not.toHaveProperty('image_search');
+ });
  it('seeds only new games with two independent public photos and no invented engagement',()=>{
    const s=createNewGameState(), saved=parseState(s).protagonists.internet;
    expect(saved.posts.map(p=>[p.author,p.photo,p.likes])).toEqual([['person:bang-tomori','park-dusk',[]],['person:bang-anon','classroom-dusk',[]]]);
