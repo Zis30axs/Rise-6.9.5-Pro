@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { createApp, nextTick, reactive, toRaw } from 'vue';
 import App from '../src/frontend/App.vue';
 import PlaceActions from '../src/frontend/PlaceActions.vue';
+import { sakikoPianoActivity, sakikoPianoLines } from '../src/frontend/SoyoBassPractice.vue';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
 import { applyStoryActions, createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
@@ -205,5 +206,56 @@ it('妈妈离开客餐厅就移除两处茶歇入口，文字与直接动作也�
     for (const root of [reader, catalog]) expect(root.querySelector('[data-place-activity="soyo-mother-chat"]')).toBeNull();
   } finally {
     app.unmount(); place.unmount(); reader.remove(); catalog.remove(); vi.unstubAllGlobals();
+  }
+});
+
+it('祥子看钢琴时显示专属插画与不连续重复的台词，不耗时或练琴', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const sakiko = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'sakiko' });
+  const student = reduceState(sakiko, { type: 'choose_academics', majorId: 'law' });
+  const state = reduceState(student, { type: 'novel_travel', locationId: 'toyokawa-house' });
+  const model = reactive({ state, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
+  const dispatch = vi.fn((action: WorldAction) => { model.state = reduceState(toRaw(model.state), action); });
+  let accept = false;
+  const interact = vi.fn(async (action: WorldAction) => {
+    if (!accept) return false;
+    dispatch(action);
+    return true;
+  });
+  const root = document.body.appendChild(document.createElement('div'));
+  const app = createApp(App, { model, actions: { dispatch, interact } as unknown as ShellActions });
+  try {
+    app.mount(root);
+    const clickPiano = () => root.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${sakikoPianoActivity}"]`)!.click();
+    const art = () => root.querySelector('[data-sakiko-piano-cg]');
+    const before = { clock: { ...state.clock }, player: { ...state.player }, skill: instrumentSkill(state) };
+    clickPiano();
+    expect(interact).toHaveBeenCalledTimes(1);
+    await nextTick();
+    expect(art()).toBeNull();
+    accept = true;
+    let previous: string | undefined;
+    for (let i = 0; i < 2; i++) {
+      clickPiano(); clickPiano();
+      await vi.waitFor(() => expect(art()).toBeTruthy());
+      expect(root.querySelector('.sakiko-piano-scene strong')?.textContent).toBe('丰川祥子');
+      const current = root.querySelector('.sakiko-piano-scene p')?.textContent;
+      expect(sakikoPianoLines.map(line => `“${line}”`)).toContain(current);
+      expect(current).not.toBe(previous);
+      previous = current ?? undefined;
+      expect(root.querySelector('[data-bass-receipt], [data-practice-mode]')).toBeNull();
+      root.querySelector<HTMLButtonElement>('.soyo-bass-next')!.click();
+      await nextTick();
+      expect(art()).toBeNull();
+    }
+    expect(interact.mock.calls.map(([action]) => action)).toEqual(
+      Array.from({ length: 3 }, () => ({ type: 'interior_interact', interactionId: sakikoPianoActivity })),
+    );
+    expect(model.state.clock).toEqual(before.clock);
+    expect(model.state.player).toEqual(before.player);
+    expect(instrumentSkill(model.state)).toBe(before.skill);
+  } finally {
+    app.unmount(); root.remove(); vi.unstubAllGlobals();
   }
 });

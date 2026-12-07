@@ -41,7 +41,7 @@
 .interaction-inline .interaction-choices { margin-top: 8px; }
 
 /* The last line and the illustration share the surface of the reading pane. */
-.soyo-bass-practice[data-phase=result] {
+.soyo-bass-practice:is([data-phase=result],[data-phase=piano]) {
   --coda-ink: #191a20;
   --coda-text: #f1e6d8;
   --coda-muted: #b6ac9f;
@@ -49,7 +49,7 @@
   --coda-inset: clamp(16px, 5.5cqw, 38px);
   background: linear-gradient(160deg, #211f23, #141719 80%);
 }
-.soyo-bass-practice[data-phase=result] .soyo-bass-thread { padding: 0; }
+.soyo-bass-practice:is([data-phase=result],[data-phase=piano]) .soyo-bass-thread { padding: 0; }
 .soyo-coda-scene {
   position: relative;
   isolation: isolate;
@@ -113,8 +113,8 @@
 .soyo-coda-details dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 1.5; }
 .soyo-coda-details dt { color: var(--coda-muted); }
 .soyo-coda-details dd { margin: 0; text-align: right; color: #ded5c9; font-variant-numeric: tabular-nums; }
-.soyo-bass-practice[data-phase=result] .soyo-bass-controls { margin: 0 var(--coda-inset); padding: 0; border-color: var(--coda-rule); }
-.uc-shell .soyo-bass-practice[data-phase=result] .soyo-bass-next {
+.soyo-bass-practice:is([data-phase=result],[data-phase=piano]) .soyo-bass-controls { margin: 0 var(--coda-inset); padding: 0; border-color: var(--coda-rule); }
+.uc-shell .soyo-bass-practice:is([data-phase=result],[data-phase=piano]) .soyo-bass-next {
   display: inline-flex; align-items: center; gap: 10px; padding: 0 4px 0 12px;
   border: 0; background: transparent; color: #e6c398; font-size: 13px;
 }
@@ -138,8 +138,8 @@
   .soyo-coda-record { padding-block: 10px 5px; }
 }
 
-/* Keep the whole seated pose visible in the sofa illustration. */
-.soyo-sofa-scene img {
+/* Keep the whole scene visible for the sofa and piano illustrations. */
+:is(.soyo-sofa-scene,.sakiko-piano-scene) img {
   position: static;
   width: 57%;
   height: auto;
@@ -148,9 +148,9 @@
   object-position: center;
   mask-image: none;
 }
-.soyo-sofa-scene .soyo-coda-voice { flex: 1; min-width: 0; margin-left: 0; padding-left: 9px; }
+:is(.soyo-sofa-scene,.sakiko-piano-scene) .soyo-coda-voice { flex: 1; min-width: 0; margin-left: 0; padding-left: 9px; }
 @container (min-height: 490px) {
-  .soyo-sofa-scene { flex-direction: column; align-items: center; justify-content: center; }
-  .soyo-sofa-scene img { width: 100%; max-height: min(43cqh, 390px); }
-  .soyo-sofa-scene .soyo-coda-voice { flex: none; padding: 10px var(--coda-inset) 13px; background: none; }
+  :is(.soyo-sofa-scene,.sakiko-piano-scene) { flex-direction: column; align-items: center; justify-content: center; }
+  :is(.soyo-sofa-scene,.sakiko-piano-scene) img { width: 100%; max-height: min(43cqh, 390px); }
+  :is(.soyo-sofa-scene,.sakiko-piano-scene) .soyo-coda-voice { flex: none; padding: 10px var(--coda-inset) 13px; background: none; }
 }

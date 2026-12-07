@@ -2,7 +2,24 @@
 import type { BassPracticeMode } from '../runtime/campus-interiors';
 import type { activityStatSummary } from './activity-receipt';
 
+export const sakikoPianoActivity = 'toyokawa-piano-observe';
+export const sakikoPianoLines = [
+  '琴盖擦得真干净，连窗格都映出来了',
+  '一坐到这儿，手就自己找过去了',
+  '先不弹吧，听一会儿外面的风',
+  '这个位置看出去，树梢刚好和窗框齐平',
+  '刚才还在想别的事，现在倒只记得开头那两个音了',
+  '小时候总嫌琴凳高，现在坐着倒正好',
+  '手还没放上去，脑子里已经把第一句弹完了',
+  '窗边比琴凳暖一点，再坐一会儿吧'
+] as const;
+export function nextSakikoPianoLine(previous: string): string {
+  const choices = sakikoPianoLines.filter(line => line !== previous);
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
 export type BassPracticeEntry =
+  | { line: string; phase: 'piano' }
   | { line: string; phase: 'intro' | 'playing' }
   | ({
       line: string;
@@ -73,6 +90,8 @@ import illustration from '../../assets/story-cg/soyo-bass-practice.webp?inline';
 import teaIllustration from '../../assets/story-cg/soyo-tea.webp?inline';
 import sofaIllustration from '../../assets/story-cg/soyo-sofa-rest.webp?inline';
 
+import pianoIllustration from '../../assets/story-cg/sakiko-piano.webp?inline';
+
 const props = defineProps<{ entry: BassPracticeEntry }>();
 const homeActivity = computed(() => props.entry.phase === 'result' ? props.entry.homeActivity : undefined);
 const isSofa = computed(() => homeActivity.value === 'soyo-sofa-rest');
@@ -81,15 +100,22 @@ const nextButton = ref<HTMLButtonElement>();
 const scroller = ref<HTMLElement>();
 onMounted(() => nextButton.value?.focus({ preventScroll: true }));
 watch(() => props.entry.phase, phase => {
-  if (phase === 'result' && scroller.value) scroller.value.scrollTop = 0;
+  if ((phase === 'result' || phase === 'piano') && scroller.value) scroller.value.scrollTop = 0;
   if (phase !== 'playing') nextButton.value?.focus({ preventScroll: true });
 }, { flush: 'post' });
 </script>
 
 <template>
-  <article class="soyo-bass-practice" :data-phase="entry.phase" :aria-label="isSofa ? '素世小憩' : homeActivity ? '素世品茶' : '素世的贝斯练习'">
+  <article class="soyo-bass-practice" :data-phase="entry.phase" :aria-label="entry.phase === 'piano' ? '祥子的钢琴' : isSofa ? '素世小憩' : homeActivity ? '素世品茶' : '素世的贝斯练习'">
     <div ref="scroller" class="soyo-bass-thread">
-      <template v-if="entry.phase === 'result'">
+      <div v-if="entry.phase === 'piano'" class="soyo-coda-scene sakiko-piano-scene">
+        <img data-sakiko-piano-cg :src="pianoIllustration" alt="丰川祥子坐在会客厅的三角钢琴前，手搭在琴边。" />
+        <div class="soyo-coda-voice">
+          <strong>丰川祥子</strong>
+          <p>“{{ entry.line }}”</p>
+        </div>
+      </div>
+      <template v-else-if="entry.phase === 'result'">
         <div class="soyo-coda-scene" :class="{ 'soyo-sofa-scene': isSofa }">
           <img v-if="isSofa" data-soyo-sofa-cg :src="sofaIllustration" alt="素世侧靠在沙发上小憩，双脚落地。" />
           <img v-else-if="homeActivity" data-soyo-tea-cg :src="teaIllustration" alt="穿着月之森冬服的素世端起茶杯。" />

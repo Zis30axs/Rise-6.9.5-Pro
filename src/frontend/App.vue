@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
-import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
+import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, nextSakikoPianoLine, sakikoPianoActivity, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
@@ -240,7 +240,8 @@ const composerError = ref('');
 const soyoScene = shallowRef<BassPracticeEntry | null>(null);
 let lastBassLine = '';
 const lastSoyoHomeLine = { tea: '', sofa: '' };
-let pendingSoyoHome = false;
+let lastSakikoPianoLine = '';
+let pendingSceneActivity = false;
 const shellBlocked = computed(() => !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
 const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
@@ -968,7 +969,7 @@ function onStoryScroll() {
   if (followsLatest.value) hasNewContent.value = false;
 }
 watch(() => props.model.memoryScope, closePhonePerspective);
-watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { soyoScene.value = null; lastSoyoHomeLine.tea = ''; lastSoyoHomeLine.sofa = ''; }, { flush: 'sync' });
+watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { soyoScene.value = null; lastSoyoHomeLine.tea = ''; lastSoyoHomeLine.sofa = ''; lastSakikoPianoLine = ''; }, { flush: 'sync' });
 watch(activeWindow, panel => { if (panel && soyoScene.value?.phase !== 'playing') soyoScene.value = null; });
 function jumpToLatest() {
   const list = storyList.value;
@@ -1067,7 +1068,7 @@ async function enterInterior(roomId: string) {
 }
 function closeBassPractice() {
   const entry = soyoScene.value;
-  const activityId = entry?.phase === 'result' && entry.homeActivity ? entry.homeActivity : soyoBassPractice.id;
+  const activityId = entry?.phase === 'piano' ? sakikoPianoActivity : entry?.phase === 'result' && entry.homeActivity ? entry.homeActivity : soyoBassPractice.id;
   soyoScene.value = null;
   dismissActivityReceipt();
   void nextTick(() => shell.value?.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${activityId}"]`)?.focus({ preventScroll: true }));
@@ -1109,7 +1110,7 @@ async function finishBassPractice(practiceMode: BassPracticeMode) {
   };
 }
 async function quickRoomActivity(interactionId: string) {
-  if (soyoScene.value || pendingSoyoHome || props.model.busy || !props.model.state.academics) return;
+  if (soyoScene.value || pendingSceneActivity || props.model.busy || !props.model.state.academics) return;
   const interaction = availableRoomInteractions.value.find(item => item.id === interactionId);
   if (!interaction) return;
   if (!approachNovelActivity(interactionId)) return;
@@ -1146,12 +1147,25 @@ async function quickRoomActivity(interactionId: string) {
   const started = clockMinutes();
   const homeActivity = currentProtagonist.value === 'soyo' && currentRoom.value?.id === 'soyo-house' &&
     isSoyoHomeActivity(interactionId) ? interactionId : null;
+  const isSakikoPiano = currentProtagonist.value === 'sakiko' && currentRoom.value?.id === 'toyokawa-house' &&
+    interactionId === sakikoPianoActivity;
   const scope = props.model.memoryScope;
-  pendingSoyoHome = !!homeActivity;
+  pendingSceneActivity = !!homeActivity || isSakikoPiano;
   try {
     if (!await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId })) return;
   } finally {
-    pendingSoyoHome = false;
+    pendingSceneActivity = false;
+  }
+  if (isSakikoPiano) {
+    if (unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== 'sakiko' ||
+      currentRoom.value?.id !== 'toyokawa-house' || activeWindow.value ||
+      props.model.state.interior?.activityId !== sakikoPianoActivity) return;
+    dismissActivityReceipt();
+    novelHistory.value = false;
+    if (mobileSnap.value === 'peek') mobileSnap.value = 'half';
+    lastSakikoPianoLine = nextSakikoPianoLine(lastSakikoPianoLine);
+    soyoScene.value = { phase: 'piano', line: lastSakikoPianoLine };
+    return;
   }
   if (homeActivity) {
     if (unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== 'soyo' ||
