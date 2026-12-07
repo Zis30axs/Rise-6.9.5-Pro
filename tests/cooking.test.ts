@@ -252,7 +252,7 @@ describe('cooking catalog balance', () => {
     expect(() => parseState(invalid)).toThrow(/订单金额/);
     const receive = (input: WorldState) => {
       const waited = reduceState(parseState(input), { type: 'wait', minutes: shopArrivalMinute(gameMinute(state)) - gameMinute(state) });
-      return reduceState(reduceState(waited, { type: 'novel_travel', locationId: home }), {
+      return reduceState(reduceState(reduceState(waited, { type: 'novel_travel', locationId: home }), { type: 'enter_interior', roomId: home }), {
         type: 'phone_app', owner: 'soyo', requestId: 'egg-receive', command: { type: 'receive_order', id: 'egg-order' },
       });
     };

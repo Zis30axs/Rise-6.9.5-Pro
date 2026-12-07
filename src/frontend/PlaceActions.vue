@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
 import { PRO200_RESELL_SERVICE_ID } from '../runtime/california';
 import { canManageLivehouseAndBand, getCampusInterior, getMlmWorkBlockedReason, isStudyInteraction } from '../runtime/campus-interiors';
+import { hereResidentialDoor, ownsResidentialDoor, residentialDoorLabel } from '../runtime/residential-doors';
 import { activeProtagonist } from '../runtime/protagonist-world';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { bookReadingVenueAt } from '../runtime/academics';
@@ -16,7 +17,9 @@ import { formatGameNumber } from './format-game-number';
 import type { ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; catalog?: boolean }>();
-const emit = defineEmits<{ travel: [locationId: string]; service: [serviceId: string]; package: [serviceId: string]; activity: [interactionId: string]; store: []; counter: []; stationery: []; books: []; law: []; map: []; more: []; enter: [roomId: string]; cook: [] }>();
+const emit = defineEmits<{ travel: [locationId: string]; service: [serviceId: string]; package: [serviceId: string]; activity: [interactionId: string]; store: []; counter: []; stationery: []; books: []; law: []; map: []; more: []; enter: [roomId: string]; cook: []; homeDoor: [] }>();
+const homeDoor = computed(() => hereResidentialDoor(props.model.state));
+const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(activeProtagonist(props.model.state),homeDoor.value.id));
 const room = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const roomInteractions = computed(() => (room.value?.interactions ?? [])
   .filter(item => isInteriorInteractionAvailable(props.model.state, item.id)));
@@ -55,6 +58,7 @@ const activityDisabled = (id: string) => {
     <div class="place-action-row">
       <span class="place-row-label">此地<br><small v-if="status && !status.isOpen">休息中</small><small v-else>可做</small></span>
       <div class="place-action-options" tabindex="0" aria-label="此地活动，可左右滚动">
+        <button v-if="homeDoor" type="button" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="emit('homeDoor')"><span>{{ ownHomeDoor ? '开门回家' : '敲门' }}</span><small>{{ residentialDoorLabel(homeDoor) }}</small></button>
         <button v-if="counterAvailable" type="button" class="place-action-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="emit('counter')"><span>点单 ↗</span><small>{{ counterVenue ? `${counterVenue} · ` : '' }}堂食 · 打包{{ counterVenue === '玛格咖啡馆' ? ' · 杯装' : '' }}</small></button>
         <button v-if="store.shop" type="button" class="place-action-shop" data-place-store data-store-entry :disabled="model.busy || !store.available" :title="store.blockedReason ?? undefined" @click="emit('store')"><span>{{ store.shop.entry }} ↗</span><small>{{ store.available ? '货架 · 买入背包' : `开放 ${status?.hoursLabel ?? ''}` }}</small></button>
         <button v-if="atStationery" type="button" class="place-action-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="emit('stationery')"><span>逛文具店 ↗</span><small>R-27ET1 · ¥500 / 支</small></button>
@@ -66,13 +70,13 @@ const activityDisabled = (id: string) => {
         <button v-if="room?.id === LAW_OFFICE_ID" type="button" data-place-law @click="emit('law')"><span>案件卷宗与法庭</span><small>调查证据 · 当庭质证 · 雪莉协助</small></button>
         <button v-if="atBookshop" type="button" data-place-books data-book-reading-entry :disabled="model.busy || !status?.isOpen" :title="status?.hoursLabel" @click="emit('books')"><span>选书阅读</span><small>{{ status?.isOpen ? '选择科目与时长' : `开放 ${status?.hoursLabel}` }}</small></button>
         <button v-if="!catalog" type="button" data-place-more @click="emit('more')"><span>{{ services.length || room || storeAvailable || counterAvailable || atBookshop ? '查看详情' : '看看此地' }}</span><small>地点与开放时间</small></button>
-        <span v-else-if="!services.length && !room && !storeAvailable && !counterAvailable && !atBookshop" class="place-action-empty">可以在这里停留，或直接说出你的行动。</span>
+        <span v-else-if="!homeDoor && !services.length && !room && !storeAvailable && !counterAvailable && !atBookshop" class="place-action-empty">可以在这里停留，或直接说出你的行动。</span>
       </div>
     </div>
     <div class="place-action-row">
       <span class="place-row-label">前往<br><small>相邻</small></span>
       <div class="place-action-options" tabindex="0" aria-label="相邻地点，可左右滚动">
-        <button v-for="{ place, quote } in adjacent" :key="place.id" type="button" :data-adjacent-place="place.id" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? `前往${place.label}，${quote.minutes} 分钟，精力消耗 ${formatGameNumber(quote.energyCost)}${quote.fare ? `，车费 ${quote.fare} 元` : ''}`" @click="emit('travel', place.id)"><span>{{ place.kind === 'enter' ? '进入' : place.kind === 'exit' ? '走出至' : place.kind === 'flight' ? '乘机至' : place.kind === 'transit' ? '乘车至' : '' }}{{ place.label }} <span aria-hidden="true">↗</span></span><small>{{ quote.blockedReason ?? (quote.minutes === 0 ? '直接进出 · 不耗时' : `${quote.minutes} 分钟 · 精力 −${formatGameNumber(quote.energyCost)}${quote.fare ? ` · ¥${quote.fare}` : ''}`) }}</small></button>
+        <button v-for="{ place, quote } in adjacent" :key="place.id" type="button" :data-adjacent-place="place.id" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? `前往${place.label}，${quote.minutes} 分钟，精力消耗 ${formatGameNumber(quote.energyCost)}${quote.fare ? `，车费 ${quote.fare} 元` : ''}`" @click="emit('travel', place.id)"><span>{{ place.kind === 'enter' ? '进入' : place.kind === 'exit' ? '走出至' : place.kind === 'flight' ? '乘机至' : place.kind === 'transit' ? '乘车至' : '' }}{{ place.label }} <span aria-hidden="true">↗</span></span><small>{{ quote.blockedReason ?? (quote.minutes === 0 ? '不耗时' : `${quote.minutes} 分钟 · 精力 −${formatGameNumber(quote.energyCost)}${quote.fare ? ` · ¥${quote.fare}` : ''}`) }}</small></button>
         <button type="button" data-place-map aria-label="打开地图切换地点" @click="emit('map')"><span>其他地点 ↗</span><small>打开地图</small></button>
       </div>
     </div>

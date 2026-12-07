@@ -1,5 +1,6 @@
 import type { WorldState } from '../frontend/types';
 import { novelScenePlaces, getCampusInterior } from './campus-interiors';
+import { isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { novelDestinations } from './model';
 import { hanedaWalkLeg, internationalConnections } from './california';
 import { getTransitRoutes, transitStops } from './transit';
@@ -24,14 +25,16 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
 ];
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */
-export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'>): AdjacentLocation[] {
+export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene'>>): AdjacentLocation[] {
   const room = getCampusInterior(state.interior?.roomId ?? state.locationId);
   const origin = room?.parentLocationId ?? state.locationId;
   const result: AdjacentLocation[] = [];
   const add = (id: string, kind: AdjacentLocation['kind']) => {
     const destination = novelDestinations.find(item => item.id === id);
     if (!destination || id === state.locationId || result.some(item => item.id === id)) return;
-    result.push({ id, label: destination.name, kind });
+    const door = residentialDoor(id);
+    if (door && isAtResidentialDoor({ ...state, scene: state.scene ?? null },door)) return;
+    result.push({ id, label: door ? residentialDoorLabel(door) : destination.name, kind: door ? 'nearby' : kind });
   };
   if (room) {
     add(room.parentLocationId, 'exit');

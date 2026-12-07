@@ -31,10 +31,12 @@ const makeMeet = () => {
 };
 
 describe('自然输入与面板操作共用真实状态', () => {
-  it('玲奈子在住宅区直接说回家，无需打开地图或先选择住宅区', () => {
+  it('玲奈子说回家先到自家门口，再单独开门', () => {
     const switched = reduceState(world(), { type: 'switch_protagonist', target: 'renako' });
     expect(switched.locationId).toBe('home');
-    const home = outcome(switched, '玲奈子回家了。', [{ type: 'go_home' }], 'renako-go-home');
+    const door = outcome(switched, '玲奈子走到家门口。', [{ type: 'go_home' }], 'renako-go-home');
+    expect(door.interior).toBeNull();
+    const home = reduceState(door,{type:'enter_interior',roomId:'amaori-family-home'});
     expect(protagonistHomeRooms.renako).toBe('amaori-family-home');
     expect(home.locationId).toBe('amaori-family-home');
     expect(home.interior?.roomId).toBe('amaori-family-home');
@@ -185,7 +187,9 @@ describe('自然输入与面板操作共用真实状态', () => {
   });
 
   it('素世回家进入长崎家高层公寓，支持全部居家交互、开放式厨房与长崎夫人同住日程', () => {
-    const home = outcome(world(), '素世回到目白台的公寓。', [{ type: 'go_home' }], 'soyo-go-home');
+    const door = outcome(world(), '素世回到公寓门口。', [{ type: 'go_home' }], 'soyo-go-home');
+    expect(door.interior).toBeNull();
+    const home = reduceState(door,{type:'enter_interior',roomId:'soyo-house'});
     expect(home.locationId).toBe('soyo-house');
     expect(home.interior?.roomId).toBe('soyo-house');
     expect(kitchenAt(home)?.roomId).toBe('soyo-house');

@@ -73,6 +73,7 @@ import StationeryStore from './StationeryStore.vue';
 import InventoryPanel from './InventoryPanel.vue';
 import LocationServices from './LocationServices.vue';
 import LawCareerPanel from './LawCareerPanel.vue';
+import { hereResidentialDoor, ownsResidentialDoor, residentialDoorLabel } from '../runtime/residential-doors';
 import PlaceActions from './PlaceActions.vue';
 import CookingMinigame from './CookingMinigame.vue';
 import LivehousePanel from './LivehousePanel.vue';
@@ -464,6 +465,20 @@ function endDrawerDrag(e: PointerEvent) {
 
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
+const homeDoor = computed(() => hereResidentialDoor(props.model.state));
+const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(currentProtagonist.value, homeDoor.value.id));
+const doorReceipt = ref('');
+watch([homeDoor,currentProtagonist,()=>props.model.memoryScope],()=>{doorReceipt.value='';});
+function useHomeDoor() {
+  const door = homeDoor.value;
+  if (!door || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
+  props.actions.dispatch({type: ownHomeDoor.value ? 'enter_interior' : 'knock_home',roomId:door.id});
+  if (props.model.notice) return;
+  if (props.model.state.interior?.roomId===door.id) {
+    closeWindow(false);
+    void setReadingMode('compact');
+  } else doorReceipt.value = '已敲门，仍在门外';
+}
 const availableRoomInteractions = computed(() => (currentRoom.value?.interactions ?? [])
   .filter(item => isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
@@ -592,7 +607,7 @@ const hasHereActions = computed(() =>
   Boolean(
     (props.model.state.locationId === 'court-hearing' && props.model.state.courtroom?.active) ||
     nearbyPeople.value.length ||
-    availableRoomInteractions.value.length ||
+    availableRoomInteractions.value.length || homeDoor.value ||
     currentRoom.value?.id === LAW_OFFICE_ID ||
     (!currentRoom.value && props.model.state.locationId === 'courthouse') ||
     kitchenAvailable.value ||
@@ -1442,7 +1457,7 @@ onBeforeUnmount(() => {
       <!-- Single-Row Top Bar -->
       <header v-show="activeWindow !== 'map'" class="world-chrome">
         <button type="button" class="tb-loc" aria-label="打开地图查看地点" @click="openWindow('map')">
-          <span class="tb-place">{{ currentRoom ? currentRoom.label : currentLocation.name }}</span>
+          <span class="tb-place">{{ currentRoom ? currentRoom.label : homeDoor ? residentialDoorLabel(homeDoor) : currentLocation.name }}</span>
           <span class="tb-meta">{{ civilShortDateLabel }} · {{ weatherIcon }}{{ weatherLabel }} · <time>{{ time }}</time></span>
         </button>
         <div class="tb-sp"></div>
@@ -1672,6 +1687,8 @@ onBeforeUnmount(() => {
               {{ activity.label }}
             </button>
 
+            <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '敲门' }}</button>
+            <small v-if="doorReceipt" role="status">{{ doorReceipt }}</small>
             <button v-if="currentRoom?.id === LAW_OFFICE_ID" type="button" class="hchip hchip-gold" data-place-law @click="openWindow('law')">案件卷宗</button>
             <button v-if="!currentRoom && model.state.locationId === 'courthouse'" type="button" class="hchip" data-place-court-enter :disabled="model.busy || !hereLocationStatus?.isOpen" @click="enterInterior('court-hearing')">进入公开法庭</button>
             <button v-if="kitchenAvailable" type="button" class="hchip" data-place-cook :disabled="model.busy" @click="openCooking">下厨</button>
@@ -1802,7 +1819,7 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" /></div>
           <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
-            <PlaceActions :model="model" catalog @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
+            <PlaceActions :model="model" catalog @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>
               <h2>同地人物</h2><p v-if="!locationPeople.length">此刻这里没有其他人。</p>
               <template v-for="({person, kind, canTalk}, index) in locationPeople" :key="person.id">
@@ -1816,7 +1833,7 @@ onBeforeUnmount(() => {
               </template>
             </section>
             <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" /></div>
-            <LocationServices :model="model" :actions="actions" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
+            <LocationServices :model="model" :actions="actions" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
           </div>
           <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society' || activeWindow === 'focus' || activeWindow === 'decisions'" class="window-content">
             <WorldPanels :panel="activeWindow" :model="model" :actions="actions" :refresh-token="graphicsRevision" @travelled="mapTravelled" @compose="name => prepareAction(`给${name}发消息：`)" @invitations="openWindow('invitations')" @transit="openWindow('transit')" @store="openStore" @inventory="openWindow('inventory')" @phone="openWindow('phone')" @stock="openStockWorkbench" />

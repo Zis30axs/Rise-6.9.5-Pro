@@ -466,7 +466,7 @@ describe('HoI4-style Faction Focus Trees', () => {
     state = reduceState(state, { type: 'switch_protagonist', target: 'soyo' });
 
     // Move Soyo home so no band member stands within talk distance
-    state = reduceState(state, { type: 'novel_travel', locationId: 'soyo-house' });
+    state = reduceState(reduceState(state, { type: 'novel_travel', locationId: 'soyo-house' }), { type: 'enter_interior', roomId: 'soyo-house' });
 
     // 1. Ordinary unrelated turn in private room -> strictly null & zero instructions
     const unrelated = factionFocusPromptContext(state, '自己在房间里喝一口乌龙茶休息', 'story');

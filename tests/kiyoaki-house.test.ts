@@ -28,7 +28,7 @@ describe('清告家：祥子的第二住所', () => {
   it('is a travel destination reachable from downtown, while home still defaults to the mansion', () => {
     expect(novelDestinations.some(place => place.id === 'kiyoaki-house')).toBe(true);
     const adjacent = getAdjacentLocations({ locationId: 'downtown', interior: null });
-    expect(adjacent.find(place => place.id === 'kiyoaki-house')?.kind).toBe('enter');
+    expect(adjacent.find(place => place.id === 'kiyoaki-house')?.kind).toBe('nearby');
     expect(protagonistHomeRooms.sakiko).toBe('toyokawa-house');
     expect(selectTravelVehicle('kiyoaki-house', 'campus')).toBe('zbd04a');
   });

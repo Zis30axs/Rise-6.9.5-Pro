@@ -54,6 +54,8 @@ export interface StudyDurationOption {
 export interface CampusInterior {
   /** A contained novel scene can be open to the sky. */
   outdoors?: boolean;
+  privateHome?: boolean;
+  doorLabel?: string;
   id: string; label: string; description: string; parentLocationId: string;
   entrance: { x: number; z: number; yaw: number };
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -97,7 +99,7 @@ const residentialRooms: CampusInterior[] = allHousings.flatMap(home => {
   if (!home.visit) return [];
   const { x, z, feature, detail = home.description } = home.visit;
   return [{
-    id: home.interiorId, label: home.label, description: home.description,
+    privateHome: true, id: home.interiorId, label: home.label, description: home.description,
     parentLocationId: home.parentLocationId, entrance: { x, z, yaw: 0 }, bounds, spawn,
     obstacles: [{ id: home.id + '-table', kind: 'desk', minX: -3.5, maxX: -1.8, minZ: -2, maxZ: -.9 }],
     interactions: [{
@@ -116,7 +118,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     entrance: { x: 173, z: 135, yaw: 0 }, bounds, spawn, obstacles: [], interactions: [],
   },
   {
-    id: 'residential-mutsumi', label: '若叶家·起居室与阳台', parentLocationId: 'highland',
+    privateHome: true, doorLabel: '若叶家', id: 'residential-mutsumi', label: '若叶家·起居室与阳台', parentLocationId: 'highland',
     description: '沿玄关进入起居室，推拉窗外是朝南的阳台。木栏杆下的花箱搭着黄瓜架，几朵小黄花藏在叶子里。',
     entrance: wakabaEntrance, bounds, spawn,
     obstacles: [{ id: 'wakaba-planters', kind: 'shelf', minX: -2.8, maxX: 2.8, minZ: -4.6, maxZ: -3.7 }],
@@ -196,7 +198,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'soyo-house', label: '长崎家高层公寓', parentLocationId: 'downtown',
+    privateHome: true, id: 'soyo-house', label: '长崎家高层公寓', parentLocationId: 'downtown',
     description: '位于目白台与池袋交界高地的豪华高层塔楼公寓复式户。挑高宽敞的落地窗外可俯瞰都市天际线，室内设有整洁考究的开放式料理岛台与厨房、原木长餐桌、木质香氛扩香器与素世练习贝斯和低音提琴的音乐角落；忙于公司事务的母亲长崎夫人常在餐桌上留下字迹娟秀的便签与生活费，清晨或夜晚归家时也会在此饮茶小憩。',
     entrance: { x: -76, z: 158, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -230,7 +232,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'toyokawa-house', label: '丰川家会客厅', parentLocationId: 'downtown',
+    privateHome: true, doorLabel: '丰川家', id: 'toyokawa-house', label: '丰川家会客厅', parentLocationId: 'downtown',
     description: '丰川家位于市中心。这里是入门后的会客与钢琴区域。祥子与家族正尝试修复关系。',
     entrance: { x: 50, z: 222, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -244,7 +246,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'kiyoaki-house', label: '清告家', parentLocationId: 'downtown',
+    privateHome: true, id: 'kiyoaki-house', label: '清告家', parentLocationId: 'downtown',
     description: '丰川清告住在目白台附近的一处小公寓。室内简洁安静，客厅连着一间可供祥子留宿的小房间；祥子可自由往来丰川宅邸与清告家两地。',
     entrance: { x: 64, z: 196, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -260,7 +262,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'nanoka-honoka-home', label: '黑部姐妹的家', parentLocationId: 'home',
+    privateHome: true, id: 'nanoka-honoka-home', label: '黑部姐妹的家', parentLocationId: 'home',
     description: '杂司谷住宅区的黑部家公寓，奈叶香和已大学毕业的姐姐穗奈香住在这里。客厅连着厨房与书架，走廊通向她们各自的卧室。',
     entrance: { x: -203, z: 130, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -278,7 +280,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'emma-yuki-home', label: '艾玛与月代雪的家', parentLocationId: 'home',
+    privateHome: true, id: 'emma-yuki-home', label: '艾玛与月代雪的家', parentLocationId: 'home',
     description: '两人共同居住的现代公寓客餐厅。料理台、沙发与阅读角在同一空间。',
     entrance: { x: -190, z: 130, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -294,7 +296,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'koko-old-house', label: '泽渡家老宅', parentLocationId: 'home',
+    privateHome: true, id: 'koko-old-house', label: '泽渡家老宅', parentLocationId: 'home',
     description: '远离校园的老式住宅客厅。旧家具与直播设备共处一室。',
     entrance: { x: -180, z: 150, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -310,7 +312,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'nikaido-house', label: '二阶堂家', parentLocationId: 'downtown',
+    privateHome: true, id: 'nikaido-house', label: '二阶堂家', parentLocationId: 'downtown',
     description: '市中心的传统日式宅邸：榻榻米和室、可望见庭院的缘侧、入鞘武士刀刀架与练剑空间。',
     entrance: { x: 20, z: 208, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -330,7 +332,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'anan-noa-milia-home', label: '安安、诺亚与米莉亚的住处', parentLocationId: 'junction',
+    privateHome: true, id: 'anan-noa-milia-home', label: '安安、诺亚与米莉亚的住处', parentLocationId: 'junction',
     description: '三人合住的普通客餐厅，留有画笔、画纸与可以各自安静待着的角落。',
     entrance: { x: 0, z: 48, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -346,7 +348,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'majo-highrise-home', label: '雪莉与汉娜的住处', parentLocationId: 'commercial',
+    privateHome: true, id: 'majo-highrise-home', label: '雪莉与汉娜的住处', parentLocationId: 'commercial',
     description: '池袋商业区高层住宅的客餐厅，落地窗外是街区夜景。',
     entrance: { x: 196, z: 127, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -362,7 +364,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'majo-studio', label: '单身公寓', parentLocationId: 'city-park',
+    privateHome: true, id: 'majo-studio', label: '单身公寓', parentLocationId: 'city-park',
     description: '床、厨房与一张小桌组成的单身公寓室内。',
     entrance: { x: 207, z: -174, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -378,7 +380,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'amaori-family-home', label: '甘织家住宅', parentLocationId: 'home',
+    privateHome: true, id: 'amaori-family-home', label: '甘织家住宅', parentLocationId: 'home',
     description: '杂司谷住宅街中充满生活气息的甘织家一户建客厅。沙发前摆着玲奈子常玩的家用主机与电视，餐厅连着母亲美代子下厨的开放式厨房，二楼通向玲奈子与妹妹遥奈各自的房间。',
     entrance: { x: -180, z: 150, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -396,7 +398,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'ouzuka-residence', label: '王冢家宅邸', parentLocationId: 'downtown',
+    privateHome: true, id: 'ouzuka-residence', label: '王冢家宅邸', parentLocationId: 'downtown',
     description: '目白台高地的王冢家豪宅会客室与内庭回廊。高挑的落地窗映出修剪整齐的玫瑰庭院，室内陈列着「Queen Rose」当季高定礼服与精致茶具。',
     entrance: { x: 20, z: 208, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -412,7 +414,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'sena-family-home', label: '濑名家住宅', parentLocationId: 'home',
+    privateHome: true, id: 'sena-family-home', label: '濑名家住宅', parentLocationId: 'home',
     description: '杂司谷安静街区的濑名家公寓客餐厅。开放式厨房收拾得温馨整洁，沙发旁放着广树与桔平的掌机和绘本。',
     entrance: { x: -190, z: 130, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -430,7 +432,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'koto-apartment', label: '琴家公寓', parentLocationId: 'commercial',
+    privateHome: true, id: 'koto-apartment', label: '琴家公寓', parentLocationId: 'commercial',
     description: '神田川至池袋方向的单元公寓室内。靠墙的整面书架按作家姓氏整齐排列着厚厚的文学文库本，窗边茶几上放着阅读灯与书签。',
     entrance: { x: 196, z: 127, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -448,7 +450,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    id: 'koyanagi-home', label: '小柳家住宅', parentLocationId: 'junction',
+    privateHome: true, id: 'koyanagi-home', label: '小柳家住宅', parentLocationId: 'junction',
     description: '西早稻田／高田街区的小柳家室内与香穗的 Cosplay 制作空间。衣架上挂着精心缝制的角色服与假发托，桌边摆着缝纫机、布料色卡与环形补光灯。',
     entrance: { x: 0, z: 48, yaw: 0 }, bounds, spawn,
     obstacles: [

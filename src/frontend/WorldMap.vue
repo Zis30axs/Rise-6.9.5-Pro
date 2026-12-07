@@ -27,6 +27,7 @@ let cachedViewportSize = { width: 620, height: 420 };
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { residentialDoor } from '../runtime/residential-doors';
 import { getRouteOutlook, getNovelTravelQuote, novelDestinations, locations as allLocations, mapLocations as locations } from '../runtime/model';
 import { californiaPlaces, internationalConnections, isInternationalLocation, isCaliforniaLocalLocation } from '../runtime/california';
 import { beijingPlaces, beijingConnections, isBeijingLocation } from '../runtime/beijing';
@@ -257,7 +258,7 @@ function venueStatusText(locationId: string) {
   const status = getLocationStatus(locationId, props.model.state.clock);
   return status ? `此刻${status.statusLabel} · ${status.hoursLabel}` : '';
 }
-const localDestinations = computed(() => districtMapPlaces(detailDistrict.value ?? 'campus').map(place => ({ ...place, subtitle: place.id === 'haneda-airport' ? '国际航站楼' : place.kind === 'interior' ? '室内入口' : '室外地点' })));
+const localDestinations = computed(() => districtMapPlaces(detailDistrict.value ?? 'campus').map(place => ({ ...place, subtitle: place.id === 'haneda-airport' ? '国际航站楼' : residentialDoor(place.id) ? '住宅门口' : place.kind === 'interior' ? '室内入口' : '室外地点' })));
 function destinationDisabled(id: string) {
   if (props.model.busy) return true;
   const quote = novelQuotes.value.get(id);
@@ -820,7 +821,7 @@ onBeforeUnmount(() => { observer?.disconnect(); stopAnimation(); cancelGestures(
             <p>{{ chosenPlace.description }}</p><small>从当前位置出发 · {{ destinationNote(inspected) }}</small>
             <div class="tc-actions"><button type="button" @click="inspectPlace(inspected,true)">聚焦地点</button><button type="button" @click="routeFrom=inspected;routeTo=''">设为起点</button></div>
             <div class="tc-origin">起点 · {{ tokyoDestinations.get(routeFrom || model.state.locationId)?.name || currentLocation?.name }} <button v-if="routeFrom" type="button" aria-label="使用当前位置作为起点" @click="routeFrom='';routeTo=''">复位</button></div>
-            <div class="tc-actions"><button type="button" :disabled="!tokyoSite.has(routeFrom || model.state.locationId) || routeFrom===inspected" @click="routeTo ? routeTo='' : showRoute()">{{ routeTo ? '收起路线' : '显示路线' }}</button><button type="button" class="tc-go" :disabled="destinationDisabled(inspected)" @click="travelTo(inspected)">前往此处</button></div>
+            <div class="tc-actions"><button type="button" :disabled="!tokyoSite.has(routeFrom || model.state.locationId) || routeFrom===inspected" @click="routeTo ? routeTo='' : showRoute()">{{ routeTo ? '收起路线' : '显示路线' }}</button><button type="button" class="tc-go" :disabled="destinationDisabled(inspected)" @click="travelTo(inspected)">{{ residentialDoor(inspected) ? '前往门口' : '前往此处' }}</button></div>
           </div>
           <button v-if="tokyoSite.has(model.state.locationId)" type="button" class="tc-here" @click="inspectPlace(model.state.locationId,true)">◎ 定位当前主角</button>
         </section>

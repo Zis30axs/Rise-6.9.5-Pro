@@ -16,6 +16,7 @@ import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
 import { travelLocalClock } from '../../runtime/california';
 import { beijingLocalTime, isBeijingLocation } from '../../runtime/beijing';
+import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-doors';
 import { getLocationStatus } from '../../runtime/location-services';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
@@ -27,7 +28,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
 
-const here = computed(() => props.model.state.interior?.roomId || props.model.state.locationId);
+const here = computed(() => props.model.state.interior?.roomId || hereResidentialDoor(props.model.state)?.id || props.model.state.locationId);
 const actual = computed(() => positionOf(here.value) || positionOf(props.model.state.locationId));
 const choices = computed(() => props.tokyoOnly ? (['tokyo'] as Region[]) : regions);
 const region = ref<Region>(props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo');
@@ -573,7 +574,7 @@ const catChips = [
             </div>
             <div class="fm-detail-cta">
               <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
-                {{ chosen.id === here ? '当前在此' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
+                {{ chosen.id === here ? '当前在此' : residentialDoor(chosen.id) ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">

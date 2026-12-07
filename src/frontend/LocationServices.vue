@@ -5,6 +5,7 @@ import type { ActivityReceipt } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, isCounterService } from '../runtime/location-services';
+import { hereResidentialDoor, ownsResidentialDoor } from '../runtime/residential-doors';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { bookReadingVenueAt } from '../runtime/academics';
@@ -22,9 +23,10 @@ import { isParisLocation } from '../runtime/paris';
 import { PRO200_RESELL_SERVICE_ID, isCaliforniaLocalLocation, travelLocalClock } from '../runtime/california';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
-const emit = defineEmits<{ map: []; store: []; counter: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string] }>();
+const emit = defineEmits<{ map: []; store: []; counter: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string]; homeDoor: [] }>();
 const status = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 const place = computed(() => locations.find(item => item.id === props.model.state.locationId));
+const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const room = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 // Food and drink live in the counter window, so this list only keeps the other activities.
 const services = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
@@ -124,6 +126,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     <p v-if="model.state.locationId === 'california-openai' || model.state.locationId === 'california-market'" class="location-service-note">领取的收藏券将放入背包，出售时交付一张并收到相应款项。</p>
     <div v-if="guidance" class="location-guidance" data-location-guidance>
       <p>{{ guidance }}</p>
+      <button v-if="homeDoor" type="button" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="emit('homeDoor')">{{ ownsResidentialDoor(activeProtagonist(model.state), homeDoor.id) ? '开门回家' : '敲门' }}</button>
       <button v-if="!room && model.state.locationId === 'courthouse'" type="button" data-location-court-enter :disabled="model.busy || !status?.isOpen" @click="emit('enter', 'court-hearing')">进入公开法庭 ↗</button>
       <button v-if="room?.id === LAW_OFFICE_ID" type="button" data-location-law :disabled="model.busy" @click="emit('law')">打开案件卷宗 ↗</button>
       <button v-if="atStationery" type="button" data-stationery-entry data-location-stationery :disabled="model.busy" @click="emit('stationery')">逛文具店 ↗</button>

@@ -46,6 +46,7 @@ import { EQUIPMENT_SLOTS, equippedItem } from './equipment';
 import { cookingLlmPayload } from './cooking';
 import { academicMajors, getAcademicOverview, getAcademicTimetable } from './academics';
 import { SOCIAL_PERSONALITY, socialSkillOverview } from './social-skills';
+import { hereResidentialDoor, residentialDoorLabel } from './residential-doors';
 import { protagonistHomeRooms } from './natural-interactions';
 import { socialPromptPlan, type SocialPromptPlan } from './social-prompt';
 import { housingForPerson } from './majo-housing';
@@ -182,9 +183,9 @@ const STORY_PROTOCOL_PARTS = [
   '长崎素世、丰川祥子、樱羽艾玛、甘织玲奈子等现有主角与全部固定世界书人物、乐队成员均对股票、炒股和证券行情毫无兴趣；切勿在日常剧情或角色台词中主动安排她们看盘、推荐股票或讨论 K 线走势。',
   '本轮必须输出关键标签块：<story>当前主角小说正文与角色对白（允许真实换行）</story><phone_messages>[]</phone_messages>，两个标签块缺一不可，必须正确闭合，随后再输出 <turn_summary>本轮总结</turn_summary>，禁止改为其它外层格式。有实际行动时，添加 <world_actions>有效 JSON 数组</world_actions>，例如 <world_actions>[{"type":"rest","kind":"rest","minutes":10}]</world_actions>。符合旁线抽样机会才可额外使用 <otherside>合法 JSON 数组</otherside>，有真实旁线且希望回到当前主角的叙事时，随后可追加 <story_continue>当前主角继续的中文正文</story_continue>。衣着变化可额外附加 <wardrobe_updates>受限 JSON 数组</wardrobe_updates>，说话人的心声可额外附加 <inner_thoughts>受限 JSON 数组</inner_thoughts>。每类标签最多一次，手机消息只含 npcId 和 text。禁止输出额外思考、解释或任意状态补丁；旧版 JSON 仅供程序读取历史记录，本轮禁止使用。',
   '你可以根据玩家本轮明确的行动直接管理游戏，通过 world_actions 执行出行、睡眠、等待、消费、使用物品、学习、日程、关系与日常活动。程序按顺序结算后将状态、正文和手机消息一起保存；按钮仍可使用，但不再要求玩家先点按钮。不要替玩家决定没有表达的新台词或内心。',
-  '“睡了10个小时”“回宿舍睡10小时”“买瓶水喝掉”属于可直接执行的本轮行动：分别用 rest 的600分钟、travel后rest、buy后use，正文接续完成后的状态。玩家说“回家”时必须直接用 {"type":"go_home"} 进入当前主角自己的家，切勿只把人物放在住宅区门外。当前主角的 home.roomId 为真实住所，不能与其他主角混淆；如果已在家不需要重复移动。尊重明确的时长，不受按钮的时长档位限制。只是询问、假设、否定或回顾已有记录时不执行；普通交谈和观察默认不耗时。遇到确实缺少的关键选择可以在正文询问，不要机械地让玩家去点按钮。',
+  '“睡了10个小时”“回宿舍睡10小时”“买瓶水喝掉”属于可直接执行的本轮行动：分别用 rest 的600分钟、travel后rest、buy后use，正文接续完成后的状态。“回家”用 {"type":"go_home"} 到当前主角家门口；如果已在家或自家门口不重复移动。住宅出行一律到门口；进自己家必须由玩家到门口后点击开门，别人的住处只能在门口敲门。勿写成自动开门、受邀入内、已在屋里或继续结算室内活动；若已经在室内则按已有存档承接。尊重明确的时长，不受按钮的时长档位限制。只是询问、假设、否定或回顾已有记录时不执行；普通交谈和观察默认不耗时。遇到确实缺少的关键选择可以在正文询问，不要机械地让玩家去点按钮。',
   `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；actionCatalog 的 destinations、services、storeItems、rooms、majors、subjects，以及 store.items、stationeryCounter.items、residentPositionHints、residentProfessions 都是多行文本，每行“英文ID=中文名”，@ 后是所在地点或专业的 ID（多个用逗号分隔），| 后依次是附加字段：商品为日元价格|类别|每包件数，文具为日元价格，常驻人物为当前活动，职业为专业ID|职业ID|资格|职业经验（- 表示无，未列出的常驻人物没有专业或职业）；rooms 只列当前、相邻、本人住处和本轮提到的房间，其他房间 ID 照样在 destinations 里；roomInteractions 是所列房间可执行的互动。输出行动和标签时只写 = 左边的英文 ID，不得写中文名。create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
-  '行动格式：{"type":"travel","locationId":"目的地ID"}，支持室外、进入或离开房间及城市交通联程，路线费用与时间由程序结算；东京市内步行前往加 "mode":"walk"，不花车费，精力为乘车的 3 倍、耗时为 2 倍，其他城市之间不能全程步行；东京轻轨可用 "mode":"tram"，联程固定收费，换乘不重复扣费，精力只算接驳步行；高尾山登山道、飞鸟山园内及月之森正门过桥段只能步行，跨区要先到步道入口或先返回入口；已在常驻道具栏装备折叠自行车时，玩家明确选择骑车可用 "mode":"bike"，骑行只到东京室外地点（含高尾山山脚），精力和时间由程序结算。{"type":"rest","kind":"sleep或rest或wait","minutes":600}，整数1–10080分钟，可在当前地点直接执行，不强制回床铺；sleep满7小时恢复精力，其余休息按时长恢复，等待恢复较少。不得只在正文跳时间而遗漏行动。',
+  '行动格式：{"type":"travel","locationId":"目的地ID"}，支持室外、公共室内及城市交通联程，私人住宅只到门口，路线费用与时间由程序结算；东京市内步行前往加 "mode":"walk"，不花车费，精力为乘车的 3 倍、耗时为 2 倍，其他城市之间不能全程步行；东京轻轨可用 "mode":"tram"，联程固定收费，换乘不重复扣费，精力只算接驳步行；高尾山登山道、飞鸟山园内及月之森正门过桥段只能步行，跨区要先到步道入口或先返回入口；已在常驻道具栏装备折叠自行车时，玩家明确选择骑车可用 "mode":"bike"，骑行只到东京室外地点（含高尾山山脚），精力和时间由程序结算。{"type":"rest","kind":"sleep或rest或wait","minutes":600}，整数1–10080分钟，可在当前地点直接执行，不强制回床铺；sleep满7小时恢复精力，其余休息按时长恢复，等待恢复较少。不得只在正文跳时间而遗漏行动。',
   COURT_PROMPT_RULES.observation,
   '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店、超市或街边商店（store.shop 是当前所在的店）按货架买商品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业；每家店只卖自己货架上的商品。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用；不得重复收费、增加学习点。',
   '装备格式：{"type":"equip","itemId":"stationery-r27et1","slot":"permanent-1"}将背包中的文具放入常驻道具栏；另一个常驻道具栏为 permanent-2，特殊道具栏为 special；slot=null 表示卸下。同栏新道具替换旧道具，旧道具留背包；只可装备自身持有、分类匹配的道具。R-27ET1 是导弹造型的学习用笔，500 日元一支；装备后本专业及跨专业学习点 +25%（按半点取整），多支不叠加。学习的精确结果由程序结算。',
@@ -652,6 +653,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         || [...requestBigrams].some(pair => row.label.includes(pair))).map(row => row.id));
       const nearbyRooms = campusInteriors.filter(row => pointedRooms.has(row.id)
         || reachable.has(row.id) || reachable.has(row.parentLocationId));
+      const atDoor = hereResidentialDoor(snapshot);
       const summary = {
         ...(strategyFocus ? { strategyFocus } : {}),
         ...(factionFocus ? { factionFocus } : {}),
@@ -660,7 +662,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(npcGiftOffer.allowed ? { npcGiftOpportunity: npcGiftOffer } : {}),
         ...(mutsumiSummary ? { mutsumiBalance: mutsumiSummary } : {}),
         protagonist: { id: activeProtagonist(snapshot), name: protagonistNames[activeProtagonist(snapshot)] },
-        home: { roomId: protagonistHomeRooms[activeProtagonist(snapshot)] },
+        home: { roomId: protagonistHomeRooms[activeProtagonist(snapshot)], ...(atDoor ? { atDoor: { roomId: atDoor.id, label: residentialDoorLabel(atDoor) } } : {}) },
         socialAgendas: socialAgendaContext(snapshot),
         socialInvitations: (snapshot.protagonists?.socialInvitations ?? [])
           .filter(row => row.owner === activeProtagonist(snapshot)).slice(-18),

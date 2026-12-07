@@ -21,22 +21,16 @@ describe('高原住宅区与启航商贸探班', () => {
     expect(districtMapPlaces('highland').map(place => place.id)).toEqual(['highland', home]);
   });
 
-  it('travels to the district, walks into the Wakaba home without an appointment, gardens and reloads', () => {
-    let state = reduceState(enableProtagonists(createInitialState()), { type: 'novel_travel', locationId: 'highland' });
-    expect(state.locationId).toBe('highland');
-    expect(state.transit.lastRide?.toStopId).toBe('highland');
-    expect(getNovelTravelQuote(state, home).blockedReason).toBeNull();
-    const otherGuest = reduceState(state, { type: 'switch_protagonist', target: 'sakiko' });
-    expect(getNovelTravelQuote(otherGuest, home).blockedReason ?? '').not.toContain('约好');
-    // Mutsumi spends the late afternoon by the river and is home again after 18:30.
-    state = reduceState(state, { type: 'wait', minutes: 18 * 60 + 30 - (state.clock.hour * 60 + state.clock.minute) });
-    state = reduceState(state, { type: 'novel_travel', locationId: home });
-    expect(state.interior?.roomId).toBe(home);
-    expect(prompt(state)).not.toContain('到高原住宅区的若叶家做客，陪睦');
-    state = reduceState(state, { type: 'novel_approach', interactionId: 'wakaba-tend-vines' });
-    state = parseState(reduceState(state, { type: 'interior_interact', interactionId: 'wakaba-tend-vines' }));
-    expect(prompt(state)).toContain('到高原住宅区的若叶家做客，陪睦');
-    expect(reduceState(state, { type: 'leave_interior' }).locationId).toBe('highland');
+  it('takes visitors to the Wakaba front door without admitting them', () => {
+    const district = reduceState(enableProtagonists(createInitialState()), { type: 'novel_travel', locationId: 'highland' });
+    expect(district.locationId).toBe('highland');
+    expect(getNovelTravelQuote(district, home).blockedReason).toBeNull();
+    const door = parseState(reduceState(district, { type: 'novel_travel', locationId: home }));
+    expect(door.locationId).toBe('highland');
+    expect(door.interior).toBeNull();
+    expect(()=>reduceState(door,{type:'enter_interior',roomId:home})).toThrow('敲门');
+    expect(reduceState(door,{type:'knock_home',roomId:home}).journal.at(-1)?.text).toContain('若叶家门口');
+    expect(prompt(door)).not.toContain('到高原住宅区的若叶家做客，陪睦');
   });
 
   it('uses Sakiko’s own recent paid work when another protagonist visits her', () => {

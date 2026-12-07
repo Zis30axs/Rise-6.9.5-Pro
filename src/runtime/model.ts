@@ -1,3 +1,4 @@
+import { isAtResidentialDoor, ownsResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
 import { savedOutingLocation } from './legacy-outing-places';
@@ -166,7 +167,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     alreadyThere: false, blockedReason: null };
   try {
     const from = state.interior?.roomId ?? state.locationId;
-    if (from === locationId) { quote.alreadyThere = true; return { next, quote }; }
+    if (from === locationId || atTravelDoor(state, locationId)) { quote.alreadyThere = true; return { next, quote }; }
     if (locationId === 'court-hearing' || !novelDestinations.some(dest => dest.id === locationId))
       throw new Error('不存在可直接到达的地图目的地。');
     const restriction = tokyoWalkRestriction(from, locationId);
@@ -202,7 +203,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     next.locationId = target;
     if (room) {
       next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
-      next = reduceLegacyState(next, {type:'enter_interior',roomId:room.id}, authority, owner);
+      if (!room.privateHome) next = reduceLegacyState(next, {type:'enter_interior',roomId:room.id}, authority, owner);
     }
     quote.foodEnergyCost = departure.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = departure.satiety - next.player.satiety;
@@ -214,7 +215,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
       next.player = exposed.player;
       if(exposed.log)note(next,exposed.log);
     }
-    const destination = novelDestinations.find(d => d.id === locationId)!.name;
+    const destination = room?.privateHome ? residentialDoorLabel(room) : novelDestinations.find(d => d.id === locationId)!.name;
     const description = trip ? `搭乘轻轨${[...new Set(trip.legs.map(l=>l.line))].join('、')}，${trip.transfers ? `换乘 ${trip.transfers} 次，` : ''}车费 ¥${quote.fare}`
       : `沿${restriction!.name}步行，没有花车费`;
     note(next, `${description}，耗时 ${quote.minutes} 分钟，抵达${destination}。`, undefined,
@@ -261,7 +262,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     if(locationId==='court-hearing') throw new Error('请从审判法庭的公开入口进入旁听席。');
     if (!novelDestinations.some(destination => destination.id === locationId)) throw new Error('不存在的地图目的地。');
     if (!transitVehicles.some(vehicle => vehicle.id === vehicleId)) throw new Error('请选择都营巴士或东京Metro接驳线路。');
-    if (next.locationId === locationId) { quote.alreadyThere = true; return { next, quote }; }
+    if (next.locationId === locationId || atTravelDoor(next, locationId)) { quote.alreadyThere = true; return { next, quote }; }
     if (isInternationalLocation(next.locationId) || isInternationalLocation(locationId) || isBeijingLocation(next.locationId) || isBeijingLocation(locationId)) {
       const airportWalk = airportWalkFrom(next, locationId);
       const leg = airportWalk ?? beijingTravelLeg(next.locationId, locationId) ?? internationalLeg(next.locationId, locationId);
@@ -344,7 +345,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     // A far-city residence is still an indoor destination after its transit leg.
     if (room) {
       next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
-      next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
+      if (!room.privateHome) next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
+      else note(next, `抵达${residentialDoorLabel(room)}。`);
     }
     const absoluteMinutes = (value: WorldState) => value.clock.day * 1440 + value.clock.hour * 60 + value.clock.minute;
     quote.minutes = absoluteMinutes(next) - absoluteMinutes(state);
@@ -407,6 +409,11 @@ export function isBikeableTrip(fromId: string, toId: string): boolean {
 }
 
 /** Share route validation, arrival and expenditure between walking and cycling. */
+function atTravelDoor(state: WorldState, locationId: string) {
+  const room = residentialDoor(locationId);
+  return !!room && isAtResidentialDoor(state, room);
+}
+
 function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk', owner = activeProtagonistId(state, authority)) {
   const cycling = mode === 'bike';
   if (!cycling && airportWalkFrom(state, locationId)) return planNovelTravel(state,locationId,vehicleId,authority,false,owner);
@@ -418,7 +425,7 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
   }
   const ride = planNovelTravel(state, locationId, vehicleId, authority, false, owner);
   const base = ride.quote;
-  if (!cycling && (base.alreadyThere || (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId))) return ride;
+  if (base.alreadyThere || (!cycling && state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId)) return ride;
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
   const quote: NovelTravelQuote = { ...base, rides: [], events: [], fare: 0, minutes: base.minutes * WALK_TIME_MULTIPLIER, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, blockedReason: null };
@@ -453,7 +460,8 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     note(next, `${cycling ? '骑自行车' : '步行'}前往${locations.find(item => item.id === target)?.name ?? '目的地'}，耗时 ${quote.minutes} 分钟，没有花车费。`);
     if (room) {
       next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
-      next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
+      if (!room.privateHome) next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
+      else note(next, `抵达${residentialDoorLabel(room)}。`);
     }
     quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = state.player.satiety - next.player.satiety;
@@ -1236,7 +1244,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       }
       case 'go_home': {
         const owner = activeProtagonist(worldAuthority ?? next);
-        next = reduceLegacyState(next, { type: 'novel_travel', locationId: protagonistHomeRooms[owner] });
+        next = reduceLegacyState(next, { type: 'novel_travel', locationId: protagonistHomeRooms[owner] }, worldAuthority, owner);
         break;
       }
       case 'talk': {
@@ -2060,10 +2068,22 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
           departureHour: state.clock.hour, weather: resolveWeather(state).id } } : undefined);
       break;
     }
+    case 'knock_home': {
+      const room = residentialDoor(action.roomId);
+      if (!room || !isAtResidentialDoor(next, room)) throw new Error('请先到住宅门口再敲门。');
+      if (ownsResidentialDoor(equipmentOwner, room.id)) throw new Error('这是你家，可以直接开门。');
+      const message = `在${residentialDoorLabel(room)}敲了门，仍在屋外。`;
+      if (next.journal.at(-1)?.text !== message) note(next, message);
+      break;
+    }
     case 'enter_interior': {
       if (next.interior) throw new Error('请先离开当前房间。');
       const room = getCampusInterior(action.roomId);
       if (!room) throw new Error('不存在的室内地点。');
+      if (room.privateHome) {
+        if (!isAtResidentialDoor(next, room)) throw new Error('请先到住宅门口。');
+        if (!ownsResidentialDoor(equipmentOwner, room.id)) throw new Error('这是别人的住处，请在门口敲门。');
+      }
       if (room.id === GYM_ID) {
         const status = getLocationStatus(GYM_ID, next.clock);
         if (!status?.isOpen) throw new Error(`健身房已关闭，开放时间 ${status?.hoursLabel ?? '未设定'}。`);

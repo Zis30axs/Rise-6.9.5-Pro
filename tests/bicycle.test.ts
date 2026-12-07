@@ -34,7 +34,7 @@ describe('folding bicycle', () => {
       command: { type: 'order', kind: 'shop', storeId: ONLINE_SHOP_ID, itemId: BICYCLE_ITEM_ID, card: 'gpt', quantity: 1, address: home } });
     const due = shopArrivalMinute(gameMinute(state));
     const waited = reduceState(placed, { type: 'wait', minutes: due - gameMinute(state) });
-    const atHome = reduceState(waited, { type: 'novel_travel', locationId: home });
+    const atHome = reduceState(reduceState(waited, { type: 'novel_travel', locationId: home }), { type: 'enter_interior', roomId: home });
     const received = reduceState(atHome, { type: 'phone_app', owner: 'soyo', requestId: 'bike-receipt',
       command: { type: 'receive_order', id: 'bike-order' } });
     expect(received.inventory).toContainEqual({ itemId: BICYCLE_ITEM_ID, quantity: 1 });

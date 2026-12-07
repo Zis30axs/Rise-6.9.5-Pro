@@ -44,7 +44,7 @@ export function mapBike(m: ShellModel, id: string) {
  const s = m.state;
  if (!known.has(id) || !bicycleEquipped(s) || !isBikeableTrip(s.locationId, id)) return undefined;
  const q = getNovelBikeQuote(s, id);
- return { blocked: q.blockedReason || '', minutes: q.minutes, fare: 0, energy: q.energyCost, regularTraining: q.regularTraining===true };
+ return { blocked: q.alreadyThere ? '当前地点' : q.blockedReason || '', minutes: q.minutes, fare: 0, energy: q.energyCost, regularTraining: q.regularTraining===true };
 }
 export function mapTram(m:ShellModel,id:string) {
  const s=m.state;
