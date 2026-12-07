@@ -39,7 +39,7 @@ const visiblePosts=computed(()=>{
   const list=roots.value;
   if(screen.value.kind==='home')return scope.value==='campus'?list:list.filter(p=>following.value.has(p.author));
   if(screen.value.kind==='thread')return thread.value?[thread.value]:[];
-  if(screen.value.kind==='profile'){const id=screen.value.id;return list.filter(p=>profileTab.value==='喜欢'?p.likes.includes(id):p.author===id&&(profileTab.value!=='媒体'||p.photo));}
+  if(screen.value.kind==='profile'){const id=screen.value.id;return list.filter(p=>profileTab.value==='喜欢'?p.likes.includes(id):p.author===id&&(profileTab.value!=='媒体'||p.photo||p.image_search));}
   if(query.value)return list.filter(p=>matchesPost(p.text,query.value));
   return list.filter(p=>p.likes.length).sort((a,b)=>b.likes.length-a.likes.length).slice(0,5);
 });

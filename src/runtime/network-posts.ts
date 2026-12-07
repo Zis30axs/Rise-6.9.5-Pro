@@ -1,6 +1,6 @@
 /** Save representation only: parsing an internet identity must not initialize the simulation or market. */
-import {networkPhoto, type NetworkPhotoId} from './network-media';
-export interface NetworkPost {id:string;author:string;text:string;parent:string|null;at:number;likes:string[];photo?:NetworkPhotoId}
+import {networkPhoto, networkImageSearch, type NetworkPhotoId} from './network-media';
+export interface NetworkPost {id:string;author:string;text:string;parent:string|null;at:number;likes:string[];photo?:NetworkPhotoId;image_search?:string}
 
 /** Opening public posts belong only to a new chat, never synthesized when reading an existing feed. */
 export function openingNetworkPosts(now: number): NetworkPost[] {
@@ -24,6 +24,7 @@ export function parseNetworkFeed(raw:unknown,accounts:ReadonlySet<string>):Netwo
     if(!Array.isArray(row.likes)||row.likes.length>1000||!row.likes.every((account:unknown)=>typeof account==='string'&&accounts.has(account)))return invalidPost();
     seen.add(id);if(parent===null)roots.add(id);
     const photo=networkPhoto(row.photo); if(parent!==null && photo)return invalidPost();
-    return {id,author,parent,text:postText(row.text),at:row.at,likes:[...new Set<string>(row.likes)],...(photo?{photo}:{})};
+    const image_search=parent===null&&!photo?networkImageSearch(row.image_search):undefined;
+    return {id,author,parent,text:postText(row.text),at:row.at,likes:[...new Set<string>(row.likes)],...(photo?{photo}:{}),...(image_search?{image_search}:{})};
   });
 }

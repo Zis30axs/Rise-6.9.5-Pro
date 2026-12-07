@@ -10,3 +10,11 @@ export function networkPhoto(value: unknown): NetworkPhotoId | undefined {
   if (typeof value !== 'string' || !Object.hasOwn(networkPhotoLabels,value)) throw Error('没有这张配图。');
   return value as NetworkPhotoId;
 }
+
+/** Optional public search keywords generated alongside a post. Invalid metadata is ignored. */
+export function networkImageSearch(value: unknown): string | undefined {
+  if (typeof value !== 'string' || /[\u0000-\u001f\u007f<>]/u.test(value)) return;
+  const query = value.trim().replace(/\s+/gu, ' ');
+  if (!query || query.length > 100 || /(?:[a-z][a-z0-9+.-]*:\/\/|www\.|(?:data|javascript|blob|file):|@)/iu.test(query)) return;
+  return query;
+}

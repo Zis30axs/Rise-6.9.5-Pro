@@ -5,11 +5,11 @@ import {buildXitterMarketPublicFacts} from './stock-market/intelligence';
 import {gameCalendar} from './game-calendar';
 import {resolveWeather,weatherNarrative} from './weather';
 import {pendingWorldChronicle} from './world-chronicle';
-import {networkPhoto, type NetworkPhotoId} from './network-media';
+import {networkPhoto, networkImageSearch, type NetworkPhotoId} from './network-media';
 export {postText,parseNetworkFeed,type NetworkPost} from './network-posts';
 export const NETWORK_UPDATE_LIMIT = 8192;
 interface NetworkDraftBase {author:string;text:string;fact:string|null;likes?:string[]}
-export interface NetworkDraft extends NetworkDraftBase {photo?:NetworkPhotoId;comments?:NetworkDraftBase[]}
+export interface NetworkDraft extends NetworkDraftBase {photo?:NetworkPhotoId;image_search?:string;comments?:NetworkDraftBase[]}
 const MAX_SEEDED_COMMENTS = 3, MAX_SEEDED_LIKES = 8;
 
 export function publicFacts(s:WorldState){
@@ -30,11 +30,12 @@ export function parseNetworkDrafts(value:unknown):NetworkDraft[]{
   return value.map(r=>{
     const base = parseDraftBase(r);
     const photo = networkPhoto(r?.photo);
+    const image_search = photo?undefined:networkImageSearch(r?.image_search);
     const comments: NetworkDraftBase[] = [];
     if (Array.isArray(r?.comments)) for (const candidate of r.comments.slice(0, MAX_SEEDED_COMMENTS)) {
       try { comments.push(parseDraftBase(candidate, 120)); } catch { /* An invalid opening comment should not discard the post. */ }
     }
-    return {...base,...(photo?{photo}:{}),...(comments.length?{comments}:{})};
+    return {...base,...(photo?{photo}:{}),...(image_search?{image_search}:{}),...(comments.length?{comments}:{})};
   });
 }
 export function appendNetworkPosts(s:WorldState,requestId:string,owner:string,parent:string|null,items:NetworkDraft[],manual:boolean):InternetState {
@@ -63,6 +64,7 @@ export function appendNetworkPosts(s:WorldState,requestId:string,owner:string,pa
   items.forEach((r,index)=>{
     const a=accountFor(r), id=requestId+':'+index;
     const photo=networkPhoto(r.photo); if(parent!==null && photo)return invalidPost();
+    const image_search=parent===null&&!manual&&!photo?networkImageSearch(r.image_search):undefined;
     const replies: NetworkPost[] = [];
     if(parent===null&&!manual) for(const [replyIndex,c] of (r.comments??[]).slice(0,MAX_SEEDED_COMMENTS).entries()){
       if(roomForComments<=0)break;
@@ -72,7 +74,7 @@ export function appendNetworkPosts(s:WorldState,requestId:string,owner:string,pa
         roomForComments--;
       } catch { /* A stale or disallowed account may not poison the rest of the feed. */ }
     }
-    posts.push({id,author:a.id,parent,text:r.text,at,likes:likeIds(r,a.id),...(photo?{photo}:{})},...replies);
+    posts.push({id,author:a.id,parent,text:r.text,at,likes:likeIds(r,a.id),...(photo?{photo}:{}),...(image_search?{image_search}:{})},...replies);
   });
   return {...net,posts};
 }

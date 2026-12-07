@@ -1,25 +1,5 @@
-/** Optional display-only media. No model prompt, proxy, search API or world-state writes. */
-const topics: readonly [RegExp,string][] = [
-  [/草莓蛋糕|蛋糕|甜点|甜品|布丁|芭菲/iu,'日本 咖啡店 甜点 摄影'],
-  [/咖啡|拿铁|卡布奇诺/iu,'日本 咖啡店 咖啡 摄影'],
-  [/拉面|乌冬|荞麦面/iu,'日本 拉面 美食 摄影'],
-  [/猫咪|小猫|流浪猫|猫猫/iu,'日本 街头 猫咪 摄影'],
-  [/小狗|狗狗|柴犬/iu,'日本 柴犬 摄影'],
-  [/晚霞|夕阳|日落|黄昏/iu,'日本 街道 晚霞 摄影'],
-  [/下雪|雪景|初雪/iu,'日本 城市 雪景 摄影'],
-  [/樱花|赏樱/iu,'日本 樱花 公园 摄影'],
-  [/水族馆|水母/iu,'日本 水族馆 水母 摄影'],
-  [/海边|沙滩|海滩/iu,'日本 海边 风景 摄影'],
-  [/公园|散步/iu,'日本 城市 公园 摄影'],
-  [/贝斯|吉他|钢琴/iu,'乐器 静物 摄影'],
-  [/图书馆|书店/iu,'日本 书店 图书馆 摄影'],
-  [/烟花|花火/iu,'日本 花火 风景 摄影'],
-];
-export function onlineImageQuery(text:string):string|undefined {
-  // Never transmit actual dialogue, names, usernames or player-entered text.
-  if (/自拍|合照|合影|人像|裸|色情|私密|浴室|泳装|伤口|死亡|尸体|别搜|不要拍/u.test(text)) return;
-  return topics.find(([pattern])=>pattern.test(text))?.[1];
-}
+/** Optional display-only media. No extra model call, proxy, search API or world-state writes. */
+import {networkImageSearch} from '../../runtime/network-media';
 export function safeThumbnail(raw:unknown):string|undefined {
   if(typeof raw!=='string'||raw.length>1800)return;
   try {
@@ -43,6 +23,8 @@ export function parseBingThumbnails(html:string):string[] {
 }
 const ttl=7*24*60*60*1000;
 const memory=new Map<string,{until:number;urls:string[]}>();
+const CACHE_LIMIT=64, CACHE_KEY='unread-city:online-media:v2';
+let hydrated=false;
 const pending=new Map<string,Promise<string[]>>();
 let cooldown=0;
 const REQUEST_TIMEOUT_MS=30_000, FAILURE_COOLDOWN_MS=60_000, MAX_CONCURRENT=3;
@@ -60,17 +42,33 @@ function schedule(run:()=>Promise<string[]>):Promise<string[]> {
     if(active<MAX_CONCURRENT)start();else waiting.push(start);
   });
 }
-function cacheKey(query:string){return 'unread-city:online-media:v1:'+query;}
-function cached(query:string):string[]|undefined {
-  const hit=memory.get(query);
-  if(hit&&hit.until>Date.now())return hit.urls;
-  try {
-    const row=JSON.parse(localStorage.getItem(cacheKey(query))||'null');
-    if(row&&Number.isFinite(row.until)&&row.until>Date.now()&&Array.isArray(row.urls)){
+function putCache(query:string,row:{until:number;urls:string[]}) {
+  memory.delete(query);memory.set(query,row);
+  while(memory.size>CACHE_LIMIT)memory.delete(memory.keys().next().value!);
+}
+function hydrateCache(){
+  if(hydrated)return;hydrated=true;
+  try{
+    const rows=JSON.parse(localStorage.getItem(CACHE_KEY)||'[]');
+    if(!Array.isArray(rows))return;
+    for(const entry of rows.slice(-CACHE_LIMIT)){
+      if(!Array.isArray(entry)||entry.length!==2)continue;
+      const query=networkImageSearch(entry[0]),row=entry[1];
+      if(!query||!row||!Number.isFinite(row.until)||row.until<=Date.now()||!Array.isArray(row.urls))continue;
       const urls=row.urls.slice(0,12).map(safeThumbnail).filter((x:unknown):x is string=>typeof x==='string');
-      if(urls.length){memory.set(query,{until:row.until,urls});return urls;}
+      if(urls.length)putCache(query,{until:row.until,urls});
     }
-  }catch{ /* Storage may be disabled. */ }
+  }catch{ /* Storage may be unavailable. */ }
+}
+function cached(query:string):string[]|undefined {
+  hydrateCache();
+  const hit=memory.get(query);
+  if(!hit)return;
+  if(hit.until<=Date.now()){memory.delete(query);return;}
+  putCache(query,hit);return hit.urls;
+}
+function persistCache(){
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify([...memory].filter(([,row])=>row.until>Date.now()&&row.urls.length)));}catch{}
 }
 class RetryableSearchError extends Error {}
 async function fetchThumbnails(query:string):Promise<string[]> {
@@ -107,8 +105,8 @@ async function search(query:string):Promise<string[]> {
     try {
       const urls=await fetchThumbnails(query);
       const row={until:Date.now()+(urls.length?ttl:FAILURE_COOLDOWN_MS),urls};
-      memory.set(query,row);
-      if(urls.length)try{localStorage.setItem(cacheKey(query),JSON.stringify(row));}catch{}
+      putCache(query,row);
+      if(urls.length)persistCache();
       return urls;
     }catch(error){
       // Fetch reports CORS rejection and many network failures as the same TypeError.
@@ -123,8 +121,8 @@ async function search(query:string):Promise<string[]> {
   }
   return [];
 }
-export function onlineImageCandidates(query:string):Promise<string[]> {
-  if(!topics.some(([,allowed])=>allowed===query))return Promise.resolve([]);
+export function onlineImageCandidates(raw:unknown):Promise<string[]> {
+  const query=networkImageSearch(raw);if(!query)return Promise.resolve([]);
   const hit=cached(query);if(hit)return Promise.resolve(hit);
   const existing=pending.get(query);if(existing)return existing;
   // Up to three active searches; identical topics still share a result.
