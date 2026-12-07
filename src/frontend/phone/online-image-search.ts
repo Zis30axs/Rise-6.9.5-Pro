@@ -45,7 +45,21 @@ const ttl=7*24*60*60*1000;
 const memory=new Map<string,{until:number;urls:string[]}>();
 const pending=new Map<string,Promise<string[]>>();
 let cooldown=0;
-let queue:Promise<unknown>=Promise.resolve();
+const REQUEST_TIMEOUT_MS=30_000, FAILURE_COOLDOWN_MS=60_000, MAX_CONCURRENT=3;
+let active=0;
+const waiting: (()=>void)[]=[];
+function schedule(run:()=>Promise<string[]>):Promise<string[]> {
+  return new Promise(resolve=>{
+    const start=()=>{
+      active++;
+      void Promise.resolve().then(run).then(resolve,()=>resolve([])).finally(()=>{
+        active--;
+        waiting.shift()?.();
+      });
+    };
+    if(active<MAX_CONCURRENT)start();else waiting.push(start);
+  });
+}
 function cacheKey(query:string){return 'unread-city:online-media:v1:'+query;}
 function cached(query:string):string[]|undefined {
   const hit=memory.get(query);
@@ -58,15 +72,15 @@ function cached(query:string):string[]|undefined {
     }
   }catch{ /* Storage may be disabled. */ }
 }
-async function search(query:string):Promise<string[]> {
-  const hit=cached(query);if(hit)return hit;
-  if(Date.now()<cooldown)return [];
+class RetryableSearchError extends Error {}
+async function fetchThumbnails(query:string):Promise<string[]> {
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),5000);
+  const timer=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
   try {
     const url=new URL('https://www.bing.com/images/search');
     url.searchParams.set('q',query);url.searchParams.set('adlt','strict');
     const response=await fetch(url.href,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(response.status>=500&&response.status<=599)throw new RetryableSearchError('Temporary search server failure');
     if(!response.ok||response.type==='opaque')throw Error('Image search unavailable');
     if(Number(response.headers.get('content-length')||0)>3_000_000)throw Error('Response too large');
     const reader=response.body?.getReader();
@@ -80,24 +94,42 @@ async function search(query:string):Promise<string[]> {
       }
       html+=decoder.decode();
     }finally{reader.releaseLock();}
-    const urls=parseBingThumbnails(html);
-    const row={until:Date.now()+(urls.length?ttl:300_000),urls};
-    memory.set(query,row);
-    if(urls.length)try{localStorage.setItem(cacheKey(query),JSON.stringify(row));}catch{}
-    return urls;
-  }catch{
-    // A normal browser may reject cross-origin search HTML. Do not retry every post.
-    cooldown=Date.now()+600_000;
-    return [];
+    return parseBingThumbnails(html);
+  }catch(error){
+    if(controller.signal.aborted||error instanceof TypeError||error instanceof RetryableSearchError)throw new RetryableSearchError('Temporary network failure');
+    throw error;
   }finally{clearTimeout(timer);}
+}
+async function search(query:string):Promise<string[]> {
+  const hit=cached(query);if(hit)return hit;
+  if(Date.now()<cooldown)return [];
+  for(let attempt=0;attempt<2;attempt++){
+    try {
+      const urls=await fetchThumbnails(query);
+      const row={until:Date.now()+(urls.length?ttl:FAILURE_COOLDOWN_MS),urls};
+      memory.set(query,row);
+      if(urls.length)try{localStorage.setItem(cacheKey(query),JSON.stringify(row));}catch{}
+      return urls;
+    }catch(error){
+      // Fetch reports CORS rejection and many network failures as the same TypeError.
+      // Retry once only; do not retry permanent HTTP errors or oversized responses.
+      if(attempt===0&&error instanceof RetryableSearchError){
+        await new Promise<void>(resolve=>setTimeout(resolve,1000));
+        if(Date.now()>=cooldown)continue;
+      }
+      cooldown=Math.max(cooldown,Date.now()+FAILURE_COOLDOWN_MS);
+      return [];
+    }
+  }
+  return [];
 }
 export function onlineImageCandidates(query:string):Promise<string[]> {
   if(!topics.some(([,allowed])=>allowed===query))return Promise.resolve([]);
   const hit=cached(query);if(hit)return Promise.resolve(hit);
   const existing=pending.get(query);if(existing)return existing;
-  // At most one active request; same topic shares a result.
-  const task=queue.then(()=>search(query),()=>search(query)).finally(()=>pending.delete(query));
-  queue=task;pending.set(query,task);return task;
+  // Up to three active searches; identical topics still share a result.
+  const task=schedule(()=>search(query)).finally(()=>pending.delete(query));
+  pending.set(query,task);return task;
 }
 export function selectOnlineImage(urls:readonly string[],postId:string):string|undefined {
   if(!urls.length)return;
