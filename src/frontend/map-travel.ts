@@ -17,7 +17,7 @@ function tripCosts(q:NovelTravelQuote){
  return [
   q.foodEnergyCost?`食物能量储备 −${q.foodEnergyCost} kcal`:'',
   q.satietyCost?`饱腹 −${q.satietyCost}`:'',
-  q.airportWalk?'步行进航站楼':q.rides.length>1?'公交换乘':q.rides.length?'公交出行':'',
+  q.airportWalk?'步行进航站楼':q.rides.some(ride=>ride.vehicleId==='zbd04a')?'地铁联程':q.rides.length>1?'公交换乘':q.rides.length?'公交出行':'',
   q.regularTraining?`规律训练 · 精力 −${TRAINING_TRAVEL_SAVINGS}%`:'',
  ].filter(Boolean).join(' · ');
 }

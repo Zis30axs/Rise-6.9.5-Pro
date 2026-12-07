@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 68" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <!-- Roofline seen from the bus lane. The shared fill follows the departure light. -->
+  <g fill="var(--bus-skyline,#99b1ab)">
+    <path opacity=".45" d="M0 46h12v-9h13v-9h27v7h13v9h12V25h25v8h18v-9h20v11h29v7h18V29h17V17h28v7h17v19h12V30h19V19h26v20h18v-8h13V20h31v7h14v13h21V26h24v6h13v12h16V28h24v7h20v31H0Z"/>
+    <path opacity=".78" d="M0 45h20v-5l13-9 15 9v5h15V32h30v13h14l11-10 15 10v6h11V34l25-.2V50h13v-9h28v13h21v-9l13-9 16 9v5h20V34h15v-6h15v6h7v15h20v-7l14-8 16 8v6h18V32h29v15h18v-8h26v7h12v14h18v8H0Z"/>
+    <path d="M0 59h480v9H0Z"/>
+  </g>
+  <path d="M70 36h5m4 0h5m-14 5h5m77-2h4m6 0h3m44 6h6m69-8h4m5 0h4m-13 5h4m99-5h5m5 0h5m32 6h5" stroke="var(--bus-windows,#dee6ce)" stroke-width="1.7" opacity=".8"/>
+  <g fill="none" stroke="var(--bus-skyline,#99b1ab)" stroke-linecap="round" opacity=".85">
+    <path d="M93 60V14m-4 4h8m-4-4h2m235 46V20m-4 3h8M0 7q46 10 93 11 116 19 237 5 73 12 150 4" stroke-width="1"/>
+  </g>
+</svg>

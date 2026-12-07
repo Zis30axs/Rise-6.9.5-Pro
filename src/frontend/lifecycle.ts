@@ -17,12 +17,12 @@ import css from './shell.css?inline';
 import { acknowledgePhoneRead, commitStoryTurn, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
 import { editStoryEntry as editSavedStoryEntry, editStorySummary as editSavedStorySummary } from '../runtime/story-editor';
-import type { Bridge, GeneratedStory, ShellActions, ShellModel, WorldAction, WorldState } from './types';
+import type { Bridge, GeneratedStory, TransitJourney, ShellActions, ShellModel, WorldAction, WorldState } from './types';
 import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
-import { hasInteractionEffect, newTramJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
+import { hasInteractionEffect, interactionJourney, newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
 import { stageAutonomousSms, applyAutonomousSms } from '../runtime/autonomous-sms';
 import { dismissMargoCafeOffer, getMargoCafeOffer, stageMargoCafeOffer, type MargoCafeOffer } from '../runtime/margo-cafe';
@@ -94,7 +94,8 @@ export function mountShell(
     eventState?: WorldState;
     eventIds?: { userId: string; assistantId: string };
     cafeOffer?: MargoCafeOffer;
-    tram?: ReturnType<typeof newTramJourneys>[number];
+    journey?: TransitJourney;
+    displayedRideIds: string[];
     timer?: number;
     working: boolean;
     resolve(result: boolean): void;
@@ -194,13 +195,13 @@ export function mountShell(
 
   const stillCurrent = (request: number) => !dead && epoch === request && bridge.session() === session;
   const snapshot = () => parseState(toRaw(model.state));
-  function saveWithSms(next: WorldState, displayedTramId?: string): WorldState {
+  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = []): WorldState {
     const before = snapshot();
     const prepared = stageAutonomousSms(before, next);
     bridge.save(prepared);
     model.state = prepared;
-    const arrivals = newTramJourneys(before, prepared).filter(ride => ride.id !== displayedTramId);
-    if (arrivals.length) (model.tramArrivals ??= []).push(...arrivals);
+    const arrivals = newTransitJourneys(before, prepared).filter(ride => !displayedRideIds.includes(ride.id));
+    if (arrivals.length) (model.transitArrivals ??= []).push(...arrivals);
     return prepared;
   }
   /** Never compete with the main generation. A persisted reservation survives busy turns. */
@@ -279,12 +280,12 @@ export function mountShell(
     clearInteractionTimer(pending);
     pending.working = false;
     const errorText = message(error);
-    model.interaction = { phase: 'error', label: pending.label, tram: pending.tram?.journey, progress: 75, error: errorText, detail: pending.cafeOffer?.preview };
+    model.interaction = { phase: 'error', label: pending.label, journey: pending.journey, progress: 75, error: errorText, detail: pending.cafeOffer?.preview };
     model.notice = errorText;
   }
   function publishInteraction(pending: PendingInteraction, next: WorldState) {
     if (!currentInteraction(pending)) return;
-    saveWithSms(next, pending.tram?.id);
+    saveWithSms(next, pending.displayedRideIds);
     clearInteractionTimer(pending);
     pendingInteraction = undefined;
     model.interaction = null; model.busy = false; model.notice = '';
@@ -306,7 +307,7 @@ export function mountShell(
         publishInteraction(pending, mergeInteractionReceipts(pending.eventState, pending.original, snapshot()));
         return;
       }
-      model.interaction = { phase: 'generating', label: pending.label, tram: pending.tram?.journey, progress: 80 };
+      model.interaction = { phase: 'generating', label: pending.label, journey: pending.journey, progress: 80 };
       pending.timer = hostWindow.setInterval(() => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
         if (model.interaction?.phase === 'generating') model.interaction.progress = Math.min(95, model.interaction.progress + .7);
@@ -353,11 +354,12 @@ export function mountShell(
     } catch (error) { model.notice = message(error); return false; }
     model.busy = true; model.notice = '';
     const label = interactionLabel(action, original);
-    const tram = action.type === 'novel_travel' && action.mode === 'tram'
-      ? newTramJourneys(original, prepared)[0] : undefined;
-    model.interaction = { phase: 'progress', label, progress: 0, tram: tram?.journey };
+    const rides = action.type === 'novel_travel' || action.type === 'ride_transit'
+      ? newTransitJourneys(original, prepared) : [];
+    const journey = interactionJourney(rides);
+    model.interaction = { phase: 'progress', label, progress: 0, journey };
     return new Promise<boolean>(resolve => {
-      const pending: PendingInteraction = { request: ++epoch, action: { ...action }, label, original, prepared, cafeOffer, tram, working: true, resolve };
+      const pending: PendingInteraction = { request: ++epoch, action: { ...action }, label, original, prepared, cafeOffer, journey, displayedRideIds: rides.map(ride => ride.id), working: true, resolve };
       pendingInteraction = pending;
       const startedAt = Date.now();
       pending.timer = hostWindow.setInterval(() => {
@@ -367,7 +369,7 @@ export function mountShell(
         if (elapsed < 1) return;
         clearInteractionTimer(pending);
         pending.working = false;
-        if (hasEvent) model.interaction = { phase: 'choice', label, tram: tram?.journey, progress: 75, detail: cafeOffer?.preview };
+        if (hasEvent) model.interaction = { phase: 'choice', label, journey, progress: 75, detail: cafeOffer?.preview };
         else void resolveInteraction(false);
       }, 40);
     });

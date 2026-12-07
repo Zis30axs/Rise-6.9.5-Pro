@@ -40,27 +40,28 @@ export interface InternationalLeg {
   minutes: number;
   fare: number;
   method: string;
+  mode?: 'bus';
 }
 const travelLegs: readonly InternationalLeg[] = [
   ...parisTravelLegs,
-  { from: 'bus-stop', to: 'haneda-airport', minutes: 50, fare: 1200, method: '机场接驳车' },
+  { from: 'bus-stop', to: 'haneda-airport', minutes: 50, fare: 1200, method: '机场接驳车', mode: 'bus' },
   { from: 'haneda-airport', to: 'sfo-airport', minutes: 600, fare: 48000, method: '东京至旧金山国际航班' },
-  { from: 'sfo-airport', to: 'california-openai', minutes: 65, fare: 2600, method: '湾区机场接驳车' },
+  { from: 'sfo-airport', to: 'california-openai', minutes: 65, fare: 2600, method: '湾区机场接驳车', mode: 'bus' },
   { from: 'california-openai', to: 'california-market', minutes: 25, fare: 520, method: '湾区有轨电车' },
-  { from: 'california-openai', to: 'california-anthropic', minutes: 20, fare: 450, method: '湾区市内接驳车' },
-  { from: 'california-anthropic', to: 'california-market', minutes: 15, fare: 350, method: '湾区市内接驳车' },
-  { from: 'sfo-airport', to: 'google-canopy', minutes: 55, fare: 1450, method: '南湾接驳车' },
-  { from: 'sfo-airport', to: 'apple-park', minutes: 65, fare: 1750, method: '南湾接驳车' },
-  { from: 'google-canopy', to: 'apple-park', minutes: 30, fare: 550, method: '硅谷巴士' },
+  { from: 'california-openai', to: 'california-anthropic', minutes: 20, fare: 450, method: '湾区市内接驳车', mode: 'bus' },
+  { from: 'california-anthropic', to: 'california-market', minutes: 15, fare: 350, method: '湾区市内接驳车', mode: 'bus' },
+  { from: 'sfo-airport', to: 'google-canopy', minutes: 55, fare: 1450, method: '南湾接驳车', mode: 'bus' },
+  { from: 'sfo-airport', to: 'apple-park', minutes: 65, fare: 1750, method: '南湾接驳车', mode: 'bus' },
+  { from: 'google-canopy', to: 'apple-park', minutes: 30, fare: 550, method: '硅谷巴士', mode: 'bus' },
   { from: 'sfo-airport', to: 'california-sacramento', minutes: 125, fare: 4200, method: '城际铁路' },
-  { from: 'sfo-airport', to: 'california-eureka', minutes: 300, fare: 7800, method: '沿海长途巴士' },
+  { from: 'sfo-airport', to: 'california-eureka', minutes: 300, fare: 7800, method: '沿海长途巴士', mode: 'bus' },
   { from: 'california-sacramento', to: 'california-redding', minutes: 165, fare: 3900, method: '北上城际铁路' },
-  { from: 'california-sacramento', to: 'california-yosemite', minutes: 210, fare: 5200, method: '山地观光巴士' },
+  { from: 'california-sacramento', to: 'california-yosemite', minutes: 210, fare: 5200, method: '山地观光巴士', mode: 'bus' },
   { from: 'california-sacramento', to: 'california-fresno', minutes: 180, fare: 4600, method: '中央谷地城际铁路' },
-  { from: 'sfo-airport', to: 'california-monterey', minutes: 145, fare: 3600, method: '海岸线巴士' },
-  { from: 'california-fresno', to: 'california-yosemite', minutes: 105, fare: 2100, method: '国家公园接驳车' },
+  { from: 'sfo-airport', to: 'california-monterey', minutes: 145, fare: 3600, method: '海岸线巴士', mode: 'bus' },
+  { from: 'california-fresno', to: 'california-yosemite', minutes: 105, fare: 2100, method: '国家公园接驳车', mode: 'bus' },
   { from: 'california-fresno', to: 'california-los-angeles', minutes: 260, fare: 6200, method: '南下城际铁路' },
-  { from: 'california-los-angeles', to: 'california-death-valley', minutes: 270, fare: 6800, method: '沙漠长途巴士' },
+  { from: 'california-los-angeles', to: 'california-death-valley', minutes: 270, fare: 6800, method: '沙漠长途巴士', mode: 'bus' },
   { from: 'california-los-angeles', to: 'california-san-diego', minutes: 150, fare: 3400, method: '太平洋沿岸城际铁路' },
 ];
 

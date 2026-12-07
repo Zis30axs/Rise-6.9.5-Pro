@@ -1,4 +1,4 @@
-import type { WorldAction, WorldState } from './types';
+import type { JourneyReceipt, WorldAction, WorldState } from './types';
 import { acknowledgePhoneRead, locations, parseState } from '../runtime/model';
 import { bedRestOptions, campusInteriors } from '../runtime/campus-interiors';
 import { getStoreItem } from '../runtime/convenience-store';
@@ -6,10 +6,22 @@ import { CAFE_DAILY_SPECIAL_ID } from '../runtime/margo-cafe-menu';
 import { locationServiceCatalog } from '../runtime/location-services';
 import { lawCases } from '../runtime/law-career';
 
-export function newTramJourneys(before: WorldState, after: WorldState) {
+export function newTransitJourneys(before: WorldState, after: WorldState): JourneyReceipt[] {
   const known = new Set(before.journal.map(entry => entry.id));
-  return after.journal.flatMap(entry => entry.tram && !known.has(entry.id)
-    ? [{ id: entry.id, journey: entry.tram }] : []);
+  const result: JourneyReceipt[] = [];
+  for (const entry of after.journal) {
+    if (known.has(entry.id)) continue;
+    if (entry.bus) result.push({ id: entry.id, journey: { ...entry.bus, kind: 'bus' } });
+    if (entry.tram) result.push({ id: entry.id, journey: { ...entry.tram, kind: 'tram' } });
+  }
+  return result;
+}
+
+/** A map trip can settle two connecting buses in one interaction. */
+export function interactionJourney(rides: JourneyReceipt[]) {
+  if (rides.length < 2) return rides[0]?.journey;
+  const first = rides[0].journey;
+  return { ...first, via: first.to, to: rides[rides.length - 1].journey.to };
 }
 
 export const INTERACTION_DURATION_MS = 1200;

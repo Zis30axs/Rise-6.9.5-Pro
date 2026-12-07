@@ -41,11 +41,21 @@ export interface TransitRide {
   at: string;
 }
 
-export interface TramJourney {
+export interface JourneyDetails {
   from: string;
   to: string;
   departureHour: number;
-  weather: import('../runtime/weather').WeatherId;
+  weather: import('../runtime/weather').WeatherId | null;
+}
+
+export interface TransitJourney extends JourneyDetails {
+  kind: 'bus' | 'tram';
+  via?: string;
+}
+
+export interface JourneyReceipt {
+  id: string;
+  journey: TransitJourney;
 }
 
 export interface TransitState {
@@ -191,7 +201,7 @@ export interface WorldState {
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
   contacts: CharacterContact[];
   schedule: { id: string; title: string; locationId: string; time: string; done: boolean }[];
-  journal: { id: string; text: string; at: string; tram?: TramJourney }[];
+  journal: { id: string; text: string; at: string; tram?: JourneyDetails; bus?: JourneyDetails }[];
   story: { id: string; role: 'user' | 'assistant'; text: string; participantIds?: string[];
     /** Dedicated viewing beats; never mistaken for dialogue the current hero witnessed. */
     otherSideBeats?: { protagonists: import('../runtime/dual-protagonists').ProtagonistId[]; text: string }[];
@@ -388,7 +398,7 @@ export type StoryGenerationOptions = {
 
 export interface InteractionPresentation {
   phase: 'progress' | 'choice' | 'generating' | 'error';
-  tram?: TramJourney;
+  journey?: TransitJourney;
   label: string;
   progress: number;
   error?: string;
@@ -419,7 +429,7 @@ export interface ShellModel {
   /** The sent message whose reply is being generated; the phone shows the other side typing. Never serialized. */
   phoneReplyFor?: string | null;
   interaction?: InteractionPresentation | null;
-  tramArrivals?: { id: string; journey: TramJourney }[];
+  transitArrivals?: JourneyReceipt[];
   notice: string;
   connection: string;
   externalPhoneAvailable: boolean;

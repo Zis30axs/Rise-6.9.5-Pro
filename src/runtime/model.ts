@@ -25,7 +25,7 @@ import { protagonistOpening, protagonistOpeningJournal } from './viewpoint-openi
 import { applyWeeklySummary, captureNewJournalEvidence, recordWeeklyStory, settleWeeklyMemory } from './weekly-memory';
 import { recordProtagonistNarrative } from './protagonist-narrative';
 import { commitOtherSideEvents } from './other-side';
-import type { AcademicState, GeneratedStory, InteriorPresence, Location, PlayerState, ScenePresence, StoryAction, TramJourney, TransitState, WorldAction, WorldState, InteractionEventRateState } from '../frontend/types';
+import type { AcademicState, GeneratedStory, InteriorPresence, Location, PlayerState, ScenePresence, StoryAction, TransitState, WorldAction, WorldState, InteractionEventRateState } from '../frontend/types';
 import { INTERACTION_EVENT_HISTORY_LIMIT } from './interaction-event-rate';
 import { parseAutonomousSmsState } from './autonomous-sms';
 import { applyMargoCafeGift, parseMargoCafeState } from './margo-cafe';
@@ -49,7 +49,7 @@ import { getActivityEffects, type ActivityKind } from './activity-effects';
 import { bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
-import { californiaPlaces, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
+import { californiaPlaces, travelLocalClock, isCaliforniaLocalLocation, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
 import { isParisLocation, parisPlaces } from './paris';
 import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
@@ -217,7 +217,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     const description = trip ? `搭乘轻轨${[...new Set(trip.legs.map(l=>l.line))].join('、')}，${trip.transfers ? `换乘 ${trip.transfers} 次，` : ''}车费 ¥${quote.fare}`
       : `沿${restriction!.name}步行，没有花车费`;
     note(next, `${description}，耗时 ${quote.minutes} 分钟，抵达${destination}。`, undefined,
-      trip ? { from: trip.from.name, to: trip.to.name, departureHour: state.clock.hour, weather: resolveWeather(state).id } : undefined);
+      trip ? { tram: { from: trip.from.name, to: trip.to.name, departureHour: state.clock.hour, weather: resolveWeather(state).id } } : undefined);
   } catch (error) {
     quote.blockedReason = error instanceof Error ? error.message : '无法规划本次出行。';
   }
@@ -282,7 +282,11 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       next.scene = null;
       next.locationId = leg.to;
       const movement = leg.method.endsWith('步行') ? leg.method : '搭乘' + leg.method;
-      note(next, `${movement}抵达${locations.find(place => place.id === leg.to)!.name}，耗时 ${leg.minutes} 分钟，${airportWalk ? '无车费' : `车票 ¥${leg.fare}`}。`);
+      const destination = locations.find(place => place.id === leg.to)!.name;
+      note(next, `${movement}抵达${destination}，耗时 ${leg.minutes} 分钟，${airportWalk ? '无车费' : `车票 ¥${leg.fare}`}。`, undefined,
+        leg.mode === 'bus' ? { bus: { from: locations.find(place => place.id === leg.from)!.name, to: destination,
+          departureHour: travelLocalClock(leg.from, state.clock).hour,
+          weather: isCaliforniaLocalLocation(leg.from) ? null : resolveWeather(state).id } } : undefined);
       return { next, quote };
     }
     // Quote the complete trip even when the real player cannot afford it. This
@@ -1083,14 +1087,17 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       return { id: id(item.id, `${path}.id`), title: text(item.title, `${path}.title`, 200), locationId: place(item.locationId, `${path}.locationId`), time: time(item.time, `${path}.time`), done: boolean(item.done, `${path}.done`) };
     }),
     journal: list(state.journal, 'journal', STATE_LIMITS.journal, (value, path) => {
-      const hasTram = value != null && typeof value === 'object' && Object.hasOwn(value, 'tram');
-      const item = object(value, hasTram ? ['id', 'text', 'at', 'tram'] : ['id', 'text', 'at'], path);
-      const entry = { id: id(item.id, `${path}.id`), text: text(item.text, `${path}.text`, 1000), at: text(item.at, `${path}.at`, 40) };
-      if (!hasTram) return entry;
-      const ride = object(item.tram, ['from', 'to', 'departureHour', 'weather'], path + '.tram');
-      if (typeof ride.weather !== 'string' || !isWeatherId(ride.weather)) return invalid(path + '.tram.weather');
-      return { ...entry, tram: { from: text(ride.from, path + '.tram.from', 80), to: text(ride.to, path + '.tram.to', 80),
-        departureHour: number(ride.departureHour, path + '.tram.departureHour', 0, 23), weather: ride.weather } };
+      const keys = value && typeof value === 'object' ? Object.keys(value) : [];
+      const mode = keys.includes('tram') ? 'tram' : keys.includes('bus') ? 'bus' : null;
+      const item = object(value, mode ? ['id', 'text', 'at', mode] : ['id', 'text', 'at'], path);
+      const entry = { id: id(item.id, path + '.id'), text: text(item.text, path + '.text', 1000), at: text(item.at, path + '.at', 40) };
+      if (!mode) return entry;
+      const key = path + '.' + mode;
+      const ride = object(item[mode], ['from', 'to', 'departureHour', 'weather'], key);
+      const weather = ride.weather;
+      if (!(mode === 'bus' && weather === null) && !(typeof weather === 'string' && isWeatherId(weather))) return invalid(key + '.weather');
+      return { ...entry, [mode]: { from: text(ride.from, key + '.from', 80), to: text(ride.to, key + '.to', 80),
+        departureHour: number(ride.departureHour, key + '.departureHour', 0, 23), weather } };
     }),
     story: retainStoryHistory(list(state.story, 'story', STATE_LIMITS.story, (value, path) => {
       const hasParticipants = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'participantIds');
@@ -1634,13 +1641,13 @@ function advance(state: WorldState, minutes: number) {
   if (state.clock.day > startDay) state.player = applyWeatherForElapsedDays(state.player, startDay, state.clock.day);
   clearIndoorEncounter(state);
 }
-function note(state: WorldState, message: string, stableId?: string, tram?: TramJourney) {
+function note(state: WorldState, message: string, stableId?: string, journey?: Pick<WorldState['journal'][number], 'bus' | 'tram'>) {
   const prefix = `entry-${state.clock.day}-${state.clock.hour}-${state.clock.minute}-`;
   const occupied = new Set(state.journal.map(entry => entry.id));
   let sequence = 1;
   while (occupied.has(`${prefix}${sequence}`)) sequence++;
   const at = `第 ${state.clock.day} 天 ${String(state.clock.hour).padStart(2, '0')}:${String(state.clock.minute).padStart(2, '0')}`;
-  const entries = [...state.journal, { id: stableId ?? `${prefix}${sequence}`, text: message, at, ...(tram ? { tram } : {}) }];
+  const entries = [...state.journal, { id: stableId ?? `${prefix}${sequence}`, text: message, at, ...journey }];
   // Keep replay evidence for every still-visible story turn, even after many
   // button actions. Once its story is pruned, its receipt may be pruned too.
   const storyIds = new Set(state.story.filter(item => item.role === 'assistant').map(item => item.id));
@@ -2047,7 +2054,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       next.locationId = route.stop.locationId;
       const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
       next.transit = { sequence, lastRide: { id: rideId, vehicleId: vehicle.id, fromStopId: currentStop.id, toStopId: route.stop.id, minutes: route.minutes, fare: route.fare, at } };
-      note(next, `搭乘 ${vehicle.label} 从${currentStop.label}前往${route.stop.label}，耗时 ${route.minutes} 分钟，车费 ${route.fare} 日元；已下车到达。`, rideId);
+      note(next, `搭乘 ${vehicle.label} 从${currentStop.label}前往${route.stop.label}，耗时 ${route.minutes} 分钟，车费 ${route.fare} 日元；已下车到达。`, rideId,
+        vehicle.id === 'btr82a' ? { bus: { from: currentStop.label, to: route.stop.label,
+          departureHour: state.clock.hour, weather: resolveWeather(state).id } } : undefined);
       break;
     }
     case 'enter_interior': {
