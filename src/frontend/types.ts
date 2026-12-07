@@ -41,6 +41,13 @@ export interface TransitRide {
   at: string;
 }
 
+export interface TramJourney {
+  from: string;
+  to: string;
+  departureHour: number;
+  weather: import('../runtime/weather').WeatherId;
+}
+
 export interface TransitState {
   sequence: number;
   lastRide: TransitRide | null;
@@ -184,7 +191,7 @@ export interface WorldState {
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
   contacts: CharacterContact[];
   schedule: { id: string; title: string; locationId: string; time: string; done: boolean }[];
-  journal: { id: string; text: string; at: string }[];
+  journal: { id: string; text: string; at: string; tram?: TramJourney }[];
   story: { id: string; role: 'user' | 'assistant'; text: string; participantIds?: string[];
     /** Dedicated viewing beats; never mistaken for dialogue the current hero witnessed. */
     otherSideBeats?: { protagonists: import('../runtime/dual-protagonists').ProtagonistId[]; text: string }[];
@@ -222,7 +229,7 @@ export type WorldAction =
   | { type: 'location_service'; serviceId: string; minutes?: number; knowledgeGain?: number }
   | { type: 'law_case'; phase: 'accept' | 'investigate' | 'present' | 'sherry'; caseId?: string; evidenceId?: string }
   | { type: 'courtroom'; phase: 'filter' | 'accept-preset' | 'confirm-filing' | 'migrate-legacy' | 'sherry' | 'enroll-law' | 'accept-settlement' | 'reject-settlement' | 'withdraw' | 'pay-term' | 'collect-term' | 'fulfill-term' | 'return-office'; offerId?: string; termId?: string; categories?: import('../runtime/courtroom').CourtCategory[] }
-  | { type: 'novel_travel'; locationId: string; vehicleId?: string; mode?: 'walk' | 'bike' }
+  | { type: 'novel_travel'; locationId: string; vehicleId?: string; mode?: 'walk' | 'bike' | 'tram' }
   | { type: 'novel_approach'; interactionId: string }
   | { type: 'enter_interior'; roomId: string }
   | { type: 'leave_interior' }
@@ -272,7 +279,7 @@ export type StoryAction =
       agenda?: import('../runtime/social-agenda').SocialAgendaDraft }
   | { type: 'social_agenda'; invitationId: string; decision: 'plan' | 'revise' | 'cancel' | 'no_show';
       triggerId: string; reason: string; agenda?: import('../runtime/social-agenda').SocialAgendaDraft }
-  | { type: 'travel'; locationId: string; mode?: 'walk' | 'bike' }
+  | { type: 'travel'; locationId: string; mode?: 'walk' | 'bike' | 'tram' }
   | { type: 'rest'; minutes: number; kind: 'sleep' | 'rest' | 'wait' }
   // Court observation can use any integer duration; the narrator chooses its knowledge grant.
   | { type: 'service'; serviceId: string; minutes?: number; knowledgeGain?: number }
@@ -381,6 +388,7 @@ export type StoryGenerationOptions = {
 
 export interface InteractionPresentation {
   phase: 'progress' | 'choice' | 'generating' | 'error';
+  tram?: TramJourney;
   label: string;
   progress: number;
   error?: string;
@@ -411,6 +419,7 @@ export interface ShellModel {
   /** The sent message whose reply is being generated; the phone shows the other side typing. Never serialized. */
   phoneReplyFor?: string | null;
   interaction?: InteractionPresentation | null;
+  tramArrivals?: { id: string; journey: TramJourney }[];
   notice: string;
   connection: string;
   externalPhoneAvailable: boolean;

@@ -226,8 +226,8 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const hasMode = Object.hasOwn(raw, 'mode');
         const item = record(raw, ['type', 'locationId', ...(hasMode ? ['mode'] : [])], path);
         const mode = item.mode;
-        if (hasMode && mode !== 'walk' && mode !== 'bike') return invalid(`${path} 出行方式`);
-        return { type: 'travel', locationId: destination(item.locationId, `${path} 地点`), ...(mode === 'walk' || mode === 'bike' ? { mode } : {}) };
+        if (hasMode && mode !== 'walk' && mode !== 'bike' && mode !== 'tram') return invalid(`${path} 出行方式`);
+        return { type: 'travel', locationId: destination(item.locationId, `${path} 地点`), ...(mode === 'walk' || mode === 'bike' || mode === 'tram' ? { mode } : {}) };
       }
       case 'rest': {
         const item = record(raw, ['type', 'minutes', 'kind'], path);

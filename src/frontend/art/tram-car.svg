@@ -1,0 +1,339 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -30 400 128" aria-hidden="true">
+  <defs>
+    <linearGradient id="uc-tram-glass" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="var(--car-glass-top, #4b757f)" stop-opacity="1"/>
+      <stop offset="43%" stop-color="var(--car-glass-mid, #93b6b6)" stop-opacity="1"/>
+      <stop offset="100%" stop-color="var(--car-inside, #c9c9a9)" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="uc-tram-windshield" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="var(--car-glass, #4b757f)" stop-opacity="1"/>
+      <stop offset="100%" stop-color="var(--car-glasslit, #93b6b6)" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="uc-tram-lamp">
+      <stop offset="0%" stop-color="var(--car-headlight, #ffe8aa)" stop-opacity="0.9"/>
+      <stop offset="25%" stop-color="var(--car-headlight, #ffe8aa)" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="var(--car-headlight, #ffe8aa)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="uc-tram-beam" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0%" stop-color="var(--car-headlight, #ffe8aa)" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="var(--car-headlight, #ffe8aa)" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="uc-tram-enamel" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="var(--car-mintlit, #8ac6b2)" stop-opacity="0.26"/>
+      <stop offset="49%" stop-color="var(--car-mint, #539b94)" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="var(--car-mintdark, #3a777b)" stop-opacity="0.56"/>
+    </linearGradient>
+    <clipPath id="uc-tram-pane11">
+      <rect x="12.4" y="22.4" width="22.2" height="25.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane83">
+      <rect x="84.4" y="21.4" width="37.2" height="26.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane126">
+      <rect x="127.4" y="21.4" width="37.2" height="26.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane169">
+      <rect x="170.4" y="21.4" width="36.2" height="26.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane261">
+      <rect x="262.4" y="20.4" width="32.2" height="26.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane303">
+      <rect x="304.4" y="19.4" width="23.2" height="26.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane43">
+      <rect x="44.4" y="24.4" width="12.2" height="21.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane61">
+      <rect x="62.4" y="24.4" width="12.2" height="21.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane218">
+      <rect x="219.4" y="24.4" width="12.2" height="21.2" rx="2.3" fill="white"/>
+    </clipPath>
+    <clipPath id="uc-tram-pane236">
+      <rect x="237.4" y="24.4" width="12.2" height="21.2" rx="2.3" fill="white"/>
+    </clipPath>
+  </defs>
+  <g>
+    <path d="M15 72L353 72L376 83L370 87L17 87Z" fill="var(--car-line, #354f59)"/>
+    <rect x="107" y="81" width="80" height="8" rx="2" fill="var(--car-roof, #596d79)"/>
+    <rect x="198" y="81" width="41" height="6" rx="1" fill="var(--car-metal, #778889)"/>
+    <rect x="30" y="78" width="47" height="11" rx="3" fill="var(--car-roof, #596d79)"/>
+    <rect x="268" y="78" width="47" height="11" rx="3" fill="var(--car-roof, #596d79)"/>
+    <ellipse cx="40" cy="88" rx="8" ry="8" fill="var(--car-line, #354f59)"/>
+    <ellipse cx="40" cy="88" rx="5.2" ry="5.2" fill="var(--car-metal, #778889)"/>
+    <ellipse cx="40" cy="88" rx="2.4" ry="2.4" fill="var(--car-roof, #596d79)"/>
+    <ellipse cx="72" cy="88" rx="8" ry="8" fill="var(--car-line, #354f59)"/>
+    <ellipse cx="72" cy="88" rx="5.2" ry="5.2" fill="var(--car-metal, #778889)"/>
+    <ellipse cx="72" cy="88" rx="2.4" ry="2.4" fill="var(--car-roof, #596d79)"/>
+    <ellipse cx="278" cy="88" rx="8" ry="8" fill="var(--car-line, #354f59)"/>
+    <ellipse cx="278" cy="88" rx="5.2" ry="5.2" fill="var(--car-metal, #778889)"/>
+    <ellipse cx="278" cy="88" rx="2.4" ry="2.4" fill="var(--car-roof, #596d79)"/>
+    <ellipse cx="310" cy="88" rx="8" ry="8" fill="var(--car-line, #354f59)"/>
+    <ellipse cx="310" cy="88" rx="5.2" ry="5.2" fill="var(--car-metal, #778889)"/>
+    <ellipse cx="310" cy="88" rx="2.4" ry="2.4" fill="var(--car-roof, #596d79)"/>
+    <path d="M33 83h45l-1 4 -8 1 -6 -1h-13l-3 1h-9Z" fill="var(--car-line, #354f59)"/>
+    <path d="M40 84h9m8 0h7m5 0h5" fill="none" stroke="var(--car-metal, #778889)" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M271 83h45l-1 4 -8 1 -6 -1h-13l-3 1h-9Z" fill="var(--car-line, #354f59)"/>
+    <path d="M278 84h9m8 0h7m5 0h5" fill="none" stroke="var(--car-metal, #778889)" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>
+    <g>
+      <path d="M4 18Q5 8 17 6L333 6Q341 5 346 9L356 22L358 70L347 79L14 79Q3 78 2 70Z" fill="var(--car-cream, #f4e8ca)" stroke="var(--car-line, #354f59)" stroke-width="1.6"/>
+      <path d="M3 53H351V73L345 79H13Q4 78 3 71Z" fill="var(--car-mint, #539b94)"/>
+      <rect x="4" y="53" width="342" height="2.7" fill="var(--car-mintlit, #8ac6b2)"/>
+      <rect x="4" y="68" width="342" height="1.5" fill="var(--car-cream, #f4e8ca)"/>
+      <rect x="8" y="72" width="339" height="1" fill="var(--car-mintdark, #3a777b)" opacity=".64"/>
+      <path d="M9 78h335" fill="none" stroke="var(--car-mintdark, #3a777b)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M4 56H333V78H14Q5 78 4 71Z" fill="url(#uc-tram-enamel)"/>
+      <path d="M3 17Q4 7 15 3L329 2Q344 2 350 10L343 14H11Z" fill="var(--car-metal, #778889)" stroke="var(--car-line, #354f59)" stroke-width="1.3"/>
+      <path d="M8 10Q12 5 20 5L331 4Q338 4 342 7L331 8L19 10Z" fill="var(--car-cream, #f4e8ca)"/>
+      <path d="M6 14l331 -2" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M39 3l3 -7 5 -2h43l6 3 3 6Z" fill="var(--car-metal, #778889)" stroke="var(--car-line, #354f59)" stroke-width="1"/>
+      <path d="M46 -5h41" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M49 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M53 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M57 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M61 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M65 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M69 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M73 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M77 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M81 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M85 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M216 3l3 -7 5 -2h41l6 3 3 6Z" fill="var(--car-metal, #778889)" stroke="var(--car-line, #354f59)" stroke-width="1"/>
+      <path d="M223 -5h39" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M226 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M230 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M234 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M238 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M242 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M246 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M250 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M254 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M258 -2l-1 3" fill="none" stroke="var(--car-roof, #596d79)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M127 2v-4m37 3v-4M122 -2h50" fill="none" stroke="var(--car-line, #354f59)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M136 -2l24 -12 -28 -12m13 24l20 -11 -25 -14m-16 0h25" fill="none" stroke="var(--car-line, #354f59)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M132 -25h13" fill="none" stroke="var(--car-metal, #778889)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="11" y="21" width="25" height="28" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane11)">
+        <rect x="12" y="22" width="23" height="26" fill="url(#uc-tram-glass)"/>
+        <rect x="12" y="22" width="23" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M20 23v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M20 27l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="12" y="42" width="23" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M14 49v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M26.0 21h5.75l-12.5 28h-5.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M15 23h17" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="83" y="20" width="40" height="29" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane83)">
+        <rect x="84" y="21" width="38" height="27" fill="url(#uc-tram-glass)"/>
+        <rect x="84" y="21" width="38" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M92 22v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M92 26l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <path d="M108 22v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M108 26l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="84" y="42" width="38" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <g transform="translate(104.2 41) scale(1 1)">
+          <path d="M-5 -8Q-5 -15 0 -16Q7 -17 8 -10L6 -4L6 0L-6 0Q-8 -3 -5 -8Z" fill="#504453"/>
+          <path d="M-1 -13Q5 -14 6 -10L6 -8L8 -6L6 -5Q6 -2 3 -2L2 1L-2 0L0 -5Z" fill="#e2ba9a"/>
+          <path d="M-6 -9Q-6 -15 0 -16Q6 -16 7 -12Q5 -13 3 -12L5 -10Q1 -10 -1 -12L0 -9L-2 -7L-2 -3L-5 -2Z" fill="#504453"/>
+          <path d="M-4 -12q2 -3 5 -2" fill="none" stroke="#67616b" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M-2 -1Q1 0 3 -1Q8 1 9 7L9 13H-9Q-9 6 -6 2Z" fill="var(--car-coat, #344e60)"/>
+          <path d="M-3 -1L1 2L3 0L4 1L1 5L-5 1Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <path d="M107.0 20h9.200000000000001l-20.0 29h-8.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M87 22h32" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="126" y="20" width="40" height="29" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane126)">
+        <rect x="127" y="21" width="38" height="27" fill="url(#uc-tram-glass)"/>
+        <rect x="127" y="21" width="38" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M135 22v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M135 26l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <path d="M151 22v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M151 26l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="127" y="42" width="38" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <g transform="translate(147.2 41) scale(-1 1)">
+          <path d="M-5 -8Q-5 -15 0 -16Q7 -17 8 -10L6 -4L6 0L-6 0Q-8 -3 -5 -8Z" fill="#5b494a"/>
+          <path d="M-3 -12Q-10 -13 -8 -3Q-8 0 -11 3Q-4 3 -3 -4Z" fill="#5b494a"/>
+          <path d="M-1 -13Q5 -14 6 -10L6 -8L8 -6L6 -5Q6 -2 3 -2L2 1L-2 0L0 -5Z" fill="#e2ba9a"/>
+          <path d="M-6 -9Q-6 -15 0 -16Q6 -16 7 -12Q5 -13 3 -12L5 -10Q1 -10 -1 -12L0 -9L-2 -7L-2 -3L-5 -2Z" fill="#5b494a"/>
+          <path d="M-4 -12q2 -3 5 -2" fill="none" stroke="#897267" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M-2 -1Q1 0 3 -1Q8 1 9 7L9 13H-9Q-9 6 -6 2Z" fill="var(--car-cream, #f4e8ca)"/>
+          <path d="M-3 -1L1 2L3 0L4 1L1 5L-5 1Z" fill="var(--car-wall2, #b6c4bb)"/>
+        </g>
+        <path d="M150.0 20h9.200000000000001l-20.0 29h-8.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M130 22h32" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="169" y="20" width="39" height="29" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane169)">
+        <rect x="170" y="21" width="37" height="27" fill="url(#uc-tram-glass)"/>
+        <rect x="170" y="21" width="37" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M178 22v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M178 26l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <path d="M194 22v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M194 26l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="170" y="42" width="37" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M172 49v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M192.4 20h8.97l-19.5 29h-7.800000000000001Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M173 22h31" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="261" y="19" width="35" height="29" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane261)">
+        <rect x="262" y="20" width="33" height="27" fill="url(#uc-tram-glass)"/>
+        <rect x="262" y="20" width="33" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M270 21v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M270 25l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <path d="M286 21v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M286 25l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="262" y="41" width="33" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <g transform="translate(279.55 40) scale(1 1)">
+          <path d="M-5 -8Q-5 -15 0 -16Q7 -17 8 -10L6 -4L6 0L-6 0Q-8 -3 -5 -8Z" fill="#665151"/>
+          <path d="M-1 -13Q5 -14 6 -10L6 -8L8 -6L6 -5Q6 -2 3 -2L2 1L-2 0L0 -5Z" fill="#e2ba9a"/>
+          <path d="M-6 -9Q-6 -15 0 -16Q6 -16 7 -12Q5 -13 3 -12L5 -10Q1 -10 -1 -12L0 -9L-2 -7L-2 -3L-5 -2Z" fill="#665151"/>
+          <path d="M-4 -12q2 -3 5 -2" fill="none" stroke="#927566" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M-2 -1Q1 0 3 -1Q8 1 9 7L9 13H-9Q-9 6 -6 2Z" fill="var(--car-coat, #344e60)"/>
+          <path d="M-3 -1L1 2L3 0L4 1L1 5L-5 1Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <path d="M282.0 19h8.05l-17.5 29h-7.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M265 21h27" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="303" y="18" width="26" height="29" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane303)">
+        <rect x="304" y="19" width="24" height="27" fill="url(#uc-tram-glass)"/>
+        <rect x="304" y="19" width="24" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M312 20v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M312 24l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="304" y="40" width="24" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M306 47v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M318.6 18h5.98l-13.0 29h-5.2Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M307 20h18" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="40" y="17" width="39" height="60" rx="1.6" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="41" y="18" width="37" height="58" rx="1.3" fill="var(--car-cream, #f4e8ca)"/>
+      <rect x="41" y="53" width="37" height="24" fill="var(--car-mint, #539b94)"/>
+      <rect x="41" y="55" width="37" height="1.6" fill="var(--car-mintlit, #8ac6b2)"/>
+      <rect x="41" y="68" width="37" height="1.5" fill="var(--car-cream, #f4e8ca)"/>
+      <rect x="43" y="23" width="15" height="24" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane43)">
+        <rect x="44" y="24" width="13" height="22" fill="url(#uc-tram-glass)"/>
+        <rect x="44" y="24" width="13" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M52 25v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M52 29l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="44" y="40" width="13" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M46 47v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M52.0 23h3.45l-7.5 24h-3.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M47 25h7" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="46" y="60" width="9" height="1" rx="0.4" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="61" y="23" width="15" height="24" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane61)">
+        <rect x="62" y="24" width="13" height="22" fill="url(#uc-tram-glass)"/>
+        <rect x="62" y="24" width="13" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M70 25v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M70 29l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="62" y="40" width="13" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M64 47v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M70.0 23h3.45l-7.5 24h-3.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M65 25h7" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="64" y="60" width="9" height="1" rx="0.4" fill="var(--car-mintdark, #3a777b)"/>
+      <path d="M59.5 19v57" fill="none" stroke="var(--car-line, #354f59)" stroke-width="0.85" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M42 77h35" fill="none" stroke="var(--car-metal, #778889)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="215" y="17" width="39" height="60" rx="1.6" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="216" y="18" width="37" height="58" rx="1.3" fill="var(--car-cream, #f4e8ca)"/>
+      <rect x="216" y="53" width="37" height="24" fill="var(--car-mint, #539b94)"/>
+      <rect x="216" y="55" width="37" height="1.6" fill="var(--car-mintlit, #8ac6b2)"/>
+      <rect x="216" y="68" width="37" height="1.5" fill="var(--car-cream, #f4e8ca)"/>
+      <rect x="218" y="23" width="15" height="24" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane218)">
+        <rect x="219" y="24" width="13" height="22" fill="url(#uc-tram-glass)"/>
+        <rect x="219" y="24" width="13" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M227 25v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M227 29l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="219" y="40" width="13" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M221 47v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M227.0 23h3.45l-7.5 24h-3.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M222 25h7" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="221" y="60" width="9" height="1" rx="0.4" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="236" y="23" width="15" height="24" rx="3.2" fill="var(--car-line, #354f59)"/>
+      <g clip-path="url(#uc-tram-pane236)">
+        <rect x="237" y="24" width="13" height="22" fill="url(#uc-tram-glass)"/>
+        <rect x="237" y="24" width="13" height="3" fill="var(--car-inside, #c9c9a9)" opacity=".83"/>
+        <path d="M245 25v4.8" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M245 29l-1.8 3q1.8 1.5 3.6 0Z" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width=".7" opacity=".8"/>
+        <rect x="237" y="40" width="13" height="6" fill="var(--car-coat, #344e60)" opacity=".48"/>
+        <path d="M239 47v-7q0 -3 3 -3h3q2 0 3 3v7Z" fill="var(--car-coat, #344e60)" opacity=".55"/>
+        <path d="M245.0 23h3.45l-7.5 24h-3.0Z" fill="var(--car-glasslit, #93b6b6)" opacity=".2"/>
+        <path d="M240 25h7" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="0.65" stroke-opacity="0.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <rect x="239" y="60" width="9" height="1" rx="0.4" fill="var(--car-mintdark, #3a777b)"/>
+      <path d="M234.5 19v57" fill="none" stroke="var(--car-line, #354f59)" stroke-width="0.85" stroke-opacity="0.88" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M217 77h35" fill="none" stroke="var(--car-metal, #778889)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="298.7" y="16" width="1.1" height="59" fill="var(--car-mintdark, #3a777b)" opacity=".58"/>
+      <rect x="324" y="50" width="1.5" height="5" rx="0.6" fill="var(--car-metal, #778889)"/>
+      <rect x="138" y="9" width="40" height="8" rx="1" fill="var(--car-line, #354f59)"/>
+      <text x="158" y="15.2" font-family="system-ui,sans-serif" font-size="6" fill="#f9d797" text-anchor="middle">轻 轨</text>
+      <g transform="translate(130 60.5) scale(0.94)">
+        <g transform="rotate(0)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(72)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(144)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(216)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(288)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+      </g>
+      <g transform="translate(137 58) scale(0.42)">
+        <g transform="rotate(0)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(72)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(144)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(216)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+        <g transform="rotate(288)">
+          <path d="M0 0Q-3 -2 -2 -5L-1 -7L0 -6L1 -7Q4 -3 0 0Z" fill="var(--car-cream, #f4e8ca)"/>
+        </g>
+      </g>
+      <text x="143" y="63.5" font-family="system-ui,sans-serif" font-size="4.8" fill="var(--car-cream, #f4e8ca)" font-weight="650" letter-spacing=".7">SAKURA TRAM</text>
+      <text x="16" y="63.5" font-family="system-ui,sans-serif" font-size="6" fill="var(--car-cream, #f4e8ca)" font-weight="700" letter-spacing=".5">07</text>
+      <rect x="21" y="74.4" width="13" height="1.1" rx="0.5" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="93" y="74.4" width="13" height="1.1" rx="0.5" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="181" y="74.4" width="13" height="1.1" rx="0.5" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="270" y="74.4" width="13" height="1.1" rx="0.5" fill="var(--car-mintdark, #3a777b)"/>
+      <path d="M327 7Q337 1 348 1L363 2Q373 3 378 12Q386 26 389 47L391 66Q391 77 382 80L349 81Q340 80 335 74L332 47Z" fill="var(--car-mint, #539b94)" stroke="var(--car-line, #354f59)" stroke-width="1.5"/>
+      <path d="M329 9Q337 3 347 3H361Q369 3 374 9L382 24Q386 36 386 48L336 50L332 24Z" fill="var(--car-cream, #f4e8ca)"/>
+      <path d="M334 13Q337 7 346 7L364 8Q372 9 375 17L383 41Q384 45 379 47L343 47Q337 46 337 40Z" fill="var(--car-line, #354f59)"/>
+      <path d="M340 20L371 19Q374 20 375 24L380 40Q381 43 378 44L345 44Q341 44 341 41Z" fill="url(#uc-tram-windshield)"/>
+      <path d="M350 21h14l-14 22h-6ZM368 21h4l-13 22h-5Z" fill="var(--car-glasslit, #93b6b6)" opacity=".38"/>
+      <path d="M342 43l24 -10m-16 10l18 -7" fill="none" stroke="var(--car-line, #354f59)" stroke-width="0.95" stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="355.5" y="16.7" font-family="system-ui,sans-serif" font-size="6.7" fill="#ffdb8a" text-anchor="middle" font-weight="700">轻轨</text>
+      <path d="M335 50Q357 54 387 49L389 55Q360 60 337 55Z" fill="var(--car-mintlit, #8ac6b2)"/>
+      <path d="M337 60Q362 65 389 58L389 67Q361 73 339 67Z" fill="var(--car-mintdark, #3a777b)"/>
+      <rect x="340.7" y="60.2" width="9" height="5" rx="1.7" fill="var(--car-line, #354f59)"/>
+      <rect x="341.7" y="61" width="7" height="3.4" rx="1.2" fill="var(--car-headlight, #ffe8aa)"/>
+      <rect x="375.8" y="59.2" width="9" height="5" rx="1.7" fill="var(--car-line, #354f59)"/>
+      <rect x="376.8" y="60" width="7" height="3.4" rx="1.2" fill="var(--car-headlight, #ffe8aa)"/>
+      <path d="M342 71q22 5 45 -1" fill="none" stroke="var(--car-cream, #f4e8ca)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M338 75Q360 82 389 73L386 79Q369 86 346 81Z" fill="var(--car-roof, #596d79)"/>
+      <rect x="359" y="76" width="10" height="2" rx="0.6" fill="var(--car-line, #354f59)"/>
+      <ellipse cx="380" cy="62" rx="13" ry="8" fill="url(#uc-tram-lamp)" opacity="0.88" class="tram-lamp"/>
+      <ellipse cx="345" cy="63" rx="10" ry="7" fill="url(#uc-tram-lamp)" opacity="0.8" class="tram-lamp"/>
+      <path d="M381 62l54 -1 22 12 -76 -9Z" fill="url(#uc-tram-beam)" opacity=".32" class="tram-lamp"/>
+    </g>
+  </g>
+</svg>

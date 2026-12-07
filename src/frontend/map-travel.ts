@@ -1,4 +1,4 @@
-import { getNovelTravelQuote, getNovelWalkQuote, getNovelBikeQuote, isWalkableTrip, isBikeableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
+import { getNovelTravelQuote, getNovelTramQuote, getNovelWalkQuote, getNovelBikeQuote, isWalkableTrip, isBikeableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
 import { TRAINING_TRAVEL_MULTIPLIER, TRAINING_TRAVEL_SAVINGS } from '../runtime/neighborhood-gym';
 import { bicycleEquipped } from '../runtime/equipment';
 import { internationalConnections, type InternationalLeg } from '../runtime/california';
@@ -26,10 +26,10 @@ function tripEnergy(q:NovelTravelQuote){
  return q.energyCost<q.calculatedEnergyCost?`${text}；精力不足仍可前往，实际扣除 ${formatGameNumber(q.energyCost)}`:text;
 }
 export function mapTrip(m:ShellModel,id:string){
- if(!known.has(id))return {blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events']};
+ if(!known.has(id))return {blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events'],mobility:undefined as NovelTravelQuote['mobility']};
  const q=getNovelTravelQuote(m.state,id),open=!q.alreadyThere&&!q.blockedReason;
  return {blocked:q.alreadyThere?'当前地点':q.blockedReason||'',minutes:q.minutes,fare:q.fare,energy:q.energyCost,
-  costs:open?tripCosts(q):'',energyNote:open?tripEnergy(q):'',events:open?q.events:[]};
+  costs:open?tripCosts(q):'',energyNote:open?tripEnergy(q):'',events:open?q.events:[],mobility:q.mobility};
 }
 /** Walking is offered only for trips inside Tokyo that would cost a fare; undefined hides the button. */
 export function mapWalk(m:ShellModel,id:string){
@@ -46,9 +46,16 @@ export function mapBike(m: ShellModel, id: string) {
  const q = getNovelBikeQuote(s, id);
  return { blocked: q.blockedReason || '', minutes: q.minutes, fare: 0, energy: q.energyCost, regularTraining: q.regularTraining===true };
 }
-export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,mode?: 'walk' | 'bike'){
+export function mapTram(m:ShellModel,id:string) {
+ const s=m.state;
+ if(!known.has(id)||id===s.locationId)return undefined;
+ const q=getNovelTramQuote(s,id);
+ if(q.mobility?.mode!=='tram')return undefined;
+ return {blocked:q.blockedReason||'',fare:q.fare,minutes:q.minutes,energy:q.energyCost,...q.mobility};
+}
+export async function submitMapTrip(m:ShellModel,a:ShellActions,id:string,mode?: 'walk' | 'bike' | 'tram'){
  if(m.busy)return false;
- const trip=mode==='bike'?mapBike(m,id):mode==='walk'?mapWalk(m,id):mapTrip(m,id);
+ const trip=mode==='tram'?mapTram(m,id):mode==='bike'?mapBike(m,id):mode==='walk'?mapWalk(m,id):mapTrip(m,id);
  if(!trip||trip.blocked)return false;
  return runInteraction(m,a,{type:'novel_travel',locationId:id,...(mode?{mode}:{})});
 }

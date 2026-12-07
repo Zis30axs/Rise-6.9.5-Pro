@@ -6,6 +6,12 @@ import { CAFE_DAILY_SPECIAL_ID } from '../runtime/margo-cafe-menu';
 import { locationServiceCatalog } from '../runtime/location-services';
 import { lawCases } from '../runtime/law-career';
 
+export function newTramJourneys(before: WorldState, after: WorldState) {
+  const known = new Set(before.journal.map(entry => entry.id));
+  return after.journal.flatMap(entry => entry.tram && !known.has(entry.id)
+    ? [{ id: entry.id, journey: entry.tram }] : []);
+}
+
 export const INTERACTION_DURATION_MS = 1200;
 export const INTERACTION_EVENT_PROBABILITY = .8;
 
@@ -28,7 +34,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
     case 'cook_cancel': return '离开厨房';
     case 'cook_settle': return '停下指针';
     case 'gift_item': return `赠送${getStoreItem(action.itemId, owner)?.name ?? '物品'}`;
-    case 'novel_travel': return `${action.mode === 'bike' ? '骑车' : ''}前往${locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
+    case 'novel_travel': return `${action.mode === 'bike' ? '骑车' : action.mode === 'tram' ? '搭轻轨' : action.mode === 'walk' ? '步行' : ''}前往${locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
     case 'enter_interior': return `进入${campusInteriors.find(room => room.id === action.roomId)?.label ?? '室内'}`;
     case 'leave_interior': return '离开房间';
     case 'interior_interact': return campusInteriors.flatMap(room => room.interactions).find(item => item.id === action.interactionId)?.label ?? '室内互动';

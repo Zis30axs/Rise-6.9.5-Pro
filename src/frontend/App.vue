@@ -80,6 +80,7 @@ import IdentityCardPanel from './IdentityCardPanel.vue';
 import PersonRelationsPanel from './PersonRelationsPanel.vue';
 import DebugPanel from './DebugPanel.vue';
 import InteractionOverlay from './InteractionOverlay.vue';
+import TramArrival from './TramArrival.vue';
 import { runInteraction } from './interaction-action';
 import { completeLocationService, packageLocationService } from './location-service-action';
 import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
@@ -175,7 +176,7 @@ function switchToOtherSide(target: ProtagonistId) {
 watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
-watch(currentProtagonist, protagonist => { menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
+watch(currentProtagonist, protagonist => { props.model.tramArrivals = []; menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
 type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'me';
 type ReadingMode = 'compact' | 'expanded';
@@ -1865,6 +1866,8 @@ onBeforeUnmount(() => {
       </section>
     </div>
     <InteractionOverlay v-if="soyoScene?.phase !== 'playing'" :model="model" :actions="actions" />
+    <TramArrival v-if="model.tramArrivals?.length" v-show="!model.interaction && !switchingLease"
+      :key="model.tramArrivals[0].id" :journey="model.tramArrivals[0].journey" @finished="model.tramArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />
     <AcademicSetup v-if="!model.state.academics" :model="model" :actions="actions" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />

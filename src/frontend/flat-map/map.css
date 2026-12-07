@@ -208,3 +208,13 @@
 .fm-area-label{fill:#c5e9d3;stroke:#233a36;stroke-width:3;paint-order:stroke;stroke-linejoin:round;font-size:12px;font-weight:700}
 .fm-area-label.is-detail{font-size:10px;font-weight:600}
 .fm[data-fm-theme=day] .fm-area-label{fill:#235343;stroke:#e8f3e9}
+
+.fm-mobility-panel{position:absolute;z-index:6;right:10px;bottom:54px;display:flex;gap:4px;background:#17252e;border:1px solid #52606a;border-radius:12px;padding:4px}
+.fm-mobility-panel [aria-pressed=true]{border-color:#9bd9b7;color:#bce8cd}
+.fm[data-fm-theme=day] .fm-mobility-panel{background:#f4f8f5;border-color:#b9c9c0}
+.fm[data-fm-theme=day] .fm-mobility-panel [aria-pressed=true]{background:#dbefe4;border-color:#75ab8e}
+.fm .fm-tram:not(:disabled){background:#eeb5d3;color:#412036}
+.fm-tram-quote{color:#edb8d6}
+.fm[data-fm-theme=day] .fm-tram-quote{color:#874064}
+.fm .fm-route-preview{font-size:12px;min-height:32px}
+@media(max-width:650px){.fm .fm-location-tools button{padding:0 8px}.fm-mobility-panel{bottom:51px}}

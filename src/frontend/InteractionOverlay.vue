@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from './types';
+import TramProgress from './TramProgress.vue';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; inline?: boolean }>();
 const anchor = ref<HTMLElement>();
@@ -43,7 +44,8 @@ onBeforeUnmount(() => { previousFocus = null; });
     <section ref="dialog" class="interaction-dialog" :role="inline ? 'group' : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
       <header><small>此刻的行动</small><button type="button" aria-label="取消本次交互" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button></header>
       <h2 id="uc-interaction-heading">{{ interaction.label }}</h2>
-      <div class="interaction-progress" :class="{ 'is-generating': interaction.phase === 'generating' }" role="progressbar" aria-label="交互进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress" data-interaction-progress><span :style="{ width: progress + '%' }"></span></div>
+      <TramProgress v-if="interaction.tram" :journey="interaction.tram" :progress="progress" />
+      <div v-else class="interaction-progress" :class="{ 'is-generating': interaction.phase === 'generating' }" role="progressbar" aria-label="交互进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress" data-interaction-progress><span :style="{ width: progress + '%' }"></span></div>
       <template v-if="interaction.phase === 'choice'">
         <p class="interaction-question">{{ interaction.detail ?? '似乎出现了不同寻常的事……' }}<br>需要继续吗？</p>
         <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">否，正常进行</button><button type="button" class="interaction-primary" data-interaction-accept @click="actions.resolveInteraction?.(true)">是，继续看看</button></div>

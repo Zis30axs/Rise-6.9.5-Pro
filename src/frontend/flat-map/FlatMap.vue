@@ -2,9 +2,11 @@
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { sandboxReady, setMapMode } from './preference';
-import { mapDepartures, mapTrip, mapWalk, mapBike, submitMapTrip } from '../map-travel';
+import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
+import TokyoMobilityLayers from './TokyoMobilityLayers.vue';
+import { planTokyoTram, tokyoWalkRestriction } from '../../runtime/tokyo-mobility';
 import { showCampusPin, tokyoAreaLabels } from './tokyo-areas';
 import MapPersonSearch from '../MapPersonSearch.vue';
 import MapCharacterAvatar from '../MapCharacterAvatar.vue';
@@ -45,6 +47,7 @@ const macroGroups = [
   { id: 'global', label: '全球总览', items: ['world'] as Region[] },
 ];
 const showBuildings = ref(true), showRoads = ref(true);
+const mobilityPanel = ref(false), showRail = ref(false), showFoot = ref(false), previewTram = ref(false);
 
 const stage = ref<HTMLElement>(), svg = ref<SVGSVGElement>(), size = ref({ w: 680, h: 440 });
 const center = ref({ x: 0, y: 0 }), zoom = ref(1);
@@ -67,6 +70,8 @@ const chosenBg = computed(() => {
 });
 const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
 const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
+const tram = computed(() => chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
+const footOnly = computed(() => chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
 const bike = computed(() => chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
 const opening = computed(() => {
   const status = chosen.value?.kind === 'place' ? getLocationStatus(chosen.value.id, props.model.state.clock) : null;
@@ -213,7 +218,10 @@ const routeOrigin = computed(() => routeFrom.value && positionOf(routeFrom.value
 const routeSvgPath = computed(() => {
   const origin = routeOrigin.value;
   if (!chosen.value || !origin || origin.region !== region.value || chosen.value.id === origin.pin.id || (!routeFrom.value && chosen.value.id === here.value)) return '';
-  const pts = solveRoutePath(region.value, origin.pin.id, chosen.value.id);
+  const restriction = region.value === 'tokyo' ? tokyoWalkRestriction(origin.pin.id, chosen.value.id) : null;
+  if (restriction && !restriction.canWalk) return '';
+  const rail = region.value === 'tokyo' && previewTram.value ? planTokyoTram(origin.pin.id, chosen.value.id) : null;
+  const pts = restriction?.points ?? rail?.points ?? solveRoutePath(region.value, origin.pin.id, chosen.value.id);
   if (pts.length < 2) return '';
   return 'M' + pts.map(([x, y]) => `${(x - center.value.x) * scale.value + size.value.w / 2},${(y - center.value.y) * scale.value + size.value.h / 2}`).join(' L');
 });
@@ -241,10 +249,10 @@ function reset() {
 }
 function setRegion(r: Region) {
   if (!choices.value.includes(r)) return;
-  region.value = r; regionOpen.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
+  region.value = r; regionOpen.value = false; mobilityPanel.value = false; previewTram.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
 }
 function focus(pin: Pin) {
-  selected.value = pin.id; bounded(pin.x, pin.y);
+  selected.value = pin.id; previewTram.value = false; bounded(pin.x, pin.y);
   zoom.value = Math.max(zoom.value, region.value === 'world' ? 1.1 : region.value === 'tokyo' ? 3.2 : 2.1);
   directory.value = null; query.value = '';
 }
@@ -294,10 +302,10 @@ function choose(p: Pin) {
   if (p.kind === 'region') { setRegion(p.id as Region); return; }
   focus(p);
 }
-async function depart(mode?: 'walk' | 'bike') {
+async function depart(mode?: 'walk' | 'bike' | 'tram') {
   const p = chosen.value;
   if (!p || p.kind !== 'place' || sending.value || props.model.busy) return;
-  const option = mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
+  const option = mode === 'tram' ? tram.value : mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
   if (!option || option.blocked) return;
   sending.value = true;
   try { if (await submitMapTrip(props.model, props.actions, p.id, mode)) emit('travelled'); }
@@ -426,12 +434,15 @@ const catChips = [
 
         <svg ref="svg" class="fm-svg" :viewBox="'0 0 ' + size.w + ' ' + size.h" role="img" :aria-label="sheet.name + '地点图'"
              @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel">
-          <MapLayers :sheet="sheet" :theme="theme" :show-buildings="showBuildings" :streets="campusLink" :detail="scale >= 1.7" :transform="matrix"/>
+          <MapLayers :sheet="sheet" :theme="theme" :show-buildings="showBuildings" :streets="campusLink && !showFoot" :detail="scale >= 1.7" :transform="matrix"/>
+
+          <TokyoMobilityLayers v-if="region === 'tokyo' && (showRail || showFoot)"
+                               :day="theme === 'day'" :rail="showRail" :walk="showFoot" :scale="scale" :transform="matrix"/>
 
           <!-- Active Route Polyline -->
           <g v-if="routeSvgPath" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
             <path :d="routeSvgPath" stroke="rgba(231,197,132,0.34)" stroke-width="9"/>
-            <path :d="routeSvgPath" stroke="#e7c584" stroke-width="3.6" stroke-dasharray="6 5"/>
+            <path :d="routeSvgPath" :stroke="previewTram ? '#e794b9' : '#e7c584'" stroke-width="3.6" stroke-dasharray="6 5"/>
           </g>
 
           <!-- Angled Street Labels -->
@@ -487,7 +498,13 @@ const catChips = [
           <button type="button" aria-label="缩小地图" @click="changeZoom(1 / 1.5)">−</button>
           <button type="button" aria-label="全图" title="全图" @click="filterGroup(''); reset()">⛶</button>
         </div>
+        <div v-if="region === 'tokyo' && mobilityPanel" class="fm-mobility-panel" aria-label="地图线路">
+          <button type="button" :aria-pressed="showRail" @click="showRail = !showRail">轻轨</button>
+          <button type="button" :aria-pressed="showFoot" @click="showFoot = !showFoot">步行线</button>
+        </div>
         <div class="fm-location-tools">
+          <button v-if="region === 'tokyo'" type="button" class="fm-bar-btn" :aria-expanded="mobilityPanel"
+                  @click="mobilityPanel = !mobilityPanel">线路</button>
           <button ref="personSearchButton" type="button" class="fm-bar-btn" :class="{ active: directory === 'people' }"
                   :aria-expanded="directory === 'people'" @click="togglePersonSearch">找人物</button>
           <button type="button" class="fm-locate" :disabled="!actual" @click="locate">⊿ 我的位置</button>
@@ -533,7 +550,7 @@ const catChips = [
           </div>
         </div>
 
-        <div v-else-if="chosen" class="fm-detail" :data-has-bike="bike ? true : undefined">
+        <div v-else-if="chosen" class="fm-detail" :data-has-bike="bike || tram ? true : undefined">
           <div class="fm-detail-head">
             <div class="fm-detail-titles">
               <small>{{ [chosen.group, chosen.sub || (chosen.kind === 'sight' ? '观景点' : '地点')].filter(Boolean).join(' · ') }}</small>
@@ -542,6 +559,11 @@ const catChips = [
                 {{ quote.blocked || ('约 ' + quote.minutes + ' 分钟 · 精力 −' + formatGameNumber(quote.energy) + (quote.fare ? ' · ¥' + quote.fare : '')) }}
               </p>
               <p v-else class="fm-quote">观景地标 · 仅供浏览</p>
+              <p v-if="tram" class="fm-quote fm-tram-quote" data-tram-quote>
+                {{ tram.blocked || ('轻轨约 ' + tram.minutes + ' 分钟 · ¥' + tram.fare + ' · ' + (tram.walkingMinutes ? '步行 ' + tram.walkingMinutes + ' 分钟，精力 −' + formatGameNumber(tram.energy) : '不耗精力')) }}
+                <template v-if="tram.transfers"> · 换乘 {{ tram.transfers }} 次</template>
+              </p>
+              <p v-if="footOnly?.canWalk" class="fm-desc">{{ footOnly.message }}</p>
               <p v-if="walk" class="fm-quote fm-walk-quote" data-walk-quote>
                 {{ walk.blocked === '精力不足' ? '步行需精力 ' + formatGameNumber(walk.energy) + ' · 精力不足' : walk.blocked || ('步行约 ' + walk.minutes + ' 分钟 · 精力 −' + formatGameNumber(walk.energy) + ' · 不花钱') }}<template v-if="walk.regularTraining"> · 规律训练</template>
               </p>
@@ -551,7 +573,7 @@ const catChips = [
             </div>
             <div class="fm-detail-cta">
               <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
-                {{ chosen.id === here ? '当前在此' : '前往此地' }} <span>→</span>
+                {{ chosen.id === here ? '当前在此' : footOnly?.canWalk ? '步行前往' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">
@@ -561,6 +583,12 @@ const catChips = [
               </span>
               <button v-if="bike" class="fm-go fm-bike" type="button" data-bike :title="bike.blocked || undefined"
                 :disabled="!!bike.blocked || model.busy || sending" @click="depart('bike')">骑车前往 <span>→</span></button>
+              <button v-if="tram" class="fm-go fm-tram" type="button" data-tram
+                      :disabled="!!tram.blocked || model.busy || sending" @click="depart('tram')">搭轻轨 <span>→</span></button>
+              <button v-if="tram && !tram.blocked" class="fm-route-preview" type="button"
+                      :aria-pressed="previewTram" @click="previewTram = !previewTram">看轻轨路线</button>
+              <button v-if="footOnly && !footOnly.canWalk" type="button" class="fm-route-preview"
+                      @click="locatePlace(footOnly.entrance)">查看{{ footOnly.label }}</button>
               <button type="button" class="fm-expand-btn" @click="sheetExpanded = !sheetExpanded">
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>

@@ -1,3 +1,4 @@
+import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { parseSavedTurnSummary } from './turn-summary';
@@ -24,7 +25,7 @@ import { protagonistOpening, protagonistOpeningJournal } from './viewpoint-openi
 import { applyWeeklySummary, captureNewJournalEvidence, recordWeeklyStory, settleWeeklyMemory } from './weekly-memory';
 import { recordProtagonistNarrative } from './protagonist-narrative';
 import { commitOtherSideEvents } from './other-side';
-import type { AcademicState, GeneratedStory, InteriorPresence, Location, PlayerState, ScenePresence, StoryAction, TransitState, WorldAction, WorldState, InteractionEventRateState } from '../frontend/types';
+import type { AcademicState, GeneratedStory, InteriorPresence, Location, PlayerState, ScenePresence, StoryAction, TramJourney, TransitState, WorldAction, WorldState, InteractionEventRateState } from '../frontend/types';
 import { INTERACTION_EVENT_HISTORY_LIMIT } from './interaction-event-rate';
 import { parseAutonomousSmsState } from './autonomous-sms';
 import { applyMargoCafeGift, parseMargoCafeState } from './margo-cafe';
@@ -133,6 +134,7 @@ export interface NovelTravelQuote {
   conditionMultiplier: number;
   calculatedEnergyCost: number;
   regularTraining?: true;
+  mobility?: { mode: 'tram' | 'trail'; walkingMinutes: number; transfers: number; label: string };
   energyCost: number;
   foodEnergyCost: number;
   satietyCost: number;
@@ -150,6 +152,77 @@ function travelVehicle(locationId: string, destinationId: string, requested?: st
   return selectTravelVehicle(origin, destination, requested);
 }
 
+/** Settle local rail and marked footpaths with the same quote used by the map. */
+function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 'trail', authority?: WorldState,
+  owner = activeProtagonistId(state, authority)) {
+  let next = parseStateCore(state, true);
+  const departure = { ...next.player };
+  const conditionMultiplier = Math.round(Math.max(.5, Math.min(1.5, (350 - departure.health - departure.satiety + departure.stress) / 300))
+    * getIllnessDebuffs(departure).travelEnergyMultiplier * 100) / 100;
+  const quote: NovelTravelQuote = { minutes: 0, baseEnergyCost: 0, baseEnergyMultiplier: .1, conditionMultiplier,
+    calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [],
+    alreadyThere: false, blockedReason: null };
+  try {
+    const from = state.interior?.roomId ?? state.locationId;
+    if (from === locationId) { quote.alreadyThere = true; return { next, quote }; }
+    if (locationId === 'court-hearing' || !novelDestinations.some(dest => dest.id === locationId))
+      throw new Error('不存在可直接到达的地图目的地。');
+    const restriction = tokyoWalkRestriction(from, locationId);
+    if (restriction && (!restriction.canWalk || mode === 'tram')) throw new Error(restriction.message);
+    const trip = mode === 'tram' ? planTokyoTram(from, locationId) : null;
+    if (mode === 'trail' && !restriction?.canWalk || mode === 'tram' && !trip)
+      throw new Error(mode === 'tram' ? '附近没有可用的轻轨联程。' : '这两个地点不在同一条专用步道上。');
+    const walkingMinutes = trip?.walkMinutes ?? restriction!.minutes;
+    const minutes = trip?.minutes ?? walkingMinutes;
+    quote.fare = trip?.fare ?? 0; quote.minutes = minutes;
+    quote.mobility = { mode, walkingMinutes, transfers: trip?.transfers ?? 0,
+      label: trip ? `${trip.from.name} → ${trip.to.name}` : restriction!.name };
+    if (trip) quote.rides = trip.legs.map((leg,i) => ({ vehicleId: leg.line, fromStopId: leg.from, toStopId: leg.to,
+      minutes: leg.minutes, fare: i === 0 ? trip.fare : 0 }));
+    const fit = gymTrainingProgress(state, owner).active;
+    if (walkingMinutes && fit) quote.regularTraining = true;
+    const raw = walkingMinutes * (mode === 'trail' ? .18 : .12);
+    quote.baseEnergyCost = raw * 10;
+    quote.calculatedEnergyCost = walkingMinutes ? Math.round((raw * conditionMultiplier + outdoorEnergyDrain(resolveWeather(state).id))
+      * (fit ? TRAINING_TRAVEL_MULTIPLIER : 1) * 100) / 100 : 0;
+    quote.energyCost = quote.calculatedEnergyCost;
+    if (departure.balance < quote.fare) throw new Error(`余额不足，本次轻轨需要 ${quote.fare} 日元。`);
+    if (energyUnits(departure.energy) < energyUnits(quote.energyCost)) throw new Error('精力不足');
+    const room = getCampusInterior(locationId);
+    const target = room?.parentLocationId ?? locationId;
+    const stop = transitStops.find(s => s.locationId === target);
+    const point = stop ?? sceneLandmarks.find(l => sceneLocationId(l.id) === target);
+    if (!point) throw new Error('此地点没有可用的到达位置。');
+    const seed = next.scene?.seed ?? 'novel-world-v1';
+    next.interior = null;
+    advance(next, minutes);
+    next.scene = { ...sceneCoordinates(point.x, point.z, stop?.yaw ?? 0), seed, encounterId: null };
+    next.locationId = target;
+    if (room) {
+      next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
+      next = reduceLegacyState(next, {type:'enter_interior',roomId:room.id}, authority, owner);
+    }
+    quote.foodEnergyCost = departure.foodEnergy - next.player.foodEnergy;
+    quote.satietyCost = departure.satiety - next.player.satiety;
+    next.player = { ...next.player, balance:departure.balance - quote.fare,
+      energy:dailyEnergyAfter(adjustEnergy(departure.energy,-quote.energyCost),state.clock.day,next.clock.day) };
+    if (walkingMinutes) {
+      const exposed = applyOutdoorHealth(next.player, outdoorHealthExposure(resolveWeather(state),
+        exposureSeed(state.clock, 'travel', `${from}>${locationId}`), fit ? TRAINING_EXPOSURE_MULTIPLIER : 1));
+      next.player = exposed.player;
+      if(exposed.log)note(next,exposed.log);
+    }
+    const destination = novelDestinations.find(d => d.id === locationId)!.name;
+    const description = trip ? `搭乘轻轨${[...new Set(trip.legs.map(l=>l.line))].join('、')}，${trip.transfers ? `换乘 ${trip.transfers} 次，` : ''}车费 ¥${quote.fare}`
+      : `沿${restriction!.name}步行，没有花车费`;
+    note(next, `${description}，耗时 ${quote.minutes} 分钟，抵达${destination}。`, undefined,
+      trip ? { from: trip.from.name, to: trip.to.name, departureHour: state.clock.hour, weather: resolveWeather(state).id } : undefined);
+  } catch (error) {
+    quote.blockedReason = error instanceof Error ? error.message : '无法规划本次出行。';
+  }
+  return {next,quote};
+}
+
 /** Both preview and commit execute the same deterministic plan on a private clone. */
 function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, allowTraining = true, owner = activeProtagonistId(state, authority)) {
   let next = parseStateCore(state, true);
@@ -160,6 +233,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
   const conditionNumerator = Math.min(450, Math.max(150, 350 - departure.health - departure.satiety + departure.stress));
   const conditionMultiplier = Math.round((conditionNumerator / 300) * debuffs.travelEnergyMultiplier * 100) / 100;
   const quote: NovelTravelQuote = { minutes: 0, baseEnergyCost: 0, baseEnergyMultiplier: 0.1, conditionMultiplier, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [], alreadyThere: false, blockedReason: null };
+  if (tokyoWalkRestriction(state.interior?.roomId ?? state.locationId, locationId))
+    return planTokyoLocal(state, locationId, 'trail', authority, owner);
   // Exiting an already visited room is free and must retain its real exterior pose;
   // never teleport the player back to a distant bus stop on a same-district exit.
   if (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId) {
@@ -293,6 +368,8 @@ const walkArea = (id: string) => getCampusInterior(id)?.parentLocationId ?? id;
 
 /** Walking stays inside Tokyo's city districts: no far cities and no Takao outskirts. */
 export function isWalkableTrip(fromId: string, toId: string): boolean {
+  const restriction = tokyoWalkRestriction(fromId,toId);
+  if (restriction) return restriction.canWalk;
   return [fromId, toId].every(id => {
     const area = walkArea(id);
     return !isInternationalLocation(area) && !isBeijingLocation(area) && !isParisLocation(area) && !walkFarAreaIds.has(area);
@@ -307,12 +384,18 @@ const bikeArea = (id: string) => {
 /** City streets and the Takao foothill, never the trail to the summit or a cross-city leg. */
 export function isBikeableTrip(fromId: string, toId: string): boolean {
   return fromId !== toId && walkArea(fromId) !== toId
-    && !getCampusInterior(toId) && bikeArea(fromId) && bikeArea(toId);
+    && !tokyoWalkRestriction(fromId,toId) && !getCampusInterior(toId) && bikeArea(fromId) && bikeArea(toId);
 }
 
 /** Share route validation, arrival and expenditure between walking and cycling. */
 function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk', owner = activeProtagonistId(state, authority)) {
   const cycling = mode === 'bike';
+  const restriction = tokyoWalkRestriction(state.interior?.roomId ?? state.locationId, locationId);
+  if (restriction) {
+    const planned = planTokyoLocal(state, locationId, 'trail', authority, owner);
+    if (cycling) planned.quote.blockedReason = restriction.message;
+    return planned;
+  }
   const ride = planNovelTravel(state, locationId, vehicleId, authority, false, owner);
   const base = ride.quote;
   if (!cycling && (base.alreadyThere || (state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId))) return ride;
@@ -376,6 +459,10 @@ export function getNovelWalkQuote(state: WorldState, locationId: string): NovelT
 
 export function getNovelBikeQuote(state: WorldState, locationId: string): NovelTravelQuote {
   return planNovelSelfPowered(legacyView(state), locationId, travelVehicle(state.locationId, locationId), state, 'bike').quote;
+}
+
+export function getNovelTramQuote(state: WorldState, locationId: string): NovelTravelQuote {
+  return planTokyoLocal(legacyView(state), locationId, 'tram', state).quote;
 }
 
 export interface RouteOutlook {
@@ -981,8 +1068,14 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       return { id: id(item.id, `${path}.id`), title: text(item.title, `${path}.title`, 200), locationId: place(item.locationId, `${path}.locationId`), time: time(item.time, `${path}.time`), done: boolean(item.done, `${path}.done`) };
     }),
     journal: list(state.journal, 'journal', STATE_LIMITS.journal, (value, path) => {
-      const item = object(value, ['id', 'text', 'at'], path);
-      return { id: id(item.id, `${path}.id`), text: text(item.text, `${path}.text`, 1000), at: text(item.at, `${path}.at`, 40) };
+      const hasTram = value != null && typeof value === 'object' && Object.hasOwn(value, 'tram');
+      const item = object(value, hasTram ? ['id', 'text', 'at', 'tram'] : ['id', 'text', 'at'], path);
+      const entry = { id: id(item.id, `${path}.id`), text: text(item.text, `${path}.text`, 1000), at: text(item.at, `${path}.at`, 40) };
+      if (!hasTram) return entry;
+      const ride = object(item.tram, ['from', 'to', 'departureHour', 'weather'], path + '.tram');
+      if (typeof ride.weather !== 'string' || !isWeatherId(ride.weather)) return invalid(path + '.tram.weather');
+      return { ...entry, tram: { from: text(ride.from, path + '.tram.from', 80), to: text(ride.to, path + '.tram.to', 80),
+        departureHour: number(ride.departureHour, path + '.tram.departureHour', 0, 23), weather: ride.weather } };
     }),
     story: retainStoryHistory(list(state.story, 'story', STATE_LIMITS.story, (value, path) => {
       const hasParticipants = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'participantIds');
@@ -1526,13 +1619,13 @@ function advance(state: WorldState, minutes: number) {
   if (state.clock.day > startDay) state.player = applyWeatherForElapsedDays(state.player, startDay, state.clock.day);
   clearIndoorEncounter(state);
 }
-function note(state: WorldState, message: string, stableId?: string) {
+function note(state: WorldState, message: string, stableId?: string, tram?: TramJourney) {
   const prefix = `entry-${state.clock.day}-${state.clock.hour}-${state.clock.minute}-`;
   const occupied = new Set(state.journal.map(entry => entry.id));
   let sequence = 1;
   while (occupied.has(`${prefix}${sequence}`)) sequence++;
   const at = `第 ${state.clock.day} 天 ${String(state.clock.hour).padStart(2, '0')}:${String(state.clock.minute).padStart(2, '0')}`;
-  const entries = [...state.journal, { id: stableId ?? `${prefix}${sequence}`, text: message, at }];
+  const entries = [...state.journal, { id: stableId ?? `${prefix}${sequence}`, text: message, at, ...(tram ? { tram } : {}) }];
   // Keep replay evidence for every still-visible story turn, even after many
   // button actions. Once its story is pruned, its receipt may be pruned too.
   const storyIds = new Set(state.story.filter(item => item.role === 'assistant').map(item => item.id));
@@ -1883,7 +1976,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     }
     case 'novel_travel': {
       const vehicleId = travelVehicle(next.locationId, action.locationId, action.vehicleId);
-      const planned = action.mode === 'walk' || action.mode === 'bike'
+      const planned = action.mode === 'tram' ? planTokyoLocal(next, action.locationId, 'tram', worldAuthority, equipmentOwner)
+        : action.mode === 'walk' || action.mode === 'bike'
         ? planNovelSelfPowered(next, action.locationId, vehicleId, worldAuthority, action.mode, equipmentOwner)
         : planNovelTravel(next, action.locationId, vehicleId, worldAuthority, true, equipmentOwner);
       if (planned.quote.blockedReason) throw new Error(planned.quote.blockedReason);
@@ -1974,6 +2068,12 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'leave_interior': {
       if (!next.interior) return next;
       const room = getCampusInterior(next.interior.roomId)!;
+      const trailExit = tokyoWalkRestriction(room.id, room.parentLocationId);
+      if (trailExit?.canWalk) {
+        const planned = planTokyoLocal(next, room.parentLocationId, 'trail', worldAuthority, equipmentOwner);
+        if (planned.quote.blockedReason) throw new Error(planned.quote.blockedReason);
+        return parseStateCore(planned.next, true);
+      }
       next.interior = null;
       next.scene!.encounterId = null;
       next.locationId = sceneLocationId(next.scene!.areaId);

@@ -1,0 +1,143 @@
+.tram-progress[data-time="day"][data-rain="true"] {
+  --car-coat: #36485b;
+  --car-cream: #dcdac9;
+  --car-glass: #4a6577;
+  --car-glasslit: #92adba;
+  --car-headlight: #fff1bf;
+  --car-inside: #c7b99c;
+  --car-line: #394958;
+  --car-metal: #76818a;
+  --car-mint: #538889;
+  --car-mintdark: #3c6a74;
+  --car-mintlit: #85b3aa;
+  --car-roof: #535f74;
+  --car-wall2: #a1b0b0;
+  --car-glass-top: #4a6577;
+  --car-glass-mid: #92adba;
+}
+.tram-progress[data-time="dusk"] {
+  --car-coat: #50475f;
+  --car-cream: #f7deb9;
+  --car-glass: #696c81;
+  --car-glasslit: #b1a5aa;
+  --car-headlight: #fff0b6;
+  --car-inside: #e3bd96;
+  --car-line: #4b465c;
+  --car-metal: #93838b;
+  --car-mint: #679490;
+  --car-mintdark: #51777b;
+  --car-mintlit: #aac1a8;
+  --car-roof: #776a80;
+  --car-wall2: #c1aba9;
+  --car-glass-top: #696c81;
+  --car-glass-mid: #b1a5aa;
+}
+.tram-progress[data-time="dusk"][data-rain="true"] {
+  --car-coat: #48435a;
+  --car-cream: #e2cbb3;
+  --car-glass: #5b6379;
+  --car-glasslit: #9d9cae;
+  --car-headlight: #fff0c4;
+  --car-inside: #dcb796;
+  --car-line: #464255;
+  --car-metal: #887f8b;
+  --car-mint: #60878a;
+  --car-mintdark: #496b76;
+  --car-mintlit: #97afaa;
+  --car-roof: #68647a;
+  --car-wall2: #a6a0a6;
+  --car-glass-top: #5b6379;
+  --car-glass-mid: #9d9cae;
+}
+.tram-progress[data-time="night"] {
+  --car-coat: #3b4258;
+  --car-cream: #c3c6b9;
+  --car-glass: #657382;
+  --car-glasslit: #a8a9a3;
+  --car-headlight: #ffe4a0;
+  --car-inside: #f4cd92;
+  --car-line: #29364d;
+  --car-metal: #626d85;
+  --car-mint: #467783;
+  --car-mintdark: #345766;
+  --car-mintlit: #779a9d;
+  --car-roof: #414d6a;
+  --car-wall2: #606e88;
+  --car-glass-top: #414d6a;
+  --car-glass-mid: #f4cd92;
+}
+.tram-progress[data-time="night"][data-rain="true"] {
+  --car-coat: #394353;
+  --car-cream: #b5c0b8;
+  --car-glass: #5f6f7b;
+  --car-glasslit: #9caaa4;
+  --car-headlight: #ffe5a8;
+  --car-inside: #f0cc97;
+  --car-line: #263148;
+  --car-metal: #59677e;
+  --car-mint: #416e7b;
+  --car-mintdark: #304f60;
+  --car-mintlit: #759798;
+  --car-roof: #3b4661;
+  --car-wall2: #566780;
+  --car-glass-top: #3b4661;
+  --car-glass-mid: #f0cc97;
+}
+
+.tram-progress {
+  --rail: #a3c9b8;
+  --platform: #253e39;
+  --length: min(31%, 112px);
+  color: #e5ecde;
+  width: 100%;
+}
+.tram-progress[data-time="dusk"] { --rail: #e8b5a0; --platform: #51444a; }
+.tram-progress[data-time="night"] { --rail: #eed39d; --platform: #283344; }
+.tram-platform {
+  position: relative;
+  isolation: isolate;
+  height: 57px;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(0deg, var(--platform), transparent 90%);
+}
+.tram-distance { position: absolute; inset: auto 2px 6px; height: 3px; border-radius: 2px; background: #cedace52; }
+.tram-distance::before, .tram-distance::after {
+  content: ''; position: absolute; z-index: 1; top: -2px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--rail);
+}
+.tram-distance::before { left: 0; } .tram-distance::after { right: 0; }
+.tram-travelled { width: var(--trip-position); height: 100%; background: var(--rail); transition: width 40ms linear; }
+.tram-runway { position: absolute; inset: 0 var(--length) 7px 0; }
+.tram-car {
+  display: block; position: absolute; bottom: 0; left: var(--trip-position);
+  width: calc(100% * 31 / 69); max-width: 112px;
+  transition: left 40ms linear;
+}
+.tram-car svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tram-lamp { visibility: hidden; }
+.tram-progress[data-time="night"] .tram-lamp, .tram-progress[data-rain="true"] .tram-lamp { visibility: visible; }
+.tram-progress[data-rain="true"] .tram-platform::before {
+  content: ''; position: absolute; inset: -18px; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='18'%3E%3Cpath d='m9 1-2 6m22 3-1 3' stroke='%23c7dce8' stroke-opacity='.48' fill='none'/%3E%3C/svg%3E");
+  animation: uc-tram-rain .52s linear infinite;
+}
+.tram-stations { display: flex; justify-content: space-between; gap: 12px; padding-top: 5px; font: 600 12px/1.4 system-ui,sans-serif; }
+.tram-stations span { max-width: 49%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tram-arrival {
+  position: absolute; z-index: 90; top: max(66px,env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  width: min(340px, calc(100% - 28px)); box-sizing: border-box; padding: 8px 14px 11px;
+  background: #1c302bf5; border: 1px solid #e8d4a85c; border-radius: 12px;
+  pointer-events: none;
+}
+.tram-arriving .tram-car { animation: uc-tram-arrival var(--ride-duration) linear both; }
+.tram-arriving .tram-travelled { animation: uc-tram-fill var(--ride-duration) linear both; }
+@keyframes uc-tram-arrival { from { left: 0; } to { left: 100%; } }
+@keyframes uc-tram-fill { from { width: 0; } to { width: 100%; } }
+@keyframes uc-tram-rain { to { transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tram-progress .tram-car { left: 50%; animation: none; transition: none; }
+  .tram-progress .tram-travelled { transition: none; }
+  .tram-arriving .tram-travelled { width: 100%; animation: none; }
+  .tram-progress[data-rain="true"] .tram-platform::before { animation: none; }
+}
