@@ -549,7 +549,10 @@ function parseInteriorPresence(value: unknown, version: '1.3.0' | '1.4.0' | '1.5
   const room = getCampusInterior(roomId);
   if (!room) return invalid('interior.roomId');
   const coordinates = interiorCoordinates(roomId, item.x, item.z, item.yaw);
-  const activityId = item.activityId === null ? null : id(item.activityId, 'interior.activityId');
+  const savedActivityId = item.activityId === null ? null : id(item.activityId, 'interior.activityId');
+  // Old observation had no effects; drop only its active receipt without reinterpreting it as practice.
+  const activityId = roomId === 'toyokawa-house' && savedActivityId === 'toyokawa-piano-observe'
+    ? null : savedActivityId;
   if (activityId && !getInteriorActivity(room, activityId)) return invalid('interior.activityId');
   if (activityId === 'study-reading' && version !== '1.10.0' && version !== '1.11.0') return invalid('旧版 interior.activityId');
   let lastRest: InteriorPresence['lastRest'] = null;

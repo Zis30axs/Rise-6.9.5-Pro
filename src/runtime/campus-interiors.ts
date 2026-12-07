@@ -239,8 +239,6 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
     interactions: [
       sakikoPianoPractice,
-      { id: 'toyokawa-piano-observe', label: '看看钢琴', description: '观察钢琴与室内摆设，不自动演奏，也不会替任何人作决定。',
-        x: -1.4, z: -2.8, minutes: 0, energyDelta: 0, result: '观察了会客厅里的钢琴，没有触碰琴键。', prompt: '你已在丰川家会客厅观察钢琴，没有演奏或改变物品。请基于在场事实叙述，不虚构祥子在场或家人已同意任何重大决定。' },
       { id: 'toyokawa-room-observe', label: '查看会客厅', description: '观察会客区与书架，不翻找私人信件。',
         x: 3.4, z: 1.4, minutes: 0, energyDelta: 0, result: '看过了会客厅的陈设和书架，未获取私人物品。', prompt: '已观察会客厅，没有自动搜查私人区域、阅读秘密文件或推进家族关系。' },
     ],

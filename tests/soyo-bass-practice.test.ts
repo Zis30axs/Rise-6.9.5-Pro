@@ -3,7 +3,7 @@ import { createApp, nextTick, reactive, toRaw } from 'vue';
 import App from '../src/frontend/App.vue';
 import PlaceActions from '../src/frontend/PlaceActions.vue';
 import { sakikoPianoLines } from '../src/frontend/SoyoBassPractice.vue';
-import { sakikoPianoPractice } from '../src/runtime/campus-interiors';
+import { getCampusInterior, sakikoPianoPractice } from '../src/runtime/campus-interiors';
 import { isInteriorInteractionAvailable } from '../src/runtime/world-presence';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
 import { applyStoryActions, createInitialState, parseState, reduceState } from '../src/runtime/model';
@@ -232,6 +232,7 @@ it('祥子弹钢琴结算后显示专属插画、熟练度与不连续重复的�
     const minutes = () => model.state.clock.day * 1440 + model.state.clock.hour * 60 + model.state.clock.minute;
     const clickPiano = () => root.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${sakikoPianoPractice.id}"]`)!.click();
     const art = () => root.querySelector('[data-sakiko-piano-cg]');
+    expect(root.querySelector('[data-place-activity="toyokawa-piano-observe"]')).toBeNull();
     const before = { minute: minutes(), energy: state.player.energy, skill: instrumentSkill(state) };
     clickPiano();
     expect(interact).toHaveBeenCalledTimes(1);
@@ -267,15 +268,23 @@ it('祥子弹钢琴结算后显示专属插画、熟练度与不连续重复的�
   }
 });
 
-it('其他视角仍可看看钢琴，但不能结算祥子的练习', () => {
+it('移除观察钢琴后旧存档仍能读取，其他视角不能结算祥子的练习', () => {
   const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
   const home = reduceState(student, { type: 'novel_travel', locationId: 'toyokawa-house' });
   const id = sakikoPianoPractice.id;
   expect(isInteriorInteractionAvailable(home, id)).toBe(false);
-  expect(isInteriorInteractionAvailable(home, 'toyokawa-piano-observe')).toBe(true);
+  const removed = 'toyokawa-piano-observe';
+  expect(getCampusInterior('toyokawa-house')?.interactions.map(item => item.id))
+    .toEqual([id, 'toyokawa-room-observe']);
   const near = reduceState(home, { type: 'novel_approach', interactionId: id });
   expect(() => reduceState(near, { type: 'interior_interact', interactionId: id })).toThrow('这是祥子的钢琴练习');
-  const observed = reduceState(near, { type: 'interior_interact', interactionId: 'toyokawa-piano-observe' });
-  expect(observed.clock).toEqual(near.clock);
-  expect(observed.livehouseVisit).toEqual(near.livehouseVisit);
+  expect(() => reduceState(near, { type: 'interior_interact', interactionId: removed })).toThrow('这项交互不属于当前房间');
+  expect(() => applyStoryActions(near, [{ type: 'interact', interactionId: removed }])).toThrow();
+
+  const legacy = { ...near, interior: { ...near.interior!, activityId: removed } };
+  const loaded = parseState(legacy);
+  expect(loaded.interior).toEqual(near.interior);
+  expect(loaded.clock).toEqual(near.clock);
+  expect(loaded.player).toEqual(near.player);
+  expect(loaded.livehouseVisit).toEqual(near.livehouseVisit);
 });
