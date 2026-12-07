@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import original from './fixtures/court-prompt-original.json';
-import { createTavernBridge, STORY_PROTOCOL, storyProtocolForTurn } from '../src/runtime/bridge';
+import { createTavernBridge, SOCIAL_PROMPT_RULES, STORY_PROTOCOL, storyProtocolForTurn } from '../src/runtime/bridge';
 import { COURT_PROMPT_GROUPS, COURT_PROMPT_RULES as rules, courtPromptPlan } from '../src/runtime/court-prompt';
 import { applyStoryActions, createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { initialCourtroom, courtStoryContext } from '../src/runtime/courtroom';
@@ -82,7 +82,7 @@ describe('verbatim court prompt routing', () => {
     }
     const selected = storyProtocolForTurn(ordinary(), '去食堂吃饭');
     const conditional = (line: string) => Object.values(rules).some(rule => rule === line)
-      || line.startsWith('lawCareer 是兼容旧存档') || line.startsWith('唯一特殊入口是 courtObservation') || line.startsWith('前往巴黎可从南门交通站');
+      || SOCIAL_PROMPT_RULES.has(line) || line.startsWith('lawCareer 是兼容旧存档') || line.startsWith('唯一特殊入口是 courtObservation') || line.startsWith('前往巴黎可从南门交通站');
     const withoutCourt = (text: string) => text.split('\n').filter(line => !conditional(line));
     expect(withoutCourt(selected)).toEqual(withoutCourt(STORY_PROTOCOL));
     for (const rule of Object.values(rules)) if (selected.includes(rule)) expect(selected.split(rule)).toHaveLength(2);

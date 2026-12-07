@@ -47,6 +47,8 @@ import { cookingLlmPayload } from './cooking';
 import { academicMajors, getAcademicOverview, getAcademicTimetable } from './academics';
 import { SOCIAL_PERSONALITY, socialSkillOverview } from './social-skills';
 import { protagonistHomeRooms } from './natural-interactions';
+import { socialPromptPlan, type SocialPromptPlan } from './social-prompt';
+import { housingForPerson } from './majo-housing';
 import { socialAgendaContext } from './social-agenda';
 import { diagnosePlayerIllnesses } from './illness';
 import { resolveWeather, weatherNarrative } from './weather';
@@ -144,6 +146,15 @@ export function overseasTravelRelevant(state: WorldState, text: string): boolean
     || OVERSEAS_REQUEST.test(text);
 }
 
+// Social rules mount only when the turn can use them; see socialPromptPlan.
+const SOCIAL_CONTACT_RULE = '【自由文本社交入口】玩家直接说“交换联系方式”“加好友”“发短信”或“邀请谁一起去哪里”，与点击社交或手机按钮完全等效，无需先建档、打开联系人编辑器或指定固定菜单。已有联系人可使用 {"type":"send_sms","targetId":"contacts精确ID","text":"玩家真想发送的话"}，这条短信将真实进入相应角色的手机，不要同时重复写入 phone_messages。尚未交换联系方式而恰好在近距离面对面的人物，若对方本轮明确表示愿意交换号码，使用 {"type":"exchange_contact","npcId":"附近人物的稳定ID","consentQuote":"对方本轮逐字同意的话"}，会自动建立真实联系人，不要求预先经过建档或联系人申请流程；拒绝、含糊不清、人物不在场都不能添加。NPC原有主动好友申请和群聊确认流程继续可用。只交换联系方式不等于默认同意约会、加入乐队或进入群聊。';
+const GROUP_CHAT_RULE = '【自建群聊】玩家说要自己拉群、给群改名、拉人进群、把人移出群或退群时，与手机“群聊设置”完全等效，使用 {"type":"group_chat","op":"create|rename|add|remove|leave","groupId":"phoneGroups里的群ID，建群时为null","name":"群名，仅建群和改名时填写，否则为null","memberIds":["contacts里的联系人ID"]}。建群至少选2位、最多20位已保存的联系人，不能拉主角；add 填要拉进来的人，remove 只填一人，rename 与 leave 的 memberIds 为空数组。固定群（大家的日常、芦谷五人组、MyGO!!!!!、Ave Mujica）只能 leave。往已在的群里发消息用 send_sms，targetId 填 phoneGroups 里的群ID。被拉进群的人不需要当面同意，但这只是建了群，不代表他们已经读到或回复。';
+const SOCIAL_INVITE_RULE = '【统一邀约】玩家可以当面或通过短信邀请，提交 {"type":"social_invite","targetId":"目标稳定ID或联系人ID","source":"meeting","locationId":"cafe","day":2,"time":"18:30","message":"下午去咖啡馆坐坐吗？","outcome":"accepted","responseQuote":"对方本轮明确同意的原话"}；此例中的日期地点是格式示例，应根据当前存档实际计划填写。当面来源 meeting 必须现实在场，只有对方确实说出回应时 outcome 才可为 accepted 或 declined 且须提供 responseQuote；否则 pending 且省略 responseQuote。短信来源 source="sms"，只能给已有联系人，必须 outcome="pending" 且省略 responseQuote，程序真实发送邀请短信并保留等待状态，对方以后通过短信回复独立作决定。手机窗口和剧情自由输入共用真实联系人、时间、地点与回执，不因未打开面板而失效。对于尚未确定时间地点的邀约先自然商量，不凭空生成已确认行程。';
+const NPC_AGENDA_RULE = '【NPC私有赴约专线·最高优先级】双方同意当面邀约时，尽可能在 social_invite 同轮附上 agenda：{"rationale":"NPC自主安排的真实动机","steps":[{"kind":"prepare","day":2,"time":"17:30","detail":"换衣服或整理随身物品"},{"kind":"depart","day":2,"time":"18:00","detail":"出发赴约"},{"kind":"arrive","day":2,"time":"18:45","detail":"实际计划到场"},{"kind":"leave","day":2,"time":"20:00","detail":"决定离开"}]}。日期必须使用本存档的游戏日；day、time 为各步骤的真实计划时间，严格递增且未来可执行。以上不是必须打扮或准时的脚本！由人物性格、近期经历、行程、真实路途决定步骤和时刻；出发到场至少需要现实合理的旅行时长。约定 19:30 并不代表角色一定在 19:30 到场；可以计划 19:45。prepare可写准备礼物的念头，但没有库存和付款动作就不能宣称已购买。NPC可以取消、迟到或爽约，但必须有连续的心理与新事件依据。NPC 的计划不是当前主角的知识。没有清晰确认就不能创建日程。';
+const AGENDA_CHANGE_RULE = '【计划变更】如果社会邀约被正式接受但旧存档没有 agenda，可以输出 {"type":"social_agenda","invitationId":"已保存邀约ID","decision":"plan","triggerId":"该邀约ID","reason":"规划依据","agenda":{"rationale":"计划理由","steps":[...]}}。已经规划的邀约，只在本轮真正发生的新事件或同一人物先前明确保留的决策节点触发时才能修改未执行步骤：{"type":"social_agenda","invitationId":"已保存邀约ID","decision":"revise","triggerId":"current","reason":"本轮实际新事件及人物心理延续","agenda":{"rationale":"计划理由","steps":[...]}}。取消或故意不去把 decision 改为 cancel/no_show，省略 agenda。triggerId="current" 指向本轮已保存的真实剧情，不得以重复读日程、刷新页面、制造灾祸、虚构短信等作为变更依据。同一个触发只可消费一次；已发生的出发、到场、消费和短信不可重写。改期须另一方真实确认，不能通过单方更改私人计划冒充双方重新达成约定。';
+const AGENDA_NARRATION_RULE = '【静默日程与小说】socialAgendas 是同一世界的私人邀约专线，包含完整计划、实际已执行步骤、未叙述事件。当前主 LLM 始终可读取这些权威信息；角色只能知道本人亲历、公开承诺、已读取的真实短信与实际观察。若本轮 socialAgendas 中有与当前主角相关、unreported 包含 due 的约定到期事件，必须在本次 story 中以自然、简短、符合当前人物亲历和知情的方式承接：在场时可以描写迟到、等待、怀疑爽约；不在场时可以写想起已错过约定或看到真实收到的通知，不能凭空让角色知道对方秘密。若当下确实没有合理知觉则只保持全知的事件事实，绝不制造读取手机或到场的动作。只有真正收到短信才写 phone_messages，不要凭未发送的计划伪造消息。所有静默步骤由游戏时钟执行，模型不可在正文重复结算。到点不自动请求模型，玩家选择下次正常生成才接续未叙述事实；若本轮动作跨越未来日程节点，可以自然预感或想起约定，但不能提前写成已完成的行程。';
+const SOCIAL_PRACTICE_RULE = '【社交练习】本游戏有独立于专业学业的六种可成长社交能力：perception察言观色、empathy共情倾听、expression坦诚表达、persuasion说服交涉、organizing活动组织、mediation冲突调解。MBTI仅代表倾向，不是禁止选择的规则。同一轮玩家真正主动参与有意义的人际互动、实际尝试一项能力时，最多输出一个世界行动：{"type":"social_skill","skillId":"expression","deviation":2,"reason":"本轮具体沟通依据","npcId":"既有联系人精确ID"}。skillId必须六选一；deviation为整数0（自然）、1（稍有违和）、2（明显不习惯）、3（极其违背惯常表达），由人物底色、经历和语境判断，不能只凭MBTI四个字母。npcId仅在确为当前已存联系人时添加，否则完全省略。只有真实互动才给练习，普通寒暄、观察、系统自动短信、只打开菜单、重复同一段话均不得刷技能；程序按等级结算人格偏离的额外精力与压力并增加有限经验。若与同一npcId的relationship配合，程序只折减正向好感收益，不弱化负面后果。不得同时以activity重复收取人格成本，亦不得为了技能成长杜撰互动、NPC同意或人物到场。';
+
 const STORY_PROTOCOL_PARTS = [
   '世界舞台为日本东京丰岛区、新宿及邻近街区。高田／西早稻田是校园生活圈，池袋／东池袋是商业街区，商业区街角的全科诊所由风堇医生坐诊，新宿大型商业区是都会娱乐、Live House 与 KTV 娱乐中心，艾玛与雪住在杂司谷，丰川家位于目白台，神田川沿岸有住宅与绿地，近郊高尾山是登高健行、展望眺望与温泉疗愈胜地。所有日常购物和车费均用日元，时间、位置与结算以当前游戏存档为准。',
   '本轮由《未读之城》前端接收并处理结果，请继续简短的场景叙事。以下是当前存档中的人物和地点。',
@@ -168,23 +179,22 @@ const STORY_PROTOCOL_PARTS = [
   '【衣着记录】characterWardrobe 列出可写入的在场人物 ID 和已存衣着。当人物尚无衣着记录且没有给出初始 Live2D 衣着，可结合人物性格、场景和天气自然写出第一次可见的穿搭。之后沿用已有记录，只更新本轮确实变化的字段。首次建立或实际变化时可附加 <wardrobe_updates>[{"person":"emma","details":{"top":"浅色针织衫","bottom":"深色长裤"}}]</wardrobe_updates>，最多四人，每人一次。details 支持 hair/top/bottom/layer/bra/underwear/accessories/appearance，避免推测未观察到的贴身衣物；个人记录不代表人物相互知情。只有本轮提供可切换 Live2D 大类且实际换装时才建议提交可选 category。穿搭文字可自由创作，禁止填写资源 ID 和文件路径，省略未改变的字段。',
   INNER_THOUGHT_INSTRUCTION,
   TURN_SUMMARY_INSTRUCTION,
-  '人物手账是少量真实事件驱动的个人记录。若本轮明确出现本人有必要记下的经历且知道人物稳定 ID，可在 phone_messages 后追加一次 <notebook_pages>[{"personId":"已知稳定人物ID","title":"中文短标题","text":"本人独立的中文手账正文"}]</notebook_pages>，最多两页，每位人物一页；日常无事不要凑数。手账属于人物主观想法，可有偏见但不得虚构未发生的行动，不能写入其他主角的未知事实。没有准确 ID 就省略。不要把该标签正文写进小说文本。',
   '长崎素世、丰川祥子、樱羽艾玛、甘织玲奈子等现有主角与全部固定世界书人物、乐队成员均对股票、炒股和证券行情毫无兴趣；切勿在日常剧情或角色台词中主动安排她们看盘、推荐股票或讨论 K 线走势。',
   '本轮必须输出关键标签块：<story>当前主角小说正文与角色对白（允许真实换行）</story><phone_messages>[]</phone_messages>，两个标签块缺一不可，必须正确闭合，随后再输出 <turn_summary>本轮总结</turn_summary>，禁止改为其它外层格式。有实际行动时，添加 <world_actions>有效 JSON 数组</world_actions>，例如 <world_actions>[{"type":"rest","kind":"rest","minutes":10}]</world_actions>。符合旁线抽样机会才可额外使用 <otherside>合法 JSON 数组</otherside>，有真实旁线且希望回到当前主角的叙事时，随后可追加 <story_continue>当前主角继续的中文正文</story_continue>。衣着变化可额外附加 <wardrobe_updates>受限 JSON 数组</wardrobe_updates>，说话人的心声可额外附加 <inner_thoughts>受限 JSON 数组</inner_thoughts>。每类标签最多一次，手机消息只含 npcId 和 text。禁止输出额外思考、解释或任意状态补丁；旧版 JSON 仅供程序读取历史记录，本轮禁止使用。',
   '你可以根据玩家本轮明确的行动直接管理游戏，通过 world_actions 执行出行、睡眠、等待、消费、使用物品、学习、日程、关系与日常活动。程序按顺序结算后将状态、正文和手机消息一起保存；按钮仍可使用，但不再要求玩家先点按钮。不要替玩家决定没有表达的新台词或内心。',
   '“睡了10个小时”“回宿舍睡10小时”“买瓶水喝掉”属于可直接执行的本轮行动：分别用 rest 的600分钟、travel后rest、buy后use，正文接续完成后的状态。玩家说“回家”时必须直接用 {"type":"go_home"} 进入当前主角自己的家，切勿只把人物放在住宅区门外。当前主角的 home.roomId 为真实住所，不能与其他主角混淆；如果已在家不需要重复移动。尊重明确的时长，不受按钮的时长档位限制。只是询问、假设、否定或回顾已有记录时不执行；普通交谈和观察默认不耗时。遇到确实缺少的关键选择可以在正文询问，不要机械地让玩家去点按钮。',
-  `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；actionCatalog 的 destinations、services、storeItems、rooms、majors、subjects，以及 store.items、stationeryCounter.items、residentPositionHints、residentProfessions 都是多行文本，每行“英文ID=中文名”，@ 后是所在地点或专业的 ID（多个用逗号分隔），| 后依次是附加字段：商品为日元价格|类别|每包件数，文具为日元价格，常驻人物为当前活动，职业为专业ID|职业ID|资格|职业经验（- 表示无，未列出的常驻人物没有专业或职业）；roomInteractions 是所列房间可执行的互动。输出行动和标签时只写 = 左边的英文 ID，不得写中文名。create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
+  `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；actionCatalog 的 destinations、services、storeItems、rooms、majors、subjects，以及 store.items、stationeryCounter.items、residentPositionHints、residentProfessions 都是多行文本，每行“英文ID=中文名”，@ 后是所在地点或专业的 ID（多个用逗号分隔），| 后依次是附加字段：商品为日元价格|类别|每包件数，文具为日元价格，常驻人物为当前活动，职业为专业ID|职业ID|资格|职业经验（- 表示无，未列出的常驻人物没有专业或职业）；rooms 只列当前、相邻、本人住处和本轮提到的房间，其他房间 ID 照样在 destinations 里；roomInteractions 是所列房间可执行的互动。输出行动和标签时只写 = 左边的英文 ID，不得写中文名。create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
   '行动格式：{"type":"travel","locationId":"目的地ID"}，支持室外、进入或离开房间及城市交通联程，路线费用与时间由程序结算；东京市内步行前往加 "mode":"walk"，不花车费，精力为乘车的 3 倍、耗时为 2 倍，高尾山和其他城市不能步行；已在常驻道具栏装备折叠自行车时，玩家明确选择骑车可用 "mode":"bike"，骑行只到东京室外地点（含高尾山山脚），精力和时间由程序结算。{"type":"rest","kind":"sleep或rest或wait","minutes":600}，整数1–10080分钟，可在当前地点直接执行，不强制回床铺；sleep满7小时恢复精力，其余休息按时长恢复，等待恢复较少。不得只在正文跳时间而遗漏行动。',
   COURT_PROMPT_RULES.observation,
   '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店、超市或街边商店（store.shop 是当前所在的店）按货架买商品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业；每家店只卖自己货架上的商品。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用；不得重复收费、增加学习点。',
   '装备格式：{"type":"equip","itemId":"stationery-r27et1","slot":"permanent-1"}将背包中的文具放入常驻道具栏；另一个常驻道具栏为 permanent-2，特殊道具栏为 special；slot=null 表示卸下。同栏新道具替换旧道具，旧道具留背包；只可装备自身持有、分类匹配的道具。R-27ET1 是导弹造型的学习用笔，500 日元一支；装备后本专业及跨专业学习点 +25%（按半点取整），多支不叠加。学习的精确结果由程序结算。',
   `便利店货架商品即使说“打包带走”也只用一次 buy，按货架价直接入背包，没有包装费；仅查看商品不执行行动。只有现制餐饮服务外带才用 {"type":"takeaway","serviceId":"食饮服务ID","quantity":1}，每份另收 ${PACKAGING_FEE} 日元，quantity 为整数1–20；检查营业，只收款入包，不立即享用或计算堂食时间。`,
-  '【自由文本社交入口】玩家直接说“交换联系方式”“加好友”“发短信”或“邀请谁一起去哪里”，与点击社交或手机按钮完全等效，无需先建档、打开联系人编辑器或指定固定菜单。已有联系人可使用 {"type":"send_sms","targetId":"contacts精确ID","text":"玩家真想发送的话"}，这条短信将真实进入相应角色的手机，不要同时重复写入 phone_messages。尚未交换联系方式而恰好在近距离面对面的人物，若对方本轮明确表示愿意交换号码，使用 {"type":"exchange_contact","npcId":"附近人物的稳定ID","consentQuote":"对方本轮逐字同意的话"}，会自动建立真实联系人，不要求预先经过建档或联系人申请流程；拒绝、含糊不清、人物不在场都不能添加。NPC原有主动好友申请和群聊确认流程继续可用。只交换联系方式不等于默认同意约会、加入乐队或进入群聊。',
-  '【自建群聊】玩家说要自己拉群、给群改名、拉人进群、把人移出群或退群时，与手机“群聊设置”完全等效，使用 {"type":"group_chat","op":"create|rename|add|remove|leave","groupId":"phoneGroups里的群ID，建群时为null","name":"群名，仅建群和改名时填写，否则为null","memberIds":["contacts里的联系人ID"]}。建群至少选2位、最多20位已保存的联系人，不能拉主角；add 填要拉进来的人，remove 只填一人，rename 与 leave 的 memberIds 为空数组。固定群（大家的日常、芦谷五人组、MyGO!!!!!、Ave Mujica）只能 leave。往已在的群里发消息用 send_sms，targetId 填 phoneGroups 里的群ID。被拉进群的人不需要当面同意，但这只是建了群，不代表他们已经读到或回复。',
-  '【统一邀约】玩家可以当面或通过短信邀请，提交 {"type":"social_invite","targetId":"目标稳定ID或联系人ID","source":"meeting","locationId":"cafe","day":2,"time":"18:30","message":"下午去咖啡馆坐坐吗？","outcome":"accepted","responseQuote":"对方本轮明确同意的原话"}；此例中的日期地点是格式示例，应根据当前存档实际计划填写。当面来源 meeting 必须现实在场，只有对方确实说出回应时 outcome 才可为 accepted 或 declined 且须提供 responseQuote；否则 pending 且省略 responseQuote。短信来源 source="sms"，只能给已有联系人，必须 outcome="pending" 且省略 responseQuote，程序真实发送邀请短信并保留等待状态，对方以后通过短信回复独立作决定。手机窗口和剧情自由输入共用真实联系人、时间、地点与回执，不因未打开面板而失效。对于尚未确定时间地点的邀约先自然商量，不凭空生成已确认行程。',
-  '【NPC私有赴约专线·最高优先级】双方同意当面邀约时，尽可能在 social_invite 同轮附上 agenda：{"rationale":"NPC自主安排的真实动机","steps":[{"kind":"prepare","day":2,"time":"17:30","detail":"换衣服或整理随身物品"},{"kind":"depart","day":2,"time":"18:00","detail":"出发赴约"},{"kind":"arrive","day":2,"time":"18:45","detail":"实际计划到场"},{"kind":"leave","day":2,"time":"20:00","detail":"决定离开"}]}。日期必须使用本存档的游戏日；day、time 为各步骤的真实计划时间，严格递增且未来可执行。以上不是必须打扮或准时的脚本！由人物性格、近期经历、行程、真实路途决定步骤和时刻；出发到场至少需要现实合理的旅行时长。约定 19:30 并不代表角色一定在 19:30 到场；可以计划 19:45。prepare可写准备礼物的念头，但没有库存和付款动作就不能宣称已购买。NPC可以取消、迟到或爽约，但必须有连续的心理与新事件依据。NPC 的计划不是当前主角的知识。没有清晰确认就不能创建日程。',
-  '【计划变更】如果社会邀约被正式接受但旧存档没有 agenda，可以输出 {"type":"social_agenda","invitationId":"已保存邀约ID","decision":"plan","triggerId":"该邀约ID","reason":"规划依据","agenda":{"rationale":"计划理由","steps":[...]}}。已经规划的邀约，只在本轮真正发生的新事件或同一人物先前明确保留的决策节点触发时才能修改未执行步骤：{"type":"social_agenda","invitationId":"已保存邀约ID","decision":"revise","triggerId":"current","reason":"本轮实际新事件及人物心理延续","agenda":{"rationale":"计划理由","steps":[...]}}。取消或故意不去把 decision 改为 cancel/no_show，省略 agenda。triggerId="current" 指向本轮已保存的真实剧情，不得以重复读日程、刷新页面、制造灾祸、虚构短信等作为变更依据。同一个触发只可消费一次；已发生的出发、到场、消费和短信不可重写。改期须另一方真实确认，不能通过单方更改私人计划冒充双方重新达成约定。',
-  '【静默日程与小说】socialAgendas 是同一世界的私人邀约专线，包含完整计划、实际已执行步骤、未叙述事件。当前主 LLM 始终可读取这些权威信息；角色只能知道本人亲历、公开承诺、已读取的真实短信与实际观察。若本轮 socialAgendas 中有与当前主角相关、unreported 包含 due 的约定到期事件，必须在本次 story 中以自然、简短、符合当前人物亲历和知情的方式承接：在场时可以描写迟到、等待、怀疑爽约；不在场时可以写想起已错过约定或看到真实收到的通知，不能凭空让角色知道对方秘密。若当下确实没有合理知觉则只保持全知的事件事实，绝不制造读取手机或到场的动作。只有真正收到短信才写 phone_messages，不要凭未发送的计划伪造消息。所有静默步骤由游戏时钟执行，模型不可在正文重复结算。到点不自动请求模型，玩家选择下次正常生成才接续未叙述事实；若本轮动作跨越未来日程节点，可以自然预感或想起约定，但不能提前写成已完成的行程。',
+  SOCIAL_CONTACT_RULE,
+  GROUP_CHAT_RULE,
+  SOCIAL_INVITE_RULE,
+  NPC_AGENDA_RULE,
+  AGENDA_CHANGE_RULE,
+  AGENDA_NARRATION_RULE,
   '【通用消费】玩家明确花钱办理未单独建模的生活事务（例如给虚构手游充值、捐款、打赏、支付临时杂费），直接使用现有 activity 的 effects.balance 负数，label 交代实际付款和结果、minutes 写真实所需时间（最少1分钟），其他effects按实际情况填写或为0。程序通过统一余额和 Appie Pay 流水扣款、记录活动，不为每一种花钱方式创建独立 action 或专属消费系统。只有真实成交才扣款，问价、打算买、尚未确认金额时不结算；不得虚构玩家未同意的价格、绕过余额检查。已有 buy/service/takeaway/transfer、法院费用等专属结算仍必须使用原规则，不能借 activity 重复收费或规避商品库存、营业时间、双方转账。消费所得游戏虚拟内容可以按剧情叙述和现有日志保存，但不得冒充已被独立数值系统验证的库存、外部账户或第三方服务权益。',
   STORY_ITEM_INSTRUCTION,
   STORY_NPC_INSTRUCTION,
@@ -192,7 +202,7 @@ const STORY_PROTOCOL_PARTS = [
   '玩家赠送背包物品时使用{"type":"gift","itemId":"持有物品ID","quantity":1,"npcId":"联系人ID","affinityDelta":3,"reason":"本轮赠送依据"}；quantity为整数1–20，按实际使用单位扣库存，affinityDelta为整数0–20。结合物品和对方反应决定收益，不必每次固定加分；不得重复另用relationship为同一礼物加分。赠送不增加玩家饱腹或精力，不向不存在的联系人转移物品。',
   '室内与学习格式：{"type":"interact","interactionId":"物件ID"}在对应房间自动靠近并执行既有互动。长崎家 soyo-bass-practice 可带 practiceMode：指法用 fingering（默认），明确照谱练习用 score。两者均一次结算 35 分钟和乐器熟练度；照谱另计基础乐理，不另加 study 或 activity。学习用{"type":"study","subjectId":"学科ID","minutes":45}，支持整数15–240分钟。先travel到教室、自习室或书店再学习；教室限本专业，书店遵守营业时间。未选择专业时须先由玩家确认专业；除祥子与素世外，其他主角必须选修音乐专业才能预约开办 Livehouse 和创建乐队。',
   '管理格式：{"type":"schedule","title":"事项","locationId":"地点ID","time":"18:30"}新增日程；{"type":"complete_schedule","id":"已有日程ID"}标为完成，只有实际完成才使用，标记本身不推进时间或增加学习点；{"type":"relationship","npcId":"联系人ID","delta":3,"reason":"本轮互动依据"}调整亲密度，整数-20到20，以本轮实际交流为依据，不凭空批量加分。',
-  '【社交练习】本游戏有独立于专业学业的六种可成长社交能力：perception察言观色、empathy共情倾听、expression坦诚表达、persuasion说服交涉、organizing活动组织、mediation冲突调解。MBTI仅代表倾向，不是禁止选择的规则。同一轮玩家真正主动参与有意义的人际互动、实际尝试一项能力时，最多输出一个世界行动：{"type":"social_skill","skillId":"expression","deviation":2,"reason":"本轮具体沟通依据","npcId":"既有联系人精确ID"}。skillId必须六选一；deviation为整数0（自然）、1（稍有违和）、2（明显不习惯）、3（极其违背惯常表达），由人物底色、经历和语境判断，不能只凭MBTI四个字母。npcId仅在确为当前已存联系人时添加，否则完全省略。只有真实互动才给练习，普通寒暄、观察、系统自动短信、只打开菜单、重复同一段话均不得刷技能；程序按等级结算人格偏离的额外精力与压力并增加有限经验。若与同一npcId的relationship配合，程序只折减正向好感收益，不弱化负面后果。不得同时以activity重复收取人格成本，亦不得为了技能成长杜撰互动、NPC同意或人物到场。',
+  SOCIAL_PRACTICE_RULE,
   '目录外的合理日常行动如洗澡、做家务、兼职，可使用{"type":"activity","label":"本次活动","minutes":30,"effects":{"energy":-5,"morale":3,"stress":-2,"health":0,"balance":0,"satiety":0,"foodEnergy":0}}。minutes为整数1–10080；七个effects字段必须齐全、无变化填0；除balance整数±100000、foodEnergy整数±20000外其余整数±100。收入支出及身心变化须与行动相符，余额不得为负；时间带来的正常饱腹和能量消耗由程序自动计算，不再手动重扣。不能用activity绕过已配置服务的收费、库存、闭店或学习规则，不能凭空增加物品或学习点。',
   `角色之间的资金往来必须使用显式转账行动：{"type":"transfer","from":"付款方ID","to":"收款方ID","cents":5000,"reason":"本轮转账依据"}。from和to逐字使用主角ID或contacts里的联系人ID，两者不能相同；cents为整数1–${STORY_ACTION_LIMITS.transferCents}（单笔最高十万日元），程序双边同时扣款与入账，总金额守恒。只有本轮明确发生金钱交付时才转账；他人给玩家的钱不得用activity的balance冒充，必须走transfer。付款方余额不足时整轮不保存，转账前先核对。`,
   'journal 和 scene.lastInteraction 中已经结算的活动只作为完成后的事实承接；使用保存的实际时长和结果，不重复结算、不重抽时长，也不擅自追加一段活动。',
@@ -233,17 +243,52 @@ export const STORY_PROTOCOL = STORY_PROTOCOL_PARTS.join('\n');
 export interface StoryProtocolExtras {
   /** Text that reached the prompt from elsewhere this turn, e.g. retrieved memory. */
   context?: string;
+  /** Who is here and whose belongings go out this turn; computed from the state when omitted. */
+  social?: { present: boolean; npcBags: boolean };
+}
+
+/** People the protagonist can talk to now, and whether npcBags carries anyone. */
+export function socialPresence(state: WorldState, input: string, scene = worldSceneContext(state)): { present: boolean; npcBags: boolean; bagPeople: string[] } {
+  const talking = (scene?.nearbyPeople ?? []).filter(person => person.canTalk).map(person => person.id);
+  const bagPeople = [
+    ...talking,
+    ...state.contacts.filter(contact => input.includes(contact.name)).map(contact => contact.sourcePersonId ?? contact.id),
+  ].map(id => {
+    const contact = state.contacts.find(row => row.id === id || row.sourcePersonId === id);
+    return contact?.sourcePersonId ?? contact?.id ?? id;
+  });
+  const present = talking.length > 0 || !!scene?.encounter || narrativeContext(state).counterpartsInScene.length > 0;
+  return { present, npcBags: npcBagContext(state, bagPeople).length > 0, bagPeople };
+}
+
+const SOCIAL_RULE_KEYS: ReadonlyMap<string, keyof SocialPromptPlan> = new Map([
+  [SOCIAL_CONTACT_RULE, 'contact'], [GROUP_CHAT_RULE, 'groupChat'], [SOCIAL_INVITE_RULE, 'invite'], [NPC_AGENDA_RULE, 'invite'],
+  [AGENDA_CHANGE_RULE, 'agendaChange'], [AGENDA_NARRATION_RULE, 'agendaNarration'], [SOCIAL_PRACTICE_RULE, 'practice'],
+  [STORY_ITEM_INSTRUCTION, 'storyItem'], [STORY_NPC_INSTRUCTION, 'storyNpc'], [NPC_BAG_INSTRUCTION, 'npcBag'],
+]);
+
+/** Every rule that socialPromptPlan can leave out of a turn. */
+export const SOCIAL_PROMPT_RULES: ReadonlySet<string> = new Set(SOCIAL_RULE_KEYS.keys());
+
+export function storyProtocolPlans(state: WorldState, input: string, options?: StoryGenerationOptions, extras?: StoryProtocolExtras) {
+  const prepared = options?.kind === 'interaction_event' ? options.interaction.label : '';
+  const context = [prepared, extras?.context ?? ''].join('\n');
+  const court = extras?.context && mentionsLegalMatter(extras.context)
+    ? COURT_RULE_TEXTS : selectCourtPromptRules(state, input, options);
+  const overseas = overseasTravelRelevant(state, [input, context].join('\n'));
+  const signals = extras?.social ?? socialPresence(state, input);
+  const social = socialPromptPlan(state, input, { ...signals, context, kind: options?.kind });
+  return { court, overseas, social };
 }
 
 export function storyProtocolForTurn(state: WorldState, input: string, options?: StoryGenerationOptions, extras?: StoryProtocolExtras): string {
-  const selected = extras?.context && mentionsLegalMatter(extras.context)
-    ? COURT_RULE_TEXTS : selectCourtPromptRules(state, input, options);
-  const prepared = options?.kind === 'interaction_event' ? options.interaction.label : '';
-  const overseas = overseasTravelRelevant(state, [input, prepared, extras?.context ?? ''].join('\n'));
+  const { court, overseas, social } = storyProtocolPlans(state, input, options, extras);
   return STORY_PROTOCOL_PARTS.filter(part => {
-    if (COURT_RULE_TEXTS.has(part)) return selected.has(part);
-    if (COURT_EXTRA_RULES.has(part)) return selected.size > 0;
+    if (COURT_RULE_TEXTS.has(part)) return court.has(part);
+    if (COURT_EXTRA_RULES.has(part)) return court.size > 0;
     if (part === OVERSEAS_TRAVEL_RULE) return overseas;
+    const socialKey = SOCIAL_RULE_KEYS.get(part);
+    if (socialKey) return social[socialKey];
     return true;
   }).join('\n');
 }
@@ -570,6 +615,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const wardrobeTurn = !options || options.kind === 'interaction_event';
       const wardrobeBootstrap = wardrobeTurn ? confirmedWardrobeBootstrap(ownerSession, snapshot) : undefined;
       const scene = worldSceneContext(snapshot);
+      const presence = socialPresence(snapshot, input, scene);
       const sceneGifts = !options?.kind || options.kind === 'interaction_event' ? sceneGiftOffers(snapshot, scene) : [];
       const affinityPersonas = affinityPersonaPrompt(snapshot, scene, input, options?.kind);
       const confessionInstruction = snapshot.contacts.some(contact => contact.affinity >= 69 || contact.confession === 'pending')
@@ -578,8 +624,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       // that was absent from the initial snapshot/request; retrieved history
       // brings in the court rules only when it mentions a legal matter.
       const turnProtocol = memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom'
-        ? STORY_PROTOCOL : storyProtocolForTurn(snapshot, input, options, { context: retrievedMemory });
+        ? STORY_PROTOCOL : storyProtocolForTurn(snapshot, input, options, { context: retrievedMemory, social: presence });
       const courtTurn = protocolHasCourtRules(turnProtocol);
+      const practiceTurn = turnProtocol.includes(SOCIAL_PRACTICE_RULE);
       // Only services the protagonist can reach this turn: where she is, next
       // door, places the request names, and services the request asks for.
       const requestText = input + (options?.kind === 'interaction_event' ? '\n' + options.interaction.label : '');
@@ -594,6 +641,17 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         && (service.locationIds.some(id => reachable.has(id))
           || (topics.shopping && /吃|喝|品尝|饮/.test(service.label))
           || [...requestBigrams].some(pair => service.label.includes(pair))));
+      // Rooms here or next door, the protagonist's own home, rooms the request
+      // names, and the homes of people the request names.
+      const namedHomes = new Set(allResidentCast.filter(person => requestText.includes(person.name)
+        || (person.name.length >= 3 && requestText.includes(person.name.slice(-2))))
+        .map(person => housingForPerson(person.id)?.interiorId).filter(Boolean));
+      const pointedRooms = new Set(campusInteriors.filter(row => row.id === snapshot.interior?.roomId
+        || row.id === protagonistHomeRooms[activeProtagonist(snapshot)] || namedHomes.has(row.id)
+        || (row.id === 'court-hearing' && courtTurn)
+        || [...requestBigrams].some(pair => row.label.includes(pair))).map(row => row.id));
+      const nearbyRooms = campusInteriors.filter(row => pointedRooms.has(row.id)
+        || reachable.has(row.id) || reachable.has(row.parentLocationId));
       const summary = {
         ...(strategyFocus ? { strategyFocus } : {}),
         ...(factionFocus ? { factionFocus } : {}),
@@ -621,9 +679,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         todayOccasions: gameCalendarOccasions(snapshot.clock.day),
         upcomingOccasions: upcomingGameCalendarOccasions(snapshot.clock.day, 14).slice(0, 8),
         location: snapshot.locationId, player: snapshot.player,
-        socialSkills: { personality: SOCIAL_PERSONALITY[activeProtagonist(snapshot)],
+        ...(practiceTurn ? { socialSkills: { personality: SOCIAL_PERSONALITY[activeProtagonist(snapshot)],
           abilities: socialSkillOverview(snapshot, activeProtagonist(snapshot))
-            .map(({ id, label, level }) => ({ id, label, level })) },
+            .map(({ id, label, level }) => ({ id, label, level })) } } : {}),
         illnesses: diagnosePlayerIllnesses(snapshot.player).map(illness => ({ id: illness.id, name: illness.name, severity: illness.severityLabel, symptoms: illness.symptoms })),
         ...(courtTurn ? { lawCareer: lawCareerStoryContext(snapshot), courtroom: courtStoryContext(snapshot) } : {}),
         // Available even at the courtyard entrance before locationServices
@@ -682,13 +740,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(snapshot.npcWorld?.npcs.length ? { knownStoryNpcs: knownStoryNpcs(snapshot, input) } : {}),
         // Only the belongings of people who are here, or whom the player names this turn.
         ...(() => {
-          const bags = npcBagContext(snapshot, [
-            ...(scene?.nearbyPeople ?? []).filter(person => person.canTalk).map(person => person.id),
-            ...snapshot.contacts.filter(contact => input.includes(contact.name)).map(contact => contact.sourcePersonId ?? contact.id),
-          ].map(id => {
-            const contact = snapshot.contacts.find(row => row.id === id || row.sourcePersonId === id);
-            return contact?.sourcePersonId ?? contact?.id ?? id;
-          }));
+          const bags = npcBagContext(snapshot, presence.bagPeople);
           return bags.length ? { npcBags: bags } : {};
         })(),
         inventory: snapshot.inventory.map(entry => {
@@ -710,8 +762,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           // Preserve all purchasable IDs for free-form actions. Full prices and
           // categories are sent only when relevant; don't duplicate store.items.
           ...(storeAvailability.available ? {} : { storeItems: topics.shopping ? minimalStore : storeNameIndex }),
-          rooms: catalogLines(campusInteriors.map(room => [room.id, `${room.label}@${room.parentLocationId}`])),
-          roomInteractions: campusInteriors.filter(room => room.id === snapshot.interior?.roomId || topics.room)
+          // Every room ID except the hearing room is already in destinations;
+          // the room@parent lines and their interactions go out only nearby.
+          rooms: catalogLines(nearbyRooms.map(room => [room.id, `${room.label}@${room.parentLocationId}`])),
+          // Interactions only for the room she is in, her home and rooms the request points at.
+          roomInteractions: campusInteriors.filter(room => room.id === snapshot.interior?.roomId || (topics.room && pointedRooms.has(room.id)))
             .map(room => ({ roomId: room.id, interactions: room.interactions
               .filter(item => isInteriorInteractionAvailable(snapshot, item.id))
               .map(({ id, label, description, minutes, energyDelta }) => ({ id, label, description, minutes, energyDelta })) })),
