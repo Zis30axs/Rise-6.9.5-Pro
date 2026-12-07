@@ -26,6 +26,8 @@ describe('autonomous SMS (SillyTavern)', () => {
     const id = state.autonomousSms!.pending!.id;
     const ctx = autonomousSmsContext(state,id);
     expect(ctx.task).toBe('consider_unsolicited_sms');
+    expect(ctx).not.toHaveProperty('id');
+    expect(ctx).not.toHaveProperty('instruction');
     expect(ctx.recipient.id).toBe('emma');
     expect(JSON.stringify(ctx)).not.toContain('weeklyMemory');
     expect(JSON.stringify(ctx)).not.toContain('otherProtagonist');
@@ -54,9 +56,11 @@ describe('autonomous SMS (SillyTavern)', () => {
     expect(stageAutonomousSms(next,parseState(next),()=>0).autonomousSms?.pending).toBeNull();
   });
 
-  it('rejects unsolicited replies with unknown ids, additional keys or other operations', () => {
+  it('accepts ID-free and legacy replies, rejects additional keys or other operations', () => {
+    expect(parseAutonomousSmsReply('<autonomous_sms>{"text":null}</autonomous_sms>')).toBeNull();
+    expect(parseAutonomousSmsReply('<autonomous_sms>{"text":"你好"}</autonomous_sms>')).toBe('你好');
     expect(parseAutonomousSmsReply('<autonomous_sms>{"id":"auto:emma:999","text":null}</autonomous_sms>','auto:emma:999')).toBeNull();
-    expect(() => parseAutonomousSmsReply('<autonomous_sms>{"id":"wrong","text":"hi"}</autonomous_sms>','auto:emma:999')).toThrow();
+    expect(parseAutonomousSmsReply('<autonomous_sms>{"id":"wrong","text":"hi"}</autonomous_sms>','auto:emma:999')).toBe('hi');
     expect(() => parseAutonomousSmsReply('<autonomous_sms>{"id":"auto:emma:999","text":"hi","action":"travel"}</autonomous_sms>','auto:emma:999')).toThrow();
     expect(() => parseAutonomousSmsReply('<story>Hi</story>','auto:emma:999')).toThrow();
   });

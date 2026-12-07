@@ -584,8 +584,8 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
   const privateAppointment = residentSocialAgendaPresence(s,actorId);
   const residentAnchor = scenePersonAnchors.find(a => a.id === presence?.anchorId);
   const residentArea = residentAnchor ? getSceneArea(residentAnchor.x, residentAnchor.z) : null;
-  let promptBudget = 24000;
-  const thread = social.messages.filter(m => m.channel === source.channel && m.targetId === source.targetId && (source.channel === 'group' || m.owner === source.owner)).slice(-60).reverse().filter(m => { promptBudget -= m.text.length + 150; return promptBudget >= 0; }).reverse();
+  let promptBudget = 8000;
+  const thread = social.messages.filter(m => m.id !== source.id && m.channel === source.channel && m.targetId === source.targetId && (source.channel === 'group' || m.owner === source.owner)).slice(-24).reverse().filter(m => { promptBudget -= m.text.length + 150; return promptBudget >= 0; }).reverse();
   const anchor = meeting ? residentAnchor ?? scenePersonAnchors.find(a => {
     const person = s.scene && getScenePeople(s.scene, s.contacts, s.clock, hiddenProtagonistPersons(s)).find(p => p.id === actorId);
     return person && a.locationId === person.locationId;
@@ -640,10 +640,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
       members: [...baseGroupMembers, ...extraGroupProtagonists],
       stickers: GROUP_STICKER_TOKENS,
       ...(ownGroup ? { createdBy: protagonistNames[source.owner] } : {}),
-      rule: ownGroup
-        ? `这是${protagonistNames[source.owner]}自己建的群，群名和成员都由她决定；成员彼此不一定相熟。你只扮演当前指定的这一位成员，其他被选成员会依次单独回复；可以回应本轮前面的群发言，不得冒充他人。群聊内容对成员可见，私聊与其他人物的经历不可见。`
-        : '你只扮演当前指定的这一位成员，其他被选成员会依次单独回复；可以回应本轮前面的群发言，不得冒充他人。群聊内容对成员可见，私聊与其他人物的经历不可见。' } : null,
-    instruction: '玩家手动触发本次回复；发送者可能已经连续发送了多条短信，请结合 messages 中同一会话已存的短消息作自然的一次答复（无需逐条重复）。仅依据本人设定、已知对白、此会话和实际日程；可以用 text:null 表示暂不回复。不得读取玩家内心、其他人的私聊，不得替玩家同意邀请、捏造移动或日程。缺少证据的行程保持未知。',
+      ...(ownGroup ? { note: '成员彼此不一定相熟。' } : {}) } : null,
   };
 }
 

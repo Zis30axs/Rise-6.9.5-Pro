@@ -71,7 +71,8 @@ describe('classic manual game SMS', () => {
     for (const [requestId,text] of [['segments-1','祥子，我刚到校门。'],['segments-2','我们什么时候见面？']] as const)
       state = reduceState(state,{type:'phone_app',requestId,owner:'soyo',command:{type:'send_message',to:'sakiko',text}});
     const context = phoneReplyContext(state,'dual:segments-2');
-    expect(context.messages.map(m=>m.text)).toEqual(['祥子，我刚到校门。','我们什么时候见面？']);
+    expect(context.messages.map(m=>m.text)).toEqual(['祥子，我刚到校门。']);
+    expect(context.message.text).toBe('我们什么时候见面？');
     expect(context.message.text).toBe('我们什么时候见面？');
     expect(JSON.stringify(context)).not.toMatch(/dual:segments-|"messageId"/);
   });
@@ -91,7 +92,8 @@ describe('classic manual game SMS', () => {
     const context = npcPhoneReplyContext(state,'npc:npc-split2');
     expect(JSON.stringify(context)).not.toMatch(/npc:npc-split|"messageId"/);
     expect(context.messages.map(row=>row.text)).toContain('雪，今晚几点回？');
-    expect(context.messages.map(row=>row.text)).toContain('我可以顺路买牛奶。');
+    expect(context.message.text).toBe('我可以顺路买牛奶。');
+    expect(context.messages.map(row=>row.text)).not.toContain(context.message.text);
     expect(storySmsContext(state).filter(row=>row.channel==='npc').map(row=>row.text))
       .toEqual(['雪，今晚几点回？','我可以顺路买牛奶。']);
     expect(parseState(state).protagonists?.npcPhone?.messages).toHaveLength(2);

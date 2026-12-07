@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { applyPhoneReply, enableProtagonists } from '../src/runtime/protagonist-world';
 import { applyNpcPhoneReply } from '../src/runtime/npc-phone';
-import { parsePhoneReply, parseNpcPhoneReply, parsePhoneReplyWithScene } from '../src/runtime/phone-reply';
+import { parsePhoneReply, parseNpcPhoneReply, parsePhoneReplyWithScene, phoneReplyProtocol } from '../src/runtime/phone-reply';
 import { appendPhoneReplyScene, mainStoryEntries, phoneSceneId } from '../src/runtime/phone-scene';
 import { phoneThreads, threadBubbles } from '../src/frontend/phone/inbox';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
@@ -12,6 +12,12 @@ const narrated = '目白台的房间里安静下来。\n“周六吗。”<tts>�
 const combined = '<phone_reply>{"messageId":"' + id + '","text":"十点见！"}</phone_reply>\n' + narrated;
 
 describe('optional manual SMS off-screen narrative', () => {
+  it('includes group and invitation rules only when applicable',()=>{
+    const plain=phoneReplyProtocol({npc:true});
+    expect(plain).not.toContain('group.stickers');expect(plain).not.toContain('inviteAgenda');
+    expect(phoneReplyProtocol({npc:true,group:true})).toContain('group.stickers');
+    expect(phoneReplyProtocol({npc:false,invitation:true})).toContain('inviteAgenda');
+  });
   it('keeps the phone reply JSON separate from the trailing novel, accepting original output', () => {
     expect(parseNpcPhoneReply(combined,id)).toBe('十点见！');
     expect(parsePhoneReply(combined,id)).toBe('十点见！');
@@ -41,16 +47,15 @@ describe('optional manual SMS off-screen narrative', () => {
     expect(parsePhoneReplyWithScene(raw, id, true)).toEqual({ text: '正式回复', sceneText: narrated });
   });
 
-  it('still rejects missing tags, wrong message IDs and extra action tags', () => {
+  it('still rejects missing tags and extra action tags, ignoring obsolete echoed IDs', () => {
     expect(() => parsePhoneReplyWithScene('只有普通正文。', id)).toThrow('phone_reply');
-    expect(() => parsePhoneReplyWithScene('前言\n<phone_reply>{"messageId":"wrong","text":"好的"}</phone_reply>', id))
-      .toThrow('事件 ID');
+    expect(parsePhoneReplyWithScene('前言\n<phone_reply>{"messageId":"wrong","text":"好的"}</phone_reply>', id)).toEqual({text:'好的'});
     expect(() => parsePhoneReplyWithScene('前言\n' + combined + '<world_actions>[]</world_actions>', id))
       .toThrow('不允许的标签');
   });
 
-  it('validates old IDs and rejects invalid fields and extra actions', () => {
-    expect(() => parsePhoneReplyWithScene(combined,'npc:other',true)).toThrow('事件 ID');
+  it('ignores old IDs and rejects invalid fields and extra actions', () => {
+    expect(parsePhoneReplyWithScene(combined,'npc:other',true)).toEqual({text:'十点见！',sceneText:narrated});
     expect(() => parsePhoneReplyWithScene(combined+'<world_actions>[]</world_actions>',id,true)).toThrow('不允许的标签');
     expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":null}</phone_reply>',id)).toThrow('字段');
     expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":"A","extra":true}</phone_reply>',id,true)).toThrow('字段');
