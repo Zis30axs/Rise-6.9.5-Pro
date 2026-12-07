@@ -1,8 +1,8 @@
 import type { WorldState } from '../frontend/types';
 import { novelScenePlaces, getCampusInterior } from './campus-interiors';
 import { novelDestinations } from './model';
-import { isParisLocation } from './paris';
-import { internationalConnections } from './california';
+import { hanedaWalkLeg, internationalConnections } from './california';
+import { getTransitRoutes, transitStops } from './transit';
 
 export interface AdjacentLocation {
   id: string;
@@ -22,7 +22,6 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
   ['pocket-park', 'courthouse'], ['construction-site', 'courthouse'],
   ['grand-commercial', 'circle'],
 ];
-const distantLocations = new Set(['home', 'commercial', 'city-park', 'downtown', 'grand-commercial', 'takao-mountain', 'asukayama-park', 'highland']);
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */
 export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'>): AdjacentLocation[] {
@@ -36,6 +35,7 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
   };
   if (room) {
     add(room.parentLocationId, 'exit');
+    if (hanedaWalkLeg(room.id, 'haneda-airport')) add('haneda-airport', 'nearby');
     // These doors connect two rooms in a single building.
     for (const [front, back] of [['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio']]) {
       if (room.id === front) add(back, 'enter');
@@ -48,10 +48,10 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     if (from === origin) add(to, 'nearby');
     if (to === origin) add(from, 'nearby');
   }
-  if (distantLocations.has(origin)) add('bus-stop', 'transit');
-  if (origin === 'bus-stop') distantLocations.forEach(id => add(id, 'transit'));
+  const stop = transitStops.find(stop => stop.locationId === origin);
+  if (stop) for (const route of getTransitRoutes(stop.id)) add(route.stop.locationId, 'transit');
   for (const leg of internationalConnections(origin)) {
-    const walk = isParisLocation(origin) && leg.fare === 0 && leg.method.endsWith('步行');
+    const walk = leg.fare === 0 && leg.method.endsWith('步行');
     add(leg.to, leg.method.includes('航班') ? 'flight' : walk ? 'nearby' : 'transit');
   }
   return result;

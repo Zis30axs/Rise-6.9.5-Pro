@@ -17,7 +17,7 @@ function tripCosts(q:NovelTravelQuote){
  return [
   q.foodEnergyCost?`食物能量储备 −${q.foodEnergyCost} kcal`:'',
   q.satietyCost?`饱腹 −${q.satietyCost}`:'',
-  q.rides.length>1?'经校园换乘':q.rides.length?'公交出行':'',
+  q.airportWalk?'步行进航站楼':q.rides.length>1?'公交换乘':q.rides.length?'公交出行':'',
   q.regularTraining?`规律训练 · 精力 −${TRAINING_TRAVEL_SAVINGS}%`:'',
  ].filter(Boolean).join(' · ');
 }
@@ -26,10 +26,10 @@ function tripEnergy(q:NovelTravelQuote){
  return q.energyCost<q.calculatedEnergyCost?`${text}；精力不足仍可前往，实际扣除 ${formatGameNumber(q.energyCost)}`:text;
 }
 export function mapTrip(m:ShellModel,id:string){
- if(!known.has(id))return {blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events'],mobility:undefined as NovelTravelQuote['mobility']};
+ if(!known.has(id))return {blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events'],airportWalk:false,mobility:undefined as NovelTravelQuote['mobility']};
  const q=getNovelTravelQuote(m.state,id),open=!q.alreadyThere&&!q.blockedReason;
  return {blocked:q.alreadyThere?'当前地点':q.blockedReason||'',minutes:q.minutes,fare:q.fare,energy:q.energyCost,
-  costs:open?tripCosts(q):'',energyNote:open?tripEnergy(q):'',events:open?q.events:[],mobility:q.mobility};
+  costs:open?tripCosts(q):'',energyNote:open?tripEnergy(q):'',events:open?q.events:[],airportWalk:q.airportWalk===true,mobility:q.mobility};
 }
 /** Walking is offered only for trips inside Tokyo that would cost a fare; undefined hides the button. */
 export function mapWalk(m:ShellModel,id:string){

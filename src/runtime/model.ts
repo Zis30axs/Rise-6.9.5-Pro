@@ -37,7 +37,7 @@ import { getSceneArea, getScenePeople, getInteriorPeopleForValidation, isSameSce
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
 import { sakikoPianoPractice, soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
-import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
+import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, busMapDistance, nearbyTokyoBusStop, planTokyoBus, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
 import { advancePlayerNutrition, getConvenienceShelfItem, getInventoryCatalog, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
 import { applyCookingBegin, applyCookingCancel, applyCookingSettle, parseCookingState } from './cooking';
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
@@ -49,7 +49,7 @@ import { getActivityEffects, type ActivityKind } from './activity-effects';
 import { bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
-import { californiaPlaces, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
+import { californiaPlaces, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
 import { isParisLocation, parisPlaces } from './paris';
 import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
@@ -134,6 +134,7 @@ export interface NovelTravelQuote {
   conditionMultiplier: number;
   calculatedEnergyCost: number;
   regularTraining?: true;
+  airportWalk?: true;
   mobility?: { mode: 'tram' | 'trail'; walkingMinutes: number; transfers: number; label: string };
   energyCost: number;
   foodEnergyCost: number;
@@ -223,6 +224,21 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
   return {next,quote};
 }
 
+/** A residence pin or its actual street entrance, not the center of the shared district. */
+function airportWalkFrom(state: WorldState, destination: string) {
+  if (destination !== 'haneda-airport') return null;
+  const origin = state.interior?.roomId ?? state.locationId;
+  const direct = hanedaWalkLeg(origin,destination);
+  if (direct || state.interior || !state.scene) return direct;
+  const current = state.scene;
+  const entrance = hanedaWalkApproachIds.find(id => {
+    const room = getCampusInterior(id);
+    return room?.parentLocationId === state.locationId
+      && Math.hypot(current.x - room.entrance.x, current.z - room.entrance.z) <= 8;
+  });
+  return entrance ? hanedaWalkLeg(entrance,destination) : null;
+}
+
 /** Both preview and commit execute the same deterministic plan on a private clone. */
 function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, allowTraining = true, owner = activeProtagonistId(state, authority)) {
   let next = parseStateCore(state, true);
@@ -246,10 +262,12 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     if (!transitVehicles.some(vehicle => vehicle.id === vehicleId)) throw new Error('请选择都营巴士或东京Metro接驳线路。');
     if (next.locationId === locationId) { quote.alreadyThere = true; return { next, quote }; }
     if (isInternationalLocation(next.locationId) || isInternationalLocation(locationId) || isBeijingLocation(next.locationId) || isBeijingLocation(locationId)) {
-      const leg = beijingTravelLeg(next.locationId, locationId) ?? internationalLeg(next.locationId, locationId);
+      const airportWalk = airportWalkFrom(next, locationId);
+      const leg = airportWalk ?? beijingTravelLeg(next.locationId, locationId) ?? internationalLeg(next.locationId, locationId);
       if (!leg) throw new Error('跨城市旅行只能沿东京、北京、加州和巴黎的已开放线路逐站前往，不能直接传送。');
-      if (next.interior) throw new Error('请先离开建筑，再前往机场交通站。');
+      if (next.interior && !airportWalk) throw new Error('请先离开建筑，再前往机场交通站。');
       quote.minutes = leg.minutes;
+      if (airportWalk) quote.airportWalk = true;
       quote.fare = leg.fare;
       quote.baseEnergyCost = leg.minutes >= 300 ? 8 : Math.max(2, Math.ceil(leg.minutes / 30));
       quote.calculatedEnergyCost = Math.round(quote.baseEnergyCost * quote.baseEnergyMultiplier * conditionMultiplier * 100) / 100;
@@ -264,7 +282,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       next.scene = null;
       next.locationId = leg.to;
       const movement = leg.method.endsWith('步行') ? leg.method : '搭乘' + leg.method;
-      note(next, `${movement}抵达${locations.find(place => place.id === leg.to)!.name}，耗时 ${leg.minutes} 分钟，车票 ¥${leg.fare}。`);
+      note(next, `${movement}抵达${locations.find(place => place.id === leg.to)!.name}，耗时 ${leg.minutes} 分钟，${airportWalk ? '无车费' : `车票 ¥${leg.fare}`}。`);
       return { next, quote };
     }
     // Quote the complete trip even when the real player cannot afford it. This
@@ -281,11 +299,13 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       next.scene = { ...coordinates, seed, encounterId: null };
       next.locationId = id;
     };
-    const walk = (id: string) => {
+    const walk = (id: string, access = false) => {
       if (next.locationId !== id) {
         const outlook = getRouteOutlook(next, id);
-        const minutes = 15 + outlook.extraMinutes;
-        advance(next, minutes); next.player.energy -= 5;
+        const distance = busMapDistance(next.locationId,id);
+        const base = access && Number.isFinite(distance) ? Math.min(15,Math.max(3,Math.ceil(distance / 7))) : 15;
+        const minutes = base + outlook.extraMinutes;
+        advance(next, minutes); next.player.energy -= access ? Math.ceil(base / 3) : 5;
         next.locationId = id;
         if (outlook.event) quote.events.push(outlook.event);
         const eventNote = outlook.event ? `途中遇到${outlook.event.title}，额外停留 ${outlook.extraMinutes} 分钟。${outlook.event.description}` : '';
@@ -301,28 +321,21 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     if (next.interior) next = reduceLegacyState(next, { type: 'leave_interior' });
     const room = getCampusInterior(locationId);
     const target = room?.parentLocationId ?? locationId;
-    const targetStop = transitStops.find(stop => stop.id !== 'campus' && stop.locationId === target);
-    const circleOnFoot = (next.locationId === 'grand-commercial' && target === 'circle')
-      || (next.locationId === 'circle' && target === 'grand-commercial');
-    let originStop = transitStops.find(stop => stop.id !== 'campus' && stop.locationId === next.locationId);
-    // CiRCLE and the courthouse have no stop of their own. Use the nearest
-    // existing stop, then keep the normal campus transfer graph.
-    if (!originStop && requiresTransitReturn(next.locationId, next.scene) && next.scene) {
-      const point = next.scene;
-      originStop = [...transitStops].sort((a, b) => Math.hypot(point.x - a.x, point.z - a.z) - Math.hypot(point.x - b.x, point.z - b.z))[0];
+    const from = next.locationId;
+    const originStop = nearbyTokyoBusStop(from), targetStop = nearbyTokyoBusStop(target);
+    // Stop-to-stop service stays on corridors. Start/end away from a stop on foot.
+    const circleOnFoot = (from === 'grand-commercial' && target === 'circle')
+      || (from === 'circle' && target === 'grand-commercial');
+    const shortWalk = busMapDistance(from,target) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
+    const vehicle = transitVehicles.find(item => item.id === vehicleId)!;
+    if (!circleOnFoot && !shortWalk && originStop && targetStop) {
+      const route = planTokyoBus(originStop, targetStop, vehicle.id);
+      if (route.length) {
+        walk(originStop.locationId, true);
+        for (const leg of route) ride(leg.stop.id);
+      }
     }
-    if (circleOnFoot) {
-      walk(target);
-    } else if (originStop) {
-      position(originStop.locationId);
-      if (originStop.id !== 'campus' && originStop.id !== targetStop?.id) ride('campus');
-    }
-    if (!circleOnFoot && targetStop) {
-      if (next.locationId !== target) { walk('bus-stop'); ride(targetStop.id); }
-      position(target);
-    } else if (!circleOnFoot) {
-      walk(target);
-    }
+    walk(target, shortWalk);
     // A far-city residence is still an indoor destination after its transit leg.
     if (room) {
       next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
@@ -368,6 +381,7 @@ const walkArea = (id: string) => getCampusInterior(id)?.parentLocationId ?? id;
 
 /** Walking stays inside Tokyo's city districts: no far cities and no Takao outskirts. */
 export function isWalkableTrip(fromId: string, toId: string): boolean {
+  if (hanedaWalkLeg(fromId,toId)) return true;
   const restriction = tokyoWalkRestriction(fromId,toId);
   if (restriction) return restriction.canWalk;
   return [fromId, toId].every(id => {
@@ -390,6 +404,7 @@ export function isBikeableTrip(fromId: string, toId: string): boolean {
 /** Share route validation, arrival and expenditure between walking and cycling. */
 function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk', owner = activeProtagonistId(state, authority)) {
   const cycling = mode === 'bike';
+  if (!cycling && airportWalkFrom(state, locationId)) return planNovelTravel(state,locationId,vehicleId,authority,false,owner);
   const restriction = tokyoWalkRestriction(state.interior?.roomId ?? state.locationId, locationId);
   if (restriction) {
     const planned = planTokyoLocal(state, locationId, 'trail', authority, owner);
@@ -2019,7 +2034,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const vehicle = transitVehicles.find(vehicle => vehicle.id === action.vehicleId);
       if (!vehicle) throw new Error('请选择都营巴士或东京Metro接驳线路。');
       const route = getTransitRoutes(currentStop.id, vehicle.id).find(route => route.stop.id === action.stopId);
-      if (!route) throw new Error('当前站点没有这条路线；远地之间请返回校园站换乘。');
+      if (!route) throw new Error('当前站点没有直达班次，请选择相连的站点换乘。');
       if (next.player.balance < route.fare) throw new Error(`余额不足，本程需要 ${route.fare} 日元。`);
       if (next.transit.sequence >= TRANSIT_SEQUENCE_LIMIT) throw new Error('乘车记录已达到上限，本次未扣费。');
       const sequence = next.transit.sequence + 1;

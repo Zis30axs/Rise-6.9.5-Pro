@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { sheets, type MapSheet } from './maps';
 import { footpathD, tokyoAreas } from './tokyo-areas';
+import { takaoContourLines, takaoSlopeBands, tokyoBuildings, withoutDetailedParcels } from './tokyo-detail';
 
 const props = withDefaults(defineProps<{
   sheet: MapSheet;
@@ -16,7 +17,20 @@ const props = withDefaults(defineProps<{
   detail: false,
 });
 
-const areas = computed(() => props.sheet === sheets.tokyo ? tokyoAreas : []);
+const tokyo = computed(() => props.sheet === sheets.tokyo);
+const areas = computed(() => tokyo.value ? tokyoAreas : []);
+const blockD = computed(() => tokyo.value ? withoutDetailedParcels(props.sheet.layers.block,'block') : props.sheet.layers.block);
+const landmarkD = computed(() => tokyo.value ? withoutDetailedParcels(props.sheet.layers.landmark,'landmark') : props.sheet.layers.landmark);
+const slopes = computed(() => props.theme === 'day'
+  ? ['#d1e5ca','#bed9bd','#aaceb3','#a2c5a8']
+  : ['#254338','#2b5142','#32614e','#3a6c56']);
+const roofs = computed(() => props.theme === 'day' ? {
+  wood: ['#e4c9af','#9c7553'], glass: ['#b7dcd2','#478679'],
+  cafe: ['#ebc9b9','#a26351'], sage: ['#c1d8c1','#71927d'], slate: ['#c0d0de','#71879c'],
+} : {
+  wood: ['#745e4d','#ba9575'], glass: ['#315b55','#80bead'],
+  cafe: ['#6d4d45','#c69282'], sage: ['#425f54','#8aaa97'], slate: ['#455872','#8fa9c9'],
+});
 const palette = computed(() => props.theme === 'day' ? {
   land: '#f3f4f6', landStroke: '#cbd5e1',
   pavement: '#e8eaed', subblock: '#eaedef',
@@ -57,7 +71,15 @@ const palette = computed(() => props.theme === 'day' ? {
           :stroke="area.kind === 'school' ? palette.schoolEdge : palette.parkEdge"
           stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
 
-    <!-- Google Maps Double-Cased Street Network -->
+    <g v-if="tokyo" data-takao-terrain pointer-events="none">
+      <path v-for="(band, i) in takaoSlopeBands" :key="band" :d="band" :fill="slopes[i]"
+            :stroke="i===0 ? palette.parkEdge : 'none'" stroke-width=".7" vector-effect="non-scaling-stroke"/>
+      <path v-if="detail" v-for="contour in takaoContourLines" :key="contour" :d="contour" fill="none"
+            :stroke="palette.parkEdge" opacity=".55" stroke-width=".55" stroke-linecap="round"
+            stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </g>
+
+    <!-- Street casings and paths -->
     <g fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path v-if="sheet.layers.minor" :d="sheet.layers.minor" :stroke="palette.roadCase" stroke-width="2.6" vector-effect="non-scaling-stroke"/>
       <path v-if="sheet.layers.road" :d="sheet.layers.road" :stroke="palette.roadCase" stroke-width="4.4" vector-effect="non-scaling-stroke"/>
@@ -74,8 +96,24 @@ const palette = computed(() => props.theme === 'day' ? {
 
     <!-- Building Footprints & Landmarks -->
     <template v-if="showBuildings">
-      <path v-if="sheet.layers.block" :d="sheet.layers.block" :fill="palette.block" :stroke="palette.blockStroke" stroke-width="0.65" vector-effect="non-scaling-stroke"/>
-      <path v-if="sheet.layers.landmark" :d="sheet.layers.landmark" :fill="palette.landmark" :stroke="palette.landmarkStroke" stroke-width="1.05" vector-effect="non-scaling-stroke"/>
+      <path v-if="blockD" :d="blockD" :fill="palette.block" :stroke="palette.blockStroke" stroke-width="0.65" vector-effect="non-scaling-stroke"/>
+      <path v-if="landmarkD" :d="landmarkD" :fill="palette.landmark" :stroke="palette.landmarkStroke" stroke-width="1.05" vector-effect="non-scaling-stroke"/>
+      <template v-if="tokyo">
+        <g v-for="parcel in tokyoBuildings" :key="parcel.id" :data-tokyo-building="parcel.id" pointer-events="none">
+          <path :d="parcel.roof" :fill="detail ? roofs[parcel.style][0] : palette[parcel.layer]"
+                :stroke="detail ? roofs[parcel.style][1] : parcel.layer === 'block' ? palette.blockStroke : palette.landmarkStroke"
+                stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+          <template v-if="detail">
+            <path :d="parcel.trim" fill="none" :stroke="roofs[parcel.style][1]" stroke-width="1.05" vector-effect="non-scaling-stroke"/>
+            <path v-if="parcel.door" :d="parcel.door" fill="none" :stroke="palette.walk" stroke-width="1.5"
+                  stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path v-if="parcel.windows" :d="parcel.windows" fill="none" :stroke="roofs[parcel.style][1]"
+                  stroke-width=".55" vector-effect="non-scaling-stroke"/>
+            <circle v-for="([x,y,r], i) in parcel.props" :key="i" :cx="x" :cy="y" :r="r" fill="none"
+                    :stroke="roofs[parcel.style][1]" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+          </template>
+        </g>
+      </template>
     </template>
 
     <path v-for="area in areas.filter(a => a.id !== 'hoshimigaoka')" :key="area.id" :data-map-area="area.id" :d="area.boundary"

@@ -1,3 +1,4 @@
+import map from '../frontend/flat-map/data.json';
 import { highland, highlandStop } from './highland';
 import { asukayamaPark } from './asukayama';
 import type { InteriorPresence, ScenePresence, TransitState } from '../frontend/types';
@@ -39,7 +40,7 @@ const cityRoutes = [
   { stopId: 'home', minutes: 12, fare: 180 },
   { stopId: 'commercial', minutes: 18, fare: 210 },
   { stopId: 'city-park', minutes: 16, fare: 180 },
-  // Only the Metro-linked journey serves Mejiro/Mejirodai; fares are game balancing values.
+  // Retain settled fares and durations for existing campus routes.
   { stopId: 'downtown', minutes: 22, fare: 240 },
   { stopId: 'grand-commercial', minutes: 20, fare: 220 },
   { stopId: highland.id, minutes: 24, fare: 220 },
@@ -60,20 +61,64 @@ export function getBoardingStop(state: { locationId: string; scene: ScenePresenc
   return getNearbyTransitStop(state.scene) ?? transitStops.find(stop => stop.locationId === state.locationId) ?? null;
 }
 
-/** Each outer district has a direct return service; changing outer lines takes place at campus. */
+// Through services between neighboring districts, not a route to every landmark.
+const crossTownBus = [
+  ['grand-commercial', 'home', 18, 210],
+  ['home', 'downtown', 10, 180],
+  ['downtown', 'commercial', 12, 180],
+  ['commercial', 'city-park', 15, 200],
+  ['city-park', 'asukayama-park', 13, 190],
+  ['asukayama-park', 'highland', 14, 200],
+  ['grand-commercial', 'takao-mountain', 18, 230],
+] as const satisfies readonly (readonly [TransitStop['id'], TransitStop['id'], number, number])[];
+
 export function getTransitRoutes(stopId: string, vehicleId: TransitVehicleId = 'btr82a'): TransitRoute[] {
-  if (stopId === 'campus') return cityRoutes.filter(route => route.stopId !== 'downtown' || vehicleId === 'zbd04a')
-    .map(route => ({ stop: transitStops.find(stop => stop.id === route.stopId)!, minutes: route.minutes, fare: route.fare }));
-  if (stopId === 'downtown' && vehicleId !== 'zbd04a') return [];
-  const route = cityRoutes.find(route => route.stopId === stopId);
-  return route ? [{ stop: transitStops[0]!, minutes: route.minutes, fare: route.fare }] : [];
+  const viaCampus = stopId === 'campus' ? cityRoutes.map(route => ({
+    stop: transitStops.find(stop => stop.id === route.stopId)!, minutes: route.minutes,
+    fare: route.stopId === 'downtown' && vehicleId === 'btr82a' ? 200 : route.fare,
+  })) : cityRoutes.filter(route => route.stopId === stopId).map(route => ({
+    stop: transitStops[0]!, minutes: route.minutes,
+    fare: route.stopId === 'downtown' && vehicleId === 'btr82a' ? 200 : route.fare,
+  }));
+  if (vehicleId !== 'btr82a') return viaCampus;
+  return [...viaCampus, ...crossTownBus.flatMap(([a,b,minutes,fare]) => {
+    const other = a === stopId ? b : b === stopId ? a : null;
+    return other ? [{stop: transitStops.find(stop => stop.id === other)!, minutes, fare}] : [];
+  })];
+}
+
+/** Catchment is for walking to the stop, not for boarding from a landmark. */
+const tokyoBusPins = new Map(map.tokyo.pins.filter(p => p.kind === 'place').map(p => [p.id, p]));
+export function busMapDistance(a: string, b: string): number {
+  const from = tokyoBusPins.get(a), to = tokyoBusPins.get(b);
+  return from && to ? Math.hypot(from.x - to.x, from.y - to.y) : Infinity;
+}
+export function nearbyTokyoBusStop(locationId: string): TransitStop | undefined {
+  const exact = transitStops.find(stop => stop.locationId === locationId);
+  if (exact) return exact;
+  if (tokyoBusPins.get(locationId)?.group === '校园与南门') return transitStops[0];
+  return transitStops.filter(stop => stop.id !== 'takao-mountain' && busMapDistance(locationId, stop.locationId) <= 90)
+    .sort((a,b) => busMapDistance(locationId,a.locationId) - busMapDistance(locationId,b.locationId))[0];
+}
+
+/** Pick a direct line first, otherwise one hub transfer. */
+export function planTokyoBus(from: TransitStop, to: TransitStop, vehicleId: TransitVehicleId): TransitRoute[] {
+  if (from.id === to.id) return [];
+  const outgoing = getTransitRoutes(from.id, vehicleId);
+  const direct = outgoing.find(route => route.stop.id === to.id);
+  if (direct) return [direct];
+  return outgoing.flatMap(first => getTransitRoutes(first.stop.id,vehicleId)
+    .filter(second => second.stop.id === to.id).map(second => [first,second]))
+    .sort((a,b) => a[0].minutes + a[1].minutes - b[0].minutes - b[1].minutes
+      || a[0].fare + a[1].fare - b[0].fare - b[1].fare)[0] ?? [];
 }
 
 /** Novel-mode route planning chooses the rail-linked journey for Mejiro. */
 export function selectTravelVehicle(originLocationId: string, destinationLocationId: string, requested?: string): string {
   if (requested) return requested;
   const downtown = (id: string) => id === 'downtown' || id === 'toyokawa-house' || id === 'kiyoaki-house' || id === 'soyo-house' || id === 'ouzuka-residence' || id === 'nikaido-house';
-  return downtown(originLocationId) || downtown(destinationLocationId) ? 'zbd04a' : 'btr82a';
+  return (originLocationId === 'bus-stop' && downtown(destinationLocationId))
+    || (destinationLocationId === 'bus-stop' && downtown(originLocationId)) ? 'zbd04a' : 'btr82a';
 }
 
 export function isFarTransitLocation(locationId: string): boolean {

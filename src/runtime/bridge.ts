@@ -134,7 +134,7 @@ export const CHARACTER_SPEECH_FINAL_CHECK = '【输出前必须自检】逐句�
 // turn that has nothing to do with either; see storyProtocolForTurn.
 const LAW_CAREER_RULE = 'lawCareer 是兼容旧存档的律师职业记录；新案件以 courtroom 为准。橘雪莉保持法学专业、律师路线、见习身份，不凭空赋予正式执业资格。正常雪莉救场取得职业收益40%，主角切换中断仅得0%；不得用普通 activity、service、transfer 或其他叙事补偿。法律专业不自动等于正式律师资格。';
 const COURT_OBSERVATION_ENTRY_RULE = '唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。';
-const OVERSEAS_TRAVEL_RULE = '前往巴黎可从南门交通站经羽田机场飞抵戴高乐机场，换乘 CDGVAL 和 RER B 进城；按 adjacentLocations 逐段提交 travel，浏览沙盘不会移动角色。前往加州须经羽田飞抵旧金山机场，返程同样经过机场。机场可接驳旧金山市区或南湾的 Apple Park、Google 访客中心，两处访客中心之间也有巴士。到场后从 locationServices 选择实际体验。OpenAI 访客大厅可使用 openai-pro200-claim 领取虚构 Pro200 收藏凭证，每名主角七个游戏日限领一张；在湾区交易市场使用 pro200-resell 出售背包中实际持有的一张凭证。只提交合法 service 行动，不凭空创建凭证、资金或真实订阅。';
+const OVERSEAS_TRAVEL_RULE = '去羽田可在南门交通站乘机场接驳车，或从 adjacentLocations 标为附近且可达的机场邻近地点步行。前往巴黎从羽田机场飞抵戴高乐机场，换乘 CDGVAL 和 RER B 进城；按 adjacentLocations 逐段提交 travel，浏览沙盘不会移动角色。前往加州须经羽田飞抵旧金山机场，返程同样经过机场。机场可接驳旧金山市区或南湾的 Apple Park、Google 访客中心，两处访客中心之间也有巴士。到场后从 locationServices 选择实际体验。OpenAI 访客大厅可使用 openai-pro200-claim 领取虚构 Pro200 收藏凭证，每名主角七个游戏日限领一张；在湾区交易市场使用 pro200-resell 出售背包中实际持有的一张凭证。只提交合法 service 行动，不凭空创建凭证、资金或真实订阅。';
 const COURT_EXTRA_RULES: ReadonlySet<string> = new Set([LAW_CAREER_RULE, COURT_OBSERVATION_ENTRY_RULE]);
 const OVERSEAS_PLACES = new Set(['bus-stop', 'haneda-airport', 'sfo-airport']);
 const OVERSEAS_REQUEST = /巴黎|法国|戴高乐|加州|加利福尼亚|美国|旧金山|湾区|硅谷|南湾|萨克拉门托|苹果园|苹果公司|谷歌|Apple|Google|OpenAI|Anthropic|Pro200|机场|羽田|航班|飞机|出国|国外|海外|签证|paris|france|california/iu;

@@ -6,7 +6,7 @@ import { gameCalendar } from './game-calendar';
 
 /** Small fictional overseas extension. No foreign coordinate is placed on the Tokyo 3D map. */
 export const californiaPlaces = [
-  { id: 'haneda-airport', name: '东京羽田国际机场', subtitle: '国际航站楼', description: '前往旧金山、北京和巴黎的国际航班从这里出发，须先到东京的南门交通站转乘机场接驳车。' },
+  { id: 'haneda-airport', name: '东京羽田国际机场', subtitle: '国际航站楼', description: '前往旧金山、北京和巴黎的国际航班从这里出发，可从南门交通站乘机场接驳车；在机场附近也可步行进航站楼。' },
   { id: 'sfo-airport', name: '旧金山国际机场', subtitle: '加州 · 入境大厅', description: '旧金山湾区的国际航空门户，可以搭乘机场接驳车前往市区，也可以购票返回东京。' },
   { id: 'california-openai', name: 'OpenAI 办公地点', subtitle: '加州 · 旧金山', description: 'OpenAI 访客大厅设有专门的登记柜台，开放时可申请领取 Pro200 收藏券。' },
   { id: 'california-anthropic', name: 'Anthropic 访客中心', subtitle: '加州 · 旧金山', description: '湾区另一家 AI 公司，设有安静的访客大厅与研究展示区。神秘研究者偶尔会在附近出现。' },
@@ -64,7 +64,21 @@ const travelLegs: readonly InternationalLeg[] = [
   { from: 'california-los-angeles', to: 'california-san-diego', minutes: 150, fare: 3400, method: '太平洋沿岸城际铁路' },
 ];
 
+/** Only streets next to the airport get a free approach; no citywide shortcut. */
+const hanedaWalkEntrances = [
+  { from:'koko-old-house', minutes:12 },
+  { from:'haga-residence', minutes:13 },
+] as const;
+export function hanedaWalkLeg(from: string, to: string): InternationalLeg | null {
+  const entrance = hanedaWalkEntrances.find(row => row.from === from);
+  return entrance && to === 'haneda-airport'
+    ? { from, to, minutes: entrance.minutes, fare: 0, method:'步行' } : null;
+}
+export const hanedaWalkApproachIds = hanedaWalkEntrances.map(entrance => entrance.from);
+
 export function internationalLeg(from: string, to: string): InternationalLeg | null {
+  const walk = hanedaWalkLeg(from,to);
+  if (walk) return walk;
   const outward = travelLegs.find(leg => leg.from === from && leg.to === to);
   if (outward) return outward;
   const inward = travelLegs.find(leg => leg.from === to && leg.to === from);
@@ -72,8 +86,10 @@ export function internationalLeg(from: string, to: string): InternationalLeg | n
 }
 
 export function internationalConnections(from: string): InternationalLeg[] {
-  return travelLegs.flatMap(leg => leg.from === from ? [leg]
+  const routes = travelLegs.flatMap(leg => leg.from === from ? [leg]
     : leg.to === from ? [{ ...leg, from, to: leg.from }] : []);
+  const approach = hanedaWalkLeg(from,'haneda-airport');
+  return approach ? [approach,...routes] : routes;
 }
 
 /** Derived Pacific time only; the persisted world clock stays on Tokyo civil time. */

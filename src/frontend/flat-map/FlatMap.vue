@@ -436,7 +436,7 @@ const catChips = [
              @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel">
           <MapLayers :sheet="sheet" :theme="theme" :show-buildings="showBuildings" :streets="campusLink && !showFoot" :detail="scale >= 1.7" :transform="matrix"/>
 
-          <TokyoMobilityLayers v-if="region === 'tokyo' && (showRail || showFoot)"
+          <TokyoMobilityLayers v-if="region === 'tokyo'"
                                :day="theme === 'day'" :rail="showRail" :walk="showFoot" :scale="scale" :transform="matrix"/>
 
           <!-- Active Route Polyline -->
@@ -499,7 +499,7 @@ const catChips = [
           <button type="button" aria-label="全图" title="全图" @click="filterGroup(''); reset()">⛶</button>
         </div>
         <div v-if="region === 'tokyo' && mobilityPanel" class="fm-mobility-panel" aria-label="地图线路">
-          <button type="button" :aria-pressed="showRail" @click="showRail = !showRail">轻轨</button>
+          <button type="button" :aria-pressed="showRail" @click="showRail = !showRail">轻轨详情</button>
           <button type="button" :aria-pressed="showFoot" @click="showFoot = !showFoot">步行线</button>
         </div>
         <div class="fm-location-tools">
@@ -573,7 +573,7 @@ const catChips = [
             </div>
             <div class="fm-detail-cta">
               <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
-                {{ chosen.id === here ? '当前在此' : footOnly?.canWalk ? '步行前往' : '前往此地' }} <span>→</span>
+                {{ chosen.id === here ? '当前在此' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">

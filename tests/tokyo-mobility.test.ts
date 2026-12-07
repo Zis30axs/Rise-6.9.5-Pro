@@ -81,11 +81,17 @@ it('offers both optional line layers independently in the map controls',async()=
     app.mount(root);
     const button=(s:string)=>[...root.querySelectorAll('button')].find(b=>b.textContent?.trim()===s)!;
     expect(root.querySelectorAll('[data-tram-line]')).toHaveLength(0);
+    expect(root.querySelectorAll('[data-tram-base-line]')).toHaveLength(4);
+    expect(root.querySelectorAll('[data-tram-base-stop]')).toHaveLength(13);
     button('线路').click();await nextTick();
-    button('轻轨').click();await nextTick();
+    button('轻轨详情').click();await nextTick();
     expect(root.querySelectorAll('[data-tram-line]')).toHaveLength(4);
+    expect(root.querySelector('[data-tram-basemap]')).toBeNull();
     expect(root.querySelectorAll('[data-walk-line]')).toHaveLength(0);
     button('步行线').click();await nextTick();
+    expect(root.querySelectorAll('[data-walk-line]')).toHaveLength(8);
+    button('轻轨详情').click();await nextTick();
+    expect(root.querySelectorAll('[data-tram-base-line]')).toHaveLength(4);
     expect(root.querySelectorAll('[data-walk-line]')).toHaveLength(8);
   } finally { app.unmount(); }
 });

@@ -20,7 +20,7 @@ const approach = computed(() => getNovelTravelQuote(props.model.state, 'bus-stop
     <template v-if="stop">
       <fieldset class="transit-vehicle-picker"><legend>选择车辆</legend><button v-for="vehicle in transitVehicles" :key="vehicle.id" :data-transit-vehicle="vehicle.id" :aria-pressed="selectedVehicle === vehicle.id" :disabled="model.busy" @click="selectedVehicle = vehicle.id">{{ vehicle.label }}</button></fieldset>
       <div class="transit-routes"><button v-for="route in routes" :key="route.stop.id" :data-transit-target="route.stop.id" :disabled="model.busy || model.state.player.balance < route.fare" @click="emit('ride', selectedVehicle, route.stop.id)"><span><strong>{{ route.stop.id === 'home' ? '回家 · 居住区' : route.stop.label }}</strong><small>{{ vehicleName }} · {{ route.minutes }} 分钟 · ¥{{ route.fare }}</small></span><span>{{ model.state.player.balance < route.fare ? '余额不足' : '乘车 ↗' }}</span></button></div>
-      <p class="transit-note">确认乘车后扣除车费并推进车程，到站后可以继续在附近活动。前往目白台需选择东京Metro联程，单程 ¥240，返程也需选择该线路。</p>
+      <p class="transit-note">确认乘车后扣除车费并推进车程，到站后可以继续在附近活动。部分线路跨区直达；住宅、店铺和步道从附近站点下车后步行。</p>
     </template>
     <template v-else>
       <p class="transit-empty">按已知路线前往高田接驳站，精力不足仍可出发。</p>
