@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
-import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, nextSakikoPianoLine, sakikoPianoActivity, type BassPracticeEntry } from './SoyoBassPractice.vue';
+import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, nextSakikoPianoLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
@@ -110,7 +110,7 @@ import { isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, w
 import type { PlayerState, ShellActions, ShellModel } from './types';
 import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
 import { instrumentSkill } from '../runtime/livehouse-visit';
-import { soyoBassPractice, type BassPracticeMode, bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
+import { sakikoPianoPractice, soyoBassPractice, type BassPracticeMode, bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
 import { getBoardingStop, transitStops, transitVehicles } from '../runtime/transit';
 
@@ -1068,7 +1068,7 @@ async function enterInterior(roomId: string) {
 }
 function closeBassPractice() {
   const entry = soyoScene.value;
-  const activityId = entry?.phase === 'piano' ? sakikoPianoActivity : entry?.phase === 'result' && entry.homeActivity ? entry.homeActivity : soyoBassPractice.id;
+  const activityId = entry?.phase === 'piano' ? sakikoPianoPractice.id : entry?.phase === 'result' && entry.homeActivity ? entry.homeActivity : soyoBassPractice.id;
   soyoScene.value = null;
   dismissActivityReceipt();
   void nextTick(() => shell.value?.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${activityId}"]`)?.focus({ preventScroll: true }));
@@ -1148,7 +1148,8 @@ async function quickRoomActivity(interactionId: string) {
   const homeActivity = currentProtagonist.value === 'soyo' && currentRoom.value?.id === 'soyo-house' &&
     isSoyoHomeActivity(interactionId) ? interactionId : null;
   const isSakikoPiano = currentProtagonist.value === 'sakiko' && currentRoom.value?.id === 'toyokawa-house' &&
-    interactionId === sakikoPianoActivity;
+    interactionId === sakikoPianoPractice.id;
+  const skillBefore = isSakikoPiano ? instrumentSkill(props.model.state) : 0;
   const scope = props.model.memoryScope;
   pendingSceneActivity = !!homeActivity || isSakikoPiano;
   try {
@@ -1159,12 +1160,19 @@ async function quickRoomActivity(interactionId: string) {
   if (isSakikoPiano) {
     if (unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== 'sakiko' ||
       currentRoom.value?.id !== 'toyokawa-house' || activeWindow.value ||
-      props.model.state.interior?.activityId !== sakikoPianoActivity) return;
+      props.model.state.interior?.activityId !== sakikoPianoPractice.id) return;
     dismissActivityReceipt();
     novelHistory.value = false;
     if (mobileSnap.value === 'peek') mobileSnap.value = 'half';
     lastSakikoPianoLine = nextSakikoPianoLine(lastSakikoPianoLine);
-    soyoScene.value = { phase: 'piano', line: lastSakikoPianoLine };
+    const after = props.model.state.player;
+    const gain = instrumentSkill(props.model.state) - skillBefore;
+    const effects = activityStatSummary(playerStatDeltas(playerBefore, after), MAX_RECEIPT_CHIPS - 1);
+    soyoScene.value = {
+      phase: 'piano', line: lastSakikoPianoLine, minutes: clockMinutes() - started,
+      changes: { primary: [{ label: '乐器熟练度', text: signedReceiptNumber(gain), tone: gain ? 'good' : 'neutral' }, ...effects.primary], secondary: effects.secondary },
+      energy: formatGameNumber(after.energy), endedAt: `${civilDateLabel.value} ${time.value}`,
+    };
     return;
   }
   if (homeActivity) {

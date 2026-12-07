@@ -34,7 +34,7 @@ import { sceneAreas, sceneLandmarks } from '../frontend/scene-layout';
 import { historicalToYen, TOKYO_MONEY_FACTOR } from './tokyo-world';
 import { getSceneArea, getScenePeople, getInteriorPeopleForValidation, isSameScenePlace, sceneEnvironments, sceneLocationId } from './scene-context';
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
-import { soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
+import { sakikoPianoPractice, soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
 import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, requiresTransitReturn, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
 import { advancePlayerNutrition, getConvenienceShelfItem, getInventoryCatalog, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
@@ -60,7 +60,7 @@ import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { detectIllnessTransition, getIllnessDebuffs } from './illness';
 import { initialLawCareer, parseLawCareerState, quoteLawCase, settleLawCase } from './law-career';
 import { activeProtagonistId, getGameWeek, parseFengjinClinicState, recordFengjinCounseling } from './fengjin-clinic';
-import { settleBassPractice } from './bass-practice';
+import { settleBassPractice, settleSakikoPiano } from './bass-practice';
 import { applyLivehouseVisit, parseLivehouseVisit } from './livehouse-visit';
 import { initialNpcProfessions, parseNpcProfessions } from './npc-professions';
 import { initialCourtroom, parseCourtroom, courtAction, courtStoryAction, abandonTrialOnSwitch, deliverCourtRecap, isCourtInSession, acknowledgeCourtTransfers } from './courtroom';
@@ -1983,7 +1983,12 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const interaction = room.interactions.find(item => item.id === action.interactionId);
       if (!interaction) throw new Error('这项交互不属于当前房间。');
       const presenceState = worldAuthority?.protagonists ? { ...next, protagonists: worldAuthority.protagonists } : next;
-      if (!isInteriorInteractionAvailable(presenceState, interaction.id)) throw new Error('妈妈现在不在客餐厅，暂时不能一起喝茶。');
+      if (interaction.id === sakikoPianoPractice.id && equipmentOwner !== 'sakiko') {
+        throw new Error('这是祥子的钢琴练习。');
+      }
+      if (interaction.id !== sakikoPianoPractice.id && !isInteriorInteractionAvailable(presenceState, interaction.id)) {
+        throw new Error('妈妈现在不在客餐厅，暂时不能一起喝茶。');
+      }
       if (action.practiceMode !== undefined && (interaction.id !== soyoBassPractice.id ||
         (action.practiceMode !== 'score' && action.practiceMode !== 'fingering'))) throw new Error('无效的练琴方式。');
       if (room.id === MARGO_CAFE_ROOM_ID) {
@@ -2024,6 +2029,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const transitionNote = transition.transitionNote ? ` ${transition.transitionNote}` : '';
       const result = interaction.id === soyoBassPractice.id
         ? settleBassPractice(next, worldAuthority ?? next, equipmentOwner, action.practiceMode ?? 'fingering', playerBefore)
+        : interaction.id === sakikoPianoPractice.id ? settleSakikoPiano(next, worldAuthority ?? next)
         : formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result;
       note(next, `${result}${interaction.minutes ? `耗时 ${interaction.minutes} 分钟，${interaction.energyDelta > 0 ? `恢复至多 ${interaction.energyDelta}` : `消耗 ${-interaction.energyDelta}`} 点精力。${balanceNote}${activityChangeNote(playerBefore, next.player)}` : (balanceNote ? ` ${balanceNote}${activityChangeNote(playerBefore, next.player)}` : '未消耗时间或精力。')}${transitionNote}`);
       break;

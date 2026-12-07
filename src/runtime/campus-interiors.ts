@@ -34,6 +34,13 @@ export const soyoBassPractice = {
 } as const satisfies InteriorInteraction;
 export const BASS_SCORE_THEORY_POINTS = 7;
 
+export const sakikoPianoPractice = {
+  id: 'toyokawa-piano-practice', label: '弹钢琴', description: '练 25 分钟钢琴，累积乐器熟练度，放松一下。',
+  x: -1.4, z: -2.8, minutes: 25, energyDelta: -4, moraleDelta: 6, stressDelta: -8,
+  result: '在丰川家会客厅弹了二十五分钟钢琴。',
+  prompt: '祥子在丰川家会客厅弹了二十五分钟钢琴。按日记里已结算的效果接着写。',
+} as const satisfies InteriorInteraction;
+
 export interface BedRestOption extends InteriorInteraction {
   minMinutes: number;
   maxMinutes: number;
@@ -231,6 +238,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
       { id: 'toyokawa-bookcase', kind: 'shelf', minX: 4.4, maxX: 5.4, minZ: -2.7, maxZ: 2.4 },
     ],
     interactions: [
+      sakikoPianoPractice,
       { id: 'toyokawa-piano-observe', label: '看看钢琴', description: '观察钢琴与室内摆设，不自动演奏，也不会替任何人作决定。',
         x: -1.4, z: -2.8, minutes: 0, energyDelta: 0, result: '观察了会客厅里的钢琴，没有触碰琴键。', prompt: '你已在丰川家会客厅观察钢琴，没有演奏或改变物品。请基于在场事实叙述，不虚构祥子在场或家人已同意任何重大决定。' },
       { id: 'toyokawa-room-observe', label: '查看会客厅', description: '观察会客区与书架，不翻找私人信件。',

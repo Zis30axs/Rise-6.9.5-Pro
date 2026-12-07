@@ -2,16 +2,15 @@
 import type { BassPracticeMode } from '../runtime/campus-interiors';
 import type { activityStatSummary } from './activity-receipt';
 
-export const sakikoPianoActivity = 'toyokawa-piano-observe';
 export const sakikoPianoLines = [
-  '琴盖擦得真干净，连窗格都映出来了',
-  '一坐到这儿，手就自己找过去了',
-  '先不弹吧，听一会儿外面的风',
-  '这个位置看出去，树梢刚好和窗框齐平',
-  '刚才还在想别的事，现在倒只记得开头那两个音了',
-  '小时候总嫌琴凳高，现在坐着倒正好',
-  '手还没放上去，脑子里已经把第一句弹完了',
-  '窗边比琴凳暖一点，再坐一会儿吧'
+  '左手再轻一点，旋律就听得清了',
+  '这里别急着踩踏板，先听两个音怎么接',
+  '手指一松，刚才硬过不去的那一小节就过去了',
+  '尾音还在，再等一下',
+  '这一遍没赶拍，倒比刚才顺得多',
+  '小时候非要弹到一遍不错，现在肯停下来听了',
+  '刚才那个和弦，再听一遍就收琴',
+  '只想弹一小段，没想到都弹到结尾了',
 ] as const;
 export function nextSakikoPianoLine(previous: string): string {
   const choices = sakikoPianoLines.filter(line => line !== previous);
@@ -19,7 +18,10 @@ export function nextSakikoPianoLine(previous: string): string {
 }
 
 export type BassPracticeEntry =
-  | { line: string; phase: 'piano' }
+  | {
+    line: string; phase: 'piano'; minutes: number;
+    changes: ReturnType<typeof activityStatSummary>; energy: string; endedAt: string;
+  }
   | { line: string; phase: 'intro' | 'playing' }
   | ({
       line: string;
@@ -108,27 +110,21 @@ watch(() => props.entry.phase, phase => {
 <template>
   <article class="soyo-bass-practice" :data-phase="entry.phase" :aria-label="entry.phase === 'piano' ? '祥子的钢琴' : isSofa ? '素世小憩' : homeActivity ? '素世品茶' : '素世的贝斯练习'">
     <div ref="scroller" class="soyo-bass-thread">
-      <div v-if="entry.phase === 'piano'" class="soyo-coda-scene sakiko-piano-scene">
-        <img data-sakiko-piano-cg :src="pianoIllustration" alt="丰川祥子坐在会客厅的三角钢琴前，手搭在琴边。" />
-        <div class="soyo-coda-voice">
-          <strong>丰川祥子</strong>
-          <p>“{{ entry.line }}”</p>
-        </div>
-      </div>
-      <template v-else-if="entry.phase === 'result'">
-        <div class="soyo-coda-scene" :class="{ 'soyo-sofa-scene': isSofa }">
-          <img v-if="isSofa" data-soyo-sofa-cg :src="sofaIllustration" alt="素世侧靠在沙发上小憩，双脚落地。" />
+      <template v-if="entry.phase === 'result' || entry.phase === 'piano'">
+        <div class="soyo-coda-scene" :class="{ 'soyo-sofa-scene': isSofa, 'sakiko-piano-scene': entry.phase === 'piano' }">
+          <img v-if="entry.phase === 'piano'" data-sakiko-piano-cg :src="pianoIllustration" alt="丰川祥子在会客厅低头弹奏三角钢琴。" />
+          <img v-else-if="isSofa" data-soyo-sofa-cg :src="sofaIllustration" alt="素世侧靠在沙发上小憩，双脚落地。" />
           <img v-else-if="homeActivity" data-soyo-tea-cg :src="teaIllustration" alt="穿着月之森冬服的素世端起茶杯。" />
           <img v-else :src="illustration" alt="穿着月之森校服的素世坐在窗边，手指搭在贝斯琴弦上。" />
           <div class="soyo-coda-voice">
-            <strong>长崎素世</strong>
+            <strong>{{ entry.phase === 'piano' ? '丰川祥子' : '长崎素世' }}</strong>
             <p>“{{ entry.line }}”</p>
           </div>
         </div>
-        <section class="soyo-coda-record" :data-bass-receipt="homeActivity ? undefined : ''"
+        <section class="soyo-coda-record" :data-bass-receipt="homeActivity || entry.phase === 'piano' ? undefined : ''" :data-piano-receipt="entry.phase === 'piano' ? '' : undefined"
           :data-sofa-receipt="isSofa ? homeActivity : undefined" :data-tea-receipt="isSofa ? undefined : homeActivity" :aria-label="isSofa ? '本次小憩效果' : homeActivity ? '本次茶歇效果' : '本次练习效果'">
           <header class="soyo-coda-heading">
-            <h2>{{ isSofa ? '小憩结束' : homeActivity ? '茶歇结束' : '练习结束' }}</h2>
+            <h2>{{ entry.phase === 'piano' ? '钢琴练习结束' : isSofa ? '小憩结束' : homeActivity ? '茶歇结束' : '练习结束' }}</h2>
             <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.1"/><path d="M10 5.6V10l3.2 1.8"/></svg>{{ entry.minutes }} 分钟</span>
           </header>
           <dl v-if="entry.changes.primary.length" class="soyo-coda-metrics">
@@ -137,7 +133,7 @@ watch(() => props.entry.phase, phase => {
             </div>
           </dl>
           <details open class="soyo-coda-details">
-            <summary>{{ isSofa ? '小憩详情' : homeActivity ? '茶歇详情' : entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
+            <summary>{{ entry.phase === 'piano' ? '钢琴练习详情' : isSofa ? '小憩详情' : homeActivity ? '茶歇详情' : entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
             <dl>
               <div v-for="chip in entry.changes.secondary" :key="chip.label"><dt>{{ chip.label }}</dt><dd>{{ chip.text }}</dd></div>
               <div><dt>当前精力</dt><dd>{{ entry.energy }}</dd></div>

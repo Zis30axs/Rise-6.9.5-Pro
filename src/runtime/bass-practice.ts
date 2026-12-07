@@ -1,7 +1,7 @@
 import type { PlayerState, WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
 import { MAX_ACADEMIC_POINTS } from './academics';
-import { BASS_SCORE_THEORY_POINTS, soyoBassPractice, type BassPracticeMode } from './campus-interiors';
+import { BASS_SCORE_THEORY_POINTS, sakikoPianoPractice, soyoBassPractice, type BassPracticeMode } from './campus-interiors';
 import { applyLivehouseVisit, instrumentPracticeGain } from './livehouse-visit';
 import { advisorModifierMultiplier } from './npc-traits';
 
@@ -32,4 +32,14 @@ export function settleBassPractice(state: WorldState, authority: WorldState, own
     outcome: 'normal', channel: 'soyo-house', interactionId: soyoBassPractice.id, energyConsumed: -soyoBassPractice.energyDelta,
     moraleChange: state.player.morale - before.morale, stressChange: state.player.stress - before.stress };
   return result + `基础乐理 +${points}，累计 ${subject.points} 点。`;
+}
+
+/** Only the committed piano activity awards proficiency, using the shared instrument curve. */
+export function settleSakikoPiano(state: WorldState, authority: WorldState): string {
+  const owner = 'sakiko';
+  const skillBefore = state.livehouseVisit?.skill[owner] ?? 0;
+  const rate = advisorModifierMultiplier(authority, owner, 'practice_skill_rate');
+  const gain = instrumentPracticeGain(skillBefore, sakikoPianoPractice.minutes, false, rate);
+  applyLivehouseVisit(state, { type: 'practice', owner, skillBefore, gain, partners: [] });
+  return `${sakikoPianoPractice.result}乐器熟练度 +${gain}，累计 ${skillBefore + gain}。`;
 }

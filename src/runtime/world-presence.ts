@@ -5,7 +5,7 @@ import { PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } f
 import { activeProtagonist, otherProtagonists, personState, protagonistNames, type PersonalState } from './protagonist-world';
 import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, isSameScenePlace, residentEncounterPerson, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
 import { allResidentCast, residentPresence } from './npc-cast';
-import { getCampusInterior } from './campus-interiors';
+import { getCampusInterior, sakikoPianoPractice } from './campus-interiors';
 import { activeOtherSideNpcLocation } from './other-side';
 import { isNpcUnderCourtRestriction } from './court-legal-effects';
 import { residentSocialAgendaPresence } from './social-agenda';
@@ -257,10 +257,13 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
   return people.filter(person => !isNpcUnderCourtRestriction(state,person.id,state.clock.day,state.clock.hour));
 }
 
-/** A shared tea break requires the mother in the current room, not just a contact or a home address. */
+/** Apply room-specific restrictions to the visible and executable action list. */
 export function isInteriorInteractionAvailable(
   state: WorldState, interactionId: string, population?: readonly WorldScenePerson[],
 ): boolean {
+  if (interactionId === sakikoPianoPractice.id) {
+    return state.interior?.roomId === 'toyokawa-house' && activeProtagonist(state) === 'sakiko';
+  }
   if (interactionId !== 'soyo-mother-chat') return true;
   return state.interior?.roomId === 'soyo-house' &&
     (population ?? worldScenePeople(state)).some(person =>
