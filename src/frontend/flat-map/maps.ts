@@ -1,4 +1,5 @@
 import data from './data.json';
+import { asukayamaWestEntrance, kandaRiversideEntrance, tokyoCampusExterior } from './tokyo-areas';
 export type Region = keyof typeof data;
 export type Pin = {
   id: string; name: string; x: number; y: number;
@@ -24,7 +25,23 @@ export type MapSheet = {
   routeGraph?: RouteEdge[];
   graph?: { nodes: number[][]; edges: number[][] };
 };
-export const sheets: Record<Region, MapSheet> = data as unknown as Record<Region, MapSheet>;
+const baseSheets = data as unknown as Record<Region, MapSheet>;
+// These are map-only anchors; place IDs, world coordinates, and travel costs are unchanged.
+const tokyoPinAnchors: Readonly<Record<string, readonly [number, number]>> = {
+  'tsukinomori-gate': tokyoCampusExterior,
+  'city-park': kandaRiversideEntrance,
+  'asukayama-park': asukayamaWestEntrance,
+};
+export const sheets: Record<Region, MapSheet> = {
+  ...baseSheets,
+  tokyo: {
+    ...baseSheets.tokyo,
+    pins: baseSheets.tokyo.pins.map(pin => {
+      const anchor = tokyoPinAnchors[pin.id];
+      return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
+    }),
+  },
+};
 export const regions: Region[] = ['world', 'tokyo', 'beijing', 'california', 'london', 'moscow', 'paris'];
 export const order = ['land', 'pavement', 'subblock', 'green', 'water', 'runway', 'minor', 'road', 'major', 'highway', 'rail', 'trail', 'block', 'landmark'];
 

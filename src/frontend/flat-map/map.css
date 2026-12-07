@@ -203,3 +203,8 @@
   .fm .fm-go,.fm .fm-visit-entrance{padding:0 9px}
   .fm-side{max-height:44dvh}
 }
+
+/* Screen-space labels stay legible at both phone and desktop scales. */
+.fm-area-label{fill:#c5e9d3;stroke:#233a36;stroke-width:3;paint-order:stroke;stroke-linejoin:round;font-size:12px;font-weight:700}
+.fm-area-label.is-detail{font-size:10px;font-weight:600}
+.fm[data-fm-theme=day] .fm-area-label{fill:#235343;stroke:#e8f3e9}

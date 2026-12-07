@@ -5,6 +5,7 @@ import { sandboxReady, setMapMode } from './preference';
 import { mapDepartures, mapTrip, mapWalk, mapBike, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
+import { showCampusPin, tokyoAreaLabels } from './tokyo-areas';
 import MapPersonSearch from '../MapPersonSearch.vue';
 import MapCharacterAvatar from '../MapCharacterAvatar.vue';
 import { worldMapRadarPeople } from '../../runtime/world-presence';
@@ -94,7 +95,8 @@ const available = computed(() => sheet.value.pins.filter(p =>
 
 const dots = computed(() => {
   const { w, h } = size.value, c = center.value, s = scale.value, seen = new Set<string>(), out = [];
-  const pins = available.value.slice().sort((a, b) =>
+  const pins = available.value.filter(p => region.value !== 'tokyo' ||
+    showCampusPin(p.id, s, !!(query.value || group.value || cat.value), selected.value, here.value)).sort((a, b) =>
     Number(b.id === selected.value) * 4 + Number(b.id === here.value) * 2 -
     (Number(a.id === selected.value) * 4 + Number(a.id === here.value) * 2)
   );
@@ -121,6 +123,27 @@ const markerRects = computed<Rect[]>(() => [
     return [left, c.y - 10, left + width, c.y + 10] as Rect;
   }),
 ]);
+const campusLink = computed(() => region.value === 'tokyo' && showRoads.value &&
+  (scale.value >= 2.6 || ['tsukinomori', 'tsukinomori-gate'].includes(selected.value)));
+const areaCaptions = computed(() => {
+  if (region.value !== 'tokyo') return [];
+  const { w, h } = size.value, c = center.value, s = scale.value;
+  const taken = [...markerRects.value];
+  return tokyoAreaLabels.flatMap(label => {
+    if (s < (label.minScale ?? 0)) return [];
+    if ((!campusLink.value && label.text === '过桥步行') || (!showBuildings.value && label.text === '本馆')) return [];
+    const x = (label.x - c.x) * s + w / 2, y = (label.y - c.y) * s + h / 2;
+    const half = label.text.length * 6.2 + 4;
+    for (const dy of [0, -15, 15]) {
+      const box: Rect = [x - half, y + dy - 7, x + half, y + dy + 7];
+      if (box[0] < 7 || box[1] < 7 || box[2] > w - 7 || box[3] > h - 7 ||
+          taken.some(other => overlaps(other, box))) continue;
+      taken.push(box);
+      return [{ ...label, x, y: y + dy }];
+    }
+    return [];
+  });
+});
 const shieldRect = (sh: { sx: number; sy: number; bw: number }): Rect => [sh.sx - sh.bw / 2, sh.sy - 8, sh.sx + sh.bw / 2, sh.sy + 8];
 
 const screenShields = computed(() => {
@@ -403,7 +426,7 @@ const catChips = [
 
         <svg ref="svg" class="fm-svg" :viewBox="'0 0 ' + size.w + ' ' + size.h" role="img" :aria-label="sheet.name + '地点图'"
              @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel">
-          <MapLayers :sheet="sheet" :theme="theme" :show-buildings="showBuildings" :transform="matrix"/>
+          <MapLayers :sheet="sheet" :theme="theme" :show-buildings="showBuildings" :streets="campusLink" :detail="scale >= 1.7" :transform="matrix"/>
 
           <!-- Active Route Polyline -->
           <g v-if="routeSvgPath" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
@@ -415,6 +438,12 @@ const catChips = [
           <g v-for="(rd, idx) in screenRoads" :key="'rd-' + idx" pointer-events="none"
              :transform="`translate(${rd.x} ${rd.y}) rotate(${rd.ang})`">
             <text text-anchor="middle" dominant-baseline="central" :class="['fm-road-label', rd.tier]">{{ rd.name }}</text>
+          </g>
+
+          <g class="fm-area-labels" pointer-events="none">
+            <text v-for="area in areaCaptions" :key="area.text" :x="area.x" :y="area.y"
+                  :class="['fm-area-label', { 'is-detail': area.minScale }]"
+                  text-anchor="middle" dominant-baseline="central">{{ area.text }}</text>
           </g>
 
           <!-- Highway Shields -->
