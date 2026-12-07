@@ -738,7 +738,20 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   exact(action,['type','requestId','owner','command']);
   const requestId=identifier(action.requestId),owner=actor(action.owner),command=parseCommand(action.command),key=JSON.stringify(command);
   const previous=p.operations.find(o=>o.id===requestId);
-  if(previous){if(previous.actor!==who||previous.owner!==owner||previous.command!==key) invalid('重复请求内容不一致');return s;}
+  if(previous){
+    let priorKey=previous.command;
+    // Old Xitter receipts included optional fact IDs; normalize only this legacy field for replay.
+    if(command.type==='network_update'&&priorKey!==key){
+      try{
+        const legacy=JSON.parse(priorKey);
+        if(legacy.type==='network_update'&&Array.isArray(legacy.items)){
+          for(const row of legacy.items){if(row&&typeof row==='object'){delete row.fact;if(Array.isArray(row.comments))for(const comment of row.comments)if(comment&&typeof comment==='object')delete comment.fact;}}
+          priorKey=JSON.stringify(legacy);
+        }
+      }catch{ /* Malformed receipts still fail the original comparison. */ }
+    }
+    if(previous.actor!==who||previous.owner!==owner||priorKey!==key) invalid('重复请求内容不一致');return s;
+  }
   if(p.operations.length>=2000) fail('手机操作记录已满');
   if (owner!==who && (command.type==='stock_review' || command.type==='stock_watch' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
@@ -758,7 +771,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'stock_trade':
     case 'stock_funds': applyStockCommand(s,owner,requestId,command,tx); break;
     case 'stock_review': reviewStockEvent(s,owner,command.id,gameMinute(s)); break;
-    case 'network_publish': p.internet=appendNetworkPosts(s,requestId,networkOwnerId(owner),command.parent,[{author:networkOwnerId(owner),text:command.text,fact:null,photo:command.photo}],true);break;
+    case 'network_publish': p.internet=appendNetworkPosts(s,requestId,networkOwnerId(owner),command.parent,[{author:networkOwnerId(owner),text:command.text,photo:command.photo}],true);break;
     case 'network_update': p.internet=appendNetworkPosts(s,requestId,networkOwnerId(owner),command.parent,command.items,false);break;
     case 'network_like': {const post=p.internet?.posts?.find(p=>p.id===command.id);if(!post)throw Error('动态不存在。');const me=networkOwnerId(owner);post.likes=post.likes.filter(a=>a!==me);if(command.liked)post.likes.push(me);break;}
     case 'network_follow': p.internet = changeNetworkFollow(p.internet, networkOwnerId(owner), command.accountId, command.following); break;

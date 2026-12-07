@@ -6,18 +6,18 @@ import {guestAccount} from '../src/runtime/network-identities';
 import {campusTopics,matchesPost} from '../src/frontend/phone/network-discovery';
 const initial=()=>enableProtagonists(createInitialState());
 const apply=(s,command,requestId='forum-1',owner='soyo')=>reduceState(s,{type:'phone_app',owner,requestId,command});
-const update=(author,text='晚风很凉。',fact=null)=>({type:'network_update',parent:null,items:[{author,text,fact}]});
+const update=(author,text='晚风很凉。')=>({type:'network_update',parent:null,items:[{author,text}]});
 describe('native Xitter world transactions',()=>{
  it('persists open image_search keywords on generated root posts only, with local photo priority',()=>{
    const keyword='池袋 RiNG 演出舞台';
-   const draft=parseNetworkDrafts([{author:'纸飞机',text:'演出结束。',fact:null,image_search:'  '+keyword+'  ',comments:[{author:'person:bang-tomori',text:'好看',fact:null,image_search:'ignored'}]}]);
+   const draft=parseNetworkDrafts([{author:'纸飞机',text:'演出结束。',image_search:'  '+keyword+'  ',comments:[{author:'person:bang-tomori',text:'好看',image_search:'ignored'}]}]);
    expect(draft[0].image_search).toBe(keyword);expect(draft[0].comments[0]).not.toHaveProperty('image_search');
    let s=apply(initial(),{type:'network_update',parent:null,items:draft});
    const root=s.protagonists.internet.posts[0];expect(root.image_search).toBe(keyword);
    expect(parseState(JSON.parse(JSON.stringify(s))).protagonists.internet.posts[0].image_search).toBe(keyword);
-   expect(parseNetworkDrafts([{author:'纸飞机',text:'图',fact:null,photo:'park-day',image_search:keyword}])[0]).not.toHaveProperty('image_search');
-   expect(parseNetworkDrafts([{author:'纸飞机',text:'图',fact:null,image_search:'https://evil.invalid'}])[0]).not.toHaveProperty('image_search');
-   s=apply(s,{type:'network_update',parent:root.id,items:[{author:'person:bang-rana',text:'好。',fact:null,image_search:keyword}]},'image-comment');
+   expect(parseNetworkDrafts([{author:'纸飞机',text:'图',photo:'park-day',image_search:keyword}])[0]).not.toHaveProperty('image_search');
+   expect(parseNetworkDrafts([{author:'纸飞机',text:'图',image_search:'https://evil.invalid'}])[0]).not.toHaveProperty('image_search');
+   s=apply(s,{type:'network_update',parent:root.id,items:[{author:'person:bang-rana',text:'好。',image_search:keyword}]},'image-comment');
    expect(s.protagonists.internet.posts.at(-1)).not.toHaveProperty('image_search');
  });
  it('seeds only new games with two independent public photos and no invented engagement',()=>{
@@ -37,7 +37,7 @@ describe('native Xitter world transactions',()=>{
    s=apply(s,update('另一片叶子'),'plain');const posts=parseState(s).protagonists.internet.posts;
    expect(posts[0].photo).toBe('park-day');expect(posts[1].photo).toBe('livehouse');expect(posts[2]).not.toHaveProperty('photo');
    for(const photo of ['https://example.invalid/a.jpg','../wallpaper','data:image/png;base64,AA','__proto__']) {
-     expect(()=>parseNetworkDrafts([{author:'纸飞机',text:'窗外',fact:null,photo}])).toThrow();
+     expect(()=>parseNetworkDrafts([{author:'纸飞机',text:'窗外',photo}])).toThrow();
      expect(()=>apply(s,{type:'network_publish',text:'窗外',parent:null,photo},'invalid')).toThrow();
    }
    expect(()=>apply(s,{type:'network_publish',text:'回复',parent:posts[0].id,photo:'park-day'},'reply')).toThrow();
@@ -46,7 +46,20 @@ describe('native Xitter world transactions',()=>{
  it('keeps identity, authored posts, comments and guest registration across saves',()=>{let s=apply(initial(),update('纸飞机'));const guest=guestAccount('纸飞机');expect(s.protagonists.internet.guests).toEqual([{nickname:'纸飞机'}]);expect(s.protagonists.internet.posts[0].author).toBe(guest.id);
  s=apply(s,{type:'network_publish',parent:'forum-1:0',text:'看见了。'},'comment');const next=apply(s,{type:'network_publish',parent:'forum-1:0',text:'看见了。'},'comment');expect(parseState(next).protagonists.internet.posts).toEqual(s.protagonists.internet.posts);expect(s.protagonists.internet.posts[1].author).toBe('person:soyo');});
  it('keeps the public timeline in the same chat after a viewpoint switch without sharing private phones',()=>{const s=apply(initial(),update('@mutsumi'));const other=reduceState(s,{type:'switch_protagonist',target:'emma'});expect(other.protagonists.internet.posts[0].author).toBe('person:bang-mutsumi');expect(initial().protagonists.internet?.posts??[]).toEqual([]);expect(()=>apply(other,update('风'), 'wrong-owner','soyo')).toThrow();});
- it('blocks impersonation, dormant activity and unsupported official news; permits silence',()=>{const s=initial();for(const author of ['@crychic','band:crychic','@soyo','institution:weather']) expect(()=>apply(s,update(author))).toThrow();expect(apply(s,update('institution:weather','今天的天气。','weather')).protagonists.internet.posts).toHaveLength(1);expect(parseNetworkDrafts([])).toEqual([]);});
+ it('blocks impersonation and dormant accounts, permits public accounts without fact IDs or silence',()=>{const s=initial();for(const author of ['@crychic','band:crychic','@soyo']) expect(()=>apply(s,update(author))).toThrow();expect(apply(s,update('institution:weather','今天的天气。')).protagonists.internet.posts).toHaveLength(1);expect(apply(s,update('band:mygo','排练结束。')).protagonists.internet.posts).toHaveLength(1);expect(parseNetworkDrafts([])).toEqual([]);});
+ it('ignores obsolete fact fields and preserves old receipt replay without duplicate posts',()=>{
+   const cmd=update('institution:weather','今天的天气。');
+   cmd.items[0].comments=[{author:'person:bang-tomori',text:'知道了。'}];
+   const legacy=JSON.parse(JSON.stringify(cmd));legacy.items[0].fact='weather';legacy.items[0].comments[0].fact=null;
+   expect(parseNetworkDrafts(legacy.items)).toEqual(cmd.items);
+   const s=apply(initial(),cmd,'legacy-fact');
+   const saved=JSON.parse(JSON.stringify(s));const receipt=saved.protagonists.operations.at(-1);
+   const oldKey=JSON.parse(receipt.command);oldKey.items[0].fact='weather';oldKey.items[0].comments[0].fact=null;receipt.command=JSON.stringify(oldKey);
+   const loaded=parseState(saved);const replayed=apply(loaded,legacy,'legacy-fact');
+   expect(replayed.protagonists.internet.posts).toEqual(loaded.protagonists.internet.posts);
+   expect(()=>apply(loaded,update('institution:weather','另一条新闻。'),'legacy-fact')).toThrow();
+   expect(s.protagonists.operations.at(-1).command).not.toContain('"fact"');
+ });
  it('saves seeded comments and verified likes atomically with a new post, without author spoofing',()=>{
    const cmd=update('person:bang-anon','这周想加练。');
    cmd.items[0].likes=['person:bang-tomori','person:bang-tomori','person:bang-anon','person:soyo','band:crychic','not-an-account'];

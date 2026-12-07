@@ -9,6 +9,6 @@ function commit(a){const next=reduceState(toRaw(model.state),a);localStorage.set
 const api=createWorldPhoneApi({session,state:()=>toRaw(model.state),current:()=>true,busy:()=>false,commit});
 const samples=[['路过的纸飞机','晚风很凉。 #放学后的天空#','park-dusk'],['窗台上的橘子','走到这条街时，灯都亮了。','street-night']];
 let count=0;
-const actions={phoneApi:api,async refreshNetwork(parent){const [author,text,photo]=samples[count++%samples.length];commit({type:'phone_app',requestId:crypto.randomUUID(),owner:model.state.protagonists.accounts.active,command:{type:'network_update',parent:parent??null,items:[{author,text:parent?'谢谢分享！':text,fact:null,...(parent?{}:{photo})}]}});}};
+const actions={phoneApi:api,async refreshNetwork(parent){const [author,text,photo]=samples[count++%samples.length];commit({type:'phone_app',requestId:crypto.randomUUID(),owner:model.state.protagonists.accounts.active,command:{type:'network_update',parent:parent??null,items:[{author,text:parent?'谢谢分享！':text,...(parent?{}:{photo})}]}});}};
 createApp({render:()=>h(Network,{key:model.state.protagonists.accounts.active,model,actions})}).mount('#app');
 window.xitterQA={count:()=>count,switchOwner:target=>commit({type:'switch_protagonist',target})};

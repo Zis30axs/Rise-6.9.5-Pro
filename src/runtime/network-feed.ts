@@ -8,7 +8,7 @@ import {pendingWorldChronicle} from './world-chronicle';
 import {networkPhoto, networkImageSearch, type NetworkPhotoId} from './network-media';
 export {postText,parseNetworkFeed,type NetworkPost} from './network-posts';
 export const NETWORK_UPDATE_LIMIT = 8192;
-interface NetworkDraftBase {author:string;text:string;fact:string|null;likes?:string[]}
+interface NetworkDraftBase {author:string;text:string;likes?:string[]}
 export interface NetworkDraft extends NetworkDraftBase {photo?:NetworkPhotoId;image_search?:string;comments?:NetworkDraftBase[]}
 const MAX_SEEDED_COMMENTS = 3, MAX_SEEDED_LIKES = 8;
 
@@ -23,7 +23,7 @@ function parseDraftBase(raw: unknown, maxText = 280): NetworkDraftBase {
   const r=raw as Record<string,unknown>;
   const likes = Array.isArray(r?.likes) ? [...new Set<string>(r.likes.filter((id: unknown): id is string =>
     typeof id === 'string' && /^[\w:.-]{1,100}$/.test(id)))].slice(0, MAX_SEEDED_LIKES) : [];
-  return {author:postText(r?.author,100),text:postText(r.text,maxText),fact:r.fact==null?null:postText(r.fact,150),...(likes.length?{likes}:{})};
+  return {author:postText(r?.author,100),text:postText(r.text,maxText),...(likes.length?{likes}:{})};
 }
 export function parseNetworkDrafts(value:unknown):NetworkDraft[]{
   if(!Array.isArray(value)||value.length>4)return invalidPost();
@@ -43,13 +43,11 @@ export function appendNetworkPosts(s:WorldState,requestId:string,owner:string,pa
   const posts=[...(net.posts??[])];
   if(posts.length+items.length>600)throw Error('动态记录已满。');
   if(parent!==null&&!posts.some(p=>p.id===parent&&p.parent===null))throw Error('原动态不存在。');
-  const facts=items.some(r=>r.fact!==null||parent===null && r.comments?.some(c=>c.fact!==null)) ? new Set(publicFacts(s).map(f=>f.id)) : new Set<string>();
   const at=(s.clock.day-1)*1440+s.clock.hour*60+s.clock.minute;
   const accountFor = (r: NetworkDraftBase): NetworkAccount => {
     let a=resolveNetworkAccount(r.author)??allNetworkAccounts(net).find(a=>a.id===r.author||a.nickname===r.author||'@'+a.username===r.author);
     if(!a){if(manual||r.author.includes(':')||r.author.startsWith('@'))return invalidPost();a=guestAccount(r.author);}
     if(a.dormant||(manual?a.id!==owner:a.id===owner))return invalidPost();
-    if((a.kind==='institution'||a.kind==='band')&&!r.fact || r.fact&&!facts.has(r.fact))return invalidPost();
     const {id,nickname}=a;
     if (a.kind==='guest' && !allNetworkAccounts(net).some(row=>row.id===id)) net=registerNetworkGuests(net,[nickname]);
     return a;
