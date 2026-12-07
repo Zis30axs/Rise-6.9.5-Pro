@@ -32,6 +32,7 @@ import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
+import { isTikTokClip, TIKTOK_CLIPS, type TikTokInstall } from './handset-store';
 import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
@@ -49,7 +50,7 @@ export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
   if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return invalid('手机外观无效');
   return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
-export interface DeviceState { appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
+export interface DeviceState { tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
 export interface ProtagonistTextMessage {
   id: string;
   from: ProtagonistId;
@@ -314,9 +315,11 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
-    const optional = ['appearance', 'stockWatchlist'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
+    const optional = ['appearance', 'stockWatchlist', 'tiktok'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
     const d = exact(x, ['locked','share','calendar','notifications',...optional]);
-    return { ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
+    const tiktok = Object.hasOwn(d,'tiktok') ? exact(d.tiktok,['liked']) : null;
+    return { ...(tiktok ? { tiktok: { liked: [...new Set(array(tiktok.liked,TIKTOK_CLIPS.length,id=>isTikTokClip(id)?id:invalid('短视频编号无效')))] } } : {}),
+      ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
       ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
       const isStock = !!raw && typeof raw === 'object' && Object.hasOwn(raw,'stockCode');
       const e = exact(raw, ['id','title','locationId','start','duration','reminded',...(isStock?['stockCode','reviewed']:[])]);

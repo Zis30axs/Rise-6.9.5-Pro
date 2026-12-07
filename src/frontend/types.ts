@@ -215,6 +215,7 @@ export interface WorldState {
 }
 
 export type WorldAction =
+  | import('../runtime/handset-store').HandsetStoreAction
   | { type: 'receive_cafe_gift'; offerId: string }
   | { type: 'claim_mystery_gift' }
   | { type: 'claim_second_mystery_gift' }

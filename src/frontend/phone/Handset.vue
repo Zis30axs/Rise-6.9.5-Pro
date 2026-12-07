@@ -21,12 +21,14 @@ import GameApps from './GameApps.vue';
 import Network from './Network.vue';
 import Broadcast from './Broadcast.vue';
 import PocketStocks from './PocketStocks.vue';
+import HandsetStore from './HandsetStore.vue';
+import {storeIcon} from './store-icons';
 const props=defineProps<{model:ShellModel;actions:ShellActions}>();
-const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置'} as const;
+const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置',appstore:'App Store',tiktok:'TikTok'} as const;
 type App=keyof typeof apps;
 type Page=App|'home';
 const dockIds:readonly App[]=['worldmessages','forum','appie','settings'];
-const gridIds:readonly App[]=['worldcalendar','worldshop','worlddelivery',...majorAppIds,'peek','worldstock','twiitch'];
+const gridIds:readonly App[]=['appstore','worldcalendar','worldshop','worlddelivery',...majorAppIds,'peek','worldstock','twiitch'];
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
 const stocks=ref<InstanceType<typeof PocketStocks>>();
 const gameApps=ref<InstanceType<typeof GameApps>>();
@@ -44,9 +46,10 @@ const lockedScreen=ref(appearance.value.lockOnOpen !== false);
 // so it shows for anyone who can run a band (祥子, 素世, or a music major) and reads 乐队 for non-music majors.
 const bandApp=computed(()=>livehousePhoneView(props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)),owner.value).canManage);
 const majorApp=computed(()=>majorAppFor(props.model.state.academics?.majorId));
-const visibleApp=(id:App)=>!(majorAppIds as readonly string[]).includes(id)||id===majorApp.value||(id==='music'&&bandApp.value);
+const tiktokInstalled=computed(()=>!!props.model.state.protagonists?.devices[owner.value].tiktok);
+const visibleApp=(id:App)=>id==='tiktok'?tiktokInstalled.value:!(majorAppIds as readonly string[]).includes(id)||id===majorApp.value||(id==='music'&&bandApp.value);
 const label=(id:App)=>id==='music'&&majorApp.value!=='music'?'乐队':apps[id];
-const appRows=computed(()=>[gridIds.filter(visibleApp),dockIds]);
+const appRows=computed(()=>[[...gridIds,...(tiktokInstalled.value?['tiktok' as const]:[])].filter(visibleApp),dockIds]);
 const wallpaper=computed(()=>appearance.value.wallpaper==='plain'?'none':`url("${art.wallpapers[owner.value] || 'data:image/svg+xml,'+encodeURIComponent(phoneModels[owner.value].art)}")`);
 const clock=computed(()=>handsetClock(props.model.state));
 // The desktop widgets read only the clock, weather and this owner's own calendar, never a detailed snapshot.
@@ -99,7 +102,7 @@ onBeforeUnmount(()=>release?.());
         <span v-if="!upcoming.length" class="hs-plan"><b>暂无日程</b><span>打开日历添加</span></span></button>
     </div>
     <nav v-for="(ids,index) in appRows" :key="index" :class="index?'hs-dock':'hs-apps'" :aria-label="index?'常用应用':'手机应用'">
-      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><img :src="icon(owner,id)" alt=""><span>{{label(id)}}</span><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
+      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><img :src="id==='appstore'||id==='tiktok'?storeIcon(id):icon(owner,id)" alt=""><span>{{label(id)}}</span><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
     </nav>
   </div>
 
@@ -116,6 +119,7 @@ onBeforeUnmount(()=>release?.());
     <MajorApp v-else-if="(majorAppIds as readonly string[]).includes(page)" :model="model" :actions="actions" :app="page"/>
     <PocketStocks v-else-if="page==='worldstock'" ref="stocks" :key="JSON.stringify([model.memoryScope,owner,routeSeq])" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
+    <HandsetStore v-else-if="page==='appstore' || page==='tiktok'" :key="JSON.stringify([model.memoryScope,owner,page])" :page="page" :model="model" :actions="actions" @open="id=>go(id)"/>
     <GameApps v-else ref="gameApps" :key="JSON.stringify([model.memoryScope,owner])" :page="page" :model="model" :actions="actions" @preview-theme="previewTheme" @stock="code=>go('worldstock',code)"/></main>
     <footer v-if="page!=='peek'" class="hs-homebar"><button aria-label="回到手机桌面" title="回到手机桌面" @click="go('home')"><i></i></button></footer>
   </template>

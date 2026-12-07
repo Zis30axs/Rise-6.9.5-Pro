@@ -1,3 +1,4 @@
+import { isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
@@ -2243,6 +2244,14 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       applyCookingSettle(next, action.sessionId, action.position, activeProtagonist(worldAuthority ?? next), advance, note);
       break;
     }
+    case 'handset_store': {
+      if (action.operation !== 'watch') throw new Error('无效的手机活动。');
+      const playerBefore = { ...next.player };
+      advance(next, TIKTOK_MINUTES);
+      next.player.stress = Math.max(0, next.player.stress - TIKTOK_STRESS_RELIEF);
+      note(next, `刷了 ${TIKTOK_MINUTES} 分钟 TikTok。${activityChangeNote(playerBefore, next.player)}`);
+      break;
+    }
     case 'wait': {
       if (!Number.isInteger(action.minutes) || action.minutes < 1 || action.minutes > 120) throw new Error('等待时间必须是 1–120 的整数分钟。');
       const playerBefore = { ...next.player };
@@ -2515,6 +2524,30 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   const before = action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId) ? enableProtagonists(parsed) : parsed;
   if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','debug_update'].includes(action.type))
     throw new Error('当前正在庭审，结案前不能离开法庭或进行其他活动。');
+  if (action?.type === 'handset_store') {
+    if (activeProtagonist(before) !== action.owner) throw new Error('请使用当前主角自己的手机。');
+    const device = before.protagonists?.devices[action.owner];
+    if (action.operation !== 'install' && action.operation !== 'uninstall' && !device?.tiktok)
+      throw new Error('这部手机还没安装 TikTok。');
+    if (action.operation !== 'watch') {
+      const next = enableProtagonists(before);
+      const target = next.protagonists!.devices[action.owner];
+      switch (action.operation) {
+        case 'install': if (target.tiktok) return before; target.tiktok = { liked:[] }; break;
+        case 'uninstall': if (!target.tiktok) return before; delete target.tiktok; break;
+        case 'like': {
+          const installed = target.tiktok!;
+          const id = action.clipId;
+          if (!isTikTokClip(id)) throw new Error('找不到这条短视频。');
+          installed.liked = installed.liked.includes(id) ? installed.liked.filter(clip=>clip!==id) : [...installed.liked,id];
+          break;
+        }
+        default: throw new Error('无效的应用商店操作。');
+      }
+      next.protagonists!.revision++;
+      return parseState(next, ownerOverride);
+    }
+  }
   if (action?.type === 'debug_update') return parseState(applyDebugUpdate(before, action), ownerOverride);
   if (action?.type === 'wardrobe_choose') {
     const person = activeProtagonist(before);
