@@ -23,17 +23,14 @@ export function standingSilhouette(data: Uint8ClampedArray, width: number, heigh
 }
 
 /** Fit against the same bottom-centred stage as the Live2D renderer. */
-export const STANDING_TORSO_FRACTION = .61;
-
+/** Keep the full head-to-feet silhouette on the same bottom-centred stage as Live2D. */
 export function standingPortraitWindow(body: PortraitWindow): PortraitWindow {
-  // Soyo's neutral Live2D silhouette occupies about 88% of the height,
-  // or 1.1 × the stage width in the narrow paired layout. Wide poses still fit.
-  // Source sprites show the entire body; the Live2D model is framed at the skirt.
-  // Fit the same shot, rather than shrinking a full-length sprite to waist-shot height.
-  const visibleHeight = body.height * STANDING_TORSO_FRACTION;
-  const width = Math.max(body.width * 1.07, visibleHeight / 1.1);
-  const head = visibleHeight * .137;
-  return {x:body.x+(body.width-width)/2, y:body.y-head, width, height:visibleHeight+head};
+  // Preserve the actual body proportions. Leave enough extra space for fine tips
+  // that may fall below the alpha sampling threshold.
+  const side = body.width * .035;
+  const head = body.height * .125;
+  const feet = body.height * .012;
+  return {x:body.x-side, y:body.y-head, width:body.width+2*side, height:body.height+head+feet};
 }
 
 const cache = new Map<string, Map<string, PortraitWindow | null>>();
