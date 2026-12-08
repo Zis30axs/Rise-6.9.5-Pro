@@ -1,3 +1,5 @@
+import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_THREAD_LIMIT, CHATGPT_TOPICS, historyFromChat, type ChatGptCommand, type ChatGptHistory, type ChatGptExchange } from './chatgpt-client';
+import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
 import { applyTrainingRecovery } from './neighborhood-gym';
 import { savedOutingLocation } from './legacy-outing-places';
 import { ensurePersonalKeepsake } from './equipment';
@@ -32,7 +34,7 @@ import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
-import { isTikTokClip, TIKTOK_CLIPS, type TikTokInstall } from './handset-store';
+import { isTikTokClip, TIKTOK_CLIPS, isSnapScene, PHOTO_LIMIT, type AlbumPhoto, type TikTokInstall } from './handset-store';
 import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
@@ -50,7 +52,7 @@ export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
   if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return invalid('手机外观无效');
   return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
-export interface DeviceState { tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
+export interface DeviceState { radio?: true; snapbook?: {photos: AlbumPhoto[]}; chatGpt?: ChatGptHistory; tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
 export interface ProtagonistTextMessage {
   id: string;
   from: ProtagonistId;
@@ -103,13 +105,14 @@ export interface ProtagonistWorld {
   stockAccounts?: StockAccounts;
 }
 export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
+  | (ChatGptCommand & { baseRevision?: number })
   | { type: 'stock_watch'; code: string; following: boolean }
   | { type: 'network_follow'; accountId: string; following: boolean }
   | {type:'network_publish'; text:string; parent:string|null; photo?:NetworkPhotoId}
   | {type:'network_update'; items:NetworkDraft[]; parent:string|null}
   | {type:'network_like'; id:string; liked:boolean}
   | { type: 'network_register'; nicknames: string[] }
-  | { type: 'inspect'; section: 'messages' | 'calendar' | 'orders' | 'wallet' }
+  | { type: 'inspect'; section: 'messages' | 'calendar' | 'orders' | 'wallet' | 'chatgpt' }
   | { type: 'appearance'; appearance: PhoneAppearance }
   | { type: 'device'; locked: boolean; share: DeviceState['share'] }
   | { type: 'transfer'; from: FictionalCardId; to: FictionalCardId; cents: number }
@@ -183,6 +186,43 @@ function orderPackSize(item: StoreItem, order: Pick<PhoneOrder, 'quantity' | 'ki
   return invalid('订单金额无效');
 }
 
+function parseChatHistory(raw: unknown): ChatGptHistory {
+  const turns = (value: unknown) => array<ChatGptExchange>(value, CHATGPT_HISTORY_LIMIT, item => {
+    const hasTopic = !!item && typeof item === 'object' && Object.hasOwn(item, 'topic');
+    const row = exact(item, ['question', 'answer', 'link', ...(hasTopic ? ['topic'] : [])]);
+    if (row.link !== null && row.link !== 'appie' && row.link !== 'worldcalendar') return invalid('聊天入口无效');
+    const topic = CHATGPT_TOPICS.find(t => t === row.topic);
+    if (hasTopic && !topic) return invalid('对话话题无效');
+    return { question: string(row.question, CHATGPT_QUESTION_LIMIT), answer: messageText(row.answer), link: row.link, ...(topic ? {topic} : {}) };
+  });
+  if (Array.isArray(raw)) return historyFromChat(turns(raw));
+  const box = exact(raw, ['activeId', 'threads']);
+  const threads = distinct(array(box.threads, CHATGPT_THREAD_LIMIT, item => {
+    const thread = exact(item, ['id','title','turns']);
+    const saved = turns(thread.turns);
+    if (!saved.length) return invalid('空对话记录');
+    return {id: identifier(thread.id), title: string(thread.title, 60), turns: saved};
+  }));
+  const activeId = box.activeId === null ? null : identifier(box.activeId);
+  if (activeId !== null && !threads.some(t => t.id === activeId)) return invalid('找不到当前对话');
+  return {activeId, threads};
+}
+
+/** Keep replay protection after deletion, without retaining the player's deleted questions. */
+function forgetChatQuestions(p: ProtagonistWorld, owner: ProtagonistId, removed: string | null) {
+  for (const receipt of p.operations) {
+    if (receipt.owner !== owner || !receipt.command.startsWith('{"type":"chatgpt_ask",')) continue;
+    if (removed === null) {
+      receipt.command = 'deleted-chat-question';
+      continue;
+    }
+    let ask: Extract<ChatGptCommand, {type:'chatgpt_ask'}>;
+    try { ask = JSON.parse(receipt.command); } catch { continue; }
+    const id = ask.threadId === undefined ? 'legacy' : ask.threadId ?? receipt.id;
+    if (id === removed) receipt.command = 'deleted-chat-question';
+  }
+}
+
 function defaultDevice(): DeviceState { return { locked: false, share: 'none', calendar: [], notifications: [] }; }
 function emmaPersonalState(s: Pick<WorldState, 'scene' | 'clock'>): PersonalState {
   return {
@@ -222,7 +262,11 @@ export function enableProtagonists(s: WorldState): WorldState {
     p.backgroundLife ??= initializeBackgroundLife(next);
     p.weeklyMemory ??= createWeeklyMemory(gameMinute(next));
     p.socialSkills ??= createSocialSkills();
-    for (const owner of PROTAGONISTS) ensurePersonalKeepsake(personState(next, owner), owner);
+    for (const owner of PROTAGONISTS) {
+      const device = p.devices[owner];
+      if (Array.isArray(device.chatGpt)) device.chatGpt = parseChatHistory(device.chatGpt);
+      ensurePersonalKeepsake(personState(next, owner), owner);
+    }
     p.strategy ??= createGameStrategyState(gameMinute(next));
     p.society ??= createSocietyState();
     return next;
@@ -315,10 +359,24 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
-    const optional = ['appearance', 'stockWatchlist', 'tiktok'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
+    const optional = ['appearance', 'stockWatchlist', 'chatGpt', 'tiktok', 'radio', 'snapbook'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
     const d = exact(x, ['locked','share','calendar','notifications',...optional]);
     const tiktok = Object.hasOwn(d,'tiktok') ? exact(d.tiktok,['liked']) : null;
-    return { ...(tiktok ? { tiktok: { liked: [...new Set(array(tiktok.liked,TIKTOK_CLIPS.length,id=>isTikTokClip(id)?id:invalid('短视频编号无效')))] } } : {}),
+    const extras: Pick<DeviceState, 'radio' | 'snapbook'> = {};
+    if (Object.hasOwn(d, 'radio')) {
+      if (d.radio !== true) invalid('电台安装状态无效');
+      extras.radio = true;
+    }
+    if (Object.hasOwn(d, 'snapbook')) {
+      const album = exact(d.snapbook, ['photos']);
+      extras.snapbook = { photos: array(album.photos, PHOTO_LIMIT, raw => {
+        const photo = exact(raw, ['scene', 'at', 'note']);
+        if (!isSnapScene(photo.scene)) return invalid('照片不存在');
+        return {scene: photo.scene, at: integer(photo.at, 525600000), note: photo.note === '' ? '' : string(photo.note, 120)};
+      }) };
+    }
+    const chatGpt = Object.hasOwn(d, 'chatGpt') ? parseChatHistory(d.chatGpt) : undefined;
+    return { ...extras, ...(chatGpt ? {chatGpt} : {}), ...(tiktok ? { tiktok: { liked: [...new Set(array(tiktok.liked,TIKTOK_CLIPS.length,id=>isTikTokClip(id)?id:invalid('短视频编号无效')))] } } : {}),
       ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
       ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
       const isStock = !!raw && typeof raw === 'object' && Object.hasOwn(raw,'stockCode');
@@ -684,7 +742,18 @@ function parseCommand(raw: unknown): PhoneCommand {
   }
   if (type === 'band_invite') return parseBandInviteCommand(raw);
   if (type === 'send_npc_message' || type === 'send_group_message' || type === 'group_manage' || type === 'resolve_contact_request' || type === 'peek_pages_save') return parseNpcPhoneCommand(raw);
-  const fields: Record<Exclude<PhoneCommand['type'], NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
+  if (type === 'chatgpt_ask' || type === 'chatgpt_select' || type === 'chatgpt_delete' || type === 'chatgpt_clear') {
+    const withRevision = Object.hasOwn(raw as object, 'baseRevision');
+    const bound = type === 'chatgpt_ask' && Object.hasOwn(raw as object, 'threadId');
+    const fields = type === 'chatgpt_ask' ? ['question', ...(bound ? ['threadId'] : [])] : type === 'chatgpt_clear' ? [] : ['id'];
+    const row = exact(raw, ['type', ...fields, ...(withRevision ? ['baseRevision'] : [])]);
+    const guard = withRevision ? {baseRevision: integer(row.baseRevision)} : {};
+    if (type === 'chatgpt_ask') return {type, question:string(row.question, CHATGPT_QUESTION_LIMIT).trim(), ...(bound ? {threadId:row.threadId === null ? null : identifier(row.threadId)} : {}), ...guard};
+    if (type === 'chatgpt_select') return {type, id:row.id === null ? null : identifier(row.id), ...guard};
+    if (type === 'chatgpt_delete') return {type, id:identifier(row.id), ...guard};
+    return {type, ...guard};
+  }
+  const fields: Record<Exclude<PhoneCommand['type'], ChatGptCommand['type'] | NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
@@ -707,7 +776,7 @@ function parseCommand(raw: unknown): PhoneCommand {
   if(!Object.hasOwn(fields,type)) return invalid('手机操作无效');
   const c=exact(raw,['type',...fields[type]]);
   switch(type){
-    case 'inspect': if(!['messages','calendar','orders','wallet'].includes(String(c.section))) return invalid('读取范围无效');return {type,section:c.section as 'messages'};
+    case 'inspect': if(!['messages','calendar','orders','wallet','chatgpt'].includes(String(c.section))) return invalid('读取范围无效');return {type,section:c.section as 'messages'};
     case 'appearance': return {type,appearance:parsePhoneAppearance(c.appearance)};
     case 'device': return {type,locked:boolean(c.locked),share:share(c.share)};
     case 'transfer': return {type,from:card(c.from),to:card(c.to),cents:integer(c.cents,2000000000,1)};
@@ -738,6 +807,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   exact(action,['type','requestId','owner','command']);
   const requestId=identifier(action.requestId),owner=actor(action.owner),command=parseCommand(action.command),key=JSON.stringify(command);
   const previous=p.operations.find(o=>o.id===requestId);
+  if(previous?.command==='deleted-chat-question') fail('这条消息所属的对话已删除。');
   if(previous){
     let priorKey=previous.command;
     // Old Xitter receipts included optional fact IDs; normalize only this legacy field for replay.
@@ -752,10 +822,22 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     }
     if(previous.actor!==who||previous.owner!==owner||priorKey!==key) invalid('重复请求内容不一致');return s;
   }
-  if(p.operations.length>=2000) fail('手机操作记录已满');
+  // The embedded revision prevents old chat requests from replaying even after their receipt expires.
+  // Keep only the latest guarded receipt per device. Reading and chatting cannot fill the payment ledger.
+  const chatRevision = 'baseRevision' in command ? command.baseRevision : undefined;
+  const guardedReceipt = (receipt: ProtagonistWorld['operations'][number]) =>
+    receipt.command.startsWith('{"type":"chatgpt_') && /,"baseRevision":\d+}$/.test(receipt.command);
+  if (chatRevision !== undefined) {
+    if (chatRevision !== p.revision) fail('对话记录已更新，请重新操作。');
+    p.operations = p.operations.filter(r => r.owner !== owner || !guardedReceipt(r));
+  } else if (p.operations.length >= 2000) {
+    const expendable = p.operations.findIndex(guardedReceipt);
+    if (expendable < 0) fail('手机操作记录已满');
+    p.operations.splice(expendable, 1);
+  }
   if (owner!==who && (command.type==='stock_review' || command.type==='stock_watch' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
-  if (['send_npc_message','send_group_message','group_manage','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
+  if (['chatgpt_ask','chatgpt_select','chatgpt_delete','chatgpt_clear','send_npc_message','send_group_message','group_manage','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
   const access=phoneAccess(s,owner),read=command.type==='inspect';
   if(!(read?access.read:access.write)) fail(access.reason);
   const target=personState(s,owner),device=p.devices[owner];
@@ -763,6 +845,48 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     const short=-(p.accounts.people[owner].cards[cardId]+delta);if(delta<0&&short>0) fail(`这张卡余额不足，还差 ¥${(short/100).toFixed(2)}`);
     p.accounts=applyCardTransaction(p.accounts,{id:`app:${requestId}:${suffix}`,actor:owner,card:cardId,deltaCents:delta,note});};
   switch(command.type){
+    case 'chatgpt_select':
+    case 'chatgpt_clear':
+    case 'chatgpt_delete': {
+      const box = device.chatGpt ??= historyFromChat();
+      if (command.type === 'chatgpt_clear') {
+        forgetChatQuestions(p, owner, null);
+        device.chatGpt = historyFromChat();
+        break;
+      }
+      if (command.id !== null && !box.threads.some(t => t.id === command.id)) fail('这段对话已经找不到了。');
+      if (command.type === 'chatgpt_select') box.activeId = command.id;
+      else {
+        box.threads = box.threads.filter(t => t.id !== command.id);
+        if (box.activeId === command.id) box.activeId = null;
+        forgetChatQuestions(p, owner, command.id);
+      }
+      break;
+    }
+    case 'chatgpt_ask': {
+      const box = device.chatGpt ??= historyFromChat();
+      if (command.threadId !== undefined && command.threadId !== box.activeId) fail('当前对话已切换，请重新发送。');
+      const id = command.threadId === undefined ? 'legacy' : command.threadId ?? requestId;
+      let thread = box.threads.find(t => t.id === id);
+      if (!thread) {
+        if (box.threads.length >= CHATGPT_THREAD_LIMIT) fail('对话已满，删除一段旧对话后就能开始新的。');
+        thread = {id, title:command.question.slice(0, 60), turns:[]};
+        box.threads.unshift(thread);
+      }
+      const savingsCents = p.accounts.people[owner].cards.gpt;
+      const weather = weatherNarrative(resolveWeather(s));
+      const tomorrow = s.clock.day < GAME_DAY_LIMIT ? weatherNarrative(weatherForDay(s.clock.day + 1)) : undefined;
+      const exchange = answerChatGpt(command.question, {
+        savingsCents, walletCents: appiePayBalance(p.accounts, owner),
+        interestYen: weeklySavingsInterestYen(savingsCents), annualRate: SAVINGS_ANNUAL_RATE_PERCENT,
+        now: gameMinute(s), weather: weather.label + '，' + weather.summary,
+        tomorrowWeather: tomorrow ? tomorrow.label + '，' + tomorrow.summary : undefined, calendar: device.calendar, plans: target.schedule,
+      }, thread.turns.at(-1));
+      thread.turns = [...thread.turns.slice(1 - CHATGPT_HISTORY_LIMIT), exchange];
+      box.threads = [thread, ...box.threads.filter(t => t.id !== id)];
+      box.activeId = id;
+      break;
+    }
     case 'stock_watch': {
       const saved = device.stockWatchlist ?? [];
       device.stockWatchlist = command.following ? [...new Set([...saved, command.code])] : saved.filter(code => code !== command.code);
@@ -785,7 +909,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'peek_pages_save':
       applyNpcPhoneCommand(s, owner, command, requestId); break;
     case 'inspect': {
-      const content=command.section==='messages'?target.phone.slice(-8).map(m=>m.text).join('；'):command.section==='calendar'?[...target.schedule.map(e=>`${e.time} ${e.title}`),...device.calendar.map(e=>`${e.start} ${e.title}`)].join('；'):command.section==='orders'?p.orders.filter(o=>o.owner===owner).map(o=>`${o.itemId}：${o.status}`).join('；'):`Appie Pay 余额 ${appiePayBalance(p.accounts,owner)/100} 日元`;
+      const content=command.section==='chatgpt'?'ChatGPT 聊天记录':command.section==='messages'?target.phone.slice(-8).map(m=>m.text).join('；'):command.section==='calendar'?[...target.schedule.map(e=>`${e.time} ${e.title}`),...device.calendar.map(e=>`${e.start} ${e.title}`)].join('；'):command.section==='orders'?p.orders.filter(o=>o.owner===owner).map(o=>`${o.itemId}：${o.status}`).join('；'):`Appie Pay 余额 ${appiePayBalance(p.accounts,owner)/100} 日元`;
       if(owner!==who){const at=`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`;s.journal.push({id:`peek:${requestId}`,text:`查看${protagonistNames[owner]}的手机：${content||'暂无记录'}`.slice(0,1000),at});s.journal=s.journal.slice(-100);}
       break;
     }
@@ -881,7 +1005,8 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     p.accounts=recordPhoneAccess(p.accounts,{id:requestId,actor:who,owner,operation:read?'inspect':command.type.startsWith('calendar')?'change_calendar':command.type==='send_message'?'send_message':command.type==='order'&&command.kind==='delivery'?'order_delivery':'buy',authorized:read?device.share!=='none':device.share==='write',detail:command.type,at:`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`});
     if(!read) notify(s,owner,`access:${requestId}`,'手机上留下了一次由他人操作的记录。');
   }
-  p.operations.push({id:requestId,actor:who,owner,command:key});p.revision++;
+  if (p.operations.length < 2000) p.operations.push({id:requestId,actor:who,owner,command:key});
+  p.revision++;
   return s;
 }
 

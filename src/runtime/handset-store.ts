@@ -11,7 +11,17 @@ export const TIKTOK_CLIPS = [
 ] as const;
 export type TikTokClipId = typeof TIKTOK_CLIPS[number]['id'];
 export interface TikTokInstall { liked: TikTokClipId[] }
+export const OPTIONAL_APPS = ['tiktok', 'radio', 'snapbook'] as const;
+export type OptionalApp = typeof OPTIONAL_APPS[number];
+export const SNAP_SCENES = ['railway', 'classroom', 'park', 'aquarium'] as const;
+export type SnapScene = typeof SNAP_SCENES[number];
+export interface AlbumPhoto { scene: SnapScene; at: number; note: string }
+export const PHOTO_LIMIT = 48;
+export function isSnapScene(value: unknown): value is SnapScene {
+  return SNAP_SCENES.some(scene => scene === value);
+}
 export type HandsetStoreAction = { type:'handset_store'; owner:ProtagonistId } & (
-  { operation:'install'|'uninstall'|'watch' } | { operation:'like'; clipId:TikTokClipId }
+  { operation:'install'|'uninstall'; app?: OptionalApp } | { operation:'watch' }
+  | { operation:'save_photo'; scene: SnapScene; note: string } | { operation:'like'; clipId:TikTokClipId }
 );
 export const isTikTokClip = (id: unknown): id is TikTokClipId => TIKTOK_CLIPS.some(clip=>clip.id===id);

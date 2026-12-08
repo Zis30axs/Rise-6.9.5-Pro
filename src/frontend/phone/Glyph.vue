@@ -1,5 +1,8 @@
 <script setup lang="ts">
 const paths = {
+  today: 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h4',
+  games: 'M7 7h10c3 0 4 4 5 9 .4 2-2 3-3 2l-4-3H9l-4 3c-2 1-4 0-3-2 1-5 2-9 5-9zM6 11h5M8.5 9v4M16 10h.1M18 12h.1',
+  layers: 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', up: 'M6 14l6-6 6 6', plus: 'M12 5v14M5 12h14',
   send: 'M12 19V5M6 11l6-6 6 6', income: 'M12 5v14M6 13l6 6 6-6',
   sticker: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9 10h.01M15 10h.01M8.5 14a4 4 0 0 0 7 0',

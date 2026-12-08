@@ -13,7 +13,7 @@ import Glyph from './Glyph.vue';
 import {shopProductIcon, shopProductPhoto, shopProductSymbol} from './shop-product-icons';
 import ShopProductDetail from './ShopProductDetail.vue';
 import {shopArrivalMinute} from '../../runtime/phone-commerce';
-const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();const emit=defineEmits<{stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
+const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();const emit=defineEmits<{chatgpt:[]; stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
 const {api,act,binding,run,error,working}=useHandset(props);
 // Only mounted applications request a detailed snapshot. The clock/badge never subscribes to it.
 const data=computed(()=>{void props.model.state;return api.read();});
@@ -153,6 +153,7 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
   <header class="ga-total"><small>{{data.name}}的钱包</small><strong>{{money(total)}}</strong></header>
   <div class="ga-cards"><button v-for="(label,key) in cards" :key="key" type="button" class="hs-bank" :data-card-owner="data.owner" :aria-pressed="card===key" :style="{backgroundImage:bankBackground(key)}" @click="card=key"><small>{{label}}</small><strong>{{money(data.cards[key])}}</strong></button></div>
   <p class="ga-fee" data-savings-rate>GPT 储蓄卡年利率 {{SAVINGS_ANNUAL_RATE_PERCENT}}%，每周一 08:00 按卡内余额结息。</p>
+  <button v-if="card==='gpt'" type="button" class="hs-chip" @click="emit('chatgpt')">问问 ChatGPT</button>
   <form class="hs-form hs-card" @submit.prevent="transfer">
     <label>转出卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}}</option></select></label>
     <label>收款人<select v-model="payee"><option value="">我的另一张卡</option><option v-for="p in [...data.others,...data.npcPhone.contacts]" :key="p.id" :value="p.id">{{p.name}}</option></select></label>

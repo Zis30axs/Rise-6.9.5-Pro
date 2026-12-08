@@ -1,3 +1,4 @@
+import { historyFromChat, type ChatGptCommand } from '../runtime/chatgpt-client';
 import { livehousePhoneView } from '../runtime/livehouse';
 import { npcPeekPeople, npcPhoneView } from '../runtime/npc-phone';
 import type { WorldAction, WorldState } from './types';
@@ -73,12 +74,13 @@ export function createWorldPhoneApi(options: {
   requestReply?(messageId: string): Promise<void>;
   openStory?(id: string, viewpoint: string): void;
 }) {
-  const view = (s: WorldState, owner = activeProtagonist(s)) => {
+  const view = (s: WorldState, owner = activeProtagonist(s), includeChatArchive = false) => {
     // Loaded saves already have normalized personal slots. Only synthesize a world for a legacy single-view save.
     const enabled = s.protagonists?.fourth && s.protagonists.third ? s : enableProtagonists(s), p = enabled.protagonists!, active = activeProtagonist(enabled);
     const person = personState(enabled, owner), d = p.devices[owner];
     const now = gameMinute(enabled);
     const dual = p.conversations ?? [];
+    const chatArchive = Array.isArray(d.chatGpt) ? historyFromChat(d.chatGpt) : d.chatGpt;
     const social = npcPhoneView(enabled, owner);
     const phoneScenes = savedPhonePerspectives(enabled, owner, social);
     const readByRecipient = (id: string, recipient: ProtagonistId) =>
@@ -92,6 +94,8 @@ export function createWorldPhoneApi(options: {
       locationId: person.locationId, theme: p.accounts.people[owner].theme,
       cards: p.accounts.people[owner].cards,
       ledger: p.accounts.ledger.filter(e => e.actor === owner).slice(-60).map(e => ({ ...e, note: walletNote(e) })),
+      chatGpt: chatArchive?.threads.find(t => t.id === chatArchive.activeId)?.turns ?? [],
+      chatGptArchive: includeChatArchive ? chatArchive : undefined,
       calendar: d.calendar, dailyPlans: person.schedule, notifications: d.notifications,
       locked: d.locked, share: d.share,
       music: livehousePhoneView(enabled, owner),
@@ -154,6 +158,14 @@ export function createWorldPhoneApi(options: {
     return next;
   }
   return Object.freeze({
+    askChatGpt(raw: PhoneRequest<Extract<PhoneCommand, {type:'chatgpt_ask'}>>) {
+      if (raw?.command?.type !== 'chatgpt_ask') throw Error('这条消息无法发送。');
+      commitPhoneRequest(raw);
+    },
+    chatGptAction(raw: PhoneRequest<ChatGptCommand>) {
+      if (!['chatgpt_ask','chatgpt_select','chatgpt_delete','chatgpt_clear'].includes(raw?.command?.type)) throw Error('这条消息无法发送。');
+      commitPhoneRequest({...raw, command:{...raw.command, baseRevision:raw.revision}});
+    },
     stock() {
       requireStockPhone();
       return stockView(options.state());
@@ -216,14 +228,14 @@ export function createWorldPhoneApi(options: {
       const ids=new Set(people.map(p=>p.id));
       return structuredClone({people, pages:(state.protagonists?.npcPhone?.peeks??[]).filter(p=>p.owner===owner && ids.has(p.npcId))});
     },
-    readInspected(raw: {binding:string;owner:ProtagonistId}) {
+    readInspected(raw: {binding:string;owner:ProtagonistId;includeChatArchive?:boolean}) {
       if (!options.current()) throw Error('剧情手机连接已结束');
       const s = options.state();
       if (!raw || raw.binding !== JSON.stringify([options.session, activeProtagonist(s)]) ||
           !inspections.has(JSON.stringify([raw.binding,raw.owner]))) throw Error('请重新拿起这台手机');
       const access = phoneAccess(s,raw.owner);
       if (!access.read) throw Error(access.reason);
-      return view(s,raw.owner);
+      return view(s,raw.owner,raw.includeChatArchive === true);
     },
     async act(raw: PhoneRequest) {
       return view(commitPhoneRequest(raw),raw.owner);
