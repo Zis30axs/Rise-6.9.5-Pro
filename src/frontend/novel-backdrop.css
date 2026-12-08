@@ -87,3 +87,10 @@
     object-position: 15% center;
   }
 }
+
+@media (orientation: portrait) {
+  /* Keep the doorway, rather than the neighboring building, in the mobile crop. */
+  .novel-backdrop[data-background-source='residential-door-art'] .novel-backdrop__image {
+    object-position: var(--door-focus, 54%) center;
+  }
+}

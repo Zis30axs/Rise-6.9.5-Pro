@@ -1,8 +1,11 @@
+import { sceneLandmarks } from '../frontend/scene-layout';
 import type { WorldState } from '../frontend/types';
 import { INTERIOR_ENTRANCE_RANGE, campusInteriors, getCampusInterior, type CampusInterior } from './campus-interiors';
 import { protagonistHomeRooms } from './natural-interactions';
 import { sceneLocationId } from './scene-context';
 import type { ProtagonistId } from './dual-protagonists';
+
+const districtAnchors = new Map(sceneLandmarks.map(landmark => [sceneLocationId(landmark.id), landmark]));
 
 type DoorState = Pick<WorldState, 'locationId' | 'scene' | 'interior'>;
 export const residentialDoor = (id: string | null | undefined) => {
@@ -13,6 +16,9 @@ export const ownsResidentialDoor = (owner: ProtagonistId, roomId: string) => pro
 
 export function isAtResidentialDoor(state: DoorState, room: CampusInterior): boolean {
   const scene = state.scene;
+  // A trip to the public district anchor is not a trip to a private threshold.
+  const anchor = districtAnchors.get(room.parentLocationId);
+  if (scene && anchor && scene.x === anchor.x && scene.z === anchor.z) return false;
   return !!scene && !state.interior && state.locationId === room.parentLocationId
     && sceneLocationId(scene.areaId) === room.parentLocationId
     && Math.hypot(scene.x - room.entrance.x, scene.z - room.entrance.z) <= INTERIOR_ENTRANCE_RANGE;

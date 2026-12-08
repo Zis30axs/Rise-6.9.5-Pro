@@ -1434,7 +1434,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div :inert="sceneBlocked" :aria-hidden="sceneBlocked || undefined" style="display: contents">
-      <NovelBackdrop :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" />
+      <NovelBackdrop :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
       <NovelInvitationPortraits v-if="live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
         :pair="visibleInvitationStage.pair" :focus="visibleInvitationStage.focus"

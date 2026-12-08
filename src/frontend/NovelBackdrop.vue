@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getNovelBackground, novelBackgroundPhase } from './novel-backgrounds';
+import { getResidentialDoorBackground } from './residential-door-art';
 import { fallbackBackdropLight } from './novel-backdrop-light';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { downtownArtPack } from './generated/downtown-art';
 import { getDowntownArtBackground, nearToyokawaEntrance, type DowntownArtPack } from './downtown-art-runtime';
 
-const props = defineProps<{ locationId: string; hour: number; scene?: { x: number; z: number } | null; artPack?: DowntownArtPack }>();
+const props = defineProps<{ locationId: string; hour: number; residentialDoorId?: string; scene?: { x: number; z: number } | null; artPack?: DowntownArtPack }>();
 const legacy = computed(() => getNovelBackground(props.locationId, props.hour, props.scene));
-const desired = computed(() => getDowntownArtBackground(props.artPack ?? downtownArtPack, {
+const downtown = computed(() => getDowntownArtBackground(props.artPack ?? downtownArtPack, {
   locationId: props.locationId, phase: novelBackgroundPhase(props.hour),
   atHouseEntrance: props.locationId === 'downtown' && nearToyokawaEntrance(props.scene, getCampusInterior('toyokawa-house')?.entrance),
 }));
+const door = computed(() => getResidentialDoorBackground(props.residentialDoorId, props.hour));
+const desired = computed(() => door.value ?? downtown.value);
 const failedSource = ref('');
 const imageFailed = ref(false);
 const usingArt = computed(() => !!desired.value && desired.value.src !== failedSource.value);
@@ -41,7 +44,8 @@ function onImageError(event: Event) {
     :data-background-light="imageFailed ? undefined : fallbackLight"
     :data-background-space="backdropSpace"
     :data-background-status="imageFailed ? 'fallback' : 'image'"
-    :data-background-source="usingArt ? 'downtown-art' : legacy.source"
+    :data-background-source="usingArt ? (door ? door.source : 'downtown-art') : legacy.source"
+    :style="usingArt && door ? { '--door-focus': door.focus } : undefined"
     aria-hidden="true"
   >
     <img v-if="!imageFailed" :key="background.id" class="novel-backdrop__image" :src="background.src" alt="" draggable="false" @error="onImageError">

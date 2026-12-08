@@ -298,7 +298,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'koko-old-house', label: '泽渡家老宅', parentLocationId: 'home',
     description: '远离校园的老式住宅客厅。旧家具与直播设备共处一室。',
-    entrance: { x: -180, z: 150, yaw: 0 }, bounds, spawn,
+    entrance: { x: -178, z: 146, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'koko-sofa', kind: 'bed', minX: -4.8, maxX: -2.4, minZ: -3.2, maxZ: -1.6 },
       { id: 'koko-shelf', kind: 'shelf', minX: 3, maxX: 5.4, minZ: -4.2, maxZ: -2.6 },
@@ -334,7 +334,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'anan-noa-milia-home', label: '安安、诺亚与米莉亚的住处', parentLocationId: 'junction',
     description: '三人合住的普通客餐厅，留有画笔、画纸与可以各自安静待着的角落。',
-    entrance: { x: 0, z: 48, yaw: 0 }, bounds, spawn,
+    entrance: { x: -3, z: 45, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'anan-table', kind: 'desk', minX: -2.4, maxX: 1.6, minZ: -1.2, maxZ: 1.2 },
       { id: 'anan-sofa', kind: 'bed', minX: 2.8, maxX: 5.4, minZ: -3.8, maxZ: -2.2 },
@@ -350,7 +350,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'majo-highrise-home', label: '雪莉与汉娜的住处', parentLocationId: 'commercial',
     description: '池袋商业区高层住宅的客餐厅，落地窗外是街区夜景。',
-    entrance: { x: 196, z: 127, yaw: 0 }, bounds, spawn,
+    entrance: { x: 193, z: 124, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'highrise-sofa', kind: 'bed', minX: -4.8, maxX: -2.2, minZ: -3.4, maxZ: -1.6 },
       { id: 'highrise-kitchen', kind: 'shelf', minX: 2.8, maxX: 5.4, minZ: -4.4, maxZ: -2.6 },
@@ -382,7 +382,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'amaori-family-home', label: '甘织家住宅', parentLocationId: 'home',
     description: '杂司谷住宅街中充满生活气息的甘织家一户建客厅。沙发前摆着玲奈子常玩的家用主机与电视，餐厅连着母亲美代子下厨的开放式厨房，二楼通向玲奈子与妹妹遥奈各自的房间。',
-    entrance: { x: -180, z: 150, yaw: 0 }, bounds, spawn,
+    entrance: { x: -184, z: 148, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'amaori-sofa', kind: 'bed', minX: -4.8, maxX: -2.4, minZ: -3.2, maxZ: -1.6 },
       { id: 'amaori-kitchen', kind: 'shelf', minX: 3, maxX: 5.4, minZ: -4.2, maxZ: -2.6 },
@@ -400,7 +400,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'ouzuka-residence', label: '王冢家宅邸', parentLocationId: 'downtown',
     description: '目白台高地的王冢家豪宅会客室与内庭回廊。高挑的落地窗映出修剪整齐的玫瑰庭院，室内陈列着「Queen Rose」当季高定礼服与精致茶具。',
-    entrance: { x: 20, z: 208, yaw: 0 }, bounds, spawn,
+    entrance: { x: 24, z: 210, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'ouzuka-rack', kind: 'shelf', minX: 4.2, maxX: 5.6, minZ: -4.2, maxZ: -2.4 },
       { id: 'ouzuka-table', kind: 'desk', minX: -2.2, maxX: 0.8, minZ: -0.6, maxZ: 1.4 },
@@ -416,7 +416,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'sena-family-home', label: '濑名家住宅', parentLocationId: 'home',
     description: '杂司谷安静街区的濑名家公寓客餐厅。开放式厨房收拾得温馨整洁，沙发旁放着广树与桔平的掌机和绘本。',
-    entrance: { x: -190, z: 130, yaw: 0 }, bounds, spawn,
+    entrance: { x: -186, z: 132, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'sena-sofa', kind: 'bed', minX: -4.6, maxX: -2.2, minZ: -3.4, maxZ: -1.8 },
       { id: 'sena-kitchen', kind: 'shelf', minX: 2.6, maxX: 5.5, minZ: -4.4, maxZ: -2.4 },
@@ -434,7 +434,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'koto-apartment', label: '琴家公寓', parentLocationId: 'commercial',
     description: '神田川至池袋方向的单元公寓室内。靠墙的整面书架按作家姓氏整齐排列着厚厚的文学文库本，窗边茶几上放着阅读灯与书签。',
-    entrance: { x: 196, z: 127, yaw: 0 }, bounds, spawn,
+    entrance: { x: 199, z: 130, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'koto-sofa', kind: 'bed', minX: -4.8, maxX: -2.2, minZ: -3.4, maxZ: -1.6 },
       { id: 'koto-bookshelf', kind: 'shelf', minX: 2.8, maxX: 5.4, minZ: -4.4, maxZ: -2.6 },
@@ -452,7 +452,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   {
     privateHome: true, id: 'koyanagi-home', label: '小柳家住宅', parentLocationId: 'junction',
     description: '西早稻田／高田街区的小柳家室内与香穗的 Cosplay 制作空间。衣架上挂着精心缝制的角色服与假发托，桌边摆着缝纫机、布料色卡与环形补光灯。',
-    entrance: { x: 0, z: 48, yaw: 0 }, bounds, spawn,
+    entrance: { x: 3, z: 51, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'koyanagi-table', kind: 'desk', minX: -2.4, maxX: 1.6, minZ: -1.2, maxZ: 1.2 },
       { id: 'koyanagi-sofa', kind: 'bed', minX: 2.8, maxX: 5.4, minZ: -3.8, maxZ: -2.2 },
