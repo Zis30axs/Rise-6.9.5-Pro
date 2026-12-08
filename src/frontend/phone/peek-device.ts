@@ -4,10 +4,10 @@ import type {NpcPeekPages} from '../../runtime/npc-peek-pages';
 import {peekHistory} from './phone-history';
 
 export type PhoneView=ReturnType<NonNullable<ShellActions['phoneApi']>['read']>;
-export const mainApps=['calendar','photos','notes','weather','clock','cart','settings','music'] as const;
+export const mainApps=['calendar','photos','notes','weather','clock','cart','settings','music','chatgpt'] as const;
 export const dockApps=['phone','messages','browser','camera'] as const;
 export type PeekApp=(typeof mainApps)[number]|(typeof dockApps)[number];
-export const appNames:Record<PeekApp,string>={calendar:'日历',photos:'相册',notes:'备忘录',weather:'天气',clock:'时钟',cart:'购物',settings:'设置',music:'音乐',phone:'电话',messages:'消息',browser:'浏览器',camera:'相机'};
+export const appNames:Record<PeekApp,string>={calendar:'日历',photos:'相册',notes:'备忘录',weather:'天气',clock:'时钟',cart:'购物',settings:'设置',music:'音乐',phone:'电话',messages:'消息',browser:'浏览器',camera:'相机',chatgpt:'ChatGPT'};
 export interface DeviceLine {id:string; speaker:string; text:string; own:boolean; at?:number}
 export interface DeviceThread {key:string;name:string;lines:DeviceLine[];canDraft?:boolean}
 

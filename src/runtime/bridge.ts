@@ -195,6 +195,7 @@ const STORY_PROTOCOL_PARTS = [
   NPC_AGENDA_RULE,
   AGENDA_CHANGE_RULE,
   AGENDA_NARRATION_RULE,
+  '人物手机里有 Appie Pay 支付和 ChatGPT 助手，可以在剧情中按需提起。私人对话只由实际看过的人知晓。',
   '【通用消费】玩家明确花钱办理未单独建模的生活事务（例如给虚构手游充值、捐款、打赏、支付临时杂费），直接使用现有 activity 的 effects.balance 负数，label 交代实际付款和结果、minutes 写真实所需时间（最少1分钟），其他effects按实际情况填写或为0。程序通过统一余额和 Appie Pay 流水扣款、记录活动，不为每一种花钱方式创建独立 action 或专属消费系统。只有真实成交才扣款，问价、打算买、尚未确认金额时不结算；不得虚构玩家未同意的价格、绕过余额检查。已有 buy/service/takeaway/transfer、法院费用等专属结算仍必须使用原规则，不能借 activity 重复收费或规避商品库存、营业时间、双方转账。消费所得游戏虚拟内容可以按剧情叙述和现有日志保存，但不得冒充已被独立数值系统验证的库存、外部账户或第三方服务权益。',
   STORY_ITEM_INSTRUCTION,
   STORY_NPC_INSTRUCTION,

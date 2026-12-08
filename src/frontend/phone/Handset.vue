@@ -18,18 +18,24 @@ import MajorApp from './MajorApp.vue';
 import {majorAppFor,majorAppIds} from './major-tools';
 import Peek from './Peek.vue';
 import GameApps from './GameApps.vue';
+import type {ChatGptCommand} from '../../runtime/chatgpt-client';
+import ChatGpt from './ChatGpt.vue';
+import openAiMark from '../../../assets/openai-mark.svg?inline';
+import {phoneRequestId} from './request-id';
 import Network from './Network.vue';
 import Broadcast from './Broadcast.vue';
 import PocketStocks from './PocketStocks.vue';
 import HandsetStore from './HandsetStore.vue';
 import {storeIcon} from './store-icons';
 const props=defineProps<{model:ShellModel;actions:ShellActions}>();
-const apps={worldmessages:'消息',appie:'Appie Pay',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置',appstore:'App Store',tiktok:'TikTok'} as const;
+const apps={worldmessages:'消息',appie:'Appie Pay',chatgpt:'ChatGPT',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置',appstore:'App Store',tiktok:'TikTok'} as const;
 type App=keyof typeof apps;
 type Page=App|'home';
 const dockIds:readonly App[]=['worldmessages','forum','appie','settings'];
-const gridIds:readonly App[]=['appstore','worldcalendar','worldshop','worlddelivery',...majorAppIds,'peek','worldstock','twiitch'];
+const gridIds:readonly App[]=['appstore','worldcalendar','worldshop','worlddelivery',...majorAppIds,'chatgpt','peek','worldstock','twiitch'];
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
+let linkedFrom: Page | undefined;
+const chatGpt=ref<InstanceType<typeof ChatGpt>>();
 const stocks=ref<InstanceType<typeof PocketStocks>>();
 const gameApps=ref<InstanceType<typeof GameApps>>();
 const network=ref<InstanceType<typeof Network>>(),peek=ref<InstanceType<typeof Peek>>();
@@ -39,7 +45,7 @@ const appearance=computed(()=>props.model.state.protagonists?.devices[owner.valu
 const themePreview=ref<PhoneAppearance['theme']>();
 const visibleTheme=computed(()=>page.value==='settings'?(themePreview.value??appearance.value.theme):appearance.value.theme);
 function previewTheme(theme:PhoneAppearance['theme']){if(page.value==='settings')themePreview.value=theme;}
-watch([owner,()=>props.model.memoryScope],()=>{themePreview.value=undefined;});
+watch([owner,()=>props.model.memoryScope],()=>{themePreview.value=undefined;linkedFrom=undefined;});
 // Screen presentation only; unlocking one's own display is not a sharing grant.
 const lockedScreen=ref(appearance.value.lockOnOpen !== false);
 // Major apps follow the protagonist's saved major only. The music app also carries the band,
@@ -63,16 +69,29 @@ const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)re
   const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)), now=gameMinute(state);
   return unreadLockPreview(state).map(row=>({id:row.id,name:row.name,text:row.text,when:whenLabel(row.at,now),
     avatar:row.avatarKey?.startsWith('group:')?handsetGroupAvatar(row.avatarKey,art.avatars):row.avatarKey?art.avatars[row.avatarKey]:undefined}));});
-function go(id:Page,key='',editor=false){if(id!==page.value)themePreview.value=undefined;page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
+function goLinked(id: Page) {
+  const previous = page.value, returning = linkedFrom === id;
+  go(id);
+  if (!returning) linkedFrom = previous;
+}
+function go(id:Page,key='',editor=false){linkedFrom=undefined;if(id!==page.value)themePreview.value=undefined;page.value=id;target.value=key;editing.value=editor;routeSeq.value++;}
+const manageChatGpt = computed(() => {
+  const who = owner.value, api = props.actions.phoneApi!;
+  const binding = JSON.stringify([props.model.memoryScope, who]);
+  return (command: ChatGptCommand, revision: number) => api.chatGptAction({
+    binding, owner: who, revision, requestId: phoneRequestId(), command,
+  });
+});
 function back() {
   if (lockedScreen.value) return false;
+  if (page.value === 'chatgpt' && chatGpt.value?.back()) return true;
   if (page.value === 'worldshop' && gameApps.value?.back()) return true;
   if (page.value === 'worldmessages' && messages.value?.back()) return true;
   if (page.value === 'forum' && network.value?.back()) return true;
   if (page.value === 'peek' && peek.value?.back()) return true;
   if (page.value === 'worldstock' && stocks.value?.back()) return true;
   if (page.value === 'home') return false;
-  go('home');
+  go(linkedFrom ?? 'home');
   return true;
 }
 function escape(e:Event){if(back())e.preventDefault();}
@@ -102,7 +121,7 @@ onBeforeUnmount(()=>release?.());
         <span v-if="!upcoming.length" class="hs-plan"><b>暂无日程</b><span>打开日历添加</span></span></button>
     </div>
     <nav v-for="(ids,index) in appRows" :key="index" :class="index?'hs-dock':'hs-apps'" :aria-label="index?'常用应用':'手机应用'">
-      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><img :src="id==='appstore'||id==='tiktok'?storeIcon(id):icon(owner,id)" alt=""><span>{{label(id)}}</span><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
+      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><img :class="{'gpt-icon':id==='chatgpt'}" :src="id==='chatgpt'?openAiMark:id==='appstore'||id==='tiktok'?storeIcon(id):icon(owner,id)" alt=""><span>{{label(id)}}</span><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
     </nav>
   </div>
 
@@ -115,12 +134,13 @@ onBeforeUnmount(()=>release?.());
     <header v-else-if="page!=='forum' && page!=='peek' && page!=='worldstock'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
+    <ChatGpt v-else-if="page==='chatgpt'" :key="JSON.stringify([model.memoryScope,owner])" ref="chatGpt" :archive="model.state.protagonists?.devices[owner].chatGpt" :manage="manageChatGpt" :revision="model.state.protagonists?.revision ?? 0" :busy="model.busy" @open="goLinked($event)"/>
     <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <MajorApp v-else-if="(majorAppIds as readonly string[]).includes(page)" :model="model" :actions="actions" :app="page"/>
     <PocketStocks v-else-if="page==='worldstock'" ref="stocks" :key="JSON.stringify([model.memoryScope,owner,routeSeq])" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
     <HandsetStore v-else-if="page==='appstore' || page==='tiktok'" :key="JSON.stringify([model.memoryScope,owner,page])" :page="page" :model="model" :actions="actions" @open="id=>go(id)"/>
-    <GameApps v-else ref="gameApps" :key="JSON.stringify([model.memoryScope,owner])" :page="page" :model="model" :actions="actions" @preview-theme="previewTheme" @stock="code=>go('worldstock',code)"/></main>
+    <GameApps v-else @chatgpt="goLinked('chatgpt')" ref="gameApps" :key="JSON.stringify([model.memoryScope,owner])" :page="page" :model="model" :actions="actions" @preview-theme="previewTheme" @stock="code=>go('worldstock',code)"/></main>
     <footer v-if="page!=='peek'" class="hs-homebar"><button aria-label="回到手机桌面" title="回到手机桌面" @click="go('home')"><i></i></button></footer>
   </template>
 </section></template>

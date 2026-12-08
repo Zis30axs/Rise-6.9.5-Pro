@@ -8,6 +8,7 @@ import {groupStickerSource} from './group-sticker-art';
 import {minuteLabel} from './session';
 import {appNames,dockApps,mainApps,type DeviceThread,type PeekApp,type PhoneView} from './peek-device';
 import PeekAppIcon from './PeekAppIcon.vue';
+import ChatGpt from './ChatGpt.vue';
 import PeekCalendar from './PeekCalendar.vue';
 import Glyph from './Glyph.vue';
 const props=defineProps<{name:string;identity:string;wallpaper?:string;now:number;date:PhoneView['calendarDate'];weather:PhoneView['weather'];device?:PhoneView;pages?:NpcPeekPages;threads:DeviceThread[];busy:boolean;canCycle:boolean;canRefresh:boolean;authorize:(id:PeekApp)=>Promise<boolean>}>();
@@ -28,9 +29,10 @@ const label=(id:Route['app'])=>id==='lock'||id==='home'?props.name:props.device&
 const enabled=(id:PeekApp)=>id!=='music' && id!=='camera';
 const cards={gpt:'GPT 储蓄卡',claude:'Claude 联名卡',gemini:'Gemini 零钱卡'};
 const money=(n:number)=>'¥'+(n/100).toFixed(2);
+const chatGpt = ref<InstanceType<typeof ChatGpt>>();
 let serial=0,touchY:number|undefined;
 function go(app:Route['app'],detail?:string){serial++;chooseRefresh.value=false;trail.push(route.value);route.value={app,detail};}
-function back(){serial++;if(chooseRefresh.value){chooseRefresh.value=false;return true;}const prior=trail.pop();if(!prior)return false;route.value=prior;return true;}
+function back(){serial++;if(app.value==='chatgpt'&&chatGpt.value?.back())return true;if(chooseRefresh.value){chooseRefresh.value=false;return true;}const prior=trail.pop();if(!prior)return false;route.value=prior;return true;}
 function home(){serial++;chooseRefresh.value=false;trail.splice(0,trail.length,{app:'lock'});route.value={app:'home'};}
 async function open(id:PeekApp){if(app.value!=='home'||!enabled(id))return;const ticket=++serial;if(await props.authorize(id)&&ticket===serial){search.value='';go(id);}}
 function refresh(keep:boolean){chooseRefresh.value=false;emit('refresh',keep);}
@@ -61,6 +63,7 @@ onBeforeUnmount(()=>{serial++;});defineExpose({back});
     <template v-else-if="app==='notes'"><article v-if="note!==undefined" class="pd-note">{{note}}</article><template v-else><button v-for="(n,i) in pages?.notes" :key="i" class="pd-row" @click="go('notes',String(i))"><b>{{n}}</b></button><p v-if="!pages?.notes.length" class="pd-empty">还没有备忘录。</p></template></template>
     <template v-else-if="app==='browser'"><h3>搜索记录</h3><input v-model="search" type="search" aria-label="查找搜索记录" placeholder="查找搜索记录"><p v-for="(s,i) in foundSearches" :key="i" class="pd-item">{{s}}</p><p v-if="!foundSearches.length" class="pd-empty">{{search?'没有匹配的记录。':'没有搜索记录。'}}</p></template>
     <template v-else-if="app==='cart'"><template v-if="device"><article v-for="o in device.orders" :key="o.id" class="pd-item"><b>{{device.catalog.find(c=>c.id===o.itemId)?.name??'商品'}}</b><p>{{money(o.totalCents)}} · {{({paid:'配送中',delivered:'已送达',received:'已领取',cancelled:'已取消'})[o.status]}}</p></article><p v-if="!device.orders.length" class="pd-empty">没有订单。</p></template><template v-else><h3>购物车</h3><p v-for="(s,i) in pages?.cart" :key="i" class="pd-item">{{s}}</p><p v-if="!pages?.cart.length" class="pd-empty">购物车是空的。</p></template></template>
+    <ChatGpt v-else-if="app==='chatgpt'" ref="chatGpt" :archive="device?.chatGptArchive" :preview="pages?.chatgpt"/>
     <PeekCalendar v-else-if="app==='calendar'" :today="date" :device="device"/>
     <template v-else-if="app==='settings'"><template v-if="device"><article v-for="(c,key) in device.cards" :key="key" class="pd-item"><small>{{cards[key]}}</small><p>{{money(c)}}</p></article></template><template v-else><h3>关于这部手机</h3><p class="pd-item">机主 · {{name}}</p><p class="pd-item">壁纸 · {{wallpaper?'专属壁纸':'渐变色'}}</p></template></template>
     <div v-else-if="app==='weather'" class="pd-glance"><span>{{date.month}}月{{date.date}}日 · {{date.weekdayLabel}}</span><strong>{{weather.icon}} {{weather.label}}</strong><p>{{weather.summary}}</p></div>
