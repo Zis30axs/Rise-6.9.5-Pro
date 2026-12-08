@@ -1,4 +1,4 @@
-import { isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
+import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
@@ -2527,14 +2527,36 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   if (action?.type === 'handset_store') {
     if (activeProtagonist(before) !== action.owner) throw new Error('请使用当前主角自己的手机。');
     const device = before.protagonists?.devices[action.owner];
-    if (action.operation !== 'install' && action.operation !== 'uninstall' && !device?.tiktok)
+    if ((action.operation === 'watch' || action.operation === 'like') && !device?.tiktok)
       throw new Error('这部手机还没安装 TikTok。');
     if (action.operation !== 'watch') {
       const next = enableProtagonists(before);
       const target = next.protagonists!.devices[action.owner];
       switch (action.operation) {
-        case 'install': if (target.tiktok) return before; target.tiktok = { liked:[] }; break;
-        case 'uninstall': if (!target.tiktok) return before; delete target.tiktok; break;
+        case 'install':
+        case 'uninstall': {
+          // Older installs and uninstalls have no app key and always concern TikTok.
+          const app = action.app === undefined ? 'tiktok' : action.app;
+          if (!OPTIONAL_APPS.includes(app)) throw new Error('找不到这款应用。');
+          if (action.operation === 'uninstall') {
+            if (!target[app]) return before;
+            delete target[app];
+          } else {
+            if (target[app]) return before;
+            if (app === 'radio') target.radio = true;
+            else if (app === 'snapbook') target.snapbook = {photos: []};
+            else target.tiktok = {liked: []};
+          }
+          break;
+        }
+        case 'save_photo': {
+          if (!target.snapbook) throw new Error('这部手机还没安装拍立记。');
+          if (!isSnapScene(action.scene)) throw new Error('找不到这张照片。');
+          if (typeof action.note !== 'string' || action.note.length > 120 || /[\u0000-\u001f]/.test(action.note)) throw new Error('备注最多 120 字，请写在一行内。');
+          if (target.snapbook.photos.length >= PHOTO_LIMIT) throw new Error('相册已满。');
+          target.snapbook.photos.unshift({scene:action.scene, at:gameMinute(before), note:action.note.trim()});
+          break;
+        }
         case 'like': {
           const installed = target.tiktok!;
           const id = action.clipId;

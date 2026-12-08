@@ -34,7 +34,7 @@ import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
-import { isTikTokClip, TIKTOK_CLIPS, type TikTokInstall } from './handset-store';
+import { isTikTokClip, TIKTOK_CLIPS, isSnapScene, PHOTO_LIMIT, type AlbumPhoto, type TikTokInstall } from './handset-store';
 import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
@@ -52,7 +52,7 @@ export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
   if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return invalid('手机外观无效');
   return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
-export interface DeviceState { chatGpt?: ChatGptHistory; tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
+export interface DeviceState { radio?: true; snapbook?: {photos: AlbumPhoto[]}; chatGpt?: ChatGptHistory; tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
 export interface ProtagonistTextMessage {
   id: string;
   from: ProtagonistId;
@@ -359,11 +359,24 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
-    const optional = ['appearance', 'stockWatchlist', 'chatGpt', 'tiktok'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
+    const optional = ['appearance', 'stockWatchlist', 'chatGpt', 'tiktok', 'radio', 'snapbook'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
     const d = exact(x, ['locked','share','calendar','notifications',...optional]);
     const tiktok = Object.hasOwn(d,'tiktok') ? exact(d.tiktok,['liked']) : null;
+    const extras: Pick<DeviceState, 'radio' | 'snapbook'> = {};
+    if (Object.hasOwn(d, 'radio')) {
+      if (d.radio !== true) invalid('电台安装状态无效');
+      extras.radio = true;
+    }
+    if (Object.hasOwn(d, 'snapbook')) {
+      const album = exact(d.snapbook, ['photos']);
+      extras.snapbook = { photos: array(album.photos, PHOTO_LIMIT, raw => {
+        const photo = exact(raw, ['scene', 'at', 'note']);
+        if (!isSnapScene(photo.scene)) return invalid('照片不存在');
+        return {scene: photo.scene, at: integer(photo.at, 525600000), note: photo.note === '' ? '' : string(photo.note, 120)};
+      }) };
+    }
     const chatGpt = Object.hasOwn(d, 'chatGpt') ? parseChatHistory(d.chatGpt) : undefined;
-    return { ...(chatGpt ? {chatGpt} : {}), ...(tiktok ? { tiktok: { liked: [...new Set(array(tiktok.liked,TIKTOK_CLIPS.length,id=>isTikTokClip(id)?id:invalid('短视频编号无效')))] } } : {}),
+    return { ...extras, ...(chatGpt ? {chatGpt} : {}), ...(tiktok ? { tiktok: { liked: [...new Set(array(tiktok.liked,TIKTOK_CLIPS.length,id=>isTikTokClip(id)?id:invalid('短视频编号无效')))] } } : {}),
       ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
       ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
       const isStock = !!raw && typeof raw === 'object' && Object.hasOwn(raw,'stockCode');

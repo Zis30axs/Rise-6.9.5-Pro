@@ -30,3 +30,21 @@ describe('handset App Store',()=>{
     expect(watched.journal).toEqual(expect.arrayContaining([expect.objectContaining({text:expect.stringContaining('TikTok')})]));
   });
 });
+
+it('restores a private album and leaves the other installs intact when it is removed', () => {
+  let state = createInitialState();
+  const base = {type:'handset_store', owner:'soyo'} as const;
+  for (const app of ['tiktok','radio','snapbook'] as const)
+    state = reduceState(state, {...base, operation:'install', app});
+  state = reduceState(state, {...base, operation:'save_photo', scene:'aquarium', note:'蓝色的鱼'});
+  state = reduceState(state, {...base, operation:'install', app:'snapbook'});
+  const restored = parseState(JSON.parse(JSON.stringify(state)));
+  expect(restored.protagonists?.devices.soyo.snapbook?.photos).toEqual([
+    {at:gameMinute(state), scene:'aquarium', note:'蓝色的鱼'},
+  ]);
+  expect(restored.protagonists?.devices.sakiko.snapbook).toBeUndefined();
+  const removed = reduceState(restored,{...base,operation:'uninstall',app:'snapbook'});
+  expect(removed.protagonists?.devices.soyo).toMatchObject({radio:true,tiktok:{liked:[]}});
+  expect(removed.protagonists?.devices.soyo.snapbook).toBeUndefined();
+  expect(() => reduceState(removed,{...base,operation:'save_photo',scene:'park',note:''})).toThrow('还没安装');
+});
