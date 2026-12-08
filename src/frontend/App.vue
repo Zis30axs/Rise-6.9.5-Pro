@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WeekSkipDialog from './WeekSkipDialog.vue';
+import type { WeekSkipPreview } from '../runtime/week-skip';
 import ReceiptClose from './ReceiptClose.vue';
 import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, nextSakikoPianoLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
@@ -127,6 +129,42 @@ const switchOverlay = ref<{ skip(): Promise<void> }>();
 const pendingCourtSwitch = ref<ProtagonistId | null>(null);
 const debugOpen = ref(false);
 const menuOpen = ref(false);
+const weekOpen = ref(false);
+const weekLoading = ref(false);
+const weekError = ref('');
+const weekPreview = shallowRef<WeekSkipPreview | null>(null);
+const weekDialog = ref<HTMLElement>();
+let weekTicket = 0;
+function closeWeek() {
+  weekTicket++;
+  props.actions.cancelWeek?.();
+  weekOpen.value = false;
+  weekLoading.value = false;
+  weekPreview.value = null;
+  weekError.value = '';
+  void nextTick(() => shell.value?.querySelector<HTMLButtonElement>('.tb-more')?.focus({ preventScroll: true }));
+}
+async function openWeek() {
+  const request = ++weekTicket;
+  menuOpen.value = false;
+  weekOpen.value = true;
+  weekLoading.value = true;
+  weekPreview.value = null;
+  weekError.value = '';
+  void nextTick(() => weekDialog.value?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }));
+  try {
+    if (!props.actions.previewWeek) throw Error('当前无法快进。');
+    const preview = await props.actions.previewWeek();
+    if (request === weekTicket) weekPreview.value = preview;
+  } catch (error) {
+    if (request === weekTicket) weekError.value = error instanceof Error ? error.message : '未能生成这一周的回顾。';
+  } finally { if (request === weekTicket) weekLoading.value = false; }
+}
+function applyWeek() {
+  try { props.actions.confirmWeek?.(); closeWeek(); }
+  catch (error) { weekError.value = error instanceof Error ? error.message : '未能保存，时间没有推进。'; }
+}
+
 type FontScale = 's' | 'm' | 'l';
 function readFontScale(): FontScale {
   try {
@@ -1300,6 +1338,7 @@ function claimMysteryGift() {
   }
 }
 function dismissOverlay() {
+  if (weekOpen.value) { closeWeek(); return true; }
   if (soyoScene.value && soyoScene.value.phase !== 'playing' && !activeWindow.value) { closeBassPractice(); return true; }
   if (novelDialogue.value?.closeSpeakerDetails()) return true;
   if (debugOpen.value) { debugOpen.value = false; return true; }
@@ -1431,7 +1470,11 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <div :inert="sceneBlocked" :aria-hidden="sceneBlocked || undefined" style="display: contents">
+    <div v-if="weekOpen" ref="weekDialog">
+      <WeekSkipDialog :preview="weekPreview" :loading="weekLoading" :error="weekError"
+        @close="closeWeek" @retry="openWeek" @apply="applyWeek" />
+    </div>
+    <div :inert="sceneBlocked || weekOpen" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
       <NovelBackdrop :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
       <NovelInvitationPortraits v-if="live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
@@ -1528,6 +1571,14 @@ onBeforeUnmount(() => {
 
           <div class="m-sep"></div>
 
+          <button v-if="model.mode==='tavern'" type="button" class="mi" data-week-skip
+            :disabled="model.busy || !!model.interaction || !!switchingLease" @click="openWeek">
+            <span>快进一周</span>
+          </button>
+          <button v-if="model.weekCheckpointAvailable" type="button" class="mi"
+            :disabled="model.busy" @click="menuOpen=false; actions.exportWeekCheckpoint?.()">
+            <span>导出快进前存档</span>
+          </button>
           <button type="button" class="mi" @click="menuOpen = false; openWindow('settings')">
             <span>叙事与界面设置</span>
             <small>连接 · 布局 ›</small>
@@ -1730,7 +1781,7 @@ onBeforeUnmount(() => {
       </section>
 
 
-    <div :inert="sceneBlocked" :aria-hidden="sceneBlocked || undefined" style="display: contents">
+    <div :inert="sceneBlocked || weekOpen" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
       <!-- Active Panel Host (Map / Phone / Route / Me / Workbenches) -->
       <section v-if="activeWindow" :key="activeWindow" class="floating-window"
         :class="{

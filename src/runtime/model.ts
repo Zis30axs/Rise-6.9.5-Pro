@@ -1,3 +1,5 @@
+import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
+import { normalizeTurnSummary } from './turn-summary';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
@@ -2527,6 +2529,44 @@ function applyDebugUpdate(before: WorldState, action: Extract<WorldAction, { typ
   }
 
   return next;
+}
+
+/** Stage all four views and the shared clock; only the bridge can persist the result. */
+export function commitWeekSkip(state: WorldState, preview: WeekSkipPreview, id: string): WorldState {
+  const before = parseState(state), window = weekWindow(before);
+  const end = preview.end;
+  if (window.fromMinute !== preview.window.fromMinute || window.toMinute !== preview.window.toMinute ||
+      !Number.isSafeInteger(end) || end <= window.fromMinute || end > window.toMinute)
+    throw Error('这段时间的安排已经变了，请重新查看。');
+  const calendarMinute = end % 1440;
+  const clock = { day: 1 + Math.floor(end / 1440), hour: Math.floor(calendarMinute / 60), minute: calendarMinute % 60 };
+  // An ellipsis is not a seven-day starvation action for the foreground player.
+  // Existing world routines still settle background life, weather, reminders, money and scheduled systems.
+  const next = finishPersonalChange(before, { ...parseState(before), clock, weather: weatherForDay(clock.day) }, '快进一周');
+  for (const owner of PROTAGONISTS) {
+    const personal = personState(next, owner);
+    if (personal.scene?.encounterId) personal.scene = { ...personal.scene, encounterId: null };
+    const view = preview.draft.viewpoints[owner];
+    const events = preview.draft.events.filter(event => event.present.includes(owner));
+    const blocks = [`【${weekMinuteLabel(window.fromMinute)} 至 ${weekMinuteLabel(end)}】`];
+    const recap = events.map(event => event.title + '：' + event.summary);
+    for (const event of events) {
+      blocks.push(`【${weekMinuteLabel(event.at)} · ${event.title}】
+${event.summary}`,
+        ...event.dialogue.map(line => `|${protagonistNames[line.speaker]}|平静|${line.text}|`));
+    }
+    if (view.update) { blocks.push(view.update); recap.push(view.update); }
+    if (view.next) { blocks.push('接下来：' + view.next); recap.push('接下来：' + view.next); }
+    const stop = preview.draft.stop;
+    if (stop?.owner === owner) { blocks.push('待处理：' + stop.reason); recap.push('待处理：' + stop.reason); }
+    if (!recap.length) { blocks.push('这几天照常度过。'); recap.push('这几天照常度过。'); }
+    const entry = { id: `week-skip:${id}:${owner}`, role: 'assistant' as const,
+      text: blocks.join('\n\n'), summary: normalizeTurnSummary([weekMinuteLabel(end), ...(view.update ? [view.update] : []),
+        ...(stop?.owner === owner ? [stop.reason] : view.next ? [view.next] : []), ...recap].join('｜')) };
+    personal.story = retainStoryHistory([...personal.story, entry]);
+    recordWeeklyStory(next, owner, entry.id, entry.text);
+  }
+  return parseState(next);
 }
 
 /** Public reducers keep the active legacy view as a compatibility projection only. */

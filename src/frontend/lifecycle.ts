@@ -1,3 +1,4 @@
+import { readWeekDraft, WEEK_SKIP_SYSTEM, weekContext, weekWindow, type WeekSkipPreview } from '../runtime/week-skip';
 import {parsePeekDraft} from './phone/peek-draft';
 import {continueNpcPeekPages} from '../runtime/npc-peek-pages';
 import {demoPeekPages} from './phone/demo-peek';
@@ -16,7 +17,7 @@ import { appendPhoneReplyScene } from '../runtime/phone-scene';
 import { createApp, reactive, watch, toRaw, type App as VueApp } from 'vue';
 import App from './App.vue';
 import css from './shell.css?inline';
-import { acknowledgePhoneRead, commitStoryTurn, parseState, reduceState } from '../runtime/model';
+import { acknowledgePhoneRead, commitStoryTurn, commitWeekSkip, locations, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
 import { editStoryEntry as editSavedStoryEntry, editStorySummary as editSavedStorySummary } from '../runtime/story-editor';
 import type { Bridge, GeneratedStory, TransitJourney, ShellActions, ShellModel, WorldAction, WorldState } from './types';
@@ -503,7 +504,71 @@ export function mountShell(
     },
   });
 
+  type WeekWork = { request: number; source: WorldState; before: WorldState; draft?: WeekSkipPreview };
+  let weekWork: WeekWork | undefined;
+  if (bridge.loadWeekCheckpoint) {
+    try { model.weekCheckpointAvailable = !!bridge.loadWeekCheckpoint(); } catch { /* A damaged backup does not block play. */ }
+  }
+  function cancelWeek() {
+    const work = weekWork;
+    if (!work) return;
+    weekWork = undefined;
+    if (!stillCurrent(work.request)) return;
+    if (!work.draft) { try { bridge.cancel(); } catch { /* Late output has already been invalidated. */ } }
+    model.busy = false;
+  }
   const actions: ShellActions = {
+    async previewWeek() {
+      if (dead || bridge.session() !== session || model.busy || smsWorking || model.switchingProtagonist ||
+          model.externalPhoneOpen || pendingInteraction || rejected || weekWork)
+        throw Error('先完成正在进行的事情，再快进。');
+      if (!bridge.generatePhoneText) throw Error('此处还不能生成一周回顾，请在连接叙事引擎的角色卡中使用。');
+      const before = snapshot(), window = weekWindow(before);
+      const work: WeekWork = { request: ++epoch, before, source: model.state };
+      weekWork = work;
+      model.busy = true;
+      try {
+        const context = weekContext(before, window, id => locations.find(place => place.id === id)?.name ?? id);
+        const raw = await bridge.generatePhoneText(WEEK_SKIP_SYSTEM, JSON.stringify(context));
+        if (weekWork !== work || !stillCurrent(work.request) || model.state !== work.source)
+          throw Error('这一周的起点变了，请重新查看。');
+        const draft = readWeekDraft(raw, window);
+        work.draft = { window, end: draft.stop?.at ?? window.toMinute, draft };
+        return work.draft;
+      } finally {
+        if (weekWork === work && !work.draft) {
+          weekWork = undefined;
+          if (stillCurrent(work.request)) model.busy = false;
+        }
+      }
+    },
+    confirmWeek() {
+      const work = weekWork;
+      if (!work?.draft || !stillCurrent(work.request) || model.state !== work.source)
+        throw Error('当前进度已经改变，请重新查看一周回顾。');
+      const next = commitWeekSkip(work.before, work.draft, storyId());
+      bridge.save(next, { weekCheckpoint: work.before });
+      weekWork = undefined;
+      model.state = next;
+      model.busy = false;
+      model.notice = '';
+      model.weekCheckpointAvailable = !!bridge.loadWeekCheckpoint;
+      try { worldPhone.notify(); } catch { /* The committed week is already saved. */ }
+    },
+    cancelWeek,
+    exportWeekCheckpoint() {
+      try {
+        const state = bridge.loadWeekCheckpoint?.();
+        if (!state) throw Error('还没有快进前的存档。');
+        const blob = new Blob([JSON.stringify({ unread_city: state }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = doc.createElement('a');
+        link.href = url;
+        link.download = '未读之城-快进前存档.json';
+        doc.body.append(link);
+        try { link.click(); } finally { link.remove(); hostWindow.setTimeout(() => URL.revokeObjectURL(url), 1500); }
+      } catch (error) { model.notice = message(error); }
+    },
     beginProtagonistSwitch(target) {
       try { return protagonistSwitch.begin(target); }
       catch (error) { model.notice = message(error); return null; }

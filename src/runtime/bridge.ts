@@ -482,7 +482,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       memoryBootstrap(ownerSession, state, outbox.sources, acknowledgeMemory);
       return state;
     },
-    save(state: WorldState) {
+    loadWeekCheckpoint() {
+      assertOwner();
+      const variables = table(api.getVariables({ type: 'chat' }));
+      if (!variables.unread_city_before_week_skip) return null;
+      return parseState(variables.unread_city_before_week_skip);
+    },
+    save(state: WorldState, options) {
       const snapshot = parseState(state);
       assertOwner();
       const variables = table(api.getVariables({ type: 'chat' }));
@@ -500,7 +506,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const nextVariables = appendSavedMemoryOutbox(variables, ownerSession, sources);
       // No await between session check and synchronous TH variable replacement.
       assertOwner();
-      api.replaceVariables({ ...nextVariables, unread_city: snapshot }, { type: 'chat' });
+      if (options?.weekCheckpoint && (!before || !variables.unread_city ||
+          JSON.stringify(parseState(variables.unread_city)) !== JSON.stringify(before)))
+        throw Error('这里的进度已经改变，请重新进入后再试。');
+      api.replaceVariables({ ...nextVariables, unread_city: snapshot,
+        ...(options?.weekCheckpoint ? { unread_city_before_week_skip: parseState(options.weekCheckpoint) } : {}),
+      }, { type: 'chat' });
       reportMemoryOutboxWarning(ownerSession, outboxOverflowCount(nextVariables, ownerSession));
       committedSnapshot = structuredClone(snapshot);
       if (before) memoryCommitted(ownerSession, before, snapshot, sources, acknowledgeMemory);

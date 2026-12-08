@@ -706,3 +706,11 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 .uc-shell .story-entry .story-summary:not(:disabled):hover { background:rgba(231,197,132,.12); }
 .uc-shell .story-entry .story-summary.story-summary-empty { color:var(--dim); }
 .uc-shell .story-summary-dialog textarea { min-height:96px; }
+
+.uc-week-dialog{width:min(100%,540px);max-height:calc(100dvh - 44px);display:flex;flex-direction:column;min-height:0}
+.uc-week-dialog .uc-week-dates{font-variant-numeric:tabular-nums;margin-bottom:8px}
+.uc-week-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;margin:0 0 16px;scrollbar-width:thin}
+.uc-week-scroll section{padding:10px 4px;border-bottom:1px solid #ffffff24}
+.uc-week-scroll h3{font-size:14px;margin:0 0 6px}
+.uc-week-scroll p{margin:3px 0}
+.uc-week-scroll .uc-week-people{color:#e7c584;font-size:12px}
