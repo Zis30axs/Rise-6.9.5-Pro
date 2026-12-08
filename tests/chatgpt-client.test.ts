@@ -36,6 +36,22 @@ it('links to the wallet for payments and offers a concrete follow-up on unknown 
   expect(followup.protagonists!.devices.soyo.chatGpt?.threads[0].turns.at(-1)?.link).toBe('worldcalendar');
 });
 
+it('answers greetings without an app suggestion and still handles a question after the greeting', () => {
+  let state = enableProtagonists(createInitialState());
+  function send(id: string, question: string) {
+    state = reduceState(state, ask(id, question));
+    return state.protagonists!.devices.soyo.chatGpt!.threads[0].turns.at(-1)!;
+  }
+  send('unknown-first', '月亮上有几间排练室？');
+  expect(send('cn', '你好')).toMatchObject({answer:'你好呀！', link:null, topic:'other'});
+  expect(send('ack', '好的')).toMatchObject({answer:'嗯嗯。', link:null});
+  expect(send('en', 'ＨＩ！👋')).toMatchObject({question:'ＨＩ！👋', answer:'Hi!', link:null});
+  expect(send('hello', 'hello')).toMatchObject({answer:'Hello!', link:null});
+  expect(send('balance', '你好，我还有多少钱？').topic).toBe('balance');
+  expect(send('math', 'hi, 12×8').answer).toBe('12×8 = 96');
+  expect(send('boundary', 'history').topic).toBe('offerAgenda');
+});
+
 it('opens old NPC phone records and retains existing AI conversations only when continuing', () => {
   const old = {chats:[], notes:[], searches:[], cart:[], photos:[]};
   const previous = {...old, chatgpt:[{question:'12×8', answer:'96'}]};

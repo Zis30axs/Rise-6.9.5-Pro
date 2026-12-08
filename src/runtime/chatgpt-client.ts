@@ -93,13 +93,32 @@ function arithmetic(text: string): string | undefined {
 const unknownReply = '这个问题我还答不上来。我可以帮你查余额、算笔账，或者看看日历。要先看看今天的安排吗？';
 const budgetReply = '想知道还差多少钱的话，可以把两个金额写成算式发给我。要先查一下你卡里的余额吗？';
 
+// Only consume a greeting at a word or phrase boundary. Keep the original message in history.
+const greeting = /^(hi+|hello|hey|你好[呀啊哇]?|您好|嗨[呀啊]?|哈[喽啰罗]|在吗|早上好|早安|下午好|晚上好|👋)(?:[\s,、。.!?~:;…👋😊\uFE0F\u{1F3FB}-\u{1F3FF}]+|$)/iu;
+function greet(word: string): string {
+  switch (word.toLowerCase()) {
+    case 'hello': return 'Hello!';
+    case 'hey': return 'Hey!';
+    case '在吗': return '在呀。';
+    case '早上好': case '早安': return '早呀！';
+    case '下午好': return '下午好！';
+    case '晚上好': return '晚上好！';
+    case '👋': return '👋';
+    default: return /^hi/i.test(word) ? 'Hi!' : '你好呀！';
+  }
+}
+
 export function answerChatGpt(question: string, facts: PhoneFacts, previous?: ChatGptExchange): ChatGptExchange {
-  const original = question.normalize('NFKC').trim();
-  const clauses = original.split(/[，,。；;！!？?]|但是|不过|改为|改成|(?=只想|只查|只看|还是想)/u).map(part => part.trim()).filter(Boolean);
+  const reply = (answer: string, link: ChatGptExchange['link'] = null, topic: ChatGptTopic = 'other'): ChatGptExchange => ({ question, answer, link, topic });
+  let message = question.normalize('NFKC').trim();
+  for (let match = greeting.exec(message); match; match = greeting.exec(message)) {
+    message = message.slice(match[0].length);
+    if (!message) return reply(greet(match[1]));
+  }
+  const clauses = message.split(/[，,。；;！!？?]|但是|不过|改为|改成|(?=只想|只查|只看|还是想)/u).map(part => part.trim()).filter(Boolean);
   const declined = /(?:先别|别(?!人)|不要|不用|不需要|不想|不打算|无需|不必|暂不)(?:再|替我|帮我|给我|查|看|去|办理|做|进行|这笔|一下|今天的|我的|的|给[\p{L}]{1,10}?|\s)*(?:转账|付款|转给|打钱|充值|支付|余额|利息|日程|安排|日历|天气|预算|算账)/u;
   const remaining = clauses.filter(part => !declined.test(part)).map(part => part.replace(/^(?:但|只想|我想改问)/, ''));
-  let text = remaining.join('，') || original;
-  const reply = (answer: string, link: ChatGptExchange['link'] = null, topic: ChatGptTopic = 'other'): ChatGptExchange => ({ question, answer, link, topic });
+  let text = remaining.join('，') || message;
   if (!remaining.length && clauses.some(part => declined.test(part))) return reply('好，先放一放。你还想问什么？');
   const short = text.replace(/[呀啊吧嘛啦哦嗯~\s]+$/u, '');
   const topic = previous?.topic ?? (previous?.answer === unknownReply ? 'offerAgenda'
@@ -110,7 +129,8 @@ export function answerChatGpt(question: string, facts: PhoneFacts, previous?: Ch
   const agree = /^(?:好[的啊呀嘞]?|可以|行|嗯+|要|愿意|那就看看|(?:帮我)?查一下|看看|看一下|那就查一下)$/u;
   if (agree.test(short) || agree.test(text)) {
     if (topic === 'offerAgenda') text = '今天的安排';
-    if (topic === 'budget') text = '我的余额';
+    else if (topic === 'budget') text = '我的余额';
+    else if (/^(?:好[的啊呀嘞]?|行|嗯+)$/.test(text)) return reply('嗯嗯。');
   }
   if (/^(?:不|不了|算了|不用了?|不要了?|先不[查看]?)$/.test(short)) return reply('好，先放一放。你还想问什么？');
   const dayFollowup = /^(?:那|那么)?(今天|明天|后天|昨天)(?:呢|怎么样|如何)?$/.exec(short);
