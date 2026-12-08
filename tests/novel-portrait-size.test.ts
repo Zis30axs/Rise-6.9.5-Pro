@@ -29,9 +29,9 @@ describe('novel NPC portrait stage regression', () => {
 
   it('uses a full-height generic atlas stage on desktop, mobile and short mobile', () => {
     const css = readFileSync('src/frontend/novel-npc-portrait.css', 'utf8');
-    expect(css).toMatch(/\.novel-npc-portrait\s*\{[^}]*inset:\s*52px calc\(var\(--col,\s*480px\)\s*\+\s*var\(--rail,\s*80px\)\) 0 0/s);
-    expect(css).toMatch(/@media\s*\(max-width:\s*760px\)\s*\{\s*\.novel-npc-portrait\s*\{\s*inset:\s*52px 8px calc\(var\(--navh,\s*62px\)/s);
-    expect(css).toMatch(/@media\s*\(max-height:\s*640px\) and \(max-width:\s*760px\)\s*\{\s*\.novel-npc-portrait\s*\{\s*inset:\s*46px 6px calc\(var\(--navh,\s*62px\)/s);
+    expect(css).toMatch(/\.novel-npc-portrait\s*\{[^}]*inset:\s*48px calc\(var\(--col,\s*480px\)\s*\+\s*var\(--rail,\s*80px\)\) 0 0/s);
+    expect(css).toMatch(/@media\s*\(max-width:\s*760px\)\s*\{\s*\.novel-npc-portrait\s*\{\s*inset:\s*48px 0 calc\(var\(--navh,\s*62px\)/s);
+    expect(css).toMatch(/@media\s*\(max-height:\s*640px\) and \(max-width:\s*760px\)\s*\{\s*\.novel-npc-portrait\s*\{\s*inset:\s*44px 0 calc\(var\(--navh,\s*62px\)/s);
     expect(css).toMatch(/\.novel-npc-portrait__sprite\s*\{[^}]*object-fit:\s*contain;/s);
   });
 });

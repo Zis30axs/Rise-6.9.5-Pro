@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import NovelLive2DPortrait from './NovelLive2DPortrait.vue';
+import NovelStandingSprite from './NovelStandingSprite.vue';
 import { novelNpcAtlases } from './novel-npc-atlases';
 import { resolveNovelNpcEmotion } from './novel-npc-emotions';
 import type { NovelNpcPortraitId } from './novel-npc-portraits';
@@ -27,7 +28,6 @@ const props = withDefaults(defineProps<{
   portraitId: NovelNpcPortraitId | null; speaker: string; emotion: string; active?: boolean; dimmed?: boolean;
   locationId?: string; outfit?: SakikoOutfitMode; artPack?: DowntownArtPack; refreshToken?: number;
 }>(), { active: true, locationId: '', outfit: 'auto' });
-const clipId = useId();
 const emotion = computed(() => resolveNovelNpcEmotion(props.emotion));
 const isSakiko = computed(() => isSakikoSpeaker(props.speaker));
 const isMutsumi = computed(() => isMutsumiSpeaker(props.speaker));
@@ -73,10 +73,6 @@ const nagasakiMother = computed(() => !sakiko.value && !mutsumi.value && !anon.v
 const atlas = computed(() => !isSakiko.value && !isMutsumi.value && !isAnon.value && !isRaana.value && !isTaki.value && !isTomori.value && !isNagasakiMother.value && props.portraitId && Object.hasOwn(novelNpcAtlases, props.portraitId)
   ? novelNpcAtlases[props.portraitId] : null);
 const frame = computed(() => atlas.value?.frames[emotion.value] ?? null);
-const viewBox = computed(() => {
-  const current = frame.value;
-  return current ? `${current.x} ${current.y} ${current.width} ${current.height}` : '';
-});
 function imageFailed(event: Event) {
   const source = (event.target as HTMLImageElement | null)?.getAttribute('src');
   const current = selected.value?.src === source ? selected.value
@@ -95,61 +91,54 @@ function imageFailed(event: Event) {
   <div v-if="majoPortrait" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="majo" :data-npc-speaker="speaker" :data-npc-emotion="emotion"
     :data-majo-portrait="majoPortrait.personId" :data-majo-exact="majoPortrait.exact" aria-hidden="true">
-    <img :key="majoPortrait.src" class="novel-npc-portrait__sprite" :src="majoPortrait.src"
-      :width="majoPortrait.width" :height="majoPortrait.height" alt="" draggable="false">
+    <NovelStandingSprite :key="majoPortrait.src" :src="majoPortrait.src"
+      :width="majoPortrait.width" :height="majoPortrait.height" />
   </div>
   <div v-else-if="sakiko" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="sakiko" :data-npc-speaker="speaker" :data-npc-emotion="sakiko.expression"
     :data-sakiko-outfit="sakiko.outfit" :data-sakiko-sprite="sakiko.id" aria-hidden="true">
-    <img :key="sakiko.id" class="novel-npc-portrait__sprite" :src="sakiko.src"
-      :width="sakiko.width" :height="sakiko.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="sakiko.id" :src="sakiko.src"
+      :width="sakiko.width" :height="sakiko.height" @error="imageFailed" />
   </div>
   <div v-else-if="mutsumi" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="mutsumi" :data-npc-speaker="speaker" :data-npc-emotion="mutsumi.expression"
     :data-mutsumi-outfit="mutsumi.outfit" :data-mutsumi-pose="mutsumi.pose" :data-mutsumi-sprite="mutsumi.id" aria-hidden="true">
-    <img :key="mutsumi.id" class="novel-npc-portrait__sprite" :src="mutsumi.src"
-      :width="mutsumi.width" :height="mutsumi.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="mutsumi.id" :src="mutsumi.src"
+      :width="mutsumi.width" :height="mutsumi.height" @error="imageFailed" />
   </div>
   <div v-else-if="anon" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="anon" :data-npc-speaker="speaker" :data-npc-emotion="anon.expression"
     :data-anon-outfit="anon.outfit" :data-anon-pose="anon.pose" :data-anon-sprite="anon.id" aria-hidden="true">
-    <img :key="anon.id" class="novel-npc-portrait__sprite" :src="anon.src"
-      :width="anon.width" :height="anon.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="anon.id" :src="anon.src"
+      :width="anon.width" :height="anon.height" @error="imageFailed" />
   </div>
   <div v-else-if="raana" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="raana" :data-npc-speaker="speaker" :data-npc-emotion="raana.expression"
     :data-raana-outfit="raana.outfit" :data-raana-pose="raana.pose" :data-raana-sprite="raana.id" aria-hidden="true">
-    <img :key="raana.id" class="novel-npc-portrait__sprite" :src="raana.src"
-      :width="raana.width" :height="raana.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="raana.id" :src="raana.src"
+      :width="raana.width" :height="raana.height" @error="imageFailed" />
   </div>
   <div v-else-if="taki" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="taki" :data-npc-speaker="speaker" :data-npc-emotion="taki.expression"
     :data-taki-outfit="taki.outfit" :data-taki-pose="taki.pose" :data-taki-sprite="taki.id" aria-hidden="true">
-    <img :key="taki.id" class="novel-npc-portrait__sprite" :src="taki.src"
-      :width="taki.width" :height="taki.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="taki.id" :src="taki.src"
+      :width="taki.width" :height="taki.height" @error="imageFailed" />
   </div>
   <div v-else-if="tomori" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="tomori" :data-npc-speaker="speaker" :data-npc-emotion="tomori.expression"
     :data-tomori-outfit="tomori.outfit" :data-tomori-pose="tomori.pose" :data-tomori-sprite="tomori.id" aria-hidden="true">
-    <img :key="tomori.id" class="novel-npc-portrait__sprite" :src="tomori.src"
-      :width="tomori.width" :height="tomori.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="tomori.id" :src="tomori.src"
+      :width="tomori.width" :height="tomori.height" @error="imageFailed" />
   </div>
   <div v-else-if="nagasakiMother" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     data-npc-portrait="nagasaki-mother" :data-npc-speaker="speaker" :data-npc-emotion="nagasakiMother.expression"
     :data-nagasaki-mother-outfit="nagasakiMother.outfit" :data-nagasaki-mother-pose="nagasakiMother.pose" :data-nagasaki-mother-sprite="nagasakiMother.id" aria-hidden="true">
-    <img :key="nagasakiMother.id" class="novel-npc-portrait__sprite" :src="nagasakiMother.src"
-      :width="nagasakiMother.width" :height="nagasakiMother.height" alt="" draggable="false" @error="imageFailed">
+    <NovelStandingSprite :key="nagasakiMother.id" :src="nagasakiMother.src"
+      :width="nagasakiMother.width" :height="nagasakiMother.height" @error="imageFailed" />
   </div>
   <div v-else-if="portraitId && atlas && frame" class="novel-npc-portrait" :class="{ 'is-muted': !active, 'is-dimmed': dimmed }"
     :data-npc-portrait="portraitId" :data-npc-speaker="speaker" :data-npc-emotion="emotion" aria-hidden="true">
-    <svg :viewBox="viewBox" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <clipPath :id="clipId" clipPathUnits="userSpaceOnUse">
-          <rect :x="frame.x" :y="frame.y" :width="frame.width" :height="frame.height" />
-        </clipPath>
-      </defs>
-      <image :href="atlas.source" :width="atlas.width" :height="atlas.height" :clip-path="`url(#${clipId})`" />
-    </svg>
+    <NovelStandingSprite :src="atlas.source" :width="atlas.width" :height="atlas.height" :frame="frame" />
   </div>
   </NovelLive2DPortrait>
 </template>

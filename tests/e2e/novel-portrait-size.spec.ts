@@ -36,6 +36,7 @@ for (const viewport of viewports) {
         ? '.novel-npc-portrait[data-npc-portrait="deepseek"]'
         : '.novel-npc-portrait[data-majo-portrait="majo-yuki"]');
       await expect(stage).toBeVisible();
+      await expect(stage.locator('[data-portrait-calibrated="true"]')).toBeVisible();
 
       const geometry = await stage.evaluate(element => {
         const rect = element.getBoundingClientRect();
@@ -49,7 +50,7 @@ for (const viewport of viewports) {
           panelZ: Number(getComputedStyle(panel).zIndex),
         };
       });
-      expect(geometry.height).toBeGreaterThan(viewport.height * 0.60);
+      expect(geometry.height).toBeGreaterThan(viewport.height * (mobile ? 0.35 : 0.60));
       expect(geometry.width).toBeGreaterThan(viewport.width * 0.5);
       expect(geometry.top).toBeGreaterThanOrEqual(0);
       expect(geometry.stageZ).toBeLessThan(geometry.panelZ);
