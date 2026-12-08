@@ -34,7 +34,7 @@ import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
-import { isTikTokClip, TIKTOK_CLIPS, isSnapScene, PHOTO_LIMIT, type AlbumPhoto, type TikTokInstall } from './handset-store';
+import { isTikTokClip, TIKTOK_CLIPS, RECOMMENDATION_LIMIT, isSnapScene, PHOTO_LIMIT, type AlbumPhoto, type TikTokInstall } from './handset-store';
 import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
@@ -361,8 +361,22 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const parseDevice = (x: unknown): DeviceState => {
     const optional = ['appearance', 'stockWatchlist', 'chatGpt', 'tiktok', 'radio', 'snapbook'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
     const d = exact(x, ['locked','share','calendar','notifications',...optional]);
-    const tiktok = Object.hasOwn(d,'tiktok') ? exact(d.tiktok,['liked']) : null;
-    const extras: Pick<DeviceState, 'radio' | 'snapbook'> = {};
+    const hasFeed = d.tiktok && typeof d.tiktok === 'object' && Object.hasOwn(d.tiktok, 'feed');
+    const tiktok = Object.hasOwn(d,'tiktok') ? exact(d.tiktok,hasFeed ? ['liked','feed'] : ['liked']) : null;
+    const feed = tiktok && hasFeed ? array(tiktok.feed, RECOMMENDATION_LIMIT, raw => {
+      const clip = exact(raw, ['id','author','title','text','imageSearch','footage']);
+      if (!isTikTokClip(clip.footage)) return invalid('短片画面无效');
+      return {id:identifier(clip.id), author:string(clip.author,48), title:string(clip.title,96),
+        text:clip.text === '' ? '' : string(clip.text,300), imageSearch:clip.imageSearch === '' ? '' : string(clip.imageSearch,100), footage:clip.footage};
+    }) : undefined;
+    const extras: Pick<DeviceState, 'radio' | 'snapbook' | 'tiktok'> = {};
+    if (tiktok) {
+      const liked = array(tiktok.liked, TIKTOK_CLIPS.length + (feed?.length ?? 0), id => {
+        if (isTikTokClip(id) || (typeof id === 'string' && feed?.some(row => row.id === id))) return id;
+        return invalid('短视频编号无效');
+      });
+      extras.tiktok = {liked:[...new Set(liked)], ...(feed ? {feed} : {})};
+    }
     if (Object.hasOwn(d, 'radio')) {
       if (d.radio !== true) invalid('电台安装状态无效');
       extras.radio = true;
@@ -376,7 +390,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
       }) };
     }
     const chatGpt = Object.hasOwn(d, 'chatGpt') ? parseChatHistory(d.chatGpt) : undefined;
-    return { ...extras, ...(chatGpt ? {chatGpt} : {}), ...(tiktok ? { tiktok: { liked: [...new Set(array(tiktok.liked,TIKTOK_CLIPS.length,id=>isTikTokClip(id)?id:invalid('短视频编号无效')))] } } : {}),
+    return { ...extras, ...(chatGpt ? {chatGpt} : {}),
       ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
       ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
       const isStock = !!raw && typeof raw === 'object' && Object.hasOwn(raw,'stockCode');

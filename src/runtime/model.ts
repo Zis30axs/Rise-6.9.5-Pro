@@ -2538,7 +2538,7 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   if (action?.type === 'handset_store') {
     if (activeProtagonist(before) !== action.owner) throw new Error('请使用当前主角自己的手机。');
     const device = before.protagonists?.devices[action.owner];
-    if ((action.operation === 'watch' || action.operation === 'like') && !device?.tiktok)
+    if ((action.operation === 'watch' || action.operation === 'like' || action.operation === 'refresh_feed') && !device?.tiktok)
       throw new Error('这部手机还没安装 TikTok。');
     if (action.operation !== 'watch') {
       const next = enableProtagonists(before);
@@ -2568,10 +2568,16 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
           target.snapbook.photos.unshift({scene:action.scene, at:gameMinute(before), note:action.note.trim()});
           break;
         }
+        case 'refresh_feed': {
+          const installed = target.tiktok!;
+          installed.feed = action.feed;
+          installed.liked = installed.liked.filter(id => isTikTokClip(id) || action.feed.some(row => row.id === id));
+          break;
+        }
         case 'like': {
           const installed = target.tiktok!;
           const id = action.clipId;
-          if (!isTikTokClip(id)) throw new Error('找不到这条短视频。');
+          if (!isTikTokClip(id) && !installed.feed?.some(row => row.id === id)) throw new Error('找不到这条短视频。');
           installed.liked = installed.liked.includes(id) ? installed.liked.filter(clip=>clip!==id) : [...installed.liked,id];
           break;
         }

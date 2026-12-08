@@ -44,7 +44,7 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         nonlocal occurrences
         mime, encoded = match.group('mime'), match.group('encoded')
         if not (mime.startswith('image/') or mime.startswith('model/') or mime in
-                ('application/octet-stream', 'application/json', 'audio/mpeg')):
+                ('application/octet-stream', 'application/json', 'audio/mpeg', 'video/mp4')):
             return match.group(0)
         binary = base64.b64decode(encoded, validate=True)
         if len(binary) < 30_000:

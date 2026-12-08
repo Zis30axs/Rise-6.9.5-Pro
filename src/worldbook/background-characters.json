@@ -17,7 +17,8 @@
       "extensions": {
         "personId": "toyokawa-kiyoaki",
         "networkAccount": false,
-        "publicProfile": "丰川清告，祥子的父亲，前丰川地所经营者，现独居于目白台附近的清告家小公寓。"
+        "publicProfile": "丰川清告，祥子的父亲，前丰川地所经营者，现独居于目白台附近的清告家小公寓。",
+        "shortVideoBio": "祥子的父亲、丰川地所前经营者，与妻子瑞穗分居。"
       }
     },
     {
@@ -40,7 +41,8 @@
         "home": "toyokawa-executive-tower",
         "anchor": "toyokawa-executive-tower",
         "networkAccount": false,
-        "publicProfile": "丰川定治，祥子的外祖父，丰川集团董事长。"
+        "publicProfile": "丰川定治，祥子的外祖父，丰川集团董事长。",
+        "shortVideoBio": "丰川集团董事长，瑞穗的父亲、祥子的外祖父。"
       }
     },
     {
@@ -60,7 +62,8 @@
         "home": "mizuho-apartment",
         "anchor": "downtown-fountain",
         "networkAccount": false,
-        "publicProfile": "丰川瑞穗，祥子的母亲，始终在世。因早年家族压力与女儿疏远，仍努力维持联系。"
+        "publicProfile": "丰川瑞穗，祥子的母亲，始终在世。因早年家族压力与女儿疏远，仍努力维持联系。",
+        "shortVideoBio": "在世的丰川文化财团理事，祥子的母亲，与女儿关系紧张但保持联系。"
       }
     }
   ]

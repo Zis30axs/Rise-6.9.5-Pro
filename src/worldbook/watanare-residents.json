@@ -17,7 +17,8 @@
         "personId": "watanare-renako",
         "publicProfile": "甘织玲奈子，樱粉色中长发、左耳上方别着两枚交叉发夹的少女。",
         "anchor": "avenue-west",
-        "home": "amaori-family-home"
+        "home": "amaori-family-home",
+        "shortVideoBio": "芦谷五人组成员，遥奈的姐姐，同时与真唯和紫阳花交往，三人彼此知情。"
       },
       "comment": "甘织玲奈子"
     },
@@ -35,7 +36,8 @@
         "personId": "watanare-mai",
         "publicProfile": "王冢真唯，金发高挑、气质出众的现役时尚模特与优等生。",
         "anchor": "gate-west",
-        "home": "ouzuka-residence"
+        "home": "ouzuka-residence",
+        "shortVideoBio": "现役时尚模特，露涅的女儿、纱月的童年好友，也是玲奈子的恋人。"
       },
       "comment": "王冢真唯"
     },
@@ -53,7 +55,8 @@
         "personId": "watanare-ajisai",
         "publicProfile": "濑名紫阳花，浅亚麻金发、笑容温暖柔和的治愈系少女。",
         "anchor": "street-cafe",
-        "home": "sena-family-home"
+        "home": "sena-family-home",
+        "shortVideoBio": "玲奈子的恋人，濑名家的长姐，平日常照顾弟弟广树和桔平。"
       },
       "comment": "濑名紫阳花"
     },
@@ -71,7 +74,8 @@
         "personId": "watanare-satsuki",
         "publicProfile": "琴纱月，黑长直发、手捧文库本小说的清冷才女。",
         "anchor": "library-east",
-        "home": "koto-apartment"
+        "home": "koto-apartment",
+        "shortVideoBio": "芦谷五人组成员，真唯的童年好友与竞争对手，知道玲奈子的恋情。"
       },
       "comment": "琴纱月"
     },
@@ -91,7 +95,8 @@
         "personId": "watanare-kaho",
         "publicProfile": "小柳香穗，水蓝色短发扎着单侧丸子头、佩戴黄色发饰的元气少女。",
         "anchor": "bookshop-east",
-        "home": "koyanagi-home"
+        "home": "koyanagi-home",
+        "shortVideoBio": "芦谷五人组成员、Cosplayer，国中时与玲奈子同上补习班。"
       },
       "comment": "小柳香穗"
     },
@@ -109,7 +114,8 @@
         "personId": "watanare-haruna",
         "publicProfile": "甘织遥奈，就读于月之森女子学园高等部的羽毛球部王牌、玲奈子的粉发马尾亲妹妹。",
         "anchor": "sports-west",
-        "home": "amaori-family-home"
+        "home": "amaori-family-home",
+        "shortVideoBio": "玲奈子的亲妹妹，月之森女子学园高等部羽毛球部王牌。"
       },
       "comment": "甘织遥奈"
     },
@@ -129,7 +135,8 @@
         "personId": "watanare-miyoko",
         "publicProfile": "甘织美代子，气质温和亲切、笑容满面的甘织家母亲。",
         "anchor": "convenience-west",
-        "home": "amaori-family-home"
+        "home": "amaori-family-home",
+        "shortVideoBio": "玲奈子与遥奈的母亲，经常招待女儿的朋友。"
       },
       "comment": "甘织美代子"
     },
@@ -147,7 +154,8 @@
         "personId": "watanare-hiroki",
         "publicProfile": "濑名广树，濑名紫阳花精力充沛的小学三年级大弟。",
         "anchor": "park-west",
-        "home": "sena-family-home"
+        "home": "sena-family-home",
+        "shortVideoBio": "小学三年级生，紫阳花的大弟弟、桔平的哥哥。"
       },
       "comment": "濑名广树"
     },
@@ -165,7 +173,8 @@
         "personId": "watanare-kippei",
         "publicProfile": "濑名桔平，濑名紫阳花粘人可爱的小学一年级小弟。",
         "anchor": "park-east",
-        "home": "sena-family-home"
+        "home": "sena-family-home",
+        "shortVideoBio": "小学一年级生，紫阳花和广树最小的弟弟。"
       },
       "comment": "濑名桔平"
     },
@@ -183,7 +192,8 @@
         "personId": "watanare-koto-mother",
         "publicProfile": "琴之母，容貌年轻艳丽、气质洒脱的琴纱月母亲。",
         "anchor": "junction-east",
-        "home": "koto-apartment"
+        "home": "koto-apartment",
+        "shortVideoBio": "纱月的单亲母亲，在夜间俱乐部工作，独自把女儿抚养长大。"
       },
       "comment": "琴之母"
     },
@@ -201,7 +211,8 @@
         "personId": "watanare-hitoe",
         "publicProfile": "花取单衣，身着笔挺黑色职业套裙的王冢家专职管家兼司机。",
         "anchor": "bus-west",
-        "home": "ouzuka-residence"
+        "home": "ouzuka-residence",
+        "shortVideoBio": "王冢家的管家，兼任真唯的司机、造型顾问和生活秘书。"
       },
       "comment": "花取单衣"
     },
@@ -218,7 +229,8 @@
         "personId": "watanare-rene",
         "publicProfile": "王冢露涅，气场冷峻强大的「Queen Rose」社长、王冢真唯之母。",
         "anchor": "junction-west",
-        "home": "ouzuka-residence"
+        "home": "ouzuka-residence",
+        "shortVideoBio": "时尚集团Queen Rose的创始人兼首席设计师，真唯的母亲。"
       },
       "comment": "王冢露涅"
     },
@@ -236,7 +248,8 @@
         "personId": "watanare-lucie",
         "publicProfile": "露西·勒费弗尔，洋娃娃般精致却有些娇憨路痴的法国少女模特。",
         "anchor": "street-cafe",
-        "home": "ouzuka-residence"
+        "home": "ouzuka-residence",
+        "shortVideoBio": "法国模特，真唯与纱月的童年好友，与真唯曾有婚约，现已解除。"
       },
       "comment": "露西·勒费弗尔"
     },
@@ -253,7 +266,8 @@
         "personId": "watanare-seira",
         "publicProfile": "鬼瓦星来，月之森高中生、鬼瓦洗衣店元气看板娘、遥奈的好友兼香穗的Cos后辈。",
         "anchor": "bookshop-west",
-        "home": "onigawara-laundry-home"
+        "home": "onigawara-laundry-home",
+        "shortVideoBio": "鬼瓦洗衣店的看板娘、月之森高中生，是遥奈的好友和香穗的Cos后辈。"
       },
       "comment": "鬼瓦星来"
     },
@@ -271,7 +285,8 @@
         "personId": "watanare-youko",
         "publicProfile": "照泽耀子，眼神敏锐、对校园情报了如指掌的独行少女。",
         "anchor": "library-west",
-        "home": "terazawa-flat"
+        "home": "terazawa-flat",
+        "shortVideoBio": "芦谷高校时期的校园情报通，曾为玲奈子提供情报，也照料过来日的露西。"
       },
       "comment": "照泽耀子"
     },
@@ -290,7 +305,8 @@
         "personId": "watanare-michiru",
         "publicProfile": "广崎美智留，身材娇小、性格爽朗亲切的英语老师兼班主任。",
         "anchor": "teaching-east",
-        "home": "hirosaki-staff-flat"
+        "home": "hirosaki-staff-flat",
+        "shortVideoBio": "英语教师，芦谷高校时期担任玲奈子和五人组的班主任。"
       },
       "comment": "广崎美智留"
     },
@@ -307,7 +323,8 @@
         "personId": "watanare-himiko",
         "publicProfile": "高田卑弥呼，身材高挑、气势凌厉的1年B组「5déesse」领头女生。",
         "anchor": "sports-east",
-        "home": "takada-residence"
+        "home": "takada-residence",
+        "shortVideoBio": "前儿童模特、5déesse队长，曾率队在球技大会挑战芦谷五人组。"
       },
       "comment": "高田卑弥呼"
     },
@@ -325,7 +342,8 @@
         "personId": "watanare-suzuran",
         "publicProfile": "羽贺铃兰，1年B组「5déesse」中气质温婉的女生。",
         "anchor": "avenue-east",
-        "home": "haga-residence"
+        "home": "haga-residence",
+        "shortVideoBio": "5déesse成员，常在队长卑弥呼身边调和气氛。"
       },
       "comment": "羽贺铃兰"
     },
@@ -343,7 +361,8 @@
         "personId": "watanare-chizuru",
         "publicProfile": "龟崎千鹤，1年B组「5déesse」中神情冷静的黑发才女。",
         "anchor": "teaching-west",
-        "home": "kamezaki-residence"
+        "home": "kamezaki-residence",
+        "shortVideoBio": "5déesse的智囊，常为卑弥呼出谋划策，视纱月为学业对手。"
       },
       "comment": "龟崎千鹤"
     },
@@ -360,7 +379,8 @@
         "personId": "watanare-miki",
         "publicProfile": "根本美纪，1年B组「5déesse」中穿搭时髦的活泼女生。",
         "anchor": "convenience-east",
-        "home": "nemoto-residence"
+        "home": "nemoto-residence",
+        "shortVideoBio": "5déesse成员，擅长活跃气氛，曾邀请香穗加入自己的阵营。"
       },
       "comment": "根本美纪"
     },
@@ -390,7 +410,12 @@
       "constant": false,
       "enabled": true,
       "content": "梨地小町与梨地凑（国中旧事与姐妹和解）：\n梨地小町是甘织玲奈子国中时代的同班同学兼小团体核心，当年因玲奈子不愿参与排挤他人而反将玲奈子孤立，导致玲奈子陷入社交恐惧与半停学状态；梨地凑则是小町的亲妹妹、甘织遥奈的国中同班好友。遥奈曾因得知姐姐当年被小町欺负的真相而愤怒对凑挥拳并遭停学，最终玲奈子与遥奈坦诚相对，并在国中同窗会上亲自直面梨地小町、斩断过去的创伤阴影，也让遥奈与梨地凑重归于好。",
-      "extensions": {},
+      "extensions": {
+        "shortVideoPeople": {
+          "梨地小町": "玲奈子的国中同班同学，曾孤立玲奈子，是梨地凑的姐姐。",
+          "梨地凑": "梨地小町的妹妹，遥奈的国中好友，两人曾起冲突后和好。"
+        }
+      },
       "comment": "梨地小町与梨地凑（国中旧事与姐妹和解）"
     }
   ]

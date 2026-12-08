@@ -162,7 +162,7 @@ onBeforeUnmount(()=>release?.());
       <strong>商品详情</strong>
       <button type="button" aria-label="我的订单" title="我的订单" @click="gameApps?.showOrders()"><Glyph name="receipt"/></button>
     </header>
-    <header v-else-if="page!=='appstore' && page!=='forum' && page!=='peek' && page!=='worldstock'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
+    <header v-else-if="page!=='appstore' && page!=='tiktok' && page!=='forum' && page!=='peek' && page!=='worldstock'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <ChatGpt v-else-if="page==='chatgpt'" :key="JSON.stringify([model.memoryScope,owner])" ref="chatGpt" :archive="model.state.protagonists?.devices[owner].chatGpt" :manage="manageChatGpt" :revision="model.state.protagonists?.revision ?? 0" :busy="model.busy" @open="goLinked($event)"/>
@@ -174,7 +174,7 @@ onBeforeUnmount(()=>release?.());
       v-model:tab="storeTab" :device="device" :date="today.month+'月'+today.date+'日 '+today.weekday"
       :avatar="art.avatars[owner==='emma'?'majo-emma':owner==='renako'?'watanare-renako':owner]" :owner-name="protagonistNames[owner]"
       :busy="!!(model.busy || model.switchingProtagonist)" :notice="storeNotice" @open="goLinked" @manage="manageApp"/>
-    <TikTok v-else-if="page==='tiktok'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
+    <TikTok @back="back" v-else-if="page==='tiktok'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
     <CampusRadio v-else-if="page==='radio'" :key="JSON.stringify([model.memoryScope,owner])"/>
     <SnapBook v-else-if="page==='snapbook'" ref="album" :key="JSON.stringify([model.memoryScope,owner])" :photos="device?.snapbook?.photos ?? []"
       :busy="!!(model.busy || model.switchingProtagonist)" :notice="model.notice" @save="savePhoto"/>

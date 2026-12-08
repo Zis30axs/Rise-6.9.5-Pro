@@ -70,21 +70,49 @@
   .handset .as-get {min-width:45px;padding-inline:7px}
 }
 
-.uc-as-feed {box-sizing:border-box;min-height:100%;background:var(--hs-bg);color:var(--hs-fg)}
-.uc-as-feed :is(h2,p) {margin:0;letter-spacing:normal}
-.uc-as-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
-.uc-as-feed{display:flex;flex-direction:column;gap:8px;padding:8px}
-.uc-as-clip{position:relative;isolation:isolate;display:flex;flex:1;flex-direction:column;justify-content:space-between;min-height:216px;overflow:hidden;color:white;border-radius:14px;padding:11px;touch-action:pan-x}
-.uc-as-clip>*{z-index:1}
-.uc-as-clip .uc-as-heading small{color:white;border-radius:30px;background:#100b2566;padding:3px 7px}
-.uc-as-clip-art{position:absolute;inset:18% 0 auto;text-align:center;font-size:clamp(48px,14vw,84px);opacity:.88;pointer-events:none}
-.uc-as-caption{width:calc(100% - 47px);margin-top:80px;text-shadow:0 1px 3px #0009}
-.uc-as-caption h2{font-size:17px;color:inherit;line-height:1.2;margin:3px 0 4px}
-.uc-as-caption p{font-size:13px;line-height:1.35;color:white}
-.handset .uc-as-like{position:absolute;right:6px;bottom:10px;background:#171322a5;color:white;border-radius:7px;padding:3px 5px;max-width:46px;min-height:38px;font-size:12px}
-.uc-as-like[aria-pressed=true]{color:#ff9bb0}
-.uc-as-controls{display:grid;gap:5px;text-align:center}
-.uc-as-controls small{color:var(--hs-muted);font-size:12px}
-.handset .uc-as-nav{background:var(--hs-fill);color:var(--hs-fg);border-radius:6px;font-size:13px;min-height:36px;padding:4px 7px}
-.handset .uc-as-watch{background:var(--hs-accent);color:var(--hs-accent-ink);font-size:15px;font-weight:700;min-height:42px;border-radius:8px}
-p.uc-as-feedback{padding:5px;color:var(--hs-ok);font-size:13px;line-height:1.4}
+.handset[data-app=tiktok]:not([data-wall]) {background:#111721;color:#fff}
+.handset[data-app=tiktok]:not([data-wall])>.hs-status {position:absolute;inset:0 0 auto;z-index:3;color:#fff;pointer-events:none;text-shadow:0 1px 5px #0009}
+.handset[data-app=tiktok]:not([data-wall])>.hs-homebar {position:absolute;inset:auto 0 0;z-index:3;pointer-events:none}
+.handset[data-app=tiktok]>.hs-homebar button {pointer-events:auto}
+.handset[data-app=tiktok]>.hs-homebar i {background:#fff;opacity:.8}
+.handset[data-app=tiktok]>.hs-body {overflow:hidden}
+.uc-short-feed {position:relative;isolation:isolate;height:100%;width:100%;overflow:hidden;touch-action:pan-x;color:#fff;background:#15212b;font-family:system-ui,sans-serif}
+.uc-short-feed::after {content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0810198f 0%,transparent 23%,transparent 51%,#0b111944 66%,#090d14dc 100%)}
+.uc-film,.handset .uc-short-feed .uc-film-surface {position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;padding:0;margin:0;border:0;border-radius:0;background:transparent}
+.uc-film-photo {opacity:0}.uc-film-photo.ready {opacity:1;animation:uc-film-pan 8s ease-in-out infinite alternate}
+.uc-film-photo.paused {animation-play-state:paused}
+@keyframes uc-film-pan {from {transform:scale(1.02)} to {transform:scale(1.12) translateY(-1%)}}
+@media (prefers-reduced-motion:reduce) {.uc-film-photo.ready {animation:none}}
+.uc-short-feed button {font:inherit}
+.handset .uc-short-feed button {box-sizing:border-box;border:0;background:transparent;color:inherit;cursor:pointer;min-height:36px;text-shadow:0 1px 5px #0009}
+.handset .uc-short-feed button:focus-visible {outline:2px solid #ffdb99;outline-offset:-2px}
+.handset .uc-short-feed button:disabled {opacity:.58}
+.uc-film-surface span {display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#0b111969;font-size:30px;color:white}
+.uc-film-head,.uc-film-rail,.uc-film-caption,.uc-film-feedback {position:absolute;z-index:1}
+.uc-film-head {top:36px;left:6px;right:10px;display:grid;align-items:center;grid-template-columns:1fr auto 1fr}
+.handset .uc-film-head .uc-film-back {display:grid;place-items:center;justify-self:start;width:37px;padding:5px}
+.uc-film-head .hs-glyph {width:19px;height:19px}
+.uc-film-head nav {display:flex;align-items:center;gap:12px}
+.handset .uc-film-head nav button {position:relative;padding:2px 4px;color:#f2f3f4b8;font-size:15px}
+.handset .uc-film-head nav button[aria-pressed=true] {font-weight:720;color:#fff}
+.uc-film-head [aria-pressed=true]::after {content:'';position:absolute;left:calc(50% - 8px);bottom:1px;width:16px;height:2px;background:#f6c465;border-radius:2px}
+.uc-film-head>small {justify-self:end;font-size:10px;font-variant-numeric:tabular-nums;color:#fff9;text-shadow:0 1px 4px #1118}
+.uc-film-rail {right:7px;bottom:23%;display:grid;justify-items:center;gap:4px}
+.uc-film-avatar {width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #fffc}
+.handset .uc-film-rail button {display:grid;justify-items:center;align-content:center;min-width:40px;min-height:42px;padding:2px 3px;gap:2px}
+.uc-film-rail svg {width:23px;height:23px;filter:drop-shadow(0 1px 3px #10101088)}
+.uc-film-rail small {font-size:10px;line-height:1.2}
+.uc-film-down {transform:rotate(180deg)}
+.uc-film-rail button[aria-pressed=true] svg {color:#ff8191;fill:#ff8191}
+.uc-film-caption {bottom:30px;left:15px;right:52px;text-shadow:0 1px 5px #0009}
+.uc-film-location {display:inline-flex;gap:3px;align-items:center;color:#ffdb96;background:#543d1b99;border-radius:5px;padding:2px 5px;font-size:11px;line-height:1.2}
+.uc-film-location .hs-glyph {height:12px;width:12px}
+.uc-film-caption strong {display:block;margin:6px 0 2px;font-size:16px;line-height:1.3;color:white}
+.uc-film-caption h2,.uc-film-caption p {margin:0;color:white;letter-spacing:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:3}
+.uc-film-caption h2 {font-size:15px;line-height:1.4;font-weight:600}
+.uc-film-caption p {color:#f2f3f4;font-size:13px;line-height:1.45;font-weight:400}
+.uc-film-actions {display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.handset .uc-film-actions button {display:inline-flex;align-items:center;gap:4px;min-height:29px;padding:4px 9px;border-radius:20px;background:#11192391;color:#fff;font-size:12px;border:1px solid #ffffff42}
+.handset .uc-film-actions .uc-film-refresh {background:#f6c469;color:#272017;text-shadow:none;font-weight:650}
+.uc-film-actions svg {width:14px;height:14px}
+.uc-film-feedback {top:88px;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;padding:7px 12px;border-radius:16px;color:white;background:#12151bd6;font-size:12px;text-align:center;pointer-events:none}

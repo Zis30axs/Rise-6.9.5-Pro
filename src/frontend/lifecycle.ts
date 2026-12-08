@@ -1,6 +1,8 @@
 import {parsePeekDraft} from './phone/peek-draft';
 import {continueNpcPeekPages} from '../runtime/npc-peek-pages';
 import {demoPeekPages} from './phone/demo-peek';
+import { readShortVideos, SHORT_VIDEO_TEMPLATE } from '../runtime/short-video-feed';
+import { shortVideoContext } from '../runtime/short-video-context';
 import {parseNetworkDrafts} from '../runtime/network-feed';
 import {networkPhotoLabels} from '../runtime/network-media';
 import { bandInvitationForMessage, applyBandReply } from '../runtime/livehouse';
@@ -679,6 +681,23 @@ export function mountShell(
           return parsePeekDraft(raw, history);
         });
       } finally { if(profileRequest===request)profileRequest=undefined; if(stillCurrent(request))model.busy=false; }
+    },
+    async requestTikTokFeed() {
+      requireOpen();
+      if (bridge.kind === 'demo' || !bridge.generatePhoneText) throw Error('请在已连接模型的角色卡中刷新推荐。');
+      const state = snapshot(), owner = activeProtagonist(state);
+      if (!state.protagonists?.devices[owner].tiktok) throw Error('这部手机还没安装短视频应用。');
+      const request = ++epoch, seq = phoneSequence;
+      profileRequest = request;
+      model.busy = true;
+      try {
+        const reply = await bridge.generatePhoneText(SHORT_VIDEO_TEMPLATE, shortVideoContext(state));
+        if (!stillCurrent(request) || seq !== phoneSequence || !model.externalPhoneOpen || activeProtagonist(model.state) !== owner) return [];
+        return readShortVideos(reply);
+      } finally {
+        if (profileRequest === request) profileRequest = undefined;
+        if (stillCurrent(request)) model.busy = false;
+      }
     },
     async refreshNetwork(parentId) {
       requireOpen(); if(!bridge.generatePhoneText)throw Error('当前没有可用的动态服务。');

@@ -15,7 +15,8 @@
         "personId": "majo-emma",
         "publicProfile": "樱羽艾玛，城市里的常驻居民。",
         "anchor": "gate-east",
-        "home": "emma-yuki-home"
+        "home": "emma-yuki-home",
+        "shortVideoBio": "牢屋敷幸存者，与中学旧友月代雪同住，也与二阶堂希罗相识多年。"
       },
       "comment": "樱羽艾玛"
     },
@@ -32,7 +33,8 @@
         "personId": "majo-hiro",
         "publicProfile": "二阶堂希罗，城市里的常驻居民。",
         "anchor": "bookshop-west",
-        "home": "nikaido-house"
+        "home": "nikaido-house",
+        "shortVideoBio": "牢屋敷幸存者，曾与童年旧识艾玛同室，也是月代雪的中学旧友。"
       },
       "comment": "二阶堂希罗"
     },
@@ -49,7 +51,8 @@
         "personId": "majo-anan",
         "publicProfile": "夏目安安，城市里的常驻居民。",
         "anchor": "library-west",
-        "home": "anan-noa-milia-home"
+        "home": "anan-noa-milia-home",
+        "shortVideoBio": "喜爱独处画画的牢屋敷幸存者，诺亚是她的旧室友与创作伙伴。"
       },
       "comment": "夏目安安"
     },
@@ -66,7 +69,8 @@
         "personId": "majo-noa",
         "publicProfile": "城崎诺亚，城市里的常驻居民。",
         "anchor": "park-west",
-        "home": "anan-noa-milia-home"
+        "home": "anan-noa-milia-home",
+        "shortVideoBio": "创作署名「气球」的街头艺术家，安安的旧室友与创作伙伴。"
       },
       "comment": "城崎诺亚"
     },
@@ -83,7 +87,8 @@
         "personId": "majo-leia",
         "publicProfile": "莲见蕾雅，城市里的常驻居民。",
         "anchor": "teaching-west",
-        "home": "residential-leia"
+        "home": "residential-leia",
+        "shortVideoBio": "女演员，曾与米莉亚同室，对诺亚的名声怀有复杂感情。"
       },
       "comment": "莲见蕾雅"
     },
@@ -100,7 +105,8 @@
         "personId": "majo-milia",
         "publicProfile": "佐伯米莉亚，城市里的常驻居民。",
         "anchor": "library-east",
-        "home": "anan-noa-milia-home"
+        "home": "anan-noa-milia-home",
+        "shortVideoBio": "牢屋敷幸存者、蕾雅的旧室友，曾为保护艾玛身陷险境。"
       },
       "comment": "佐伯米莉亚"
     },
@@ -117,7 +123,8 @@
         "personId": "majo-margo",
         "publicProfile": "宝生玛格，街边玛格咖啡馆的店主。",
         "anchor": "street-cafe",
-        "home": "residential-margo"
+        "home": "residential-margo",
+        "shortVideoBio": "玛格咖啡馆店主，奈叶香的旧室友，与梅露露有一段复杂的过去。"
       },
       "comment": "宝生玛格"
     },
@@ -134,7 +141,8 @@
         "personId": "majo-nanoka",
         "publicProfile": "黑部奈叶香，城市里的常驻居民。",
         "anchor": "avenue-west",
-        "home": "nanoka-honoka-home"
+        "home": "nanoka-honoka-home",
+        "shortVideoBio": "对牢屋敷有调查执念的幸存者，与已大学毕业的亲姐姐穗奈香同住。"
       },
       "comment": "黑部奈叶香"
     },
@@ -153,7 +161,8 @@
         "personId": "majo-honoka",
         "publicProfile": "黑部穗奈香，已大学毕业的成年人，奈叶香的亲姐姐，与妹妹住在杂司谷的黑部家公寓。",
         "anchor": "bookshop-west",
-        "home": "nanoka-honoka-home"
+        "home": "nanoka-honoka-home",
+        "shortVideoBio": "已大学毕业的成年人，与亲妹妹奈叶香住在杂司谷。"
       },
       "comment": "黑部穗奈香"
     },
@@ -170,7 +179,8 @@
         "personId": "majo-arisa",
         "publicProfile": "紫藤亚里沙，城市里的常驻居民。",
         "anchor": "sports-west",
-        "home": "residential-arisa"
+        "home": "residential-arisa",
+        "shortVideoBio": "离家出走过的牢屋敷幸存者，与旧室友雪莉一起经历过险境。"
       },
       "comment": "紫藤亚里沙"
     },
@@ -190,7 +200,8 @@
         "home": "sherry-hanna-home",
         "majorId": "law",
         "careerId": "lawyer",
-        "qualification": "trainee"
+        "qualification": "trainee",
+        "shortVideoBio": "自称名侦探，与汉娜是好友、与亚里沙曾同室，常和艾玛探索。"
       },
       "comment": "橘雪莉"
     },
@@ -207,7 +218,8 @@
         "personId": "majo-hanna",
         "publicProfile": "远野汉娜，城市里的常驻居民。",
         "anchor": "bookshop-east",
-        "home": "sherry-hanna-home"
+        "home": "sherry-hanna-home",
+        "shortVideoBio": "牢屋敷幸存者，举止像名门千金，与雪莉交情深厚、与可可曾同室。"
       },
       "comment": "远野汉娜"
     },
@@ -224,7 +236,8 @@
         "personId": "majo-koko",
         "publicProfile": "泽渡可可，城市里的常驻居民。",
         "anchor": "bus-east",
-        "home": "koko-old-house"
+        "home": "koko-old-house",
+        "shortVideoBio": "Twiitch主播，牢屋敷时期与汉娜同室。"
       },
       "comment": "泽渡可可"
     },
@@ -242,7 +255,8 @@
         "personId": "majo-meruru",
         "publicProfile": "冰上梅露露，城市里的常驻居民。",
         "anchor": "park-east",
-        "home": "residential-meruru"
+        "home": "residential-meruru",
+        "shortVideoBio": "曾参与维持牢屋敷审判，长期依恋月代雪，与玛格有过纠葛。"
       },
       "comment": "冰上梅露露"
     },
@@ -258,7 +272,8 @@
         "personId": "majo-yuki",
         "publicProfile": "月代雪，城市里的常驻居民。",
         "anchor": "gate-west",
-        "home": "emma-yuki-home"
+        "home": "emma-yuki-home",
+        "shortVideoBio": "大魔女，艾玛与希罗的中学旧友，如今与艾玛同住。"
       },
       "comment": "月代雪"
     },

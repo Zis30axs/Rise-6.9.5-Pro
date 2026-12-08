@@ -485,6 +485,7 @@ export interface ShellActions {
   savePhoneContact?(draft: ContactProfileDraft): void;
   generatePhoneIntro?(draft: ContactProfileDraft): Promise<string>;
   refreshNetwork?(parentId?: string): Promise<void>;
+  requestTikTokFeed?(): Promise<import('../runtime/handset-store').RecommendedClip[]>;
   draftPeekChat?(npcId: string): Promise<import('./phone/peek-draft').PeekLine[]>;
   draftPeekPages?(npcId: string, keep?: boolean): Promise<import('../runtime/npc-peek-pages').NpcPeekPages>;
   openPhone(anchor?: HTMLElement): void;

@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {readShortVideos} from '../src/runtime/short-video-feed';
 import {createInitialState,parseState,reduceState} from '../src/runtime/model';
 import {gameMinute} from '../src/runtime/protagonist-world';
 
@@ -47,4 +48,19 @@ it('restores a private album and leaves the other installs intact when it is rem
   expect(removed.protagonists?.devices.soyo).toMatchObject({radio:true,tiktok:{liked:[]}});
   expect(removed.protagonists?.devices.soyo.snapbook).toBeUndefined();
   expect(() => reduceState(removed,{...base,operation:'save_photo',scene:'park',note:''})).toThrow('还没安装');
+});
+
+it('keeps a refreshed feed on the installing phone and bounds likes when replacing it', () => {
+  const base = {type:'handset_store', owner:'soyo'} as const;
+  const feed = readShortVideos('雨停了｜电车进站｜水面映出站台灯。｜雨后 电车');
+  let state = reduceState(createInitialState(),{...base, operation:'install'});
+  state = reduceState(state,{...base,operation:'refresh_feed',feed});
+  state = reduceState(state,{...base,operation:'like',clipId:feed[0]!.id});
+  const saved = parseState(JSON.parse(JSON.stringify(state)));
+  expect(saved.protagonists?.devices.soyo.tiktok).toEqual({liked:[feed[0]!.id],feed});
+  expect(saved.protagonists?.devices.sakiko.tiktok).toBeUndefined();
+  expect(feed[0]).toMatchObject({footage:'last-tram',imageSearch:'雨后 电车'});
+  const next = reduceState(saved,{...base,operation:'refresh_feed',feed:readShortVideos('窗边|下课了|风吹进教室。')});
+  expect(next.protagonists?.devices.soyo.tiktok?.liked).toEqual([]);
+  expect(gameMinute(next)).toBe(gameMinute(saved));
 });
