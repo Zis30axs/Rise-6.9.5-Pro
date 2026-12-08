@@ -467,17 +467,15 @@ const currentLocation = computed(() => locations.find(item => item.id === props.
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(currentProtagonist.value, homeDoor.value.id));
-const doorReceipt = ref('');
-watch([homeDoor,currentProtagonist,()=>props.model.memoryScope],()=>{doorReceipt.value='';});
 function useHomeDoor() {
   const door = homeDoor.value;
   if (!door || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
-  props.actions.dispatch({type: ownHomeDoor.value ? 'enter_interior' : 'knock_home',roomId:door.id});
+  props.actions.dispatch({type: 'enter_interior',roomId:door.id});
   if (props.model.notice) return;
   if (props.model.state.interior?.roomId===door.id) {
     closeWindow(false);
     void setReadingMode('compact');
-  } else doorReceipt.value = '已敲门，仍在门外';
+  }
 }
 const availableRoomInteractions = computed(() => (currentRoom.value?.interactions ?? [])
   .filter(item => isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
@@ -1687,8 +1685,7 @@ onBeforeUnmount(() => {
               {{ activity.label }}
             </button>
 
-            <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '敲门' }}</button>
-            <small v-if="doorReceipt" role="status">{{ doorReceipt }}</small>
+            <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '进门' }}</button>
             <button v-if="currentRoom?.id === LAW_OFFICE_ID" type="button" class="hchip hchip-gold" data-place-law @click="openWindow('law')">案件卷宗</button>
             <button v-if="!currentRoom && model.state.locationId === 'courthouse'" type="button" class="hchip" data-place-court-enter :disabled="model.busy || !hereLocationStatus?.isOpen" @click="enterInterior('court-hearing')">进入公开法庭</button>
             <button v-if="kitchenAvailable" type="button" class="hchip" data-place-cook :disabled="model.busy" @click="openCooking">下厨</button>

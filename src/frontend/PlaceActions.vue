@@ -58,7 +58,7 @@ const activityDisabled = (id: string) => {
     <div class="place-action-row">
       <span class="place-row-label">此地<br><small v-if="status && !status.isOpen">休息中</small><small v-else>可做</small></span>
       <div class="place-action-options" tabindex="0" aria-label="此地活动，可左右滚动">
-        <button v-if="homeDoor" type="button" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="emit('homeDoor')"><span>{{ ownHomeDoor ? '开门回家' : '敲门' }}</span><small>{{ residentialDoorLabel(homeDoor) }}</small></button>
+        <button v-if="homeDoor" type="button" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="emit('homeDoor')"><span>{{ ownHomeDoor ? '开门回家' : '进门' }}</span><small>{{ residentialDoorLabel(homeDoor) }}</small></button>
         <button v-if="counterAvailable" type="button" class="place-action-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="emit('counter')"><span>点单 ↗</span><small>{{ counterVenue ? `${counterVenue} · ` : '' }}堂食 · 打包{{ counterVenue === '玛格咖啡馆' ? ' · 杯装' : '' }}</small></button>
         <button v-if="store.shop" type="button" class="place-action-shop" data-place-store data-store-entry :disabled="model.busy || !store.available" :title="store.blockedReason ?? undefined" @click="emit('store')"><span>{{ store.shop.entry }} ↗</span><small>{{ store.available ? '货架 · 买入背包' : `开放 ${status?.hoursLabel ?? ''}` }}</small></button>
         <button v-if="atStationery" type="button" class="place-action-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="emit('stationery')"><span>逛文具店 ↗</span><small>R-27ET1 · ¥500 / 支</small></button>

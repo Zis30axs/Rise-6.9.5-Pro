@@ -28,8 +28,7 @@ describe('高原住宅区与启航商贸探班', () => {
     const door = parseState(reduceState(district, { type: 'novel_travel', locationId: home }));
     expect(door.locationId).toBe('highland');
     expect(door.interior).toBeNull();
-    expect(()=>reduceState(door,{type:'enter_interior',roomId:home})).toThrow('敲门');
-    expect(reduceState(door,{type:'knock_home',roomId:home}).journal.at(-1)?.text).toContain('若叶家门口');
+    expect(reduceState(door,{type:'enter_interior',roomId:home}).interior?.roomId).toBe(home);
     expect(prompt(door)).not.toContain('到高原住宅区的若叶家做客，陪睦');
   });
 

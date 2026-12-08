@@ -243,7 +243,6 @@ export type WorldAction =
   | { type: 'novel_travel'; locationId: string; vehicleId?: string; mode?: 'walk' | 'bike' | 'tram' }
   | { type: 'novel_approach'; interactionId: string }
   | { type: 'enter_interior'; roomId: string }
-  | { type: 'knock_home'; roomId: string }
   | { type: 'leave_interior' }
   | { type: 'interior_interact'; interactionId: string; practiceMode?: import('../runtime/campus-interiors').BassPracticeMode; registration?: import('../runtime/livehouse').BandRegistrationInput; booking?: import('../runtime/livehouse').BookingInput }
   | { type: 'interior_rest'; optionId: string }

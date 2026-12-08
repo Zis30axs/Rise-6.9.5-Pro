@@ -21,7 +21,7 @@ const tenants = [
 ];
 
 describe('居民住宅入口', () => {
-  it.each(tenants)('%s 的住宅只可到门口与敲门', personId => {
+  it.each(tenants)('%s 的住宅需到门口再主动进门', personId => {
     const home = housingForPerson(personId)!;
     const room = getCampusInterior(home.interiorId)!;
     expect(room.id).toBe(residentById(personId)?.home);
@@ -34,10 +34,8 @@ describe('居民住宅入口', () => {
     expect(outside.locationId).toBe(home.parentLocationId);
     expect(hereResidentialDoor(outside)?.id).toBe(room.id);
     expect(getNovelTravelQuote(outside, room.id)).toMatchObject({alreadyThere:true,minutes:0});
-    expect(()=>reduceState(outside,{type:'enter_interior',roomId:room.id})).toThrow('敲门');
-    const knocked=reduceState(outside,{type:'knock_home',roomId:room.id});
-    expect(knocked.interior).toBeNull();
-    expect(knocked.journal.at(-1)?.text).toContain('敲了门');
+    const inside = reduceState(outside,{type:'enter_interior',roomId:room.id});
+    expect(inside.interior?.roomId).toBe(room.id);
     expect(getNovelBackground(room.id, 10).source).not.toBe('legacy');
     expect(getInteriorPeopleForValidation(room.id).map(p => p.id)).toContain(personId);
     expect(residentPresence(personId, { day: 1, hour: 3, minute: 0 })?.locationId).toBe(room.id);
@@ -86,7 +84,7 @@ describe('居民住宅入口', () => {
     state = parseState(reduceState(state, { type: 'novel_travel', locationId: home }));
     expect(hereResidentialDoor(state)?.id).toBe(home);
     expect(state.interior).toBeNull();
-    expect(()=>reduceState(state,{type:'enter_interior',roomId:home})).toThrow('敲门');
+    expect(reduceState(state,{type:'enter_interior',roomId:home}).interior?.roomId).toBe(home);
   });
 
   it('总裁楼离线模型与小说昼夜背景均已打包', () => {

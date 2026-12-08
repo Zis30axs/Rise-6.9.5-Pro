@@ -8,35 +8,40 @@ import type { ProtagonistId } from '../src/runtime/dual-protagonists';
 
 describe('private residential access', () => {
   it.each(Object.entries(protagonistHomeRooms) as [ProtagonistId,string][])('%s stops outside; only its separate door action enters', (owner,roomId) => {
-    const start = reduceState(enableProtagonists(createInitialState()), {type:'switch_protagonist',target:owner});
+    const switched = reduceState(enableProtagonists(createInitialState()), {type:'switch_protagonist',target:owner});
+    const start = reduceState(switched, {type:'novel_travel',locationId:'gate'});
     expect(()=>reduceState(start,{type:'enter_interior',roomId})).toThrow('门口');
     const door = parseState(JSON.parse(JSON.stringify(reduceState(start,{type:'novel_travel',locationId:roomId}))));
     expect(door.interior).toBeNull();
     expect(hereResidentialDoor(door)?.id).toBe(roomId);
     expect(gameMinute(reduceState(door,{type:'novel_travel',locationId:roomId}))).toBe(gameMinute(door));
-    expect(()=>reduceState(door,{type:'knock_home',roomId})).toThrow('你家');
     const inside=reduceState(door,{type:'enter_interior',roomId});
     expect(inside.interior?.roomId).toBe(roomId);
     const again=reduceState(inside,{type:'leave_interior'});
     expect(hereResidentialDoor(again)?.id).toBe(roomId);
   });
-  it('walking to someone else’s home cannot admit you or authorize a different nearby door', () => {
+  it('a visit stops outside until you explicitly enter through the matching door', () => {
     const roomId=protagonistHomeRooms.sakiko;
     const door=reduceState(enableProtagonists(createInitialState()),{type:'novel_travel',locationId:roomId,mode:'walk'});
     expect(hereResidentialDoor(door)?.id).toBe(roomId);
     expect(()=>reduceState(door,{type:'enter_interior',roomId:protagonistHomeRooms.soyo})).toThrow('门口');
-    expect(()=>reduceState(door,{type:'enter_interior',roomId})).toThrow('敲门');
-    const after=reduceState(door,{type:'knock_home',roomId});
-    expect(after.interior).toBeNull();
-    expect(after.scene).toEqual(door.scene);
-    expect(after.journal.at(-1)?.text).toContain('丰川家门口敲了门');
+    expect(door.interior).toBeNull();
+    const inside=reduceState(door,{type:'enter_interior',roomId});
+    expect(inside.interior?.roomId).toBe(roomId);
+    expect(hereResidentialDoor(reduceState(inside,{type:'leave_interior'}))?.id).toBe(roomId);
+  });
+  it('does not enter a neighbor sharing the five metre threshold radius', () => {
+    const door=reduceState(enableProtagonists(createInitialState()),{type:'novel_travel',locationId:'emma-yuki-home'});
+    expect(hereResidentialDoor(door)?.id).toBe('emma-yuki-home');
+    expect(()=>reduceState(door,{type:'enter_interior',roomId:'sena-family-home'})).toThrow('门口');
   });
   it('keeps the door in compact story and in the expanded place panel', () => {
     const app=readFileSync('src/frontend/App.vue','utf8');
     const catalog=readFileSync('src/frontend/PlaceActions.vue','utf8');
-    for (const source of [app,catalog]) {
+    const details=readFileSync('src/frontend/LocationServices.vue','utf8');
+    for (const source of [app,catalog,details]) {
       expect(source).toContain(':data-home-door="homeDoor.id"');
-      expect(source).toContain("'开门回家' : '敲门'");
+      expect(source).toContain("'开门回家' : '进门'");
     }
   });
 });

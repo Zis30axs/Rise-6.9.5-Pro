@@ -1,4 +1,4 @@
-import { isAtResidentialDoor, ownsResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
+import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
 import { savedOutingLocation } from './legacy-outing-places';
@@ -2068,21 +2068,12 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
           departureHour: state.clock.hour, weather: resolveWeather(state).id } } : undefined);
       break;
     }
-    case 'knock_home': {
-      const room = residentialDoor(action.roomId);
-      if (!room || !isAtResidentialDoor(next, room)) throw new Error('请先到住宅门口再敲门。');
-      if (ownsResidentialDoor(equipmentOwner, room.id)) throw new Error('这是你家，可以直接开门。');
-      const message = `在${residentialDoorLabel(room)}敲了门，仍在屋外。`;
-      if (next.journal.at(-1)?.text !== message) note(next, message);
-      break;
-    }
     case 'enter_interior': {
       if (next.interior) throw new Error('请先离开当前房间。');
       const room = getCampusInterior(action.roomId);
       if (!room) throw new Error('不存在的室内地点。');
-      if (room.privateHome) {
-        if (!isAtResidentialDoor(next, room)) throw new Error('请先到住宅门口。');
-        if (!ownsResidentialDoor(equipmentOwner, room.id)) throw new Error('这是别人的住处，请在门口敲门。');
+      if (room.privateHome && hereResidentialDoor(next)?.id !== room.id) {
+        throw new Error('请先到这处住宅的门口。');
       }
       if (room.id === GYM_ID) {
         const status = getLocationStatus(GYM_ID, next.clock);
