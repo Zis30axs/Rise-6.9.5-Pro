@@ -9,6 +9,7 @@ import TokyoMobilityLayers from './TokyoMobilityLayers.vue';
 import { planTokyoTram, tokyoWalkRestriction } from '../../runtime/tokyo-mobility';
 import { showCampusPin, tokyoAreaLabels } from './tokyo-areas';
 import MapPersonSearch from '../MapPersonSearch.vue';
+import { busyHouseholdResidents } from '../map-person-directory';
 import MapCharacterAvatar from '../MapCharacterAvatar.vue';
 import { worldMapRadarPeople } from '../../runtime/world-presence';
 import { scenePersonLabel } from '../../runtime/scene-context';
@@ -228,14 +229,18 @@ const routeSvgPath = computed(() => {
 });
 
 /** Always listed under the place name: named people first, then passers-by, the ones within talking range first. */
-const nearby = computed(() => chosen.value
-  ? worldMapRadarPeople(props.model.state)
-      .filter(r => r.locationId === chosen.value!.id || (r.atCurrentPlace && chosen.value!.id === here.value))
-      .map(r => ({ id: r.person.id, name: scenePersonLabel(r.person), personId: r.person.id, portraitId: r.person.portraitId,
-        protagonistId: r.person.protagonistId, kind: r.kind, far: r.atCurrentPlace && !r.canTalk,
-        where: !r.atCurrentPlace ? '在这里' : r.canTalk ? '近处' : '远处' }))
-      .sort((a, b) => Number(a.kind === 'passerby') - Number(b.kind === 'passerby') || Number(a.far) - Number(b.far))
-  : []);
+const nearby = computed(() => {
+  const place = chosen.value;
+  if (!place) return [];
+  const present = worldMapRadarPeople(props.model.state)
+    .filter(row => row.locationId === place.id || (row.atCurrentPlace && place.id === here.value))
+    .map(row => ({ id: row.person.id, name: scenePersonLabel(row.person), personId: row.person.id,
+      portraitId: row.person.portraitId, protagonistId: row.person.protagonistId,
+      kind: row.kind, far: row.atCurrentPlace && !row.canTalk, busy: false,
+      where: !row.atCurrentPlace ? '在这里' : row.canTalk ? '近处' : '远处' }))
+    .sort((a, b) => Number(a.kind === 'passerby') - Number(b.kind === 'passerby') || Number(a.far) - Number(b.far));
+  return [...present, ...busyHouseholdResidents(props.model.state, place.id, new Set(present.map(row => row.id)))];
+});
 
 const siblings = computed(() => chosen.value ? sheet.value.pins.filter(p => p.x === chosen.value!.x && p.y === chosen.value!.y && p.id !== chosen.value!.id) : []);
 
@@ -599,10 +604,11 @@ const catChips = [
           <section v-if="quote" class="fm-here-people" data-here-people aria-label="此处人物">
             <h4>此处人物<span v-if="nearby.length"> · {{ nearby.length }}</span></h4>
             <ul v-if="nearby.length">
-              <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far }" :title="p.name + ' · ' + p.where">
+              <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far, 'is-busy': p.busy }" :title="p.name + ' · ' + p.where">
                 <MapCharacterAvatar :name="p.name" :person-id="p.personId" :portrait-id="p.portraitId" :protagonist-id="p.protagonistId" />
                 <span>{{ p.name }}</span>
-                <span class="fm-sr-only"> · {{ p.where }}</span>
+                <small v-if="p.busy">繁忙中</small>
+                <span v-else class="fm-sr-only"> · {{ p.where }}</span>
               </li>
             </ul>
             <p v-else>{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>

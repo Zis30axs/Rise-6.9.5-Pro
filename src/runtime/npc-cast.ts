@@ -320,7 +320,8 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   }
   const sleeping = minute < 8 * 60 || minute >= 23 * 60;
   const streaming = id === 'majo-koko' && minute >= 20 * 60;
-  const working = minute >= 9 * 60 && minute < 12 * 60;
+  // Nyamu has her own afternoon filming slot, not a fixed morning shift.
+  const working = id !== 'bang-nyamu' && minute >= 9 * 60 && minute < 12 * 60;
   const outdoorSlot = !sleeping && !streaming && !working
     ? RESIDENT_OUTDOOR_SLOTS[id]?.find(slot => minute >= slot.from && minute < slot.until) ?? null
     : null;

@@ -117,6 +117,8 @@
 .fm-here-people li{flex:none;width:54px;display:flex;flex-direction:column;align-items:center;gap:3px}
 .fm-here-people li>span:not(.fm-sr-only){max-width:100%;font-size:11px;line-height:1.3;color:#cfd5d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm-here-people li.is-far{opacity:.55}
+.fm-here-people li.is-busy .cms-avatar-face{opacity:.58}
+.fm-here-people li.is-busy small{font-size:10px;line-height:1.2;color:inherit;white-space:nowrap}
 .fm-here-people .cms-avatar-face{display:grid;place-items:center;box-sizing:border-box;width:42px;height:42px;border-radius:50%;overflow:hidden;background:#e7d9c7;color:#3a5361;border:2px solid #e7c584}
 .fm-here-people li[data-person-kind=passerby] .cms-avatar-face{border-style:dashed;border-color:#8f9a94}
 .fm-here-people .cms-avatar-face>img{width:100%;height:100%;object-fit:cover;object-position:center top}
@@ -152,6 +154,8 @@
 .map-person-input input{flex:1;min-width:0;height:38px;padding:0 10px;border:1px solid #78857d;border-radius:10px;background:transparent;color:inherit;font:inherit}
 .map-person-results{list-style:none;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;max-height:44dvh}
 .map-person-search .map-person-results button{display:block;width:100%;height:auto;min-height:42px;padding:6px 8px;text-align:left;color:inherit;border:0;border-radius:8px;background:transparent;cursor:pointer}
+.map-person-results .map-person-busy{min-height:42px;padding:6px 8px;box-sizing:border-box}
+.map-person-results .map-person-busy small{opacity:.75}
 .map-person-results button:hover,.map-person-results button:focus-visible{background:rgba(160,150,110,.16)}
 .map-person-results small{display:block;font-size:12px}
 
