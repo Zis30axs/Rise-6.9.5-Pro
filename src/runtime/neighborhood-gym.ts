@@ -1,6 +1,6 @@
 import type { WorldState } from '../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
-import { GAME_DAY_LIMIT } from './game-calendar';
+import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists.ts';
+import { GAME_DAY_LIMIT } from './game-calendar.ts';
 
 export const GYM_ID = 'shinjuku-neighborhood-gym';
 export const GYM_PARENT_ID = 'grand-commercial';

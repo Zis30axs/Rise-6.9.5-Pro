@@ -3,7 +3,7 @@
  * Four playable owners are bootstrapped today; other registered characters can be added
  * through a catalog without changing the condition/modifier/state machinery.
  */
-import { REGULAR_TRAINING_ID, REGULAR_TRAINING_TITLE, TRAINING_DAILY_ENERGY, TRAINING_DAILY_HEALTH, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER } from './neighborhood-gym';
+import { REGULAR_TRAINING_ID, REGULAR_TRAINING_TITLE, TRAINING_DAILY_ENERGY, TRAINING_DAILY_HEALTH, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER } from './neighborhood-gym.ts';
 import { NPC_CIRCLE_STATS, NPC_FOCUS_CATALOG } from './npc-focuses.ts';
 
 export const MUTSUMI_OWNER_ID = 'bang-mutsumi' as const;
