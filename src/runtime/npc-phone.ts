@@ -2,7 +2,7 @@ import type { CharacterContact, CharacterPortraitId, GeneratedStory, WorldState 
 import { parseNpcPeekPages, reservedPeekIdentity, type NpcPeekPages } from './npc-peek-pages';
 import { residentEncounterCityBlock, worldSceneRoster } from './world-presence';
 import { inboxMinute } from './game-calendar';
-import { isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
 import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPersons, isSameScenePlace, residentEncounterPerson, sceneLocationId, scenePersonAnchors } from './scene-context';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
@@ -72,7 +72,7 @@ export type GroupManageOp = 'create' | 'rename' | 'add' | 'remove' | 'leave';
 const GROUP_MANAGE_OPS: readonly GroupManageOp[] = ['create', 'rename', 'add', 'remove', 'leave'];
 /** Player-created groups: other members are the creator's own NPC contacts. */
 export const CUSTOM_GROUP_LIMITS = { active: 10, records: 50, members: 20, minMembers: 2, name: 20 } as const;
-const CUSTOM_GROUP_ID = /^mine-(soyo|sakiko|emma|renako)-(\d{1,3})$/;
+const CUSTOM_GROUP_ID = /^mine-(soyo|sakiko|emma|renako|custom)-(\d{1,3})$/;
 export const isCustomGroupId = (id: string) => CUSTOM_GROUP_ID.test(id);
 
 const empty = (): NpcPhoneState => ({ version: 1, meetings: [], evidence: [], requests: [], turns: [], relationships: [], groups: [], messages: [] });
@@ -84,7 +84,7 @@ function object(raw: unknown, fields: string[]) {
 }
 const text = (raw: unknown, max = 1000): string => typeof raw === 'string' && !!raw.trim() && raw.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(raw) ? raw : fail('文本无效');
 const id = (raw: unknown): string => typeof raw === 'string' && /^[A-Za-z0-9][\w:.-]{0,127}$/.test(raw) ? raw : fail('人物或事件 ID 无效');
-const owner = (raw: unknown): ProtagonistId => PROTAGONISTS.includes(raw as ProtagonistId) ? raw as ProtagonistId : fail('手机主人无效');
+const owner = (raw: unknown): ProtagonistId => isProtagonistId(raw) ? raw : fail('手机主人无效');
 const minute = (raw: unknown): number => typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0 && raw <= 525600000 ? raw : fail('时间无效');
 const flag = (raw: unknown): boolean => typeof raw === 'boolean' ? raw : fail('确认状态无效');
 function list<T>(raw: unknown, max: number, parse: (row: unknown) => T): T[] {
@@ -111,7 +111,7 @@ function activeGroups(social: NpcPhoneState, who: ProtagonistId): PhoneGroup[] {
   return effectiveGroups(social, who).filter(g => g.owner === who && g.leftAfter === undefined);
 }
 function groupRecipients(social: NpcPhoneState, groupId: string, except?: ProtagonistId) {
-  return PROTAGONISTS.filter(who => who !== except && activeGroups(social,who).some(g => g.id === groupId && g.joinedAfter <= social.messages.length));
+  return [...PROTAGONISTS, 'custom' as const].filter(who => who !== except && activeGroups(social,who).some(g => g.id === groupId && g.joinedAfter <= social.messages.length));
 }
 export function groupUnread(s: WorldState) {
   const who = activeProtagonist(s), social = s.protagonists?.npcPhone;

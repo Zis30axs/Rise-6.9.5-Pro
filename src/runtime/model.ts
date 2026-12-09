@@ -13,8 +13,8 @@ import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
 import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter, recordStoryTexts, seedOpeningPhone } from './npc-phone';
 import { openingNetworkPosts } from './network-posts';
-import { activeProtagonist, enableProtagonists, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
-import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS } from './dual-protagonists';
+import { addCustomProtagonist, enabledProtagonists, protagonistSlots, protagonistName, activeProtagonist, enableProtagonists, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
+import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, isProtagonistId } from './dual-protagonists';
 import { initializeBackgroundLife } from './background-life';
 import { createWeeklyMemory } from './weekly-memory';
 import { settleStockWorld } from './stock-world';
@@ -891,7 +891,7 @@ function parseInteractionEventRateState(value: unknown, clock: WorldState['clock
   for (const [index, raw] of rate.checks.entries()) {
     const path = `interactionEventRate.checks[${index}]`;
     const row = object(raw, ['owner', 'at', 'locationId', 'arrival', 'offered'], path);
-    if (!['soyo', 'sakiko', 'emma', 'renako'].includes(String(row.owner))) return invalid(`${path}.owner`);
+    if (!isProtagonistId(row.owner)) return invalid(`${path}.owner`);
     const at = number(row.at, `${path}.at`, 0, now);
     if (checks.length && at < checks[checks.length - 1]!.at) return invalid(`${path}.at 顺序`);
     checks.push({
@@ -904,16 +904,16 @@ function parseInteractionEventRateState(value: unknown, clock: WorldState['clock
   return { version: 1, checks };
 }
 
-const isProtagonistEncounter = (id: string): boolean => PROTAGONISTS.some(owner => protagonistSceneId(owner) === id);
+const isProtagonistEncounter = (id: string): boolean => id === protagonistSceneId('custom') || PROTAGONISTS.some(owner => protagonistSceneId(owner) === id);
 
 function protagonistViews(state: WorldState): WorldState[] {
   if (!state.protagonists) return [state];
-  return [state, ...otherProtagonists(activeProtagonist(state)).map(owner => {
+  return [state, ...otherProtagonists(activeProtagonist(state), state).map(owner => {
     const view = { ...state, ...personState(state, owner) };
-    const others = otherProtagonists(owner);
+    const others = otherProtagonists(owner, state);
     return { ...view, protagonists: { ...state.protagonists!,
       accounts: { ...state.protagonists!.accounts, active: owner },
-      inactive: personState(state, others[0]!), third: personState(state, others[1]!),
+      ...protagonistSlots(others, id => personState(state, id)),
     } };
   })];
 }
@@ -944,7 +944,7 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
   validateLivehouseLinks(state);
   reconcileEstablishedBands(state);
   validateLivehouseLinks(state);
-  for (const owner of state.protagonists ? PROTAGONISTS : [ownerOverride ?? 'soyo'] as ProtagonistId[]) {
+  for (const owner of state.protagonists ? enabledProtagonists(state) : [ownerOverride ?? 'soyo'] as ProtagonistId[]) {
     const personal = state.protagonists ? personState(state, owner) : state;
     validatePersonalEquipment(personal, owner);
     ensurePersonalKeepsake(personal, owner);
@@ -983,7 +983,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     if (!hasYen) {
       migrateHistoricalMoney(state);
       const p = state.protagonists!;
-      for (const personal of [p.inactive, p.third, p.fourth]) {
+      for (const personal of [p.inactive, p.third, p.fourth, ...(p.fifth ? [p.fifth] : [])]) {
         personal.player.balance = historicalToYen(personal.player.balance);
         if (personal.transit.lastRide) personal.transit.lastRide.fare *= TOKYO_MONEY_FACTOR;
       }
@@ -1161,7 +1161,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
           if (!Array.isArray(beat.protagonists) || beat.protagonists.length < 1 || beat.protagonists.length > 3)
             return invalid(`${path}.otherSideBeats protagonists`);
           const protagonists = beat.protagonists.map((raw: unknown) => {
-            if (typeof raw !== 'string' || !PROTAGONISTS.includes(raw as (typeof PROTAGONISTS)[number]) || used.has(raw))
+            if (typeof raw !== 'string' || !isProtagonistId(raw) || used.has(raw))
               return invalid(`${path}.otherSideBeats 主角身份`);
             used.add(raw);
             return raw as (typeof PROTAGONISTS)[number];
@@ -1604,7 +1604,7 @@ function commitLegacyStoryTurn(
     const people = worldSceneRoster({ ...snapshot, protagonists: worldAuthority?.protagonists }).map(row => row.person);
     const contacts = snapshot.contacts.filter(contact => {
       if (!worldAuthority?.protagonists) return true;
-      const owner = PROTAGONISTS.find(owner => contact.id === `protagonist-${owner}` ||
+      const owner = enabledProtagonists(worldAuthority ?? next).find(owner => contact.id === `protagonist-${owner}` ||
         contact.id === protagonistSceneId(owner) || contact.sourcePersonId === protagonistSceneId(owner));
       return !owner || people.some(person => person.protagonistId === owner) ||
         reply.phoneMessages.some(message => message.npcId === contact.id);
@@ -2565,17 +2565,18 @@ export function commitWeekSkip(state: WorldState, preview: WeekSkipPreview, id: 
   // An ellipsis is not a seven-day starvation action for the foreground player.
   // Existing world routines still settle background life, weather, reminders, money and scheduled systems.
   const next = finishPersonalChange(before, { ...parseState(before), clock, weather: weatherForDay(clock.day) }, '快进一周');
-  for (const owner of PROTAGONISTS) {
+  for (const owner of enabledProtagonists(next)) {
     const personal = personState(next, owner);
     if (personal.scene?.encounterId) personal.scene = { ...personal.scene, encounterId: null };
     const view = preview.draft.viewpoints[owner];
+    if (!view) throw Error('回顾缺少当前存档的主角，时间未推进。');
     const events = preview.draft.events.filter(event => event.present.includes(owner));
     const blocks = [`【${weekMinuteLabel(window.fromMinute)} 至 ${weekMinuteLabel(end)}】`];
     const recap = events.map(event => event.title + '：' + event.summary);
     for (const event of events) {
       blocks.push(`【${weekMinuteLabel(event.at)} · ${event.title}】
 ${event.summary}`,
-        ...event.dialogue.map(line => `|${protagonistNames[line.speaker]}|平静|${line.text}|`));
+        ...event.dialogue.map(line => `|${protagonistName(next, line.speaker)}|平静|${line.text}|`));
     }
     if (view.update) { blocks.push(view.update); recap.push(view.update); }
     if (view.next) { blocks.push('接下来：' + view.next); recap.push('接下来：' + view.next); }
@@ -2697,6 +2698,12 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
     return parseState(paid);
   }
   if (action?.type === 'receive_cafe_gift') return parseState(finishPersonalChange(before, applyMargoCafeGift(before, action.offerId), '咖啡馆赠礼'));
+  if (action?.type === 'add_custom_protagonist') {
+    if (before.courtroom?.active) throw new Error('先结束当前庭审，再创建自定义主角。');
+    const next = addCustomProtagonist(before, action.profile);
+    captureNewJournalEvidence(before, next);
+    return parseState(clearDepartedProtagonistEncounters(next));
+  }
   if (action?.type === 'switch_protagonist' || action?.type === 'phone_app') {
     const next = action.type === 'switch_protagonist'
       ? deliverCourtRecap(reduceProtagonistAction(abandonTrialOnSwitch(before), action))
@@ -2761,7 +2768,7 @@ function commitNarrativeMessaging(state: WorldState, actions: readonly StoryActi
       continue;
     }
     if (!contact) throw new Error('必须先交换联系方式才能发送短信。');
-    const receiver = PROTAGONISTS.find(id => contact.id === 'protagonist-' + id ||
+    const receiver = enabledProtagonists(next).find(id => contact.id === 'protagonist-' + id ||
       contact.id === protagonistSceneId(id) || contact.sourcePersonId === protagonistSceneId(id));
     const requestId = narrativeOperationId(turnId, index);
     if (receiver) {

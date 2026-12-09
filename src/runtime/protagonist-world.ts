@@ -1,4 +1,6 @@
 import { isSmsPhoneNotice } from './phone-notifications';
+import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
+import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
 import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_THREAD_LIMIT, CHATGPT_TOPICS, historyFromChat, type ChatGptCommand, type ChatGptHistory, type ChatGptExchange } from './chatgpt-client';
 import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
 import { applyTrainingRecovery } from './neighborhood-gym';
@@ -10,7 +12,7 @@ import type { StoryAction, WorldState, WorldAction } from '../frontend/types';
 import {NETWORK_UPDATE_LIMIT, appendNetworkPosts, parseNetworkDrafts, postText, type NetworkDraft} from './network-feed';
 import {networkPhoto, type NetworkPhotoId} from './network-media';
 import { changeNetworkFollow, networkOwnerId, parseInternetState, registerNetworkGuests, type InternetState } from './network-identities';
-import { appiePayBalance, applyCardTransaction, EMMA_START_CENTS, FICTIONAL_CARDS, makeDualLedger, PROTAGONISTS, PROTAGONIST_PERSON_IDS, PROTAGONIST_PERSON_ID_LIST, protagonistForPerson, recordPhoneAccess, RENAKO_START_CENTS, type DualProtagonistLedger, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
+import { appiePayBalance, applyCardTransaction, isProtagonistId, EMMA_START_CENTS, FICTIONAL_CARDS, makeDualLedger, PROTAGONISTS, PROTAGONIST_PERSON_IDS, PROTAGONIST_PERSON_ID_LIST, protagonistForPerson, recordPhoneAccess, RENAKO_START_CENTS, type DualProtagonistLedger, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
 import { initialPlayerNeeds, INVENTORY_ITEM_LIMIT, type StoreItem } from './convenience-store';
 import { DELIVERY_MINUTES, deliveryStoreStatus, phoneOrderItem, shopArrivalMinute } from './phone-commerce';
 import { legacyCookingIngredientPrices } from './cooking-catalog';
@@ -38,7 +40,7 @@ import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isTikTokClip, TIKTOK_CLIPS, RECOMMENDATION_LIMIT, isSnapScene, PHOTO_LIMIT, type AlbumPhoto, type TikTokInstall } from './handset-store';
 import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 
-export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子' } as const;
+export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子', custom: '自定义主角' } as const;
 /** Game configuration, not a claim about the original work. Awarded only once. */
 export const SAKIKO_START_CENTS = 2_400_000;
 export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
@@ -73,6 +75,8 @@ export interface ProtagonistWorld {
   third: PersonalState;
   /** The third non-active protagonist. */
   fourth: PersonalState;
+  fifth?: PersonalState;
+  customProfile?: CustomProtagonistProfile;
   accounts: DualProtagonistLedger;
   devices: Record<ProtagonistId, DeviceState>;
   orders: PhoneOrder[];
@@ -129,7 +133,16 @@ export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
 
 export const activeProtagonist = (s: WorldState): ProtagonistId => s.protagonists?.accounts.active ?? 'soyo';
 /** Canonical order of the protagonists that are not currently controlled. */
-export const otherProtagonists = (id: ProtagonistId): ProtagonistId[] => PROTAGONISTS.filter(x => x !== id);
+export const enabledProtagonists = (s: Pick<WorldState, 'protagonists'>): readonly ProtagonistId[] =>
+  s.protagonists?.customProfile ? [...PROTAGONISTS, 'custom'] : PROTAGONISTS;
+export const otherProtagonists = (id: ProtagonistId, state?: Pick<WorldState, 'protagonists'>): ProtagonistId[] =>
+  (state ? enabledProtagonists(state) : PROTAGONISTS).filter(x => x !== id);
+export const protagonistName = (state: Pick<WorldState, 'protagonists'>, id: ProtagonistId): string =>
+  id === 'custom' ? state.protagonists?.customProfile?.name ?? protagonistNames.custom : protagonistNames[id];
+export function protagonistSlots(ids: readonly ProtagonistId[], read: (id: ProtagonistId) => PersonalState) {
+  return { inactive: read(ids[0]!), third: read(ids[1]!), fourth: read(ids[2]!),
+    ...(ids[3] ? { fifth: read(ids[3]) } : {}) };
+}
 /** Primary correspondent retained for two-person phone and background flows. */
 export const otherProtagonist = (id: ProtagonistId): ProtagonistId => otherProtagonists(id)[0]!;
 export const gameMinute = (s: Pick<WorldState, 'clock'>): number => (s.clock.day - 1) * 1440 + s.clock.hour * 60 + s.clock.minute;
@@ -143,10 +156,11 @@ export function personState(s: WorldState, owner: ProtagonistId): PersonalState 
   const p = s.protagonists;
   if (!p) invalid('尚未启用主角世界');
   if (owner === p.accounts.active) return s;
-  const others = otherProtagonists(p.accounts.active);
+  const others = otherProtagonists(p.accounts.active, s);
   if (owner === others[0]) return p.inactive;
   if (owner === others[1]) return p.third;
   if (owner === others[2]) return p.fourth;
+  if (owner === others[3] && p.fifth) return p.fifth;
   return invalid('主角状态缺失');
 }
 /** A rule the player can act on: the message is shown as is. */
@@ -169,7 +183,7 @@ function parseStockWatchlist(value: unknown): string[] {
   const codes = array(value, INSTRUMENTS.length, knownStockCode);
   return new Set(codes).size === codes.length ? codes : fail('关注列表中有重复股票');
 }
-const actor = (x: unknown): ProtagonistId => PROTAGONISTS.includes(x as ProtagonistId) ? x as ProtagonistId : invalid('主角无效');
+const actor = (x: unknown): ProtagonistId => isProtagonistId(x) ? x : invalid('主角无效');
 const card = (x: unknown): FictionalCardId => FICTIONAL_CARDS.includes(x as FictionalCardId) ? x as FictionalCardId : invalid('卡片无效');
 const boolean = (x: unknown): boolean => typeof x === 'boolean' ? x : invalid('开关无效');
 const array = <T>(x: unknown, max: number, parse: (x: unknown) => T): T[] => Array.isArray(x) && x.length <= max ? x.map(parse) : invalid('列表无效');
@@ -263,7 +277,7 @@ export function enableProtagonists(s: WorldState): WorldState {
     p.backgroundLife ??= initializeBackgroundLife(next);
     p.weeklyMemory ??= createWeeklyMemory(gameMinute(next));
     p.socialSkills ??= createSocialSkills();
-    for (const owner of PROTAGONISTS) {
+    for (const owner of enabledProtagonists(next)) {
       const device = p.devices[owner];
       if (Array.isArray(device.chatGpt)) device.chatGpt = parseChatHistory(device.chatGpt);
       ensurePersonalKeepsake(personState(next, owner), owner);
@@ -284,7 +298,7 @@ export function enableProtagonists(s: WorldState): WorldState {
   };
   const next: WorldState = { ...clone(s), schema_version: '1.13.0', protagonists: { revision: 0, inactive, third: emmaPersonalState(s), fourth: renakoPersonalState(s), socialSkills: createSocialSkills(),
     accounts: makeDualLedger(money(s.player.balance), SAKIKO_START_CENTS, EMMA_START_CENTS, RENAKO_START_CENTS),
-    devices: { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() }, orders: [], operations: [], conversations: [] } };
+    devices: { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() } as ProtagonistWorld['devices'], orders: [], operations: [], conversations: [] } };
   next.protagonists!.backgroundLife = initializeBackgroundLife(next);
   next.protagonists!.weeklyMemory = createWeeklyMemory(gameMinute(next));
   for (const owner of PROTAGONISTS) ensurePersonalKeepsake(personState(next, owner), owner);
@@ -295,6 +309,29 @@ export function enableProtagonists(s: WorldState): WorldState {
   return next;
 }
 
+export function addCustomProtagonist(state: WorldState, raw: CustomProtagonistProfile): WorldState {
+  const profile = normalizeCustomProtagonistProfile(raw);
+  if (!profile) return fail('请先在酒馆选择有名字的 Persona。');
+  if ([...Object.values(protagonistNames), '素世','祥子','艾玛','艾瑪','玲奈子','玲奈酱',
+    '長崎素世','豊川祥子','櫻羽艾瑪','甘織玲奈子','soyo','sakiko','emma','renako','custom'].some(
+    name => name.toLowerCase() === profile.name.toLowerCase())) return fail('请为自定义角色选择不同于原主角的名字。');
+  const next = enableProtagonists(state), p = next.protagonists!;
+  if (p.customProfile) return fail('这个存档已经有一位自定义主角。');
+  p.customProfile = profile;
+  p.internet = { ...(p.internet ?? { follows: [], guests: [] }), customName: profile.name };
+  p.fifth = newCustomPersonalState(next);
+  p.accounts.people.custom = { id: 'custom', deviceId: 'unread-city-phone-custom', theme: 'renako-soft',
+    cards: { gpt: CUSTOM_PROTAGONIST_START_YEN * 100, claude: 0, gemini: 0 } };
+  if (next.courtroom?.careers) next.courtroom.careers.custom = { enrolled: false, qualification: 'unqualified', experience: 0, earnedYen: 0, assistedCases: 0 };
+  if (next.courtroom?.observationKnowledge) next.courtroom.observationKnowledge.custom = 0;
+  p.devices.custom = { ...defaultDevice(), appearance: { wallpaper: 'plain', theme: 'system', layout: 'daily' } };
+  p.backgroundLife!.people.custom = { nextDecisionAt: gameMinute(next), pending: null, calendarSeen: [], lastMessageDay: 0, events: [] };
+  p.socialSkills!.people.custom = createSocialSkills(true).people.custom;
+  p.strategy!.people.custom = { controller: 'manual', includeInPrompt: false, active: null,
+    completed: [], traits: [], spirits: [], decisionUsedAt: {} };
+  return reduceProtagonistAction(next, { type: 'switch_protagonist', target: 'custom' });
+}
+
 export function parseProtagonists(value: unknown, base: WorldState, parseLegacy: (x: unknown) => WorldState, legacyMoney = false): ProtagonistWorld {
   const source = value as Record<string, unknown>;
   const hasThird = !!source && typeof source === 'object' && !Array.isArray(source) && Object.hasOwn(source, 'third');
@@ -302,12 +339,19 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const optional = (key: string) => source && typeof source === 'object' && Object.hasOwn(source, key) ? [key] : [];
   const p = exact(value, ['revision','inactive',...(hasThird?['third']:[]),...(hasFourth?['fourth']:[]),'accounts','devices','orders','operations',
     ...optional('npcWallets'),...optional('npcPhone'),...optional('backgroundLife'),...optional('weeklyMemory'),...optional('conversations'),
-    ...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('factionFocuses'),...optional('internet'),...optional('stockAccounts')]);
+    ...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('factionFocuses'),...optional('internet'),...optional('stockAccounts'),...optional('customProfile'),...optional('fifth')]);
+  const profile = Object.hasOwn(p, 'customProfile') ? normalizeCustomProtagonistProfile(p.customProfile) : null;
+  if (!!profile !== Object.hasOwn(p, 'fifth') || (Object.hasOwn(p, 'customProfile') && !profile)
+    || (profile && (!hasThird || !hasFourth))) invalid('自定义主角存档不完整');
+  const cast: readonly ProtagonistId[] = profile ? [...PROTAGONISTS, 'custom'] : PROTAGONISTS;
+  const actorInSave = (x: unknown): ProtagonistId => isProtagonistId(x) && cast.includes(x) ? x : invalid('该主角尚未建立');
   const a = exact(p.accounts, ['active','people','ledger','phoneAccess']);
-  const who = actor(a.active), others = otherProtagonists(who);
-  const accountKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
+  const who = actorInSave(a.active), others = cast.filter(id => id !== who);
+  const accountKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[]),...(profile?['custom']:[])];
   const rawPeople = exact(a.people, accountKeys);
   const accounts = makeDualLedger(0, 0, 0, 0); accounts.active = who;
+  if (profile) accounts.people.custom = { id: 'custom', deviceId: 'unread-city-phone-custom', theme: 'renako-soft',
+    cards: { gpt: 0, claude: 0, gemini: 0 } };
   for (const owner of accountKeys as ProtagonistId[]) {
     const row = exact(rawPeople[owner], ['id','deviceId','theme','cards']), cards = exact(row.cards, ['gpt','claude','gemini']);
     if (row.id !== owner || row.deviceId !== accounts.people[owner].deviceId || row.theme !== accounts.people[owner].theme) invalid('设备身份无效');
@@ -316,12 +360,12 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   }
   accounts.ledger = distinct(array(a.ledger, 10000, raw => {
     const e = exact(raw, ['id','actor','card','deltaCents','note']);
-    return {id: string(e.id,120), actor: actor(e.actor), card: card(e.card), deltaCents: integer(e.deltaCents,2000000000,-2000000000), note: string(e.note)};
+    return {id: string(e.id,120), actor: actorInSave(e.actor), card: card(e.card), deltaCents: integer(e.deltaCents,2000000000,-2000000000), note: string(e.note)};
   }));
   accounts.phoneAccess = distinct(array(a.phoneAccess, 10000, raw => {
     const e = exact(raw, ['id','actor','owner','operation','authorized','detail','at']);
     if (!['inspect','send_message','change_calendar','order_delivery','buy'].includes(String(e.operation))) return invalid('手机审计操作无效');
-    return {id:identifier(e.id),actor:actor(e.actor),owner:actor(e.owner),operation:e.operation as 'inspect'|'send_message'|'change_calendar'|'order_delivery'|'buy',authorized:boolean(e.authorized),detail:string(e.detail),at:string(e.at,80)};
+    return {id:identifier(e.id),actor:actorInSave(e.actor),owner:actorInSave(e.owner),operation:e.operation as 'inspect'|'send_message'|'change_calendar'|'order_delivery'|'buy',authorized:boolean(e.authorized),detail:string(e.detail),at:string(e.at,80)};
   }));
   function readPersonal(value: unknown): PersonalState {
     const hasCatalog = !!value && typeof value === 'object' && Object.hasOwn(value, 'storyItems');
@@ -353,11 +397,13 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
     accounts.people.renako.cards.gpt = money(fourth.player.balance);
     if (appiePayBalance(accounts, 'renako') > 2000000000) fail('余额超过上限');
   }
+  const fifth = profile ? readPersonal(p.fifth) : undefined;
   if (money(base.player.balance) !== appiePayBalance(accounts, who)
     || money(inactive.player.balance) !== appiePayBalance(accounts, others[0])
     || money(third.player.balance) !== appiePayBalance(accounts, others[1])
-    || money(fourth.player.balance) !== appiePayBalance(accounts, others[2])) invalid('余额投影与 Appie Pay 不一致');
-  const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[])];
+    || money(fourth.player.balance) !== appiePayBalance(accounts, others[2])
+    || (fifth && money(fifth.player.balance) !== appiePayBalance(accounts, others[3]))) invalid('余额投影与 Appie Pay 不一致');
+  const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[]),...(profile?['custom']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
     const optional = ['appearance', 'stockWatchlist', 'chatGpt', 'tiktok', 'radio', 'snapbook'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
@@ -410,7 +456,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
       return {id,text:string(n.text),at:integer(n.at,525600000),read:boolean(n.read) || isSmsPhoneNotice(id)};
     })) };
   };
-  const devices: Record<ProtagonistId, DeviceState> = { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() };
+  const devices = { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() } as ProtagonistWorld['devices'];
   for (const owner of deviceKeys as ProtagonistId[]) devices[owner] = parseDevice(rawDevices[owner]);
   const orders = distinct(array(p.orders,500,raw => {
     const o = exact(raw,['id','owner','actor','kind','storeId','itemId','quantity','card','totalCents','address','due','status']);
@@ -419,14 +465,14 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
     const quantity = integer(o.quantity,20,1), totalCents = integer(o.totalCents);
     const kind = o.kind as PhoneOrder['kind'];
     orderPackSize(item, { kind, quantity, totalCents }, legacyMoney);
-    return {id:identifier(o.id),owner:actor(o.owner),actor:actor(o.actor),kind,storeId:identifier(o.storeId),itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
+    return {id:identifier(o.id),owner:actorInSave(o.owner),actor:actorInSave(o.actor),kind,storeId:identifier(o.storeId),itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
   }));
   const operations = distinct(array(p.operations,2000,raw => {
-    const r=exact(raw,['id','actor','owner','command']); return {id:identifier(r.id),actor:actor(r.actor),owner:actor(r.owner),command:string(r.command,typeof r.command==='string' && r.command.startsWith('{"type":"network_update",') ? NETWORK_UPDATE_LIMIT : 2000)};
+    const r=exact(raw,['id','actor','owner','command']); return {id:identifier(r.id),actor:actorInSave(r.actor),owner:actorInSave(r.owner),command:string(r.command,typeof r.command==='string' && r.command.startsWith('{"type":"network_update",') ? NETWORK_UPDATE_LIMIT : 2000)};
   }));
   const conversations: ProtagonistTextMessage[] = Object.hasOwn(p,'conversations') ? distinct(array(p.conversations,10000,raw => {
     const item=exact(raw,['id','from','to','at','text','replyTo','expectsReply']);
-    const from=actor(item.from),to=actor(item.to);
+    const from=actorInSave(item.from),to=actorInSave(item.to);
     if(from===to) invalid('短信双方不能是同一主角');
     const replyTo=item.replyTo===null?null:identifier(item.replyTo);
     const expectsReply=boolean(item.expectsReply);
@@ -441,7 +487,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
     const hasHash = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'payloadHash');
     const row = exact(raw, ['id', 'at', 'turn', 'protagonists', ...(hasHash ? ['payloadHash'] : [])]);
     const at = integer(row.at, now), turn = integer(row.turn, narrativeTurn);
-    const protagonists = array(row.protagonists, 3, actor);
+    const protagonists = array(row.protagonists, 4, actorInSave);
     if (!protagonists.length || new Set(protagonists).size !== protagonists.length) invalid('旁线主角集合无效');
     return { id: identifier(row.id), at, turn, protagonists,
       ...(hasHash ? { payloadHash: string(row.payloadHash, 16) } : {}) };
@@ -463,17 +509,21 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
     }
   }
   const result: ProtagonistWorld = {revision:integer(p.revision,Number.MAX_SAFE_INTEGER),inactive,third,fourth,accounts,devices,orders,operations,conversations,
-    narrativeTurn, otherSideHistory, otherSideNpc};
+    narrativeTurn, otherSideHistory, otherSideNpc, ...(profile && fifth ? { customProfile: profile, fifth } : {})};
   if (Object.hasOwn(p,'npcWallets')) result.npcWallets = parseNpcWallets(p.npcWallets);
   if (Object.hasOwn(p, 'npcPhone')) result.npcPhone = parseNpcPhone(p.npcPhone, {...base, schema_version:'1.13.0', protagonists:result});
-  result.backgroundLife = Object.hasOwn(p,'backgroundLife') ? parseBackgroundLife(p.backgroundLife,base,parseLegacy,!hasThird||!hasFourth) : initializeBackgroundLife({...base,schema_version:'1.13.0',protagonists:result});
+  result.backgroundLife = Object.hasOwn(p,'backgroundLife') ? parseBackgroundLife(p.backgroundLife,base,parseLegacy,!hasThird||!hasFourth,!!profile) : initializeBackgroundLife({...base,schema_version:'1.13.0',protagonists:result});
   result.weeklyMemory = Object.hasOwn(p,'weeklyMemory') ? parseWeeklyMemory(p.weeklyMemory,base.clock) : createWeeklyMemory(gameMinute(base));
-  result.socialSkills = Object.hasOwn(p,'socialSkills') ? parseSocialSkills(p.socialSkills) : createSocialSkills();
+  result.socialSkills = Object.hasOwn(p,'socialSkills') ? parseSocialSkills(p.socialSkills, !!profile) : createSocialSkills(!!profile);
   if (Object.hasOwn(p, 'socialInvitations')) result.socialInvitations = parseSocialInvitations(p.socialInvitations, gameMinute(base));
   result.strategy = Object.hasOwn(p, 'strategy') ? parseStrategyState(p.strategy, gameMinute(base)) : createGameStrategyState(gameMinute(base));
   result.society = Object.hasOwn(p, 'society') ? parseSocietyState(p.society, gameMinute(base)) : createSocietyState();
   result.factionFocuses = Object.hasOwn(p, 'factionFocuses') ? parseFactionFocusState(p.factionFocuses, gameMinute(base)) : createFactionFocusState(gameMinute(base));
-  if (Object.hasOwn(p, 'internet')) result.internet = parseInternetState(p.internet);
+  if (Object.hasOwn(p, 'internet')) {
+    const internet = parseInternetState(p.internet);
+    if (internet.customName && internet.customName !== profile?.name) invalid('网络账号与自定义身份不一致');
+    result.internet = profile ? { ...internet, customName: profile.name } : internet;
+  }
   if (Object.hasOwn(p, 'stockAccounts')) result.stockAccounts = parseStockAccounts(p.stockAccounts,gameMinute(base));
   return result;
 }
@@ -508,7 +558,7 @@ function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
   for (let day = Math.floor(minuteBefore / 1440) + 1; day <= lastDay; day += 1) {
     const at = (day - 1) * 1440 + ALLOWANCE_MINUTE_OF_DAY;
     if (!(minuteBefore < at && minuteAfter >= at) || gameWeekday(day) !== 1) continue;
-    for (const owner of PROTAGONISTS) {
+    for (const owner of enabledProtagonists(next)) {
       const allowanceId = `allowance:${day}:${owner}`, interestId = `interest:${day}:${owner}`;
       const lines: string[] = [], alerts: string[] = [];
       const interestYen = weeklySavingsInterestYen(p.accounts.people[owner].cards.gpt);
@@ -594,14 +644,15 @@ const walletOf = (p: ProtagonistWorld, npcId: string): number => p.npcWallets?.[
 /** Transfers may name a protagonist directly, a protagonist contact, or a saved NPC contact of the viewpoint owner. */
 export function resolveTransferParty(s: WorldState, who: ProtagonistId, raw: unknown): TransferParty {
   const value = identifier(raw);
-  const direct = PROTAGONISTS.find(id => id === value);
-  if (direct) return { kind: 'protagonist', id: direct, name: protagonistNames[direct] };
+  const direct = enabledProtagonists(s).find(id => id === value);
+  if (direct) return { kind: 'protagonist', id: direct, name: protagonistName(s, direct) };
   if (value.startsWith('protagonist-')) {
     const target = actor(value.slice('protagonist-'.length));
-    return { kind: 'protagonist', id: target, name: protagonistNames[target] };
+    if (!enabledProtagonists(s).includes(target)) return fail('该角色尚未入住。');
+    return { kind: 'protagonist', id: target, name: protagonistName(s, target) };
   }
   const person = protagonistForPerson(value);
-  if (person) return { kind: 'protagonist', id: person, name: protagonistNames[person] };
+  if (person) return { kind: 'protagonist', id: person, name: protagonistName(s, person) };
   const contact = personState(s, who).contacts.find(row => !row.id.startsWith('protagonist-') && (row.id === value || row.sourcePersonId === value));
   return contact ? { kind: 'npc', id: contact.sourcePersonId ?? contact.id, name: contact.name } : fail('转账对象必须是已保存的联系人或主角');
 }
@@ -685,7 +736,7 @@ function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, a
 export function settlePhoneTime(s: WorldState) {
   const p=s.protagonists!;
   for(const o of p.orders) if(o.status==='paid'&&o.due<=gameMinute(s)){o.status='delivered';notify(s,o.owner,`order:${o.id}:arrived`,o.kind==='delivery'?'外卖已送达，请到收货地点领取。':'购物包裹已送到住处，回家后可以领取。',o.due);}
-  for(const owner of PROTAGONISTS) for(const e of p.devices[owner].calendar) if(!e.reminded && e.start<=gameMinute(s)) {e.reminded=true;notify(s,owner,`calendar:${e.id}:${e.start}`,`日程提醒：${e.title}`,e.start);}
+  for(const owner of enabledProtagonists(s)) for(const e of p.devices[owner].calendar) if(!e.reminded && e.start<=gameMinute(s)) {e.reminded=true;notify(s,owner,`calendar:${e.id}:${e.start}`,`日程提醒：${e.title}`,e.start);}
 }
 export function protagonistNearby(s: WorldState, owner: ProtagonistId): boolean {
   if (!s.protagonists || owner === activeProtagonist(s)) return false;
@@ -695,7 +746,7 @@ export function protagonistNearby(s: WorldState, owner: ProtagonistId): boolean 
 }
 export function protagonistsNearby(s: WorldState): boolean {
   if (!s.protagonists) return false;
-  return otherProtagonists(activeProtagonist(s)).some(owner => protagonistNearby(s, owner));
+  return otherProtagonists(activeProtagonist(s), s).some(owner => protagonistNearby(s, owner));
 }
 export function phoneAccess(s: WorldState, owner: ProtagonistId) {
   const active=activeProtagonist(s); if(owner===active) return {read:true,write:true,authorized:true,reason:''};
@@ -809,23 +860,24 @@ function parseCommand(raw: unknown): PhoneCommand {
 export function reduceProtagonistAction(state: WorldState, action: Extract<WorldAction,{type:'switch_protagonist'|'phone_app'}>): WorldState {
   const s=enableProtagonists(state), p=s.protagonists!, who=p.accounts.active;
   if(action.type==='switch_protagonist'){
-    const target=actor(action.target); if(target===who) return s;
+    const target=actor(action.target); if(!enabledProtagonists(s).includes(target)) return fail('这位主角尚未创建。'); if(target===who) return s;
     suspendBackgroundActivity(s,target);
     suspendBackgroundActivity(s,who);
     const controlledPerson=(PROTAGONIST_PERSON_IDS as Record<string,string|undefined>)[target];
     if(controlledPerson&&p.npcPhone) retireControlledNpcThreads(p.npcPhone);
     const leaving=personalState(s);
-    const remaining=otherProtagonists(target);
+    const remaining=otherProtagonists(target, s);
     const stateOf=(id:ProtagonistId)=>id===who?leaving:personalState(personState(s,id));
-    const nextInactive=stateOf(remaining[0]), nextThird=stateOf(remaining[1]), nextFourth=stateOf(remaining[2]);
+    const slots = protagonistSlots(remaining, stateOf);
     const arriving=personalState(personState(s,target));
     // A null major is this protagonist's own unmade choice, not a reason to inherit.
     Object.assign(s, arriving);
-    p.inactive=nextInactive; p.third=nextThird; p.fourth=nextFourth; p.accounts.active=target; p.revision++;
+    Object.assign(p, slots); p.accounts.active=target; p.revision++;
     return s;
   }
   exact(action,['type','requestId','owner','command']);
   const requestId=identifier(action.requestId),owner=actor(action.owner),command=parseCommand(action.command),key=JSON.stringify(command);
+  if (!enabledProtagonists(s).includes(owner)) return fail('这部手机尚未建立。');
   const previous=p.operations.find(o=>o.id===requestId);
   if(previous?.command==='deleted-chat-question') fail('这条消息所属的对话已删除。');
   if(previous){
@@ -939,7 +991,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       applyNpcPhoneCommand(s, owner, command, requestId); break;
     case 'inspect': {
       const content=command.section==='chatgpt'?'ChatGPT 聊天记录':command.section==='messages'?target.phone.slice(-8).map(m=>m.text).join('；'):command.section==='calendar'?[...target.schedule.map(e=>`${e.time} ${e.title}`),...device.calendar.map(e=>`${e.start} ${e.title}`)].join('；'):command.section==='orders'?p.orders.filter(o=>o.owner===owner).map(o=>`${o.itemId}：${o.status}`).join('；'):`Appie Pay 余额 ${appiePayBalance(p.accounts,owner)/100} 日元`;
-      if(owner!==who){const at=`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`;s.journal.push({id:`peek:${requestId}`,text:`查看${protagonistNames[owner]}的手机：${content||'暂无记录'}`.slice(0,1000),at});s.journal=s.journal.slice(-100);}
+      if(owner!==who){const at=`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`;s.journal.push({id:`peek:${requestId}`,text:`查看${protagonistName(s, owner)}的手机：${content||'暂无记录'}`.slice(0,1000),at});s.journal=s.journal.slice(-100);}
       break;
     }
     case 'appearance':device.appearance=command.appearance;break;
@@ -951,12 +1003,12 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
         const device = p.devices[box];
         if (device.notifications.length >= 200 && device.notifications.every(n => !n.read)) fail('通知已满，请先阅读通知再转账');
       }
-      applyPartyTransfer(s, `app:${requestId}`, { kind: 'protagonist', id: owner, name: protagonistNames[owner] }, party, command.cents, '', command.from);
+      applyPartyTransfer(s, `app:${requestId}`, { kind: 'protagonist', id: owner, name: protagonistName(s, owner) }, party, command.cents, '', command.from);
       const stamp = `第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2, '0')}:${String(s.clock.minute).padStart(2, '0')}`;
       target.journal.push({ id: `transfer:${requestId}`, text: `通过 Appie Pay 向${party.name}转账 ${(command.cents / 100).toFixed(2)} 日元`.slice(0, 1000), at: stamp });
       target.journal = target.journal.slice(-100);
       notify(s, owner, `transfer:${requestId}`, `已向${party.name}转账 ${(command.cents / 100).toFixed(2)} 日元。`);
-      if (party.kind === 'protagonist') notify(s, party.id, `transfer:${requestId}:in`, `${protagonistNames[owner]}向你转账 ${(command.cents / 100).toFixed(2)} 日元。`);
+      if (party.kind === 'protagonist') notify(s, party.id, `transfer:${requestId}:in`, `${protagonistName(s, owner)}向你转账 ${(command.cents / 100).toFixed(2)} 日元。`);
       break;
     }
     case 'order': {
@@ -982,7 +1034,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       if(order.status!=='delivered'||s.locationId!==order.address) fail('请在配送完成后到收货地点领取');
       const item=phoneOrderItem(order.kind,order.itemId,order.storeId)!,existing=s.inventory.find(x=>x.itemId===item.id),quantity=(existing?.quantity??0)+orderPackSize(item,order)*order.quantity;
       if(quantity>INVENTORY_ITEM_LIMIT) fail('背包容量不足');if(existing) existing.quantity=quantity;else s.inventory.push({itemId:item.id,quantity});
-      order.status='received';notify(s,owner,`order:${order.id}:received`,`${protagonistNames[who]}已领取订单。`);break;
+      order.status='received';notify(s,owner,`order:${order.id}:received`,`${protagonistName(s, who)}已领取订单。`);break;
     }
     case 'calendar_save': {
       const performances = (s.livehouse?.bookings ?? []).filter(b => performanceMemberIds(s.livehouse, b).includes(musicPersonId(owner)));
@@ -1008,24 +1060,25 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     case 'send_message': {
       const recipient=command.to ?? otherProtagonist(owner);
       if(recipient===owner) fail('不能给自己发短信');
+      if (!enabledProtagonists(s).includes(recipient)) fail('该角色尚未入住。');
       const receiver=personState(s,recipient),npcId=`protagonist-${owner}`;
       p.conversations ??= [];
       if(p.conversations.length>=10000) fail('短信历史达到存档上限，请先导出历史');
       if(receiver.phone.length>=200) fail('对方消息已满');
-      if(!receiver.contacts.some(c=>c.id===npcId)) receiver.contacts.push({id:npcId,name:protagonistNames[owner],tag:'另一位主角',summary:'在同一世界中生活的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
+      if(!receiver.contacts.some(c=>c.id===npcId)) receiver.contacts.push({id:npcId,name:protagonistName(s, owner),tag:'另一位主角',summary:'在同一世界中生活的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
       const senderContactId=`protagonist-${recipient}`;
       if(!target.contacts.some(c=>c.id===senderContactId)){
         if(target.contacts.length>=50) fail('发送方联系人已满');
-        target.contacts.push({id:senderContactId,name:protagonistNames[recipient],tag:'另一位主角',summary:'在同一世界中生活的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
+        target.contacts.push({id:senderContactId,name:protagonistName(s, recipient),tag:'另一位主角',summary:'在同一世界中生活的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
       }
       receiver.phone.push({id:`dual:${requestId}`,npcId,text:command.text,read:false,at:`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`});
       const at=`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`;
-      const sentText=who===owner?`向${protagonistNames[recipient]}发消息：${command.text}`:`${protagonistNames[who]}使用你的手机向${protagonistNames[recipient]}发消息：${command.text}（设备操作记录，不代表你本人发言。）`;
+      const sentText=who===owner?`向${protagonistName(s, recipient)}发消息：${command.text}`:`${protagonistName(s, who)}使用你的手机向${protagonistName(s, recipient)}发消息：${command.text}（设备操作记录，不代表你本人发言。）`;
       target.journal.push({id:`sent:dual:${requestId}`,text:sentText.slice(0,1000),at});
       const storyIds=new Set(target.story.filter(entry=>entry.role==='assistant').map(entry=>entry.id));
       while(target.journal.length>100){const index=target.journal.findIndex(entry=>{const match=/^(.*):wa:[0-9a-f]{24}$/.exec(entry.id);return !match||!storyIds.has(match[1]);});target.journal.splice(index<0?0:index,1);}
       p.conversations.push({id:`dual:${requestId}`,from:owner,to:recipient,at:gameMinute(s),text:command.text,replyTo:null,expectsReply:who===owner});
-      notify(s,recipient,`message:${requestId}`,`${protagonistNames[owner]}发来新消息。`);break;
+      notify(s,recipient,`message:${requestId}`,`${protagonistName(s, owner)}发来新消息。`);break;
     }
   }
   target.player.balance=appiePayBalance(p.accounts,owner)/100;
@@ -1063,13 +1116,13 @@ export function applyPhoneReply(state: WorldState, messageId: string, replyText:
   const npcId=`protagonist-${source.to}`;
   if(!recipient.contacts.some(row=>row.id===npcId)){
     if(recipient.contacts.length>=50) fail('联系人已满');
-    recipient.contacts.push({id:npcId,name:protagonistNames[source.to],tag:'另一位主角',summary:'与当前人物共享同一个世界的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
+    recipient.contacts.push({id:npcId,name:protagonistName(s, source.to),tag:'另一位主角',summary:'与当前人物共享同一个世界的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
   }
   const at=`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`;
   recipient.phone.push({id:replyId,npcId,text:replyText,read:false,at});
   const sentId=`sent:${replyId}`;
   if(!responder.journal.some(row=>row.id===sentId)){
-    responder.journal.push({id:sentId,text:`回复${protagonistNames[source.from]}：${replyText}`.slice(0,1000),at});
+    responder.journal.push({id:sentId,text:`回复${protagonistName(s, source.from)}：${replyText}`.slice(0,1000),at});
     responder.journal=responder.journal.slice(-100);
   }
   // One explicit model turn can answer several consecutive split bubbles.
@@ -1085,7 +1138,7 @@ export function applyPhoneReply(state: WorldState, messageId: string, replyText:
   }
   rows.push({id:replyId,from:source.to,to:source.from,at:gameMinute(s),text:replyText,replyTo:source.id,expectsReply:false});
   p.conversations=rows;
-  notify(s,source.from,`message:${replyId}`,`${protagonistNames[source.to]}发来回复。`);
+  notify(s,source.from,`message:${replyId}`,`${protagonistName(s, source.to)}发来回复。`);
   p.revision++;
   return s;
 }

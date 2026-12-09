@@ -253,6 +253,8 @@ export type WorldAction =
   /** Stop talking face to face; the person stays where they are. */
   | { type: 'end_encounter' }
   | { type: 'wait'; minutes: number }
+  | { type: 'add_custom_protagonist'; profile: import('../runtime/custom-protagonist-profile').CustomProtagonistProfile }
+  | { type: 'add_custom_protagonist'; profile: import('../runtime/custom-protagonist-profile').CustomProtagonistProfile }
   | { type: 'read_phone'; id: string }
   | { type: 'complete_schedule'; id: string }
   | {
@@ -409,6 +411,8 @@ export interface Bridge {
   kind: 'demo' | 'tavern';
   label: string;
   session(): string | null;
+  /** Read the active SillyTavern persona only when explicitly requested by the player. */
+  readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
   load(): WorldState;
   save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean }): void;
   loadWeekCheckpoint?(): WorldState | null;
@@ -476,6 +480,10 @@ export interface ShellActions {
   cancelInteraction?(): void;
   /** Narrative-only recaps may not submit additional world effects. */
   send(text: string, mode?: 'story' | 'law_narration'): Promise<void>;
+  addCustomProtagonist?(profile: import('../runtime/custom-protagonist-profile').CustomProtagonistProfile): boolean;
+  readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
+  addCustomProtagonist?(profile: import('../runtime/custom-protagonist-profile').CustomProtagonistProfile): boolean;
+  readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
   rerollStory?(entryId: string): Promise<void>;
   prepareStoryNotebook?(): Promise<void>;
   previewWeek?(): Promise<import('../runtime/week-skip').WeekSkipPreview>;

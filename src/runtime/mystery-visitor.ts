@@ -54,7 +54,7 @@ export interface MysteryVisitorState {
   claimedBy: Partial<Record<ProtagonistId, true>>;
 }
 
-const owners: readonly ProtagonistId[] = ['soyo', 'sakiko', 'emma', 'renako'];
+const owners: readonly ProtagonistId[] = ['soyo', 'sakiko', 'emma', 'renako', 'custom'];
 export function parseMysteryVisitorState(value: unknown): MysteryVisitorState {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('神秘访客记录格式无效。');
   const row = value as Record<string, unknown>;

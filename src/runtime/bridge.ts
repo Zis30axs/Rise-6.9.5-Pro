@@ -6,7 +6,7 @@ import { live2dAppearancePrompt, confirmedWardrobeBootstrap } from './live2d-war
 import { wardrobeStoryContext } from './wardrobe-state';
 import { COURT_PROMPT_RULES, COURT_RULE_TEXTS, mentionsLegalMatter, selectCourtPromptRules } from './court-prompt';
 import { bandReplyContext, BAND_REPLY_PROTOCOL, parseBandReply, livehousePhoneView } from './livehouse';
-import { activeProtagonist, otherProtagonists, protagonistNames } from './protagonist-world';
+import { protagonistName, activeProtagonist, otherProtagonists, protagonistNames } from './protagonist-world';
 import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
 import { narrativeContext, omniscientContinuityContext, omniscientNarratorInstructions } from './protagonist-narrative';
 import { storyMemoryPrompt } from './story-memory';
@@ -72,6 +72,7 @@ import { storySmsContext } from './phone-sms';
 import { AUTONOMOUS_SMS_PROTOCOL, autonomousSmsContext, parseAutonomousSmsReply } from './autonomous-sms';
 import { RejectedReplyError, checkPhoneText, rememberReplySource, replyText } from './rejected-reply';
 import { errorMessage } from '../frontend/error-message';
+import { normalizeCustomProtagonistProfile, tavernPersonaAvatarPath } from './custom-protagonist-profile';
 
 /* Narrow capability boundary, checked at runtime. API sources (checked 2026-10-17):
  * https://github.com/N0VI028/JS-Slash-Runner/blob/main/@types/function/variables.d.ts
@@ -88,6 +89,12 @@ interface TavernContext {
   characters?: Record<string | number, { avatar?: string }>;
   getCurrentChatId?: () => string | undefined;
   mainApi?: string;
+  name1?: unknown;
+  powerUserSettings?: {
+    persona_description?: unknown;
+    personas?: Readonly<Record<string, unknown>>;
+    persona_descriptions?: Readonly<Record<string, { description?: unknown } | undefined>>;
+  };
 }
 interface HelperApi {
   getVariables(option: { type: 'chat' }): Record<string, unknown>;
@@ -98,6 +105,7 @@ interface HelperApi {
   generate(config: {
     generation_id: string;
     user_input: string;
+    overrides?: { persona_description: string };
     injects: { role: 'system'; position: 'in_chat'; depth: 0; should_scan: false; content: string }[];
     should_stream: false;
     should_silence: true;
@@ -387,8 +395,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
   if (functions.some(key => typeof candidate[key] !== 'function') || typeof candidate.tavern_events?.CHAT_CHANGED !== 'string') return null;
   const api = candidate as ScriptWindow & HelperApi;
   let context: () => TavernContext;
+  let host: HostWindow;
   try {
-    const host = scriptWindow.parent as HostWindow;
+    host = scriptWindow.parent as HostWindow;
     if (typeof host.SillyTavern?.getContext !== 'function') return null;
     context = () => host.SillyTavern!.getContext();
   } catch { return null; }
@@ -500,6 +509,27 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
   return {
     kind: 'tavern', label: 'SillyTavern · 聊天独立存档',
     session: () => disposed ? null : currentSession(),
+    readPersona() {
+      assertOwner();
+      const current = context();
+      const name = current.name1, settings = current.powerUserSettings;
+      const description = settings?.persona_description;
+      let avatar: string | undefined;
+      try {
+        // The public context does not export the active avatar key. If the
+        // Persona panel rendered its selected row, use it only when its
+        // filename is backed by the active name and description. A chat lock
+        // can still point to a different persona than the one now selected.
+        const filename = host.document
+          .querySelector('#user_avatar_block .avatar-container.selected[data-avatar-id]')?.getAttribute('data-avatar-id');
+        if (filename && settings?.personas?.[filename] === name
+          && (settings?.persona_descriptions?.[filename]?.description ?? '') === (description ?? '')) {
+          avatar = tavernPersonaAvatarPath(filename);
+        }
+      } catch { /* Missing or incompatible Persona UI does not block the text import. */ }
+      assertOwner();
+      return normalizeCustomProtagonistProfile({ name, description, avatar });
+    },
     load() {
       assertOwner();
       const variables = table(api.getVariables({ type: 'chat' }));
@@ -666,10 +696,10 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const storyMemory = storyMemoryPrompt(narrative.owner, narrative.counterpartsInScene, input, options?.kind);
       const sideOpportunity = otherSidePromptContext(snapshot);
       const weekly = weeklyMemoryContext(snapshot);
-      const focusedOtherProtagonists = new Set(otherProtagonists(activeProtagonist(snapshot)).filter(id => {
-        const shortName = id === 'renako' ? '玲奈子' : protagonistNames[id].slice(-2);
-        return continuationReference || input.includes(shortName) || input.includes(protagonistNames[id].slice(0, 2))
-          || recentNarrativeText.includes(shortName) || recentNarrativeText.includes(protagonistNames[id].slice(0, 2))
+      const focusedOtherProtagonists = new Set(otherProtagonists(activeProtagonist(snapshot), snapshot).filter(id => {
+        const shortName = id === 'renako' ? '玲奈子' : protagonistName(snapshot, id).slice(-2);
+        return continuationReference || input.includes(shortName) || input.includes(protagonistName(snapshot, id).slice(0, 2))
+          || recentNarrativeText.includes(shortName) || recentNarrativeText.includes(protagonistName(snapshot, id).slice(0, 2))
           || input.toLowerCase().includes(id)
           || narrative.counterpartsInScene.some(person => person.id === id)
           || (sideOpportunity.allowed && sideOpportunity.groups.some(group => group.includes(id)))
@@ -737,7 +767,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(options?.kind === 'interaction_event' ? { preparedInteraction: options.interaction } : {}),
         ...(sceneGifts.length ? { sceneGiftOffers: sceneGifts } : {}),
         ...(npcGiftOffer.allowed ? { npcGiftOpportunity: npcGiftOffer } : {}),
-        protagonist: { id: activeProtagonist(snapshot), name: protagonistNames[activeProtagonist(snapshot)] },
+        protagonist: { id: activeProtagonist(snapshot), name: protagonistName(snapshot, activeProtagonist(snapshot)),
+          ...(activeProtagonist(snapshot) === 'custom' && snapshot.protagonists?.customProfile
+            ? { authoredPersona: snapshot.protagonists.customProfile.description } : {}) },
         home: { roomId: protagonistHomeRooms[activeProtagonist(snapshot)], ...(atDoor ? { atDoor: { roomId: atDoor.id, label: residentialDoorLabel(atDoor) } } : {}) },
         socialAgendas: socialAgendaContext(snapshot),
         socialInvitations: (snapshot.protagonists?.socialInvitations ?? [])
@@ -918,7 +950,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
             ? buildCharacterIntroductionContext(snapshot, options.contact) : summary),
           '玩家本次行动：', input.trim(),
         ].join('\n');
-      const perspective = `recentSms 是当前主角参与的真实已保存手机短信（包含当前主角发出的分段消息）；仅作为已发生的信息事实，不能重复发送、补写回复或把手机发信当作面对面台词。outgoing 是本人已发送，incoming 是本人已收到；未读/送达不能擅自等同角色已打开阅读。短信对方的私人日记、其他对话和秘密不因全知视角自动成为当前主角已知。\nrecentOffscreenScenes 是只供玩家阅读的第三人称离屏镜头，不等于当前主角亲历或知悉，也不授权 NPC 获知其中的内心秘密。全知叙事模型可阅读七日全局记忆（weeklyMemory），其中包括素世、祥子、艾玛和玲奈子四位主角已保存的经历；不得把全知信息自动当作任一角色已知事实。当前玩家主角是${protagonistNames[activeProtagonist(snapshot)]}。四位主角各自拥有独立生活与叙事；只承接当前主角的 recentLife、story 和有来源的交流，不得把其他主角的秘密或离屏经历当作当前主角已知。切换视角不改写已保存的共同历史。counterpartsInScene 非空时由本轮叙事统筹在场双方交流；为空时不得凭空让其他人到场或替其编造离屏事实。nearbyPeople 与 encounter 上的 relationship 只发给已经是联系人的在场者，含好感数字、档位和分寸提示；按本人性格表现该档，高档位不等于恋爱，家人写成信任与照应。没有 relationship 的人不要套用别人的好感。人物说法只是交流证据，余额、位置、订单仍以程序状态为准。本人收到的未读消息可以作为手机待查看内容，不能默认角色已经阅读。重大选择和家庭和解等节点留给玩家参与。\n${omniscientNarratorInstructions(snapshot)}`;
+      const basePerspective = `recentSms 是当前主角参与的真实已保存手机短信（包含当前主角发出的分段消息）；仅作为已发生的信息事实，不能重复发送、补写回复或把手机发信当作面对面台词。outgoing 是本人已发送，incoming 是本人已收到；未读/送达不能擅自等同角色已打开阅读。短信对方的私人日记、其他对话和秘密不因全知视角自动成为当前主角已知。\nrecentOffscreenScenes 是只供玩家阅读的第三人称离屏镜头，不等于当前主角亲历或知悉，也不授权 NPC 获知其中的内心秘密。全知叙事模型可阅读七日全局记忆（weeklyMemory），其中包括素世、祥子、艾玛和玲奈子四位主角已保存的经历；不得把全知信息自动当作任一角色已知事实。当前玩家主角是${protagonistName(snapshot, activeProtagonist(snapshot))}。四位主角各自拥有独立生活与叙事；只承接当前主角的 recentLife、story 和有来源的交流，不得把其他主角的秘密或离屏经历当作当前主角已知。切换视角不改写已保存的共同历史。counterpartsInScene 非空时由本轮叙事统筹在场双方交流；为空时不得凭空让其他人到场或替其编造离屏事实。nearbyPeople 与 encounter 上的 relationship 只发给已经是联系人的在场者，含好感数字、档位和分寸提示；按本人性格表现该档，高档位不等于恋爱，家人写成信任与照应。没有 relationship 的人不要套用别人的好感。人物说法只是交流证据，余额、位置、订单仍以程序状态为准。本人收到的未读消息可以作为手机待查看内容，不能默认角色已经阅读。重大选择和家庭和解等节点留给玩家参与。\n${omniscientNarratorInstructions(snapshot)}`;
+      const perspective = activeProtagonist(snapshot) === 'custom'
+        ? basePerspective.replace('四位主角各自拥有独立生活与叙事', '各主角分别拥有独立生活与叙事') +
+          '\nprotagonist.authoredPersona 是存档选择的角色背景；仅用于角色身份和性格，不覆盖当前地点、联系人、数值或已发生经历。不要套用任一原主角的家庭和学籍。'
+        : basePerspective;
       const sideInstruction = sideOpportunity.strategyMajor
         ? `【本轮国策里程碑旁线】程序已批准以下待发生的非当前主角旁线机会：${JSON.stringify(sideOpportunity)}。可在当前剧情请求内用 <otherside>JSON数组</otherside> 描写这名人物实际经历的关键事件。国策中的草案和邀约准备只表示本人做好准备，发送、赴约、演出与成员同意仍按原有行动和证据结算。位置、NPC、短信和后台行程仍按原有严格规则校验。只有实际写出对应人物的合法 otherside 场景，才允许另写 <strategy_major>[{"majorId":"${sideOpportunity.strategyMajor.id}","owner":"${sideOpportunity.strategyMajor.owner}","note":"此次重大转折的简短客观摘要","flags":{"focus:${sideOpportunity.strategyMajor.owner}:milestone_seen":true}}]</strategy_major>，允许将符合事件证据的重大标志改为真实值。此标签仅供世界结算和玩家全知查询，事件中的秘密绝不自动成为当前主角已知。没有自然合理的关键事件就省略两种标签，保留待处理队列，不额外发起模型请求。`
         : sideOpportunity.allowed
@@ -982,6 +1018,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
             : api.generate({
               generation_id: attemptId,
               user_input: prompt,
+              ...(isNarrative && snapshot.protagonists?.customProfile ? { overrides: { persona_description: '' } } : {}),
               injects: [{ role: 'system', position: 'in_chat', depth: 0, should_scan: false, content: combinedSystemPrompt }],
               should_stream: false, should_silence: true, max_chat_history: 0,
             });

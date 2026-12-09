@@ -1,5 +1,5 @@
 import type { WorldState } from '../frontend/types';
-import { PROTAGONISTS, PROTAGONIST_PERSON_IDS, protagonistForPerson, isProtagonistPerson, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, PROTAGONISTS, PROTAGONIST_PERSON_IDS, protagonistForPerson, isProtagonistPerson, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
 import { npcIdForContact } from './npc-phone';
 import { residentById, residentPresence } from './npc-cast';
@@ -35,7 +35,7 @@ const validId = (id: unknown): id is string =>
 const validMinute = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 530000000;
 const validOwner = (n: unknown): n is ProtagonistId =>
-  PROTAGONISTS.includes(n as ProtagonistId);
+  isProtagonistId(n);
 const exact = (value: unknown, keys: readonly string[]): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));

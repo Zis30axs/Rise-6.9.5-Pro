@@ -1,5 +1,5 @@
-import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
-import { activeProtagonist, enableProtagonists, personState } from '../runtime/protagonist-world';
+import { type ProtagonistId } from '../runtime/dual-protagonists';
+import { enabledProtagonists, activeProtagonist, enableProtagonists, personState } from '../runtime/protagonist-world';
 import { mapLocationPoint } from './campus-map-layout';
 import type { InteriorPresence, ScenePresence, WorldState } from './types';
 
@@ -40,7 +40,7 @@ export function createProtagonistSwitchController(options: {
   let active: ProtagonistSwitchLease | undefined;
   return {
     begin(target: ProtagonistId): ProtagonistSwitchLease | null {
-      if (active || !options.current() || options.blocked() || !PROTAGONISTS.includes(target)
+      if (active || !options.current() || options.blocked() || !enabledProtagonists(options.state()).includes(target)
         || activeProtagonist(options.state()) === target) return null;
       const preview = enableProtagonists(options.state());
       const source = switchEndpoint(preview, activeProtagonist(preview)), destination = switchEndpoint(preview, target);

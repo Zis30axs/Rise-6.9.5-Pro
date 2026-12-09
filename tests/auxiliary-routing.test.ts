@@ -37,11 +37,11 @@ describe('隔离正文和辅助模型', () => {
     ));
     vi.stubGlobal('fetch', fetcher);
     try {
-      await expect(h.bridge.generatePhoneText('只生成动态 JSON', '仅有公开信息')).resolves.toBe('[]');
+      await expect(h.bridge.generatePhoneText!('只生成动态 JSON', '仅有公开信息')).resolves.toBe('[]');
       expect(h.generateRaw).toHaveBeenCalledTimes(1);
       expect(fetcher).not.toHaveBeenCalled();
       saveStoryApiSettings(custom);
-      await expect(h.bridge.generatePhoneText('只生成动态 JSON', '仅有公开信息')).resolves.toBe('[]');
+      await expect(h.bridge.generatePhoneText!('只生成动态 JSON', '仅有公开信息')).resolves.toBe('[]');
       expect(h.generateRaw).toHaveBeenCalledTimes(1);
       expect(JSON.parse(String(fetcher.mock.calls[0]![1]?.body)).model).toBe(custom.model);
       await expect(h.bridge.generate('正常正文', createInitialState())).resolves.toMatchObject({ text: '窗外很安静。' });

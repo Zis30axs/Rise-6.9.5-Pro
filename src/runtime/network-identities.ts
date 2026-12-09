@@ -18,7 +18,7 @@ export interface NetworkAccount {
   avatarId: string;
   dormant: boolean;
 }
-export interface InternetState { follows: [string, string][]; guests: {nickname: string}[]; posts?: NetworkPost[] }
+export interface InternetState { follows: [string, string][]; guests: {nickname: string}[]; customName?: string; posts?: NetworkPost[] }
 
 // These are authored game identities, not claims about real accounts or addresses.
 const authored: Record<string, [string, string, string]> = {
@@ -116,7 +116,8 @@ export function guestAccount(value: string): NetworkAccount {
   return account('guest:' + suffix, 'guest', nickname, 'guest_' + suffix, '偶尔在这里留下几句话。');
 }
 export function allNetworkAccounts(state?: InternetState): NetworkAccount[] {
-  return [...networkAccounts, ...(state?.guests ?? []).map(g => guestAccount(g.nickname))];
+  const custom = state?.customName ? [account('person:custom', 'person', state.customName, 'riverside_resident', '', 'custom')] : [];
+  return [...networkAccounts, ...custom, ...(state?.guests ?? []).map(g => guestAccount(g.nickname))];
 }
 export function parseInternetState(raw: unknown): InternetState {
   if (raw === undefined) return {follows: [], guests: []};
@@ -125,8 +126,11 @@ export function parseInternetState(raw: unknown): InternetState {
   const candidates = (raw as InternetState).guests ?? [];
   if (!Array.isArray(candidates) || candidates.length > 1000) throw Error('网友账号记录无效');
   const guests = candidates.map(g => ({nickname: guestAccount(g?.nickname).nickname}));
-  const accounts = new Map(allNetworkAccounts({follows: [], guests}).map(a => [a.id, a]));
-  if (accounts.size !== networkAccounts.length + guests.length) throw Error('网友账号重复');
+  const customName = (raw as InternetState).customName;
+  if (customName !== undefined && (typeof customName !== 'string' || !customName.trim() || customName.length > 64 || /[\u0000-\u001f<>|]/.test(customName)))
+    throw Error('自定义用户昵称无效');
+  const accounts = new Map(allNetworkAccounts({follows: [], guests, ...(customName ? { customName } : {})}).map(a => [a.id, a]));
+  if (accounts.size !== networkAccounts.length + guests.length + (customName ? 1 : 0)) throw Error('网友账号重复');
   const seen = new Set<string>();
   const follows: [string, string][] = [];
   for (const pair of (raw as InternetState).follows) {
@@ -134,7 +138,7 @@ export function parseInternetState(raw: unknown): InternetState {
       throw Error('网络关注对象无效');
     if (!seen.has(pair.join('|'))) { follows.push([pair[0], pair[1]]); seen.add(pair.join('|')); }
   }
-  return {follows, guests, ...(Object.hasOwn(raw,'posts') ? {posts:parseNetworkFeed((raw as InternetState).posts,new Set([...accounts.values()].filter(a=>!a.dormant).map(a=>a.id)))} : {})};
+  return {follows, guests, ...(customName ? { customName } : {}), ...(Object.hasOwn(raw,'posts') ? {posts:parseNetworkFeed((raw as InternetState).posts,new Set([...accounts.values()].filter(a=>!a.dormant).map(a=>a.id)))} : {})};
 }
 export function changeNetworkFollow(raw: InternetState | undefined, from: string, to: string, following: boolean): InternetState {
   const next = parseInternetState(raw);

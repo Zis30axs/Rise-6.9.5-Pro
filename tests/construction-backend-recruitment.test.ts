@@ -43,7 +43,7 @@ describe('construction backend recruitment twist', () => {
   });
 
   it('keeps CS recruitment eligibility exclusive to the chosen major across all four viewpoints', () => {
-    const majors = { soyo: 'computer-science', sakiko: 'law', emma: 'computer-science', renako: 'music' } as const;
+    const majors = { custom: 'music', soyo: 'computer-science', sakiko: 'law', emma: 'computer-science', renako: 'music' } as const;
     let state = enableProtagonists(createInitialState());
     for (const owner of PROTAGONISTS) {
       if (state.protagonists?.accounts.active !== owner) {

@@ -103,7 +103,7 @@ import { DECISION_CATALOG, checkCondition, createGameStrategyState } from '../ru
 import { MYSTERY_VISITOR_ID, MYSTERY_VISITOR_NAME, SECOND_MYSTERY_VISITOR_ID, SECOND_MYSTERY_VISITOR_NAME, mysteryVisitorPresent, secondMysteryVisitorPresent } from '../runtime/mystery-visitor';
 import mysteryVisitorPortrait from '../../assets/npc-portraits/mystery-visitor.webp?inline';
 import secondMysteryVisitorPortrait from '../../assets/npc-portraits/mystery-visitor-anthropic.webp?inline';
-import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
+import { activeProtagonist, enabledProtagonists, protagonistName } from '../runtime/protagonist-world';
 import { agendaTargetProtagonist, agreedMinute, socialMinute } from '../runtime/social-agenda';
 import type { SocialInvitation } from '../runtime/natural-interactions';
 import { isCourtInSession } from '../runtime/courtroom';
@@ -114,7 +114,8 @@ import { getAdjacentLocations } from '../runtime/location-links';
 import { getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonLabel } from '../runtime/scene-context';
 import { isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
 import type { PlayerState, ShellActions, ShellModel } from './types';
-import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
+import type { CustomProtagonistProfile } from '../runtime/custom-protagonist-profile';
+import { type ProtagonistId } from '../runtime/dual-protagonists';
 import { instrumentSkill } from '../runtime/livehouse-visit';
 import { sakikoPianoPractice, soyoBassPractice, type BassPracticeMode, bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
@@ -126,6 +127,18 @@ const sandboxCache = createSandboxCache();
 watchSandboxPack();
 provide(sandboxCacheKey, sandboxCache);
 const currentProtagonist = computed(() => activeProtagonist(props.model.state));
+const playableCast = computed(() => enabledProtagonists(props.model.state));
+const nameOf = (id: ProtagonistId) => protagonistName(props.model.state, id);
+const avatarOf = (id: ProtagonistId) => id === 'custom' ? props.model.state.protagonists?.customProfile?.avatar : undefined;
+const personaReview = ref<CustomProtagonistProfile | null>(null);
+function readCustomPersona() {
+  personaReview.value = props.actions.readPersona?.() ?? null;
+  if (!personaReview.value) props.model.notice = '先到酒馆选择有名字的 Persona，再回来导入。';
+}
+function confirmCustomPersona() {
+  if (personaReview.value && props.actions.addCustomProtagonist?.(personaReview.value)) personaReview.value = null;
+}
+
 const switchingLease = shallowRef<ProtagonistSwitchLease | null>(null);
 const switchOverlay = ref<{ skip(): Promise<void> }>();
 const pendingCourtSwitch = ref<ProtagonistId | null>(null);
@@ -181,7 +194,7 @@ function setFontScale(scale: FontScale) {
   try { globalThis.localStorage?.setItem('unread-city-font-scale', scale); } catch { /* ignore */ }
 }
 function commitProtagonistSwitch(target: ProtagonistId) {
-  if (!PROTAGONISTS.includes(target) || currentProtagonist.value === target ||
+  if (!playableCast.value.includes(target) || currentProtagonist.value === target ||
     switchingLease.value || props.model.busy || props.model.interaction) return;
   if (!props.actions.beginProtagonistSwitch) {
     props.actions.dispatch({ type: 'switch_protagonist', target });
@@ -190,7 +203,7 @@ function commitProtagonistSwitch(target: ProtagonistId) {
   switchingLease.value = props.actions.beginProtagonistSwitch(target);
 }
 function requestProtagonistSwitch(target: ProtagonistId) {
-  if (pendingCourtSwitch.value || !PROTAGONISTS.includes(target) || target === currentProtagonist.value ||
+  if (pendingCourtSwitch.value || !playableCast.value.includes(target) || target === currentProtagonist.value ||
     switchingLease.value || props.model.busy || props.model.interaction) return;
   if (isCourtInSession(props.model.state)) {
     pendingCourtSwitch.value = target;
@@ -217,7 +230,7 @@ function switchToOtherSide(target: ProtagonistId) {
 watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
-watch(currentProtagonist, protagonist => { props.model.transitArrivals = []; menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: protagonistNames[protagonist], emotion: '平静', text: '' }; });
+watch(currentProtagonist, protagonist => { props.model.transitArrivals = []; menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' }; });
 type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'me';
 type ReadingMode = 'compact' | 'expanded';
@@ -270,7 +283,7 @@ const stopLive2dPackCacheSync = live2dPack()?.subscribe(() => {
 });
 watch(graphicsRevision, () => live2dCache.clear());
 const novelSegment = ref<NovelSegment>({ speaker: '', emotion: '平静', text: '' });
-const segmentSpeaker = computed(() => standingSpeaker(novelSegment.value.speaker, protagonistNames[currentProtagonist.value]));
+const segmentSpeaker = computed(() => standingSpeaker(novelSegment.value.speaker, nameOf(currentProtagonist.value)));
 const novelDialogue = ref<InstanceType<typeof NovelDialogue>>();
 const heldPortrait = ref<{ speaker: string; emotion: string; dimmed: boolean } | null>(null);
 const shell = ref<HTMLElement>();
@@ -315,7 +328,7 @@ const visibleInvitationStage = computed(() => {
   return !novelHistory.value && !activeWindow.value &&
     pair && focus?.invitationId === pair.invitationId &&
     focus.entryId === (props.model.state.story.at(-1)?.id ?? '') &&
-    focus.viewpoint === protagonistNames[currentProtagonist.value] &&
+    focus.viewpoint === nameOf(currentProtagonist.value) &&
     !focus.unrelatedSpeaker ? { pair, focus } : null;
 });
 const encounterPerson = computed(() => {
@@ -337,7 +350,7 @@ const novelNpcContext = computed(() => ({
   encounterId: props.model.state.scene?.encounterId,
 }));
 const npcPortraitId = computed(() => resolveNovelNpcPortrait(portraitSpeaker.value, novelNpcContext.value));
-function personLabel(person: WorldScenePerson) { return person.id === MYSTERY_VISITOR_ID ? MYSTERY_VISITOR_NAME : person.id === SECOND_MYSTERY_VISITOR_ID ? SECOND_MYSTERY_VISITOR_NAME : person.protagonistId ? protagonistNames[person.protagonistId] : scenePersonLabel(person); }
+function personLabel(person: WorldScenePerson) { return person.id === MYSTERY_VISITOR_ID ? MYSTERY_VISITOR_NAME : person.id === SECOND_MYSTERY_VISITOR_ID ? SECOND_MYSTERY_VISITOR_NAME : person.protagonistId ? nameOf(person.protagonistId) : scenePersonLabel(person); }
 const portraitEmotion = computed(() => heldPortrait.value?.emotion ?? novelSegment.value.emotion);
 const portraitDimmed = computed(() => !!heldPortrait.value?.dimmed);
 function recognizesNovelSpeaker(speaker: string): boolean {
@@ -352,10 +365,10 @@ function novelSpeakerAvatar(speaker: string, viewpoint: string): MapAvatarIdenti
   const majo = resolveMajoSpeaker(label);
   const watanare = resolveWatanareSpeaker(label);
   const name = live2d ? live2dNames[live2d] : label;
-  const protagonistId = PROTAGONISTS.find(id => protagonistNames[id] === name
+  const protagonistId = playableCast.value.find(id => nameOf(id) === name
     || label === id || label === `protagonist-${id}`)
     ?? (majo === 'majo-emma' ? 'emma' : watanare === 'watanare-renako' ? 'renako' : null);
-  if (protagonistId) return { name: protagonistNames[protagonistId], protagonistId };
+  if (protagonistId) return { name: nameOf(protagonistId), protagonistId, customAvatar: avatarOf(protagonistId) };
 
   const personId = majo ?? watanare;
   if (personId || live2d) return { name, personId };
@@ -383,7 +396,7 @@ function readNovelSpeakerOutfit(speaker: MapAvatarIdentity, latest: boolean): Pi
 function readNovelSpeakerDetails(speaker: MapAvatarIdentity, entryId: string, viewpoint: string, label: string): NovelSpeakerDetails {
   const { state } = props.model;
   const innerThought = innerThoughtFor(state.story.find(entry => entry.id === entryId)?.innerThoughts, label, speaker.name);
-  const viewer = PROTAGONISTS.find(id => protagonistNames[id] === viewpoint) ?? null;
+  const viewer = playableCast.value.find(id => nameOf(id) === viewpoint) ?? null;
   const latest = state.story.at(-1)?.id === entryId && viewer === currentProtagonist.value;
   const profile = novelSpeakerProfile(state, {
     speaker,
@@ -459,8 +472,8 @@ const activeNavId = computed<NavId>(() => {
   return 'story';
 });
 function shortProtagonistName(id: ProtagonistId): string {
-  const short: Record<ProtagonistId, string> = { soyo: '素世', sakiko: '祥子', emma: '艾玛', renako: '玲奈子' };
-  return short[id] ?? protagonistNames[id];
+  const short: Partial<Record<ProtagonistId, string>> = { soyo: '素世', sakiko: '祥子', emma: '艾玛', renako: '玲奈子' };
+  return short[id] ?? nameOf(id);
 }
 
 let drawerGesture: { id: number; startY: number; startH: number; moved: boolean } | undefined;
@@ -1526,12 +1539,12 @@ onBeforeUnmount(() => {
           <span>{{ formatGameNumber(model.state.player.energy) }}</span>
         </button>
         <button type="button" class="tb-who" aria-label="查看或切换当前主角" @click="menuOpen = !menuOpen">
-          <span class="tb-who-av"><MapCharacterAvatar :name="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" /></span>
-          <span class="tb-who-name">{{ protagonistNames[currentProtagonist] }}</span>
+          <span class="tb-who-av"><MapCharacterAvatar :name="nameOf(currentProtagonist)" :protagonist-id="currentProtagonist" :custom-avatar="avatarOf(currentProtagonist)" /></span>
+          <span class="tb-who-name">{{ nameOf(currentProtagonist) }}</span>
         </button>
         <!-- Visually hidden native select kept visible to accessibility & automated switch tests -->
         <select class="sr-only" aria-label="切换主角" data-protagonist-select :value="currentProtagonist" :disabled="!!model.interaction || !!switchingLease" @change="selectProtagonist">
-          <option v-for="(name, id) in protagonistNames" :key="id" :value="id">{{ name }}</option>
+          <option v-for="id in playableCast" :key="id" :value="id">{{ nameOf(id) }}</option>
         </select>
         <button type="button" class="tb-more" :class="{ on: menuOpen }" aria-label="更多选项" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
           <svg class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none" /></svg>
@@ -1544,12 +1557,16 @@ onBeforeUnmount(() => {
         <section class="uc-more-sheet" role="menu" aria-label="更多选项">
           <div class="m-lab">切换主角</div>
           <div class="who-list">
-            <button v-for="id in PROTAGONISTS" :key="id" type="button" class="who-i"
+            <button v-for="id in playableCast" :key="id" type="button" class="who-i"
               :class="{ on: id === currentProtagonist }"
               :disabled="!!model.interaction || !!switchingLease || model.busy"
               @click="menuOpen = false; requestProtagonistSwitch(id)">
-              <span class="who-av"><MapCharacterAvatar :name="protagonistNames[id]" :protagonist-id="id" /></span>
+              <span class="who-av"><MapCharacterAvatar :name="nameOf(id)" :protagonist-id="id" :custom-avatar="avatarOf(id)" /></span>
               <span>{{ shortProtagonistName(id) }}</span>
+            </button>
+            <button v-if="actions.readPersona && !model.state.protagonists?.customProfile" type="button" class="who-i"
+              data-custom-protagonist :disabled="model.busy || !!switchingLease" @click="readCustomPersona">
+              <span class="who-av" aria-hidden="true">＋</span><span>导入酒馆 Persona</span>
             </button>
           </div>
 
@@ -1686,7 +1703,7 @@ onBeforeUnmount(() => {
         <div v-else-if="!soyoScene && activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" /></div>
 
         <section v-if="!soyoScene && !novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
-          <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : protagonistNames[meetingPrompt.owner] }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
+          <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : nameOf(meetingPrompt.owner) }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
           <div>
             <button type="button" :disabled="model.busy" @click="travelToMeeting(meetingPrompt)">前往约定地点</button>
             <button type="button" :disabled="model.busy" @click="hideMeetingPrompt(meetingPrompt.id)">稍后再说</button>
@@ -1696,7 +1713,7 @@ onBeforeUnmount(() => {
         <SoyoBassPractice v-if="soyoScene" :entry="soyoScene" @confirm="finishBassPractice" @close="closeBassPractice">
           <InteractionOverlay inline :model="model" :actions="actions" />
         </SoyoBassPractice>
-        <NovelDialogue ref="novelDialogue" v-show="!soyoScene && !novelHistory" :protagonist="protagonistNames[currentProtagonist]" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
+        <NovelDialogue ref="novelDialogue" v-show="!soyoScene && !novelHistory" :protagonist="nameOf(currentProtagonist)" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
@@ -1715,7 +1732,7 @@ onBeforeUnmount(() => {
                 :disabled="model.busy || !!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
                 aria-label="重写本轮剧情并重新结算" @click="actions.rerollStory?.(entry.id)">{{ model.rerollingStory ? '重写中…' : '重写本轮' }}</button>
             </div>
-            <StoryEntryContent :text="entry.text" :role="entry.role" :protagonist="protagonistNames[currentProtagonist]"
+            <StoryEntryContent :text="entry.text" :role="entry.role" :protagonist="nameOf(currentProtagonist)"
               :other-side-beats="entry.otherSideBeats" :return-story="entry.returnStory"
               @segment="readDialogueSegment" @switch-side="switchToOtherSide" />
             <button v-if="entry.role === 'assistant'" type="button" class="story-summary" data-story-summary
@@ -1935,6 +1952,16 @@ onBeforeUnmount(() => {
             <button type="button" data-close-mystery-visitor @click="mysteryDialog=null">{{ mysteryGiftReceipt ? '离开' : '暂时告别' }}</button>
           </div>
         </div>
+      </section>
+    </div>
+    <div v-if="personaReview" class="story-editor-mask" @click.self="personaReview = null">
+      <section class="story-editor" role="dialog" aria-modal="true" aria-label="导入酒馆 Persona">
+        <header><strong>{{ personaReview.name }}</strong><button type="button" aria-label="关闭" @click="personaReview = null">×</button></header>
+        <textarea aria-label="角色设定" :value="personaReview.description || '这位 Persona 没有填写文字设定。'" rows="6" readonly></textarea>
+        <footer><span>新增主角 · 神田川沿岸的单身公寓</span>
+          <button type="button" @click="personaReview = null">取消</button>
+          <button type="button" class="story-editor-save" :disabled="model.busy" @click="confirmCustomPersona">加入当前存档</button>
+        </footer>
       </section>
     </div>
     <div v-if="editingStoryId" class="story-editor-mask" data-story-editor @click.self="cancelStoryEdit">

@@ -753,6 +753,7 @@ export function getInteriorMovementWorld(room: CampusInterior): SceneMovementWor
 }
 
 const protagonistDisplayNames: Record<ProtagonistId, string> = {
+  custom: '自定义主角',
   soyo: '长崎素世',
   sakiko: '丰川祥子',
   emma: '樱羽艾玛',

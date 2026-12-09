@@ -1,6 +1,6 @@
 import type { WorldState } from '../frontend/types';
 import { INVENTORY_ITEM_LIMIT } from './convenience-store';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, type ProtagonistId } from './dual-protagonists';
 import { adjustEnergy } from './energy';
 import { protagonistNames } from './protagonist-world';
 import {
@@ -17,7 +17,7 @@ export type { CookDifficulty, CookTier, CookSide, CookingZones, CookingRecipe, C
 
 export function cookingProtagonist(state: WorldState): ProtagonistId {
   const active = state.protagonists?.accounts.active;
-  return active && (PROTAGONISTS as readonly string[]).includes(active) ? active : 'soyo';
+  return active && isProtagonistId(active) ? active : 'soyo';
 }
 
 export function openCookingSession(state: WorldState, owner = cookingProtagonist(state)): CookingSession | null {
@@ -264,7 +264,7 @@ function parseSession(value: unknown, index: number): CookingSession {
   const path = `cooking.sessions[${index}]`;
   const row = exact(value, SESSION_KEYS, path);
   const id = typeof row.id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(row.id) && row.id.length <= 128 ? row.id : invalid(`${path}.id`);
-  const owner = typeof row.owner === 'string' && (PROTAGONISTS as readonly string[]).includes(row.owner) ? row.owner as ProtagonistId : invalid(`${path}.owner`);
+  const owner = typeof row.owner === 'string' && isProtagonistId(row.owner) ? row.owner as ProtagonistId : invalid(`${path}.owner`);
   const recipe = typeof row.recipeId === 'string' ? recipeById.get(row.recipeId) : null;
   if (!recipe) return invalid(`${path}.recipeId`);
   if (typeof row.roomId !== 'string' || !kitchenResidences().some(item => item.roomId === row.roomId)) return invalid(`${path}.roomId`);

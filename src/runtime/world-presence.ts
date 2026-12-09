@@ -2,7 +2,7 @@ import type { CharacterContact, ScenePresence, WorldState } from '../frontend/ty
 import { characterForPerson } from '../frontend/character-appearance';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } from './dual-protagonists';
-import { activeProtagonist, otherProtagonists, personState, protagonistNames, type PersonalState } from './protagonist-world';
+import { activeProtagonist, otherProtagonists, personState, protagonistName, protagonistNames, type PersonalState } from './protagonist-world';
 import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, isSameScenePlace, residentEncounterPerson, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { getCampusInterior, sakikoPianoPractice } from './campus-interiors';
@@ -222,15 +222,15 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
   // and point-of-view are never overwritten by the court scene projection.
   const courtAttendees = new Set<ProtagonistId>();
   if (state.interior?.roomId === 'court-hearing' && trial?.fee) {
-    for (const owner of otherProtagonists(activeProtagonist(state))) {
-      const summoned = trial.fee.defendant === protagonistNames[owner];
+    for (const owner of otherProtagonists(activeProtagonist(state), state)) {
+      const summoned = trial.fee.defendant === protagonistName(state, owner);
       const counsel = trial.fee.lawyer === owner;
       if (!summoned && !counsel) continue;
       courtAttendees.add(owner);
       const id = protagonistSceneId(owner), contact = protagonistContact(state.contacts, owner);
       people.push({
-        id,protagonistId:owner,name:contact?.name ?? protagonistNames[owner],
-        candidateName:protagonistNames[owner],identity:summoned?'被告当事人':'法律协助人员',
+        id,protagonistId:owner,name:contact?.name ?? protagonistName(state, owner),
+        candidateName:protagonistName(state, owner),identity:summoned?'被告当事人':'法律协助人员',
         tags:['法庭','主角',summoned?'被告':'协助'],
         description:summoned?'应诉并保留独立知情范围与人格立场。':'协助整理案卷与出庭论证。',
         x:summoned?2.4:-2.4,z:0.8,locationId:'court-hearing',pinned:true,color:0x859c6d,
@@ -239,7 +239,7 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
       });
     }
   }
-  for (const owner of otherProtagonists(activeProtagonist(state))) {
+  for (const owner of otherProtagonists(activeProtagonist(state), state)) {
     if (courtAttendees.has(owner)) continue;
     const personal = personState(state, owner);
     if (state.interior ? personal.interior?.roomId !== state.interior.roomId : !!personal.interior) continue;
@@ -248,7 +248,7 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
     const otherLocationId = personal.interior?.roomId ?? (personal.scene ? sceneLocationId(personal.scene.areaId) : personal.locationId);
     const id = protagonistSceneId(owner), contact = protagonistContact(state.contacts, owner);
     people.push({
-      id, protagonistId: owner, name: contact?.name ?? protagonistNames[owner], candidateName: protagonistNames[owner],
+      id, protagonistId: owner, name: contact?.name ?? protagonistName(state, owner), candidateName: protagonistName(state, owner),
       identity: '主角', tags: ['主角'], description: contact?.summary ?? '她正在这里。',
       x: position.x, z: position.z, locationId: otherLocationId, color: 0x859c6d,
       portraitId: contact?.portraitId ?? characterForPerson(id), contactId: contact?.id ?? null, isMain: true,
@@ -340,7 +340,7 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
 
   if (state.protagonists) {
     const active = activeProtagonist(state);
-    for (const owner of otherProtagonists(active)) {
+    for (const owner of otherProtagonists(active, state)) {
       const id = protagonistSceneId(owner);
       seenRemote.add(id);
       if (currentIds.has(id)) continue;
@@ -355,8 +355,8 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
       result.push({
         person: {
           id, protagonistId: owner,
-          name: contact?.name ?? protagonistNames[owner],
-          candidateName: protagonistNames[owner],
+          name: contact?.name ?? protagonistName(state, owner),
+          candidateName: protagonistName(state, owner),
           identity: '主角', tags: ['主角'],
           description: contact?.summary ?? '她正在这里。',
           x: pos.x, z: pos.z, locationId,

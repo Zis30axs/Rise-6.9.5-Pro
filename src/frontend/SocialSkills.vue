@@ -153,6 +153,7 @@ const DEVIATION_OPTIONS: readonly { value: SocialDeviation; label: string; hint:
 ];
 
 const PROTAGONIST_SOCIAL_MOTTO: Record<ProtagonistId, { tagline: string; summary: string }> = {
+  custom: { tagline: '属于自己的日常', summary: '能力会随自己的经历成长。' },
   soyo: {
     tagline: '周全温和 · 体贴入微',
     summary: '极擅长察言观色与人际协调，习惯率先顾及他人感受，内心深处渴望牢不可破的归宿。',
@@ -363,6 +364,7 @@ const activeMajorPracticeCards = computed(() => {
 
 // 音乐与舞台五维乐器图谱
 const DEFAULT_MUSIC_SKILLS: Record<ProtagonistId, Record<MusicRole, number>> = {
+  custom: { vocal: 25, guitar: 25, bass: 25, drums: 25, keyboard: 25 },
   soyo: { vocal: 42, guitar: 35, bass: 90, drums: 30, keyboard: 52 },
   sakiko: { vocal: 55, guitar: 48, bass: 45, drums: 38, keyboard: 96 },
   emma: { vocal: 76, guitar: 40, bass: 32, drums: 28, keyboard: 64 },

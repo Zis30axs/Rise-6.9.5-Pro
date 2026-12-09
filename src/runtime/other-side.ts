@@ -28,6 +28,7 @@ export const OTHER_SIDE_CATEGORIES: Readonly<Record<ProtagonistId, readonly stri
   sakiko: ['ave-mujica', 'crychic', 'bang-dream'],
   emma: ['majo'],
   renako: ['watanare'],
+  custom: [],
 });
 
 const hash = (seed: string): number => {

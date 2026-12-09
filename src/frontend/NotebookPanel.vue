@@ -587,7 +587,7 @@ async function loadPersonBook(personId: string) {
   notice.value = '';
   try {
     const personName = people.value.find(p => p.id === personId)?.name;
-    await props.actions.prepareStoryNotebook?.();
+    await props.actions?.prepareStoryNotebook?.();
     if (seq !== loadSeq) return;
     const loaded = await hydratePersonScrapbook(scope.value, props.model.state, personId, personName);
     if (seq !== loadSeq) return;

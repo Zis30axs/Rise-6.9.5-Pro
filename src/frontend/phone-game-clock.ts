@@ -1,7 +1,7 @@
 import type {WorldState} from './types';
 import {gameCalendar,GAME_DAY_LIMIT} from '../runtime/game-calendar';
 import {resolveWeather,weatherNarrative} from '../runtime/weather';
-import {PROTAGONISTS,type ProtagonistId} from '../runtime/dual-protagonists';
+import {isProtagonistId} from '../runtime/dual-protagonists';
 
 export interface GamePhoneClockReading { time:string; label:string; date:Date }
 function reading(day:number,hour:number,minute:number,weather?:unknown):GamePhoneClockReading {
@@ -15,7 +15,7 @@ export function handsetClock(s:Pick<WorldState,'clock'|'weather'>){const {day,ho
 export function gamePhoneClockFromSnapshot(raw:unknown):GamePhoneClockReading|null {
   if(!raw||typeof raw!=='object')return null;
   const {active,deviceId,clock,calendarDate,weather}=raw as Record<string,unknown>;
-  if(!PROTAGONISTS.includes(active as ProtagonistId)||deviceId!==`unread-city-phone-${active}`||!clock||typeof clock!=='object')return null;
+  if(!isProtagonistId(active)||deviceId!==`unread-city-phone-${active}`||!clock||typeof clock!=='object')return null;
   const {day,hour,minute}=clock as Record<string,unknown>;
   if(typeof day!=='number'||!Number.isSafeInteger(day)||day<1||day>GAME_DAY_LIMIT||typeof hour!=='number'||!Number.isInteger(hour)||hour<0||hour>23||typeof minute!=='number'||!Number.isInteger(minute)||minute<0||minute>59)return null;
   if((calendarDate as {iso?:unknown}|null)?.iso!==gameCalendar(day).iso)return null;

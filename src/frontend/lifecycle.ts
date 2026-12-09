@@ -7,7 +7,7 @@ import { shortVideoContext } from '../runtime/short-video-context';
 import {parseNetworkDrafts} from '../runtime/network-feed';
 import {networkPhotoLabels} from '../runtime/network-media';
 import { bandInvitationForMessage, applyBandReply } from '../runtime/livehouse';
-import { activeProtagonist, gameMinute, protagonistNames } from '../runtime/protagonist-world';
+import { activeProtagonist, enabledProtagonists, gameMinute, protagonistName, protagonistNames } from '../runtime/protagonist-world';
 import { createProtagonistSwitchController } from './protagonist-switch';
 import { createWorldPhoneApi } from './world-phone';
 import { applyNpcPhoneReply, groupUnread, npcReplySource } from '../runtime/npc-phone';
@@ -512,7 +512,7 @@ export function mountShell(
         next = reduceState(snapshot(), { type: 'switch_protagonist', target });
         next = saveWithSms(next);
       } catch (error) { model.notice = message(error); return false; }
-      model.notice = `已切换到${protagonistNames[target]}，可在状态页回顾这段时间的日常。`;
+      model.notice = `已切换到${protagonistName(next, target)}，可在状态页回顾这段时间的日常。`;
       try { worldPhone.notify(); }
       catch (error) { model.phoneLinkStatus = 'error'; model.phoneLinkError = message(error); }
       return true;
@@ -547,7 +547,7 @@ export function mountShell(
         const raw = await bridge.generatePhoneText(WEEK_SKIP_SYSTEM, JSON.stringify(context));
         if (weekWork !== work || !stillCurrent(work.request) || model.state !== work.source)
           throw Error('这一周的起点变了，请重新查看。');
-        const draft = readWeekDraft(raw, window);
+        const draft = readWeekDraft(raw, window, enabledProtagonists(before));
         work.draft = { window, end: draft.stop?.at ?? window.toMinute, draft };
         return work.draft;
       } finally {
@@ -656,6 +656,20 @@ export function mountShell(
       } finally {
         if (stillCurrent(request)) model.busy = false;
       }
+    },
+    // The user reviews the active native Persona before writing anything.
+    readPersona: bridge.readPersona?.bind(bridge),
+    addCustomProtagonist(profile) {
+      if (!bridge.readPersona || dead || model.busy || model.externalPhoneOpen || model.switchingProtagonist
+        || pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) return false;
+      try {
+        const before = snapshot();
+        const next = reduceState(before, { type: 'add_custom_protagonist', profile });
+        bridge.save(next);
+        model.state = next;
+        model.notice = protagonistName(next, 'custom') + '已入住神田川沿岸的单身公寓。';
+        return true;
+      } catch (error) { model.notice = message(error); return false; }
     },
     async rerollStory(entryId) {
       if (dead || model.busy || model.switchingProtagonist || model.externalPhoneOpen

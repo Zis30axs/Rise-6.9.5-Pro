@@ -1,5 +1,5 @@
 import type { WorldState } from '../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists.ts';
+import { PROTAGONISTS, isProtagonistId, type ProtagonistId } from './dual-protagonists.ts';
 import { GAME_DAY_LIMIT } from './game-calendar.ts';
 
 export const GYM_ID = 'shinjuku-neighborhood-gym';
@@ -32,12 +32,12 @@ export function parseGymTraining(value: unknown, clock: Clock): GymTraining {
   const invalid = (): never => { throw new Error('健身训练存档无效。'); };
   if (!value || typeof value !== 'object' || Object.keys(value).length !== 1 || !Object.hasOwn(value, 'receipts')) return invalid();
   const receipts: unknown = (value as Record<string, unknown>).receipts;
-  if (!Array.isArray(receipts) || receipts.length > PROTAGONISTS.length * 14) return invalid();
+  if (!Array.isArray(receipts) || receipts.length > (PROTAGONISTS.length + 1) * 14) return invalid();
   const seen = new Set<string>();
   return { receipts: receipts.map((entry: unknown) => {
     if (!entry || typeof entry !== 'object' || Object.keys(entry).length !== 2) return invalid();
     const { owner, at } = entry as Partial<TrainingReceipt>;
-    if (owner === undefined || !PROTAGONISTS.includes(owner) || typeof at !== 'number'
+    if (owner === undefined || !isProtagonistId(owner) || typeof at !== 'number'
       || !Number.isSafeInteger(at) || at < 0 || at > minuteAt(clock)) return invalid();
     const key = `${owner}:${receiptDay(at)}`;
     if (seen.has(key)) return invalid();

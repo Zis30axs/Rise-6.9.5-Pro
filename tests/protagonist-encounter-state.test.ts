@@ -9,6 +9,7 @@ import { worldSceneRoster } from '../src/runtime/world-presence';
 import { contactProposalContext } from '../src/runtime/npc-phone';
 
 const personIds: Record<ProtagonistId, string> = {
+  custom: 'protagonist-custom',
   soyo: 'protagonist-soyo', sakiko: 'protagonist-sakiko', emma: 'majo-emma', renako: 'watanare-renako',
 };
 

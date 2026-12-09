@@ -1,7 +1,7 @@
 import { adjustedAffinity } from './affinity-tiers';
 import type { WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
-import { PROTAGONISTS } from './dual-protagonists';
+import { PROTAGONISTS, isProtagonistId, type ProtagonistId as PlayableId } from './dual-protagonists';
 import { advisorModifierMultiplier } from './npc-traits';
 import { residentPresence } from './npc-cast';
 import type { LocationService, LocationServiceEffects } from './location-services';
@@ -121,7 +121,7 @@ const hash = (value: string) => {
 export function emptyLivehouseVisit(): LivehouseVisitState {
   return {
     watched: [],
-    skill: { soyo: 0, sakiko: 0, emma: 0, renako: 0 },
+    skill: { soyo: 0, sakiko: 0, emma: 0, renako: 0 } as Record<PlayableId, number>,
   };
 }
 
@@ -402,7 +402,7 @@ export function parseLivehouseVisit(raw: unknown): LivehouseVisitState {
   const watched = row.watched.map(item => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
     const entry = item as Record<string, unknown>;
-    if (Object.keys(entry).length !== 2 || !PROTAGONISTS.includes(entry.owner as ProtagonistId)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
+    if (Object.keys(entry).length !== 2 || !isProtagonistId(entry.owner)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
     if (typeof entry.showId !== 'string' || !/^(?:circle-|ring-)?d\d+-(1800|1930)$/.test(entry.showId)) throw new Error('存档格式无效：livehouseVisit.watched。原存档已保留，请先备份并检查数据。');
     return { owner: entry.owner as ProtagonistId, showId: entry.showId };
   });
@@ -410,10 +410,11 @@ export function parseLivehouseVisit(raw: unknown): LivehouseVisitState {
   const skillRow = row.skill;
   if (!skillRow || typeof skillRow !== 'object' || Array.isArray(skillRow)) throw new Error('存档格式无效：livehouseVisit.skill。原存档已保留，请先备份并检查数据。');
   const skill = skillRow as Record<string, unknown>;
-  if (Object.keys(skill).length !== PROTAGONISTS.length || PROTAGONISTS.some(id => !Object.hasOwn(skill, id))) throw new Error('存档格式无效：livehouseVisit.skill。原存档已保留，请先备份并检查数据。');
+  const owners = [...PROTAGONISTS, ...(Object.hasOwn(skill, 'custom') ? ['custom' as const] : [])];
+  if (Object.keys(skill).length !== owners.length || owners.some(id => !Object.hasOwn(skill, id))) throw new Error('存档格式无效：livehouseVisit.skill。原存档已保留，请先备份并检查数据。');
   const parsed = emptyLivehouseVisit();
   parsed.watched = watched;
-  for (const id of PROTAGONISTS) {
+  for (const id of owners) {
     const value = skill[id];
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > INSTRUMENT_SKILL_CAP) throw new Error('存档格式无效：livehouseVisit.skill。原存档已保留，请先备份并检查数据。');
     parsed.skill[id] = value;

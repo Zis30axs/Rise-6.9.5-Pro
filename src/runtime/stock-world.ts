@@ -1,10 +1,10 @@
 import type { WorldState } from '../frontend/types';
-import { PROTAGONISTS, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
 import {
   accountSummary, advanceTradingState, applyTradeAction, createTradingState, INSTRUMENTS,
   quote, restoreTradingState, type StockTrade, type TradingState,
 } from './stock-market/market.mjs';
-import { activeProtagonist, gameMinute, personState } from './protagonist-world';
+import { enabledProtagonists, activeProtagonist, gameMinute, personState } from './protagonist-world';
 import { recordWeeklyEvidence } from './weekly-memory';
 import { GAME_DAY_LIMIT } from './game-calendar';
 
@@ -24,7 +24,7 @@ export function parseStockAccounts(raw: unknown, now: number): StockAccounts {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('证券账户无效');
   const accounts: StockAccounts = {};
   for (const [key, value] of Object.entries(raw)) {
-    const owner = PROTAGONISTS.find(id => id === key);
+    const owner = isProtagonistId(key) ? key : undefined;
     if (!owner) throw Error('证券账户持有人无效');
     const state = restoreTradingState(value);
     if (state.minute !== now) throw Error('证券账户与游戏时间不同步');
@@ -92,7 +92,7 @@ export function settleStockWorld(before: WorldState, after: WorldState) {
   if (!p) return;
   const start = gameMinute(before), end = gameMinute(after);
   if (end === start) return;
-  for (const owner of PROTAGONISTS) {
+  for (const owner of enabledProtagonists(after)) {
     const controlled = canTradeStocks(before, owner);
     const account = p.stockAccounts?.[owner];
     if (account) p.stockAccounts![owner] = advanceTradingState(account, end, controlled);

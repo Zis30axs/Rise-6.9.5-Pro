@@ -7,12 +7,12 @@ import { getActivityEffects } from './activity-effects';
 import { TOKYO_DELIVERY_FEE } from './tokyo-world';
 import { advancePlayerNutrition, getInventoryCatalog, getStoreItem } from './convenience-store';
 import { deliveryListings, deliveryStoreStatus } from './phone-commerce';
-import { appiePayBalance, applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { appiePayBalance, applyCardTransaction, FICTIONAL_CARDS, type ProtagonistId } from './dual-protagonists';
 import { getAcademicTimetable } from './academics';
 import { gameWeekday, hasStartedAcademicWeek } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { applyStoryActions, getNovelTravelQuote, reduceState } from './model';
-import { activeProtagonist, gameMinute, legacyView, otherProtagonists, personalState, personState, protagonistNearby, protagonistNames, protagonistsNearby, reduceProtagonistAction, settlePhoneTime, type PersonalState, type PhoneCommand } from './protagonist-world';
+import { activeProtagonist, enabledProtagonists, protagonistSlots, gameMinute, legacyView, otherProtagonists, personalState, personState, protagonistNearby, protagonistNames, protagonistsNearby, reduceProtagonistAction, settlePhoneTime, type PersonalState, type PhoneCommand } from './protagonist-world';
 import { protagonistSceneId, protagonistsInTalkingRange } from './world-presence';
 import { agendaTargetProtagonist } from './social-agenda';
 import { protagonistHomeRooms } from './natural-interactions';
@@ -57,15 +57,15 @@ const atLabel = (at: number) => { const c = clockAt(at); return `第 ${c.day} �
 const pose = (p: PersonalState) => JSON.stringify([p.locationId, p.scene && [p.scene.x, p.scene.z, p.scene.yaw, p.scene.areaId], p.interior && [p.interior.roomId, p.interior.x, p.interior.z, p.interior.yaw], p.transit.sequence]);
 const stamp = (text: string) => { let hash = 2166136261; for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619); return (hash >>> 0).toString(16); };
 
-export function createBackgroundLife(at: number): BackgroundLife {
+export function createBackgroundLife(at: number, custom = false): BackgroundLife {
   const person = (): BackgroundPerson => ({ nextDecisionAt: nextQuarter(at), pending: null, calendarSeen: [], lastMessageDay: 0, events: [] });
-  return { version: 1, cursor: at, people: { soyo: person(), sakiko: person(), emma: person(), renako: person() } };
+  return { version: 1, cursor: at, people: { soyo: person(), sakiko: person(), emma: person(), renako: person(), ...(custom ? { custom: person() } : {}) } as BackgroundLife['people'] };
 }
 
 /** The save parser accepts the old 1.12 two-person shape, then starts here at its current clock. */
 export function initializeBackgroundLife(state: WorldState): BackgroundLife {
-  const life = createBackgroundLife(gameMinute(state));
-  for (const owner of PROTAGONISTS) {
+  const life = createBackgroundLife(gameMinute(state), !!state.protagonists?.customProfile);
+  for (const owner of enabledProtagonists(state)) {
     // Do not replay already-past one-off appointments on migration.
     life.people[owner].calendarSeen = appointments(state, owner, life.cursor)
       .filter(event => event.start < life.cursor && event.source !== 'academic').map(event => event.key).slice(-200);
@@ -73,7 +73,7 @@ export function initializeBackgroundLife(state: WorldState): BackgroundLife {
   return life;
 }
 
-export function parseBackgroundLife(value: unknown, base: WorldState, parseLegacy: (value: unknown) => WorldState, allowMissingOptional = false): BackgroundLife {
+export function parseBackgroundLife(value: unknown, base: WorldState, parseLegacy: (value: unknown) => WorldState, allowMissingOptional = false, custom = false): BackgroundLife {
   const fail = (): never => { throw new Error('同伴的日常记录对不上，这次操作没有完成。', { cause: 'background life record invalid' }); };
   const object = (value: unknown, keys: string[]) => {
     if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== keys.length || Object.keys(value).some(key => !keys.includes(key))) return fail();
@@ -90,7 +90,7 @@ export function parseBackgroundLife(value: unknown, base: WorldState, parseLegac
   const expectedKeys = allowMissingOptional
     ? ['soyo', 'sakiko', ...(hasEmma ? ['emma'] : []), ...(hasRenako ? ['renako'] : [])]
     : ['soyo', 'sakiko', 'emma', 'renako'];
-  const people = object(row.people, expectedKeys);
+  const people = object(row.people, [...expectedKeys, ...(custom ? ['custom'] : [])]);
   const parsePerson = (raw: unknown, owner: ProtagonistId): BackgroundPerson => {
     const p = object(raw, ['nextDecisionAt', 'pending', 'calendarSeen', 'lastMessageDay', 'events']);
     const nextDecisionAt = integer(p.nextDecisionAt);
@@ -143,7 +143,8 @@ export function parseBackgroundLife(value: unknown, base: WorldState, parseLegac
       sakiko: parsePerson(people.sakiko, 'sakiko'),
       emma: hasEmma ? parsePerson(people.emma, 'emma') : emptyPerson(),
       renako: hasRenako ? parsePerson(people.renako, 'renako') : emptyPerson(),
-    },
+      ...(custom ? { custom: parsePerson(people.custom, 'custom') } : {}),
+    } as BackgroundLife['people'],
   };
   return result;
 }
@@ -179,9 +180,9 @@ export function suspendBackgroundActivity(state: WorldState, owner: ProtagonistI
 interface Appointment { key: string; title: string; locationId: string; start: number; duration: number; source: 'calendar' | 'schedule' | 'academic'; subjectId?: string; shared: boolean; departAt?: number }
 function appointments(state: WorldState, owner: ProtagonistId, at: number): Appointment[] {
   const p = state.protagonists!;
-  const personal = personState(state, owner), day = Math.floor(at / 1440), others = otherProtagonists(owner);
+  const personal = personState(state, owner), day = Math.floor(at / 1440), others = otherProtagonists(owner, state);
   const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-  const sharedName = (title: string) => others.some(other => ({ soyo: /素世|soyo/i, sakiko: /祥子|sakiko/i, emma: /艾玛|emma/i, renako: /玲奈子|甘织|renako/i })[other].test(title));
+  const sharedName = (title: string) => others.some(other => ({ soyo: /素世|soyo/i, sakiko: /祥子|sakiko/i, emma: /艾玛|emma/i, renako: /玲奈子|甘织|renako/i, custom: /custom/i })[other].test(title));
   const sharedCalendar = (event: { locationId: string; start: number; duration: number }) => others.some(other => p.devices[other].calendar.some(otherEvent => otherEvent.locationId === event.locationId && otherEvent.start < event.start + event.duration && event.start < otherEvent.start + otherEvent.duration));
   const calendar: Appointment[] = p.devices[owner].calendar.filter(event=>!event.stockCode).map(event => ({ ...event,
     key: `calendar:${event.id}:${event.start}:${stamp(JSON.stringify([event.title, event.locationId, event.duration]))}`, source: 'calendar',
@@ -218,30 +219,17 @@ function appointments(state: WorldState, owner: ProtagonistId, at: number): Appo
 /** Use the existing authoritative phone command reducer as the actual owner, then restore the foreground projection. */
 function ownPhone(state: WorldState, owner: ProtagonistId, at: number, id: string, command: PhoneCommand) {
   const activeId = activeProtagonist(state), p = state.protagonists!, life = p.backgroundLife;
-  const ownerOthers = otherProtagonists(owner);
+  const ownerOthers = otherProtagonists(owner, state);
   const view = copy(state);
   Object.assign(view, personalState(personState(state, owner)));
   view.clock = clockAt(at);
-  view.protagonists!.inactive = personalState(personState(state, ownerOthers[0]));
-  view.protagonists!.third = personalState(personState(state, ownerOthers[1]));
-  view.protagonists!.fourth = personalState(personState(state, ownerOthers[2]));
+  Object.assign(view.protagonists!, protagonistSlots(ownerOthers, id => personalState(personState(state, id))));
   view.protagonists!.accounts.active = owner;
   const result = reduceProtagonistAction(view, { type: 'phone_app', requestId: id, owner, command });
-  const ownerState = personalState(result);
-  const updatedOthers: Record<string, PersonalState> = {
-    [ownerOthers[0]]: personalState(result.protagonists!.inactive),
-    [ownerOthers[1]]: personalState(result.protagonists!.third),
-    [ownerOthers[2]]: personalState(result.protagonists!.fourth),
-  };
-  const restoredActive = updatedOthers[activeId]!;
-  const nonActive = otherProtagonists(activeId);
-  const states: Record<string, PersonalState> = { ...updatedOthers, [owner]: ownerState };
-  Object.assign(p, result.protagonists, {
-    backgroundLife: life,
-    inactive: states[nonActive[0]]!,
-    third: states[nonActive[1]]!,
-    fourth: states[nonActive[2]]!,
-  });
+  const restoredActive = personalState(personState(result, activeId));
+  const nonActive = otherProtagonists(activeId, state);
+  const slots = protagonistSlots(nonActive, id => personalState(personState(result, id)));
+  Object.assign(p, result.protagonists, { backgroundLife: life, ...slots });
   p.accounts.active = activeId;
   Object.assign(state, restoredActive);
 }
@@ -457,7 +445,7 @@ export function settleBackgroundLife(before: WorldState, state: WorldState, rese
   if (end === start) return;
   const foreground = life.people[activeId];
   foreground.pending = null; foreground.nextDecisionAt = nextQuarter(end);
-  for (const owner of otherProtagonists(activeId)) settleBackgroundPerson(before, state, owner, start, end, reservedOtherSide?.has(owner) ?? false);
+  for (const owner of otherProtagonists(activeId, state)) settleBackgroundPerson(before, state, owner, start, end, reservedOtherSide?.has(owner) ?? false);
   life.cursor = end;
 }
 

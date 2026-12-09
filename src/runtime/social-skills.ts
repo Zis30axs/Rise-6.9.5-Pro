@@ -25,7 +25,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
   icon: string;
   application: string;
   practicePrompts: readonly string[];
-  personalityTraits: Record<ProtagonistId, string>;
+  personalityTraits: Partial<Record<ProtagonistId, string>>;
 }> = {
   perception: {
     tagline: '捕捉言外之意与情绪微妙流转',
@@ -126,7 +126,7 @@ export const SOCIAL_SKILL_DETAILS: Record<SocialSkillId, {
 };
 
 export const SOCIAL_PERSONALITY: Readonly<Record<ProtagonistId, string>> = {
-  soyo: 'ISFJ', sakiko: 'ENTJ', emma: 'INFP', renako: 'INFP',
+  soyo: 'ISFJ', sakiko: 'ENTJ', emma: 'INFP', renako: 'INFP', custom: '未设定',
 };
 
 // These are game design baselines, not personality diagnoses or permanent limits.
@@ -138,6 +138,7 @@ export const INITIAL_LEVELS: Readonly<Record<ProtagonistId, readonly number[]>> 
   sakiko: [2, 1, 2, 3, 4, 2],
   emma: [3, 4, 2, 2, 1, 3],
   renako: [2, 2, 1, 1, 1, 2],
+  custom: [1, 1, 1, 1, 1, 1],
 };
 
 export interface SocialSkillPerson {
@@ -154,9 +155,9 @@ export interface SocialSkillState {
   receipts: string[];
 }
 
-export function createSocialSkills(): SocialSkillState {
+export function createSocialSkills(custom = false): SocialSkillState {
   const people = {} as Record<ProtagonistId, SocialSkillPerson>;
-  for (const owner of PROTAGONISTS) {
+  for (const owner of (custom ? [...PROTAGONISTS, 'custom'] as const : PROTAGONISTS)) {
     const xp = {} as Record<SocialSkillId, number>;
     SOCIAL_SKILL_IDS.forEach((skill, index) => { xp[skill] = LEVEL_XP[INITIAL_LEVELS[owner][index]! - 1]!; });
     people[owner] = { xp, daily: { day: 0, earned: 0 }, latest: null };
@@ -175,12 +176,12 @@ function integer(raw: unknown, min: number, max: number, path: string): number {
   if (!Number.isSafeInteger(raw) || (raw as number) < min || (raw as number) > max) throw new Error('社交能力存档无效：' + path);
   return raw as number;
 }
-export function parseSocialSkills(raw: unknown): SocialSkillState {
+export function parseSocialSkills(raw: unknown, custom = false): SocialSkillState {
   const root = record(raw, ['version', 'people', 'receipts'], '根结构');
   if (root.version !== 1) throw new Error('社交能力存档版本无效');
-  const peopleRaw = record(root.people, PROTAGONISTS, '主角列表');
+  const peopleRaw = record(root.people, [...PROTAGONISTS, ...(custom ? ['custom'] : [])], '主角列表');
   const people = {} as Record<ProtagonistId, SocialSkillPerson>;
-  for (const owner of PROTAGONISTS) {
+  for (const owner of (custom ? [...PROTAGONISTS, 'custom'] as const : PROTAGONISTS)) {
     const hasRemainders = !!peopleRaw[owner] && typeof peopleRaw[owner] === 'object' && Object.hasOwn(peopleRaw[owner], 'xpRemainders');
     const row = record(peopleRaw[owner], ['xp', 'daily', 'latest', ...(hasRemainders ? ['xpRemainders'] : [])], owner);
     const xpRemainders: Partial<Record<SocialSkillId, number>> = {};
@@ -279,7 +280,7 @@ export function applySocialSkillTurn(state: WorldState, actions: readonly StoryA
   if (current.receipts.includes(turnId)) return state;
   const next: WorldState = JSON.parse(JSON.stringify(state));
   const owner = next.protagonists!.accounts.active;
-  const skillState = parseSocialSkills(current);
+  const skillState = parseSocialSkills(current, !!state.protagonists.customProfile);
   const award = awards[0]!;
   const quote = socialSkillQuote(state, owner, award.skillId, award.deviation);
   const person = skillState.people[owner];

@@ -1,3 +1,4 @@
+import { enabledProtagonists, personState } from './protagonist-world';
 import type { StoryAction, WorldState } from '../frontend/types';
 import { PROTAGONISTS, protagonistForPerson, type ProtagonistId } from './dual-protagonists';
 import { residentById } from './npc-cast';
@@ -130,16 +131,13 @@ export function parseSocialAgenda(raw: unknown, invite: SocialInvitation, now: n
 }
 function targetPerson(state:WorldState,invitation:SocialInvitation):string {
   const p=state.protagonists;
-  const active=p?.accounts.active;
-  const others=active?PROTAGONISTS.filter(id=>id!==active):[];
-  const slot=others.indexOf(invitation.owner);
-  const person=invitation.owner===active?state:slot===0?p!.inactive:slot===1?p!.third:slot===2?p!.fourth:state;
+  const person=p && enabledProtagonists(state).includes(invitation.owner) ? personState(state, invitation.owner) : state;
   const contact=person.contacts.find(row=>row.id===invitation.targetId||row.sourcePersonId===invitation.targetId);
   return contact?.sourcePersonId ?? invitation.targetId;
 }
 export function agendaTargetProtagonist(state:WorldState,row:SocialInvitation):ProtagonistId|null {
   const person=targetPerson(state,row);
-  return PROTAGONISTS.find(id=>person===id||person==='protagonist-'+id) ?? protagonistForPerson(person) ?? null;
+  return enabledProtagonists(state).find(id=>person===id||person==='protagonist-'+id) ?? protagonistForPerson(person) ?? null;
 }
 export function agendaTargetResident(state:WorldState,row:SocialInvitation):string|null {
   const person=targetPerson(state,row);
@@ -239,12 +237,7 @@ export function settleSocialAgendas(before:WorldState,state:WorldState):void {
   if(!state.protagonists)return;
   const start=socialMinute(before),end=socialMinute(state);
   if(end<=start)return;
-  const locationOf=(world:WorldState,owner:ProtagonistId):string=>{
-    const p=world.protagonists!;
-    if(p.accounts.active===owner)return world.locationId;
-    const other=PROTAGONISTS.filter(id=>id!==p.accounts.active);
-    return (other[0]===owner?p.inactive:other[1]===owner?p.third:p.fourth).locationId;
-  };
+  const locationOf=(world:WorldState,owner:ProtagonistId):string => enabledProtagonists(world).includes(owner) && world.protagonists ? personState(world,owner).locationId : world.locationId;
   for(const invitation of state.protagonists.socialInvitations ?? []){
     const plan=invitation.agenda;
     if(invitation.status!=='accepted'||!plan)continue;

@@ -7,8 +7,10 @@
  * explicit mapping below is the only place a controller may take over an
  * existing resident identity.
  */
-export const PROTAGONISTS = ['soyo', 'sakiko', 'emma', 'renako'] as const;
-export type ProtagonistId = typeof PROTAGONISTS[number];
+const DEFAULT_PROTAGONISTS = ['soyo', 'sakiko', 'emma', 'renako'] as const;
+export type ProtagonistId = typeof DEFAULT_PROTAGONISTS[number] | 'custom';
+/** Default cast. Only a save with an imported persona exposes the optional fifth slot. */
+export const PROTAGONISTS: readonly ProtagonistId[] = DEFAULT_PROTAGONISTS;
 export type FictionalCardId = 'gpt' | 'claude' | 'gemini';
 export const FICTIONAL_CARDS: readonly FictionalCardId[] = ['gpt', 'claude', 'gemini'];
 export type PhoneOperation = 'inspect' | 'send_message' | 'change_calendar' | 'order_delivery' | 'buy';
@@ -36,6 +38,7 @@ export const protagonistDeviceIds: Readonly<Record<ProtagonistId, string>> = Obj
   sakiko: 'unread-city-phone-sakiko',
   emma: 'unread-city-phone-emma',
   renako: 'unread-city-phone-renako',
+  custom: 'unread-city-phone-custom',
 });
 export type ProtagonistPhoneTheme = 'soyo-soft' | 'sakiko-blue' | 'emma-soft' | 'renako-soft';
 export const protagonistPhoneThemes: Readonly<Record<ProtagonistId, ProtagonistPhoneTheme>> = Object.freeze({
@@ -43,6 +46,7 @@ export const protagonistPhoneThemes: Readonly<Record<ProtagonistId, ProtagonistP
   sakiko: 'sakiko-blue',
   emma: 'emma-soft',
   renako: 'renako-soft',
+  custom: 'renako-soft',
 });
 
 /** Game configuration, not a claim about the original work. Awarded only once. */
@@ -82,7 +86,7 @@ export interface ProtagonistLedger {
 export type DualProtagonistLedger = ProtagonistLedger;
 const limits = { balance: 2_000_000_000, entries: 10_000, detail: 240 };
 export function isProtagonistId(value: unknown): value is ProtagonistId {
-  return typeof value === 'string' && (PROTAGONISTS as readonly string[]).includes(value);
+  return value === 'custom' || (typeof value === 'string' && (PROTAGONISTS as readonly string[]).includes(value));
 }
 function assertActor(value: unknown): asserts value is ProtagonistId {
   if (!isProtagonistId(value)) throw new Error('未知主角');
@@ -102,7 +106,7 @@ export function makeDualLedger(soyoCents: number, sakikoCents: number, emmaCents
       sakiko: {id: 'sakiko', deviceId: protagonistDeviceIds.sakiko, theme: protagonistPhoneThemes.sakiko, cards: {gpt: cents(sakikoCents), claude: 0, gemini: 0}},
       emma: {id: 'emma', deviceId: protagonistDeviceIds.emma, theme: protagonistPhoneThemes.emma, cards: {gpt: cents(emmaCents), claude: 0, gemini: 0}},
       renako: {id: 'renako', deviceId: protagonistDeviceIds.renako, theme: protagonistPhoneThemes.renako, cards: {gpt: cents(renakoCents), claude: 0, gemini: 0}},
-    },
+    } as ProtagonistLedger['people'],
     ledger: [], phoneAccess: [],
   };
 }

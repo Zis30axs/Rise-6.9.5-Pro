@@ -1,6 +1,6 @@
 import { INSTRUMENTS, chartBars, marketSession, quote, type ChartBar, type Quote } from './market.mjs';
 import { formatGameDate, gameCalendar, GAME_DAY_LIMIT } from '../game-calendar';
-import { PROTAGONISTS, type ProtagonistId } from '../dual-protagonists';
+import { isProtagonistId, type ProtagonistId } from '../dual-protagonists';
 import type { TradingState } from './market.mjs';
 
 export interface StockFundamental {
@@ -498,7 +498,7 @@ export function settleStockDividends(ctx: DividendSettlementContext): void {
       const perShare = dividendFundamental(inst.code).dividendPerShare;
       if (perShare <= 0) continue;
       const divId = `stock-div:${day}:${inst.code}`;
-      for (const owner of PROTAGONISTS) {
+      for (const owner of Object.keys(accounts).filter(isProtagonistId)) {
         const account = accounts[owner];
         if (!account) continue;
         const holding = account.positions[inst.code];

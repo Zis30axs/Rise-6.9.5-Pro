@@ -4,8 +4,8 @@
  * voluntary records. No speculative NPC consent is inferred here.
  */
 import type { BandLeader } from './livehouse';
-export type SocialOwner = 'soyo' | 'sakiko' | 'emma' | 'renako';
-export const SOCIAL_OWNERS = ['soyo','sakiko','emma','renako'] as const;
+export type SocialOwner = 'soyo' | 'sakiko' | 'emma' | 'renako' | 'custom';
+export const SOCIAL_OWNERS = ['soyo','sakiko','emma','renako','custom'] as const;
 export type AdvisorSeat = 'music' | 'social' | 'operations';
 export interface SocialCircle {
   id: string;

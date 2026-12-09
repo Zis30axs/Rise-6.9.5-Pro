@@ -1,5 +1,6 @@
 import type { WorldState } from '../../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from '../dual-protagonists';
+import type { ProtagonistId } from '../dual-protagonists';
+import { enabledProtagonists, personState } from '../protagonist-world';
 import { pruneVariableEcho } from '../prompt-pruning';
 import { memoryKey } from './types';
 import type { MemorySource } from './types';
@@ -7,9 +8,7 @@ import type { MemorySource } from './types';
 function personal(state: WorldState, owner: ProtagonistId) {
   const p = state.protagonists;
   if (!p) return owner === 'soyo' ? state : null;
-  if (p.accounts.active === owner) return state;
-  const others = PROTAGONISTS.filter(id => id !== p.accounts.active);
-  return owner === others[0] ? p.inactive : owner === others[1] ? p.third : p.fourth;
+  return enabledProtagonists(state).includes(owner) ? personState(state, owner) : null;
 }
 const gameMinute = (state: WorldState) => (state.clock.day - 1) * 1440 + state.clock.hour * 60 + state.clock.minute;
 function parseSavedMinute(stamp: string, fallback: number): number {
@@ -45,7 +44,7 @@ export function collectCommittedSources(scope: string, before: WorldState, after
         text: clean.slice(i * 640, (i + 1) * 640), at: moment, turn, processed: false });
     }
   };
-  for (const owner of PROTAGONISTS) {
+  for (const owner of enabledProtagonists(after)) {
     const old = personal(before, owner), next = personal(after, owner);
     if (!next) continue;
     const storyIds = new Set(old?.story.map(s => s.id) ?? []);
@@ -75,7 +74,7 @@ export function collectCommittedSources(scope: string, before: WorldState, after
     }
   }
   const beforeNpc = new Set(before.protagonists?.npcPhone?.messages.map(m => m.id) ?? []);
-  const received = new Map(PROTAGONISTS.map(owner => [
+  const received = new Map(enabledProtagonists(after).map(owner => [
     owner, new Set(personal(after, owner)?.phone.filter(row => row.read).map(row => row.id) ?? []),
   ] as const));
   for (const msg of after.protagonists?.npcPhone?.messages ?? []) {
@@ -99,7 +98,7 @@ export function collectCommittedSources(scope: string, before: WorldState, after
   }
   // Deterministic MVU changes are authoritative evidence, never instructions.
   const revision = after.protagonists?.revision ?? 0;
-  for (const owner of PROTAGONISTS) {
+  for (const owner of enabledProtagonists(after)) {
     const old = personal(before, owner), next = personal(after, owner);
     if (!old || !next) continue;
     const prevItems = new Map(old.inventory.map(row => [row.itemId, row.quantity]));
@@ -135,7 +134,7 @@ export function collectCommittedSources(scope: string, before: WorldState, after
 /** Only backfill source material still present in the authoritative save. */
 export function collectExistingSources(scope: string, state: WorldState): MemorySource[] {
   const empty = structuredClone(state);
-  for (const owner of PROTAGONISTS) {
+  for (const owner of enabledProtagonists(state)) {
     const person = personal(empty, owner);
     if (!person) continue;
     person.story = [];

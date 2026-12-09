@@ -26,7 +26,7 @@ const weekNames = (present: ProtagonistId[]) => present.map(id => protagonistNam
             <p class="uc-week-people">{{ weekNames(event.present) }}</p>
             <p v-for="(line,i) in event.dialogue" :key="i">{{ protagonistNames[line.speaker] }}：{{ line.text }}</p>
           </section>
-          <section v-for="id in PROTAGONISTS" :key="id" class="uc-week-person">
+          <section v-for="(entry, id) in preview.draft.viewpoints" :key="id" class="uc-week-person">
             <h3>{{ protagonistNames[id] }}</h3>
             <p v-if="preview.draft.viewpoints[id].update">{{ preview.draft.viewpoints[id].update }}</p>
             <p v-if="preview.draft.viewpoints[id].next">接下来：{{ preview.draft.viewpoints[id].next }}</p>

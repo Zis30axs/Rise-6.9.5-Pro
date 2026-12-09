@@ -4,7 +4,7 @@ import type { WorldState } from '../frontend/types';
 import { pendingSmsInvitationContext, type SocialInvitationDecision } from './natural-interactions';
 import { agendaTargetProtagonist, appointmentForSms, type SocialAgendaDraft } from './social-agenda';
 import { getSceneContext } from './scene-context';
-import { activeProtagonist, gameMinute, otherProtagonist, personState, protagonistNames, type ProtagonistTextMessage } from './protagonist-world';
+import { activeProtagonist, gameMinute, otherProtagonist, personState, protagonistName, protagonistNames, type ProtagonistTextMessage } from './protagonist-world';
 import { mainStoryEntries } from './phone-scene';
 import { gameCalendar } from './game-calendar';
 import { selectPromptJournal, selectPromptStory } from './prompt-pruning';
@@ -58,9 +58,9 @@ export function phoneReplyContext(state: WorldState, messageId: string) {
   }
   return {
     task: 'reply_to_received_sms',
-    actor: { id: actor, name: protagonistNames[actor],
+    actor: { id: actor, name: protagonistName(state, actor),
       profile: actorProfile?.summary ?? null },
-    sender: { id: sender, name: protagonistNames[sender],
+    sender: { id: sender, name: protagonistName(state, sender),
       profile: peer?.summary ?? null,
       bond: peer ? affinityRelation(peer.affinity, contactRelationNote(peer)) : null },
     message: smsForPrompt(source),

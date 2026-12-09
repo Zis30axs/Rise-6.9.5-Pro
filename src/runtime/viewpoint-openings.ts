@@ -17,6 +17,7 @@ function openingPeriod(clock: Clock): OpeningPeriod {
 // Each opening belongs to one character's personal story; these are not
 // shared memories or automatically witnessed events.
 const openingPlaces: Record<ProtagonistId, string> = {
+  custom: '神田川沿岸的单身公寓',
   soyo: '校园南门',
   sakiko: '目白台',
   emma: '杂司谷住宅区',
@@ -24,6 +25,7 @@ const openingPlaces: Record<ProtagonistId, string> = {
 };
 
 const openingProse: Record<ProtagonistId, (period: OpeningPeriod) => string> = {
+  custom: () => '门钥匙放在小桌上，窗外是神田川沿岸的街景。',
   soyo: period => [
     "贝斯包的背带卡在衬衫领口，把后颈捂得发潮。",
     {
@@ -124,6 +126,7 @@ const openingProse: Record<ProtagonistId, (period: OpeningPeriod) => string> = {
 };
 
 const openingJournalText: Record<ProtagonistId, string> = {
+  custom: '在神田川沿岸的单身公寓开始生活。',
   soyo: '在校园南门思考接下来的安排：联系乐队同伴，或先独自走走。',
   sakiko: '人在目白台，带着乐谱，还没有决定下一步的行程。',
   emma: '人在与雪同住的公寓附近，想回去看看雪，也想留一点时间给自己。',

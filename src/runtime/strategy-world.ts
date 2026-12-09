@@ -4,7 +4,7 @@ import { gymTrainingProgress, REGULAR_TRAINING_ID } from './neighborhood-gym';
 import { adjustEnergy } from './energy';
 import { emptyLivehouseVisit, INSTRUMENT_SKILL_CAP } from './livehouse-visit';
 import { advisorDecisionAdjustments, strategyExternalModifiersByOwner } from './npc-traits';
-import { personState } from './protagonist-world';
+import { enabledProtagonists, personState } from './protagonist-world';
 import {
   DECISION_CATALOG, applyStrategyCommand, createGameStrategyState, parseStrategyState,
   settleStrategyState, type StrategyCommand,
@@ -91,8 +91,9 @@ export function settleStrategyWorld(before: WorldState, after: WorldState): void
 export function projectTrainingSpirits(state: WorldState): void {
   const strategy = state.protagonists?.strategy;
   if (!strategy) return;
-  for (const owner of PROTAGONISTS) {
+  for (const owner of enabledProtagonists(state)) {
     const profile = strategy.people[owner];
+    if (!profile) continue;
     const progress = gymTrainingProgress(state, owner);
     const existing = profile.spirits.find(row => row.id === REGULAR_TRAINING_ID);
     if (!progress.active && !existing) continue;

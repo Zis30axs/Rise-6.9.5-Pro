@@ -1,5 +1,5 @@
 import type { WorldAction, WorldState } from '../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { PROTAGONISTS, isProtagonistId, type ProtagonistId } from './dual-protagonists';
 import { getStoreItem, INVENTORY_ITEM_LIMIT } from './convenience-store';
 import { cafeSpecialIds } from './margo-cafe-menu';
 import { INTERACTION_EVENT_MAX_DAILY_OFFERS } from './interaction-event-rate';
@@ -169,10 +169,10 @@ export function parseMargoCafeState(value: unknown, clock: WorldState['clock']):
     return raw as Record<string, unknown>;
   };
   const state = exact(value, ['version', 'receipts', 'pending', 'specials']);
-  if (state.version !== 1 || !Array.isArray(state.receipts) || state.receipts.length > PROTAGONISTS.length) return fail();
+  if (state.version !== 1 || !Array.isArray(state.receipts) || state.receipts.length > PROTAGONISTS.length + 1) return fail();
   const parseReceipt = (raw: unknown): MargoCafeReceipt => {
     const row = exact(raw, ['id', 'owner', 'day', 'at', 'giverId', 'itemId']);
-    if (typeof row.owner !== 'string' || !PROTAGONISTS.includes(row.owner as ProtagonistId) || !Number.isSafeInteger(row.at) || !Number.isSafeInteger(row.day)) return fail();
+    if (typeof row.owner !== 'string' || !isProtagonistId(row.owner) || !Number.isSafeInteger(row.at) || !Number.isSafeInteger(row.day)) return fail();
     const at = row.at as number, day = row.day as number, owner = row.owner as ProtagonistId;
     if (at < 0 || at > minuteOf(clock) || day !== Math.floor(at / 1440) + 1 || day > clock.day) return fail();
     const gift = gifts.find(gift => gift.giverId === row.giverId && gift.itemId === row.itemId);
@@ -187,12 +187,12 @@ export function parseMargoCafeState(value: unknown, clock: WorldState['clock']):
   if (pending && (pending.at !== minuteOf(clock) || pending.day !== clock.day || receipts.some(row => row.owner === pending.owner && row.day >= pending.day))) return fail();
   const parseSpecial = (raw: unknown): MargoCafeSpecialPurchase => {
     const row = exact(raw, ['owner', 'day', 'itemId']);
-    if (typeof row.owner !== 'string' || !PROTAGONISTS.includes(row.owner as ProtagonistId) || !Number.isSafeInteger(row.day)) return fail();
+    if (typeof row.owner !== 'string' || !isProtagonistId(row.owner) || !Number.isSafeInteger(row.day)) return fail();
     const day = row.day as number, owner = row.owner as ProtagonistId;
     if (day < 1 || day > clock.day || typeof row.itemId !== 'string' || !cafeSpecialIds.has(row.itemId)) return fail();
     return { owner, day, itemId: row.itemId };
   };
-  const specials = Object.hasOwn(state, 'specials') ? (Array.isArray(state.specials) && state.specials.length <= PROTAGONISTS.length ? state.specials.map(parseSpecial) : fail()) : undefined;
+  const specials = Object.hasOwn(state, 'specials') ? (Array.isArray(state.specials) && state.specials.length <= PROTAGONISTS.length + 1 ? state.specials.map(parseSpecial) : fail()) : undefined;
   if (specials && new Set(specials.map(row => row.owner)).size !== specials.length) return fail();
   return { version: 1, receipts, ...(pending ? { pending } : {}), ...(specials?.length ? { specials } : {}) };
 }

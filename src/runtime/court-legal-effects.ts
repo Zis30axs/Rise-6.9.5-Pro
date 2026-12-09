@@ -1,5 +1,5 @@
 import type { WorldState } from '../frontend/types';
-import { PROTAGONISTS, PROTAGONIST_PERSON_ID_LIST, type ProtagonistId } from './dual-protagonists';
+import { PROTAGONISTS, isProtagonistId, PROTAGONIST_PERSON_ID_LIST, type ProtagonistId } from './dual-protagonists';
 import { applyPartyTransfer, protagonistNames, type TransferParty } from './protagonist-world';
 import { allResidentCast } from './npc-cast';
 
@@ -80,7 +80,7 @@ const kind = (value: unknown): CourtTermKind =>
 const party = (value: unknown): CourtParty => {
   const item=asRecord(value,['kind','id','name'],'诉讼当事人');
   if(item.kind !== 'protagonist' && item.kind !== 'npc') return fail('当事人身份');
-  if(item.kind==='protagonist' && !PROTAGONISTS.includes(item.id as ProtagonistId)) return fail('主角身份');
+  if(item.kind==='protagonist' && !isProtagonistId(item.id)) return fail('主角身份');
   return {kind:item.kind as CourtParty['kind'],id:text(item.id,100),name:text(item.name,100)};
 };
 

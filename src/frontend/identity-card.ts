@@ -1,3 +1,4 @@
+import { enabledProtagonists } from '../runtime/protagonist-world';
 import { affinityTier } from '../runtime/affinity-tiers';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import { locations } from '../runtime/model';
@@ -757,7 +758,7 @@ export const HARUNA_IDENTITY_CARD: ResidentIdentityCard = {
   mrzLine2: '0905286F3003315JPN<<<<<<<<<<TSK20250528H<<01'
 };
 
-const PROTAGONIST_CARDS: Record<ProtagonistId, ResidentIdentityCard> = {
+const PROTAGONIST_CARDS: Record<Exclude<ProtagonistId, 'custom'>, ResidentIdentityCard> = {
   soyo: SOYO_IDENTITY_CARD,
   sakiko: SAKIKO_IDENTITY_CARD,
   emma: EMMA_IDENTITY_CARD,
@@ -1924,16 +1925,33 @@ export function buildContactIdentityCard(
   };
 }
 
+function playableIdentityCard(state: WorldState, id: ProtagonistId): ResidentIdentityCard {
+  if (id !== 'custom') return PROTAGONIST_CARDS[id];
+  const profile = state.protagonists?.customProfile;
+  const name = profile?.name ?? '自定义主角';
+  return {
+    id: 'protagonist-custom', personId: 'protagonist-custom', name, nativeName: name, romanizedName: '',
+    gender: '未填写', birthDate: '未填写', zodiac: '未填写', bloodType: '未填写', cardSerial: '—',
+    municipality: '东京', authorityLabel: '角色资料', categoryBadge: '自定义主角',
+    schoolOrAffiliation: '未登记', gradeOrTitle: '未登记', studentNo: '—',
+    residenceAddress: '神田川沿岸 · 单身公寓', anchorZoneId: 'city-park', anchorZoneLabel: '神田川沿岸',
+    anchorSpotDetail: '单身公寓', issueDate: '—', expiryDate: '—', phoneDisplay: '个人手机',
+    appaPayHandle: 'custom', familySummary: '未登记', signatureText: name, quote: '',
+    traits: [], bonds: [], endorsements: [], bioParagraphs: profile?.description ? [profile.description] : [],
+    mrzLine1: '', mrzLine2: '',
+  };
+}
+
 export function getIdentityCardCatalog(
   state: WorldState,
   activeProtagonist: ProtagonistId = 'soyo'
 ): ResidentIdentityCard[] {
   const orderedProtagonists: ProtagonistId[] = [
     activeProtagonist,
-    ...(['soyo', 'sakiko', 'emma', 'renako'] as ProtagonistId[]).filter((id) => id !== activeProtagonist)
+    ...enabledProtagonists(state).filter((id) => id !== activeProtagonist)
   ];
   const list: ResidentIdentityCard[] = [
-    ...orderedProtagonists.map((id) => PROTAGONIST_CARDS[id] ?? SOYO_IDENTITY_CARD)
+    ...orderedProtagonists.map((id) => playableIdentityCard(state, id))
   ];
 
   const seenNames = new Set(list.map((item) => item.name));
@@ -1956,7 +1974,7 @@ export function resolveIdentityCardById(
   state: WorldState,
   activeProtagonist: ProtagonistId = 'soyo'
 ): ResidentIdentityCard {
-  const defaultCard = PROTAGONIST_CARDS[activeProtagonist] ?? SOYO_IDENTITY_CARD;
+  const defaultCard = playableIdentityCard(state, activeProtagonist);
   if (!targetIdOrName) {
     return defaultCard;
   }
@@ -2013,6 +2031,7 @@ export function isCharacterInContacts(
 }
 
 const PROTAGONIST_DISPLAY_NAMES: Record<ProtagonistId, string> = {
+  custom: '自定义主角',
   soyo: '长崎素世',
   sakiko: '丰川祥子',
   emma: '樱羽艾玛',
@@ -2036,6 +2055,7 @@ export function getProtagonistBondForCard(
   const presetBond = card.bonds.find((b) => b.personId === activeProtagonist);
 
   const defaultRoleByProtagonist: Record<ProtagonistId, string> = {
+    custom: '未结识',
     soyo: '月之森旧同窗 · CRYCHIC 旧友',
     sakiko: '幼时青梅竹马 · Ave Mujica 同伴',
     emma: '学区在册学生 · 暂无深入交往',

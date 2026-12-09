@@ -3,7 +3,7 @@ import type { ProtagonistId } from './dual-protagonists';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { backgroundLifeSummary } from './background-life';
 import { pruneVariableEcho } from './prompt-pruning';
-import { activeProtagonist, otherProtagonists, personState, protagonistNames } from './protagonist-world';
+import { enabledProtagonists, protagonistName, activeProtagonist, otherProtagonists, personState, protagonistNames } from './protagonist-world';
 import { protagonistsInTalkingRange } from './world-presence';
 
 const JOURNAL_LIMIT = 100;
@@ -53,7 +53,7 @@ export function narrativeContext(state: WorldState) {
   const nearby = protagonistsInTalkingRange(state).map(person => person.protagonistId);
   const recentLife = backgroundLifeSummary(state, owner).slice(-6).map(entry => ({ ...entry, text: entry.text.slice(0, 240) }));
   const recentSources = new Set(recentLife.map(entry => sourceId(entry.id)));
-  const counterparts = nearby.map(id => ({ id, name: protagonistNames[id], locationId: state.locationId }));
+  const counterparts = nearby.map(id => ({ id, name: protagonistName(state, id), locationId: state.locationId }));
   return {
     owner,
     recentLife,
@@ -99,13 +99,13 @@ function continuityStory(story: WorldState['story'], detailed: boolean): Continu
 /** Ordinary turns keep brief continuity; named characters and authorized side stories retain full evidence. */
 export function omniscientContinuityContext(state: WorldState, focused?: ReadonlySet<ProtagonistId>) {
   if (!state.protagonists) return [];
-  return otherProtagonists(activeProtagonist(state)).map(id => {
+  return otherProtagonists(activeProtagonist(state), state).map(id => {
     const detailed = focused?.has(id) ?? true;
     const person = personState(state, id);
     const background = state.protagonists!.backgroundLife?.people[id];
     const pending = background?.pending ?? null;
     return {
-      id, name: protagonistNames[id],
+      id, name: protagonistName(state, id),
       lastCommittedPosition: {
         locationId: person.locationId,
         interior: person.interior ? { roomId: person.interior.roomId, x: person.interior.x, z: person.interior.z } : null,
@@ -175,7 +175,7 @@ function speakerId(name: string | null): ProtagonistId | null {
 export function recordProtagonistNarrative(before: WorldState, after: WorldState, reply: GeneratedStory, turnId: string): WorldState {
   if (!after.protagonists || before.story.some(entry => entry.id === turnId)) return after;
   const next: WorldState = JSON.parse(JSON.stringify(after));
-  const owner = activeProtagonist(next), others = otherProtagonists(owner);
+  const owner = activeProtagonist(next), others = otherProtagonists(owner, next);
   const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
 
   // The receiver's saved event is canonical; a remote message does not require co-location.

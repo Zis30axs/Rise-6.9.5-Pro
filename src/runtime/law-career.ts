@@ -1,5 +1,5 @@
 import type { WorldAction, WorldState } from '../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { getLocationStatus } from './location-services';
 
 /** Case results are authoritative game state. LLM prose may explain, never decide or pay them. */
@@ -123,7 +123,7 @@ export function parseLawCareerState(value: unknown): LawCareerState {
   if (root.version !== 1 || !isObject(root.owners)) throw new Error('律师存档无效：版本');
   const owners: LawCareerState['owners'] = {};
   for (const [rawOwner, raw] of Object.entries(root.owners)) {
-    if (!PROTAGONISTS.includes(rawOwner as ProtagonistId)) throw new Error('律师存档无效：人物');
+    if (!isProtagonistId(rawOwner)) throw new Error('律师存档无效：人物');
     const owner = rawOwner as ProtagonistId;
     const p = exact(raw, ['experience', 'totalPayout', 'completedCaseIds', 'active', 'lastResult'], '个人职业记录');
     if (!Array.isArray(p.completedCaseIds) || p.completedCaseIds.length > lawCases.length ||

@@ -39,6 +39,7 @@ export interface NovelInvitationPortraitFocus {
 }
 
 const protagonistAliases: Record<ProtagonistId, readonly string[]> = {
+  custom: [],
   soyo: ['长崎素世', '長崎素世', '素世', 'soyo'],
   sakiko: ['丰川祥子', '豊川祥子', '祥子', 'sakiko'],
   emma: ['樱羽艾玛', '櫻羽艾瑪', '艾玛', '艾瑪', 'emma', 'majo-emma'],

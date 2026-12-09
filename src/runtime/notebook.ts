@@ -1,5 +1,5 @@
 import type { WorldState } from '../frontend/types';
-import { activeProtagonist, otherProtagonists, protagonistNames } from './protagonist-world';
+import { activeProtagonist, otherProtagonists, protagonistName, protagonistNames } from './protagonist-world';
 import { allResidentCast } from './npc-cast';
 import {
   BOOK_THEMES,
@@ -150,8 +150,8 @@ export function notebookPeople(state: WorldState): NotebookPerson[] {
     if (person.id && person.name.trim() && !people.has(person.id)) people.set(person.id, person);
   };
   const current = activeProtagonist(state);
-  add({ id: current, name: protagonistNames[current], group: '主角' });
-  for (const id of otherProtagonists(current)) add({ id, name: protagonistNames[id], group: '主角' });
+  add({ id: current, name: protagonistName(state, current), group: '主角' });
+  for (const id of otherProtagonists(current, state)) add({ id, name: protagonistName(state, id), group: '主角' });
   for (const person of allResidentCast) add({ id: person.id, name: person.name, group: '居民' });
   for (const contact of state.contacts ?? []) {
     const id = contact.sourcePersonId || contact.id;

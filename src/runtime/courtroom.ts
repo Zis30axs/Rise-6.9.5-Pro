@@ -1,5 +1,5 @@
 import type { WorldAction, WorldState, StoryAction } from '../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { PROTAGONISTS, isProtagonistId, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, protagonistNames, resolveTransferParty } from './protagonist-world';
 import { LAW_OFFICE_ID, SHERRY_ASSIST_RATE, lawCases } from './law-career';
 import { getCourtClosureReason, getLocationStatus } from './location-services';
@@ -105,7 +105,7 @@ const whole = (value: unknown, max: number, label: string): number => {
 const category = (value: unknown): CourtCategory =>
   COURT_CATEGORIES.includes(value as CourtCategory) ? value as CourtCategory : error('案件分类');
 const protagonist = (value: unknown): ProtagonistId =>
-  PROTAGONISTS.includes(value as ProtagonistId) ? value as ProtagonistId : error('主角身份');
+  isProtagonistId(value) ? value : error('主角身份');
 const evidence = (value: unknown): CourtEvidence[] => {
   if (!Array.isArray(value) || value.length < 2 || value.length > 8) return error('证据数量');
   return value.map(raw => {
@@ -130,6 +130,7 @@ const offer = (raw: unknown): CourtOffer => {
 const courtDefendantName = (raw: string): string => {
   const normalized = (value: string) => value.toLowerCase().replace(/[\s·•._-]/g,'');
   const aliases: Record<ProtagonistId, string[]> = {
+    custom: [],
     soyo:['素世','长崎素世','soyo','protagonist-soyo'],
     sakiko:['祥子','丰川祥子','豐川祥子','sakiko','protagonist-sakiko'],
     emma:['艾玛','艾瑪','樱羽艾玛','櫻羽艾瑪','emma','majo-emma','protagonist-emma'],
@@ -261,12 +262,15 @@ export function parseCourtroom(value: unknown): CourtroomState {
   if(new Set(agreements.map(row=>row.id)).size!==agreements.length ||
     new Set(sanctions.map(row=>row.id)).size!==sanctions.length) return error('重复法律记录');
   const defaults=initialCourtCareers();
-  const careers=Object.hasOwn(root,'careers') ? obj(root.careers,[...PROTAGONISTS],'主角律师职业') : defaults;
-  const parsedCareers=Object.fromEntries(PROTAGONISTS.map(id=>[id,parseCourtCareer(careers[id])])) as Record<ProtagonistId,CourtCareer>;
+  const courtKeys = (raw: unknown) => [...PROTAGONISTS, ...(raw && typeof raw === 'object' && Object.hasOwn(raw, 'custom') ? ['custom' as const] : [])];
+  const careerKeys = courtKeys(root.careers);
+  const careers=Object.hasOwn(root,'careers') ? obj(root.careers,careerKeys,'主角律师职业') : defaults;
+  const parsedCareers=Object.fromEntries(careerKeys.map(id=>[id,parseCourtCareer(careers[id])])) as Record<ProtagonistId,CourtCareer>;
+  const knowledgeKeys = courtKeys(root.observationKnowledge);
   const rawKnowledge=Object.hasOwn(root,'observationKnowledge')
-    ? obj(root.observationKnowledge,[...PROTAGONISTS],'法庭旁听知识')
+    ? obj(root.observationKnowledge,knowledgeKeys,'法庭旁听知识')
     : Object.fromEntries(PROTAGONISTS.map(id=>[id,0]));
-  const observationKnowledge=Object.fromEntries(PROTAGONISTS.map(id=>[id,
+  const observationKnowledge=Object.fromEntries(knowledgeKeys.map(id=>[id,
     whole(rawKnowledge[id],1000000,'法庭旁听知识')])) as Record<ProtagonistId,number>;
   return { version: 1, categories, board, special, active, filing: pending, results, pendingRecaps,
     serial: whole(root.serial,1000000,'序列号'), pendingSettlement,agreements,sanctions,careers:parsedCareers,observationKnowledge };
@@ -325,7 +329,7 @@ const leaveHearing = (state: WorldState, active: CourtCase): void => {
   state.interior={roomId:LAW_OFFICE_ID,...pos,activityId:null,lastRest:null,lastStudy:null};
 };
 const enrollCareer = (state: WorldState, careers: Record<ProtagonistId,CourtCareer>, id:ProtagonistId): void => {
-  const row=careers[id];
+  const row=careers[id] ??= { enrolled: false, qualification: 'unqualified', experience: 0, earnedYen: 0, assistedCases: 0 };
   row.enrolled=true;
   if(row.qualification==='unqualified' && personState(state,id).academics?.majorId==='law')
     row.qualification='student';

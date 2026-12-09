@@ -1,7 +1,7 @@
 import { isHiddenHomeRoom } from './home-floor-plan';
 import { savedOutingLocation } from './legacy-outing-places';
 import type { StoryAction, WorldState } from '../frontend/types';
-import { PROTAGONISTS, PROTAGONIST_PERSON_IDS, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, PROTAGONISTS, PROTAGONIST_PERSON_IDS, type ProtagonistId } from './dual-protagonists';
 import { novelScenePlaces } from './campus-interiors';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { sceneLocationId } from './scene-context';
@@ -14,6 +14,7 @@ export const protagonistHomeRooms: Readonly<Record<ProtagonistId, string>> = Obj
   sakiko: 'toyokawa-house',
   emma: 'emma-yuki-home',
   renako: 'amaori-family-home',
+  custom: 'majo-studio',
 });
 
 export type SocialInvitationDecision = 'accepted' | 'declined' | 'deferred';
@@ -71,7 +72,7 @@ function str(value: unknown, length: number, message: string): string {
   return value;
 }
 function actor(value: unknown): ProtagonistId {
-  if (!PROTAGONISTS.includes(value as ProtagonistId)) return invalid('主角 ID');
+  if (!isProtagonistId(value)) return invalid('主角 ID');
   return value as ProtagonistId;
 }
 

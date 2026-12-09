@@ -1,6 +1,6 @@
 import type { StoryAction, WorldState } from '../frontend/types';
 import { INVENTORY_ITEM_LIMIT, MUTSUMI_CUCUMBER_ITEM_ID, getStoreItem } from './convenience-store';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, type ProtagonistId } from './dual-protagonists';
 import { resolveNpcTraits } from './npc-traits';
 import { worldSceneRoster } from './world-presence';
 
@@ -67,7 +67,7 @@ export function parseNpcGiftDailyState(value: unknown): NpcGiftDailyState {
   if (entries.length > MAX_NPC_GIFT_DAILY_RECORDS) fail('records 数量');
   const parsed: Record<string, NpcDailyGiftRecord> = {};
   for (const [key, rawRow] of entries) {
-    if (!/^(soyo|sakiko|emma|renako):[a-z0-9-]+:[a-z0-9_-]+$/.test(key)) fail(`记录键 ${key}`);
+    if (!/^(soyo|sakiko|emma|renako|custom):[a-z0-9-]+:[a-z0-9_-]+$/.test(key)) fail(`记录键 ${key}`);
     if (!rawRow || typeof rawRow !== 'object' || Array.isArray(rawRow)) fail(`${key} 条目`);
     const row = rawRow as Record<string, unknown>;
     const rowKeys = Object.keys(row);
@@ -103,7 +103,7 @@ export function npcDailyGiftDraw(
 
 function activeOwner(state: WorldState): ProtagonistId {
   const active = state.protagonists?.accounts.active;
-  return active && PROTAGONISTS.includes(active) ? active : 'soyo';
+  return active && isProtagonistId(active) ? active : 'soyo';
 }
 
 function findMutsumiTalkableContact(state: WorldState) {

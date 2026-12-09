@@ -10,8 +10,8 @@ export const MUTSUMI_OWNER_ID = 'bang-mutsumi' as const;
 export type StrategyOwner = 'soyo' | 'sakiko' | 'emma' | 'renako' | (string & {});
 const DEFAULT_OWNERS = ['soyo', 'sakiko', 'emma', 'renako'] as const;
 export const PLAYABLE_STRATEGY_OWNERS = DEFAULT_OWNERS;
-export function isPlayableStrategyOwner(owner: StrategyOwner): owner is (typeof DEFAULT_OWNERS)[number] {
-  return (DEFAULT_OWNERS as readonly string[]).includes(owner);
+export function isPlayableStrategyOwner(owner: StrategyOwner): owner is (typeof DEFAULT_OWNERS)[number] | 'custom' {
+  return owner === 'custom' || (DEFAULT_OWNERS as readonly string[]).includes(owner);
 }
 export type Condition =
   | { always: boolean }
@@ -313,7 +313,7 @@ const permittedFlags = new Set<string>(STRATEGY_FLAGS);
 const permittedStats = new Set<string>(STRATEGY_STATS);
 /** Bounded namespaced facts let story authors invent minor personal developments. */
 export const strategyLocalKey = (key: string, owner?: StrategyOwner): boolean =>
-  /^focus:(soyo|sakiko|emma|renako):[a-z][a-z0-9_]{0,31}$/.test(key) &&
+  /^focus:(soyo|sakiko|emma|renako|custom):[a-z][a-z0-9_]{0,31}$/.test(key) &&
   (!owner || key.startsWith(`focus:${owner}:`));
 const MAX_DYNAMIC_KEYS = 32;
 const MAX_MINUTE = 525599999;
@@ -378,10 +378,11 @@ export function parseStrategyState(raw: unknown, at: number): StrategyState {
   }
   const rawPeopleObj = s.people && typeof s.people === 'object' && !Array.isArray(s.people)
     ? s.people as Record<string, unknown> : fail('人物');
-  if (Object.keys(rawPeopleObj).some(key => !STRATEGY_OWNERS.includes(key))
+  const cast = Object.hasOwn(rawPeopleObj, 'custom') ? [...STRATEGY_OWNERS, 'custom'] : STRATEGY_OWNERS;
+  if (Object.keys(rawPeopleObj).some(key => !cast.includes(key))
     || DEFAULT_OWNERS.some(key => !Object.hasOwn(rawPeopleObj, key))) fail('人物 字段');
   const people = {} as Record<StrategyOwner, StrategyPerson>;
-  for (const owner of STRATEGY_OWNERS) {
+  for (const owner of cast) {
     if (!Object.hasOwn(rawPeopleObj, owner)) {
       people[owner] = personDefault(owner, 'auto');
       continue;
@@ -440,7 +441,7 @@ export function parseStrategyState(raw: unknown, at: number): StrategyState {
     const row = record(rawHistory,['id','at','owner','kind','subject',...(hasNote?['note']:[])],'历史条目');
     const id=identifier(row.id,'历史 ID'), subject=identifier(row.subject,'历史对象');
     const owner = row.owner;
-    if (!STRATEGY_OWNERS.some(value=>value===owner) || !kinds.has(String(row.kind))) fail('历史身份');
+    if (!cast.some(value=>value===owner) || !kinds.has(String(row.kind))) fail('历史身份');
     if (hasNote && (typeof row.note !== 'string' || !row.note.trim() || row.note.length > 180)) fail('历史注记');
     return { id, at: boundedInt(row.at,0,cursor,'历史时间'), owner: owner as StrategyOwner, kind: row.kind as StrategyHistory['kind'], subject, ...(hasNote?{ note: row.note as string }: {}) };
   });
@@ -578,7 +579,7 @@ function finishFocus(state:StrategyState,owner:StrategyOwner,kind:'complete'|'by
 }
 export function applyStrategyCommand(state: StrategyState,command:StrategyCommand,requestId:string):StrategyState {
   const id=identifier(requestId,'请求 ID'), encoded=JSON.stringify(command);
-  if (encoded.length>500 || !STRATEGY_OWNERS.includes(command.owner) || !isPlayableStrategyOwner(command.owner)) fail('命令参数');
+  if (encoded.length>500 || !Object.hasOwn(state.people, command.owner) || !isPlayableStrategyOwner(command.owner)) fail('命令参数');
   const schema: Record<StrategyCommand['type'], string[]> = {
     set_control: ['type','owner','controller','includeInPrompt'],
     start_focus: ['type','owner','focusId'],
@@ -627,7 +628,7 @@ export function settleStrategyState(input: StrategyState, end: number, externalM
     if (++iterations > limit) fail('事件结算超过安全上限');
     state.cursor = at;
     // Expiry happens at the exact game minute, not after a long overnight step.
-    for (const owner of STRATEGY_OWNERS) {
+    for (const owner of Object.keys(state.people)) {
       const p = state.people[owner];
       for (const spirit of [...p.spirits]) if (spirit.expiresAt !== null && spirit.expiresAt <= at) {
         p.spirits = p.spirits.filter(x => x.id !== spirit.id);
@@ -637,7 +638,7 @@ export function settleStrategyState(input: StrategyState, end: number, externalM
     // Resolve same-minute completion/cancellation dependencies before time advances.
     for (let attempt = 0; attempt < FOCUS_CATALOG.length + 2; attempt++) {
       let changed = false;
-      for (const owner of STRATEGY_OWNERS) {
+      for (const owner of Object.keys(state.people)) {
         const p = state.people[owner], context = { state, owner, at };
         if (p.active) {
           const def = focusById.get(p.active.id)!;
@@ -663,7 +664,7 @@ export function settleStrategyState(input: StrategyState, end: number, externalM
     if (at === end) break;
     let nextAt = end;
     const rates = new Map<StrategyOwner, number>();
-    for (const owner of STRATEGY_OWNERS) {
+    for (const owner of Object.keys(state.people)) {
       const p = state.people[owner];
       for (const spirit of p.spirits) if (spirit.expiresAt !== null && spirit.expiresAt > at)
         nextAt = Math.min(nextAt, spirit.expiresAt);
@@ -688,7 +689,7 @@ export function settleStrategyState(input: StrategyState, end: number, externalM
     }
     at = nextAt;
     state.cursor = at;
-    for (const owner of STRATEGY_OWNERS) {
+    for (const owner of Object.keys(state.people)) {
       const focus = state.people[owner].active;
       if (focus && focus.progress >= focusById.get(focus.id)!.durationMinutes)
         finishFocus(state, owner, 'complete', at);

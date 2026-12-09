@@ -96,6 +96,7 @@ export interface MapAvatarIdentity {
   personId?: string | null;
   portraitId?: CharacterPortraitId | null;
   protagonistId?: ProtagonistId | null;
+  customAvatar?: string;
 }
 
 export type MapAvatarAsset =
@@ -105,6 +106,10 @@ export type MapAvatarAsset =
 
 /** Only an identity-confirmed sprite (or that pedestrian's saved generic appearance) may appear as a map avatar. */
 export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHeadshot = false): MapAvatarAsset | null {
+  if (person.protagonistId === 'custom') {
+    return person.customAvatar && /^User%20Avatars\/[A-Za-z0-9%_.~()'!-]+\.(?:png|jpe?g|webp|gif|avif)$/i.test(person.customAvatar)
+      ? { kind: 'headshot', src: person.customAvatar } : null;
+  }
   // Stable world IDs take precedence over renamed contact labels.
   if (person.personId?.startsWith('bang-') && Object.hasOwn(personIdHeadshotAliases, person.personId)) {
     person = { ...person, name: person.personId };

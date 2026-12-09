@@ -13,7 +13,7 @@ export const STORY_RECORD_LIMIT = STORY_REPLY_LIMIT * 2 + STORY_AUXILIARY_LIMIT;
 export function retainStoryHistory<T extends WorldState['story'][number]>(rows: readonly T[]): T[] {
   const kept = new Set<number>();
   const openingIndex = rows.findIndex(row => row.role === 'assistant'
-    && /^(?:opening|(?:soyo|sakiko|emma|renako)-opening)$/.test(row.id));
+    && /^(?:opening|(?:soyo|sakiko|emma|renako|custom)-opening)$/.test(row.id));
   const auxiliaryBudget = STORY_AUXILIARY_LIMIT - (openingIndex >= 0 ? 1 : 0);
   let replies = 0;
   let auxiliary = 0;

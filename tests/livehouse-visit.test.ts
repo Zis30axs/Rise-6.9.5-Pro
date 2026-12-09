@@ -122,7 +122,7 @@ describe('live house tickets and practice rooms', () => {
     const watched = inside(17, 0);
     watched.livehouseVisit = {
       watched: [{ owner: 'soyo', showId: 'd4-1800' }],
-      skill: { soyo: 0, sakiko: 0, emma: 0, renako: 0 },
+      skill: { soyo: 0, sakiko: 0, emma: 0, renako: 0, custom: 0 },
     };
     const quote = getLocationServiceQuote(parseState(JSON.parse(JSON.stringify(watched))), 'livehouse-watch-1800');
     expect(quote.blockedCode).toBe('already_watched');

@@ -32,7 +32,7 @@ export interface IdentityCardTraitHint {
   bioParagraphs?: readonly string[];
 }
 const OWNER:Record<string,ProtagonistId>={soyo:'soyo',sakiko:'sakiko',emma:'emma',renako:'renako'};
-const PERSON:Record<ProtagonistId,string>={soyo:'protagonist-soyo',sakiko:'protagonist-sakiko',emma:'majo-emma',renako:'watanare-renako'};
+const PERSON:Record<ProtagonistId,string>={soyo:'protagonist-soyo',sakiko:'protagonist-sakiko',emma:'majo-emma',renako:'watanare-renako',custom:'protagonist-custom'};
 const seats:Record<string,string>={...ADVISOR_SEAT_LABELS};
 export function identityStrategyDossier(cardId:string,personId:string,state:WorldState,card?:IdentityCardTraitHint){
  const owner=OWNER[cardId]??OWNER[personId]??null, keys=new Set([cardId,personId,...(owner?[PERSON[owner]]:[])]);

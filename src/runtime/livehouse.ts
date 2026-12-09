@@ -1,5 +1,5 @@
 import type { WorldState, WorldAction } from '../frontend/types';
-import { PROTAGONISTS, protagonistForPerson, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, PROTAGONISTS, protagonistForPerson, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, gameMinute, personState, protagonistNames, applyPhoneReply } from './protagonist-world';
 import { applyNpcPhoneCommand, applyNpcPhoneReply, npcPhoneReplyContext } from './npc-phone';
 import { phoneReplyContext } from './phone-reply';
@@ -43,7 +43,7 @@ const ident = (x: unknown): string => typeof x === 'string' && /^[A-Za-z0-9][\w:
 const text = (x: unknown, max = 80): string => typeof x === 'string' && !!x.trim() && x.length <= max && !/[\u0000-\u001f]/.test(x) ? x.trim() : fail('请填写有效名称或回复');
 const replyText = (x: unknown): string => typeof x === 'string' && !!x.trim() && x.length <= 1000 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x) ? x.trim() : fail('邀请回复正文无效');
 const num = (x: unknown, min = 0, max = 525599999): number => typeof x === 'number' && Number.isSafeInteger(x) && x >= min && x <= max ? x : fail('时间或能力数值无效');
-const who = (x: unknown): ProtagonistId => PROTAGONISTS.includes(x as ProtagonistId) ? x as ProtagonistId : fail('主角无效');
+const who = (x: unknown): ProtagonistId => isProtagonistId(x) ? x : fail('主角无效');
 const role = (x: unknown): MusicRole => MUSIC_ROLES.includes(x as MusicRole) ? x as MusicRole : fail('请选择成员分工');
 const roleList = (x: unknown): MusicRole[] => {
   if (!Array.isArray(x) || !x.length || x.length > MUSIC_ROLES.length) fail('成员分工无效');

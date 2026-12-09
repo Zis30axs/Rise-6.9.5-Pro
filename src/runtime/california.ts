@@ -142,7 +142,7 @@ export interface CaliforniaState {
   claims: Partial<Record<ProtagonistId, number>>;
 }
 
-const owners = ['soyo', 'sakiko', 'emma', 'renako'] as const;
+const owners = ['soyo', 'sakiko', 'emma', 'renako', 'custom'] as const;
 export function parseCaliforniaState(value: unknown): CaliforniaState {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('存档格式无效：加州交易记录。');
   const row = value as Record<string, unknown>;

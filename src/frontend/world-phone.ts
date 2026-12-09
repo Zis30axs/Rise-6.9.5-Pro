@@ -4,7 +4,7 @@ import { npcPeekPeople, npcPhoneView } from '../runtime/npc-phone';
 import type { WorldAction, WorldState } from './types';
 import { smsReadReceipt } from '../runtime/phone-sms';
 import { savedPhonePerspectives, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
-import { activeProtagonist, defaultPhoneAppearance, enableProtagonists, gameMinute, otherProtagonist, otherProtagonists, personState, phoneAccess, protagonistNames, type PhoneCommand } from '../runtime/protagonist-world';
+import { activeProtagonist, defaultPhoneAppearance, enableProtagonists, gameMinute, otherProtagonist, otherProtagonists, personState, phoneAccess, protagonistName, protagonistNames, type PhoneCommand } from '../runtime/protagonist-world';
 import { locations } from '../runtime/model';
 import { gameCalendar, gameDayFromISO, registrationNotice } from '../runtime/game-calendar';
 import { resolveWeather, weatherNarrative } from '../runtime/weather';
@@ -88,7 +88,7 @@ export function createWorldPhoneApi(options: {
     // Detach only the public projection, never hand out a mutable reference to a committed save.
     return structuredClone({
       binding: JSON.stringify([options.session, active]), revision: p.revision,
-      active, owner, name: protagonistNames[owner], now: gameMinute(s), clock: s.clock,
+      active, owner, name: protagonistName(enabled, owner), now: gameMinute(s), clock: s.clock,
       calendarDate: gameCalendar(s.clock.day), weather: weatherNarrative(resolveWeather(s)), reporting: registrationNotice(s.clock.day),
       deviceId: p.accounts.people[owner].deviceId, appearance: d.appearance ?? defaultPhoneAppearance(owner),
       locationId: person.locationId, theme: p.accounts.people[owner].theme,
@@ -119,7 +119,7 @@ export function createWorldPhoneApi(options: {
       deliveryFee: TOKYO_DELIVERY_FEE,
       destinations: locations.map(({id,name})=>({id,name})),
       other: {id:otherProtagonist(active),name:protagonistNames[otherProtagonist(active)],...phoneAccess(enabled,otherProtagonist(active))},
-      others: otherProtagonists(active).map(id => ({id, name: protagonistNames[id], ...phoneAccess(enabled, id)})),
+      others: otherProtagonists(active, enabled).map(id => ({id, name: protagonistName(enabled, id), ...phoneAccess(enabled, id)})),
     });
   };
   const listeners=new Set<() => void>();
