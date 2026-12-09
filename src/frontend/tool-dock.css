@@ -1,4 +1,4 @@
-/* 5-Entry Navigation Rail (Desktop > 760px) & Bottom Bar (Mobile <= 760px) */
+/* Persistent Navigation Rail (Desktop > 760px) & Bottom Bar (Mobile <= 760px) */
 .uc-shell .tool-dock,
 .uc-shell .tool-dock.tool-dock-collapsible {
   position:absolute; right:0; top:0; bottom:0; width:var(--rail, 80px); z-index:85;
@@ -74,6 +74,13 @@
   flex:none; width:100%; min-width:44px; min-height:60px; padding:8px 4px;
   flex-direction:column; gap:5px; border:1px solid rgba(236,229,214,.1); border-radius:12px;
   background:rgba(255,255,255,.03); color:#ece5d6; font-size:12px;
+}
+
+@media (min-width:761px) and (max-height:430px) {
+  .uc-shell .tool-dock.tool-dock-collapsible { padding-block:6px; }
+  .tool-dock-shortcuts { gap:2px; }
+  .uc-shell .tool-dock .tool-dock-shortcuts > button { min-height:44px; padding-block:5px; gap:2px; }
+  .uc-shell .tool-dock .tool-dock-shortcuts > .phone-launcher { min-height:48px; margin-bottom:2px; }
 }
 
 /* Mobile Fixed Bottom Bar (<= 760px) */

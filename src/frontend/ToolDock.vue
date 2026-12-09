@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Panel extends string">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type CSSProperties } from 'vue';
 
-const PRIMARY_IDS = new Set(['story', 'map', 'phone', 'route', 'me', 'notebook', 'stock']);
+const PRIMARY_IDS = new Set(['story', 'map', 'phone', 'route', 'inventory', 'me', 'notebook', 'stock']);
 
 const props = defineProps<{
   items: readonly { id: Panel; title: string; path: string; badge?: number }[];
@@ -105,6 +105,7 @@ defineExpose({ close });
           'is-active': active === item.id,
         }"
         :data-nav-item="item.id"
+        :data-inventory-entry="item.id === 'inventory' ? '' : undefined"
         :data-notebook-entry="item.id === 'notebook' ? '' : undefined"
         :data-stock-entry="item.id === 'stock' ? '' : undefined"
         :aria-label="item.title" :aria-pressed="active === item.id"
@@ -145,7 +146,7 @@ defineExpose({ close });
     <div v-if="expanded && secondary.length" :id="menuId" ref="menu" class="tool-dock-menu" :style="menuStyle" role="group" aria-label="更多功能">
       <button v-for="item in secondary" :key="item.id" type="button" :aria-label="item.title" :aria-pressed="active === item.id"
         :data-location-entry="item.id === 'location' ? '' : undefined" :data-invitation-entry="item.id === 'invitations' ? '' : undefined"
-        :data-inventory-entry="item.id === 'inventory' ? '' : undefined" @click="select(item.id)">
+        @click="select(item.id)">
         <span class="tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="item.path" /></svg></span>
         <span class="tool-label">{{ item.title }}</span>
       </button>

@@ -1,96 +1,123 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { live2dPack, type Live2dOutfit } from '../runtime/live2d-pack';
 import { chooseLive2dOutfit } from '../runtime/live2d-wardrobe';
-import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
-import { WARDROBE_CATEGORIES, WARDROBE_DETAIL_LABELS, type WardrobeCategory, type WardrobeDetailKey } from '../runtime/wardrobe-state';
+import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
+import {
+  WARDROBE_CATEGORIES, WARDROBE_DETAIL_LABELS, wardrobeCategory, wardrobeCategoryLabel,
+  type WardrobeCategory, type WardrobeDetailKey,
+} from '../runtime/wardrobe-state';
 import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
-const revision = ref(0);
-const filter = ref<WardrobeCategory | 'all'>('all');
-let unsubscribe: (() => void) | undefined;
-onMounted(() => { unsubscribe = live2dPack()?.subscribe(() => revision.value++); });
-onBeforeUnmount(() => unsubscribe?.());
+const api = live2dPack();
+const pack = shallowRef(api?.status());
+if (api) onScopeDispose(api.subscribe(() => { pack.value = { ...api.status() }; }));
+
 const person = computed(() => activeProtagonist(props.model.state));
-const available = computed((): Live2dOutfit[] => {
-  void revision.value;
-  const state = live2dPack()?.status();
-  if (!state?.enabled || (person.value !== 'soyo' && person.value !== 'sakiko')) return [];
-  return state.models.filter(row => row.person === person.value).sort((a,b) => a.label.localeCompare(b.label, 'zh-CN'));
+const name = computed(() => protagonistName(props.model.state, person.value));
+const supported = computed(() => person.value === 'soyo' || person.value === 'sakiko');
+const saved = computed(() => props.model.state.wardrobe?.[person.value]);
+const available = computed(() => !supported.value || !pack.value?.enabled || pack.value.hydrating
+  ? [] : pack.value.models.filter(row => row.person === person.value).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN')));
+const catalogMatch = computed(() => supported.value && saved.value?.outfitId
+  ? pack.value?.models.find(row => row.person === person.value && row.id === saved.value?.outfitId)
+  : undefined);
+const worn = computed(() => {
+  if (!available.value.length) return undefined;
+  const id = person.value;
+  if (id !== 'soyo' && id !== 'sakiko') return undefined;
+  if (saved.value?.outfitId) return available.value.find(row => row.id === saved.value?.outfitId);
+  const outfit = chooseLive2dOutfit(props.model.memoryScope, props.model.state, id, pack.value)?.outfit;
+  // A display fallback with an unrelated category is not the outfit the story recorded.
+  return saved.value?.category && !outfit?.tags.includes(saved.value.category) ? undefined : outfit;
 });
-const categories = computed(() => WARDROBE_CATEGORIES.filter(category =>
-  available.value.some(outfit => outfit.tags.includes(category.id))));
+const detailRows = computed(() => Object.entries(WARDROBE_DETAIL_LABELS).flatMap(([key, label]) => {
+  const value = saved.value?.details?.[key as WardrobeDetailKey];
+  return value ? [{ key, label, value }] : [];
+}));
+const currentCategory = computed(() => saved.value?.category ?? (worn.value ? wardrobeCategory(worn.value) : undefined));
+const currentTitle = computed(() => catalogMatch.value?.label
+  ?? (saved.value?.category ? wardrobeCategoryLabel(saved.value.category) : undefined)
+  ?? (detailRows.value.length ? '已记下的穿搭' : worn.value?.label ?? '暂无衣着记录'));
+const currentDescription = computed(() => catalogMatch.value?.description
+  ?? (!saved.value?.category && !detailRows.value.length ? worn.value?.description : undefined));
+
+const filter = ref<WardrobeCategory | 'all'>('all');
+const categories = computed(() => WARDROBE_CATEGORIES
+  .map(category => ({ ...category, count: available.value.filter(outfit => outfit.tags.includes(category.id)).length }))
+  .filter(category => category.count));
+watch([person, categories], ([newPerson, options], [oldPerson]) => {
+  if (newPerson !== oldPerson || !options.some(category => category.id === filter.value)) filter.value = 'all';
+});
 const visible = computed(() => filter.value === 'all' ? available.value :
   available.value.filter(outfit => outfit.tags.includes(filter.value)));
-const selected = computed(() => {
-  void revision.value;
-  const id = person.value;
-  if (id !== 'soyo' && id !== 'sakiko') return null;
-  return chooseLive2dOutfit(props.model.memoryScope, props.model.state, id)?.outfit.id ?? null;
+const switching = computed(() => props.model.busy || !!props.model.switchingProtagonist);
+const emptyLabel = computed(() => {
+  if (!supported.value) return '这位主角还没有可选套装。';
+  if (pack.value?.hydrating) return '正在整理衣装…';
+  if (!pack.value?.installed) return '可在设置的「附属素材」中安装 Live2D 衣装。';
+  if (!pack.value.enabled) return '可在设置的「附属素材」中启用 Live2D 衣装。';
+  return '这位主角还没有可选套装。';
 });
-const details = computed(() => props.model.state.wardrobe?.[person.value]?.details);
-const detailRows = computed(() => Object.entries(WARDROBE_DETAIL_LABELS)
-  .map(([key,label]) => ({ key, label, value: details.value?.[key as WardrobeDetailKey] ?? '未记录' })));
+const categoryLabels = (outfit: Live2dOutfit) =>
+  WARDROBE_CATEGORIES.filter(category => outfit.tags.includes(category.id)).map(category => category.label);
+
 function wear(outfit: Live2dOutfit) {
-  if (props.model.busy || outfit.id === selected.value) return;
+  if (switching.value || worn.value?.id === outfit.id || !available.value.some(row => row.id === outfit.id)) return;
   props.actions.dispatch({ type: 'wardrobe_choose', outfitId: outfit.id });
 }
 </script>
 
 <template>
   <section class="uc-wardrobe" data-wardrobe-panel aria-label="衣柜">
-    <div class="uc-wardrobe-heading"><h2>衣柜</h2><small>{{ protagonistNames[person] }}的衣装</small></div>
-    <template v-if="available.length">
-      <p class="uc-wardrobe-note">选择穿搭后会保留到下一次换装；故事里的衣着变化也会更新记录。</p>
-      <label class="uc-wardrobe-filter">查看类别
-        <select v-model="filter" aria-label="筛选衣装类别">
-          <option value="all">全部衣装（{{ available.length }}）</option>
-          <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.label }}</option>
-        </select>
-      </label>
-      <div class="uc-wardrobe-options">
-        <article v-for="outfit in visible" :key="outfit.id" class="uc-wardrobe-item" :class="{ chosen: selected === outfit.id }">
-          <div><strong>{{ outfit.label }}</strong><p>{{ outfit.description }}</p></div>
-          <button type="button" :disabled="model.busy || selected === outfit.id" @click="wear(outfit)">
-            {{ selected === outfit.id ? '当前穿着' : '换上这套' }}
-          </button>
-        </article>
+    <header class="uc-wardrobe-heading">
+      <div><h2>衣柜</h2><p>{{ name }}</p></div>
+      <span v-if="available.length" class="uc-wardrobe-count">{{ available.length }} 套衣装</span>
+    </header>
+
+    <article class="uc-wardrobe-current" data-wardrobe-current :data-category="currentCategory">
+      <div class="uc-wardrobe-current-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M13.4 10a2.6 2.6 0 1 1 4.7 1.5c-.8 1-2.1 1.4-2.1 3.1v1l10.3 6.2a1.2 1.2 0 0 1-.6 2.2H6.3a1.2 1.2 0 0 1-.6-2.2L16 15.6" /></svg>
       </div>
-    </template>
-    <p v-else class="uc-wardrobe-note">当前没有可用的 Live2D 换装资源。角色仍可在故事中更换衣着。</p>
-    <details class="uc-wardrobe-details">
-      <summary>衣着细节</summary>
-      <dl>
-        <div v-for="row in detailRows" :key="row.key">
-          <dt>{{ row.label }}</dt><dd>{{ row.value }}</dd>
+      <div class="uc-wardrobe-current-copy">
+        <p class="uc-wardrobe-kicker">当前穿着</p>
+        <h3>{{ currentTitle }}</h3>
+        <p v-if="currentDescription" class="uc-wardrobe-description">{{ currentDescription }}</p>
+      </div>
+      <details v-if="detailRows.length" class="uc-wardrobe-details">
+        <summary>衣着细节</summary>
+        <dl>
+          <div v-for="row in detailRows" :key="row.key">
+            <dt>{{ row.label }}</dt><dd>{{ row.value }}</dd>
+          </div>
+        </dl>
+      </details>
+    </article>
+
+    <div class="uc-wardrobe-shelf">
+      <h3>可选衣装</h3>
+      <template v-if="available.length">
+        <div v-if="categories.length" class="uc-wardrobe-filters" role="group" aria-label="筛选衣装">
+          <button type="button" :aria-pressed="filter === 'all'" data-wardrobe-filter="all" @click="filter = 'all'">全部 <small>{{ available.length }}</small></button>
+          <button v-for="category in categories" :key="category.id" type="button" :aria-pressed="filter === category.id" :data-wardrobe-filter="category.id" @click="filter = category.id">{{ category.label }} <small>{{ category.count }}</small></button>
         </div>
-      </dl>
-    </details>
+        <div class="uc-wardrobe-options">
+          <article v-for="outfit in visible" :key="outfit.id" class="uc-wardrobe-item" :data-wardrobe-outfit="outfit.id"
+            :class="{ 'is-worn': worn?.id === outfit.id }" :data-category="wardrobeCategory(outfit)">
+            <div class="uc-wardrobe-item-tags">
+              <span v-for="label in categoryLabels(outfit)" :key="label">{{ label }}</span>
+            </div>
+            <h4>{{ outfit.label }}</h4>
+            <p v-if="outfit.description" class="uc-wardrobe-description">{{ outfit.description }}</p>
+            <div class="uc-wardrobe-item-action">
+              <span v-if="worn?.id === outfit.id" class="uc-wardrobe-worn">当前款式</span>
+              <button v-else type="button" :disabled="switching" :aria-label="outfit.label + '，换上这套'" @click="wear(outfit)">换上这套</button>
+            </div>
+          </article>
+        </div>
+      </template>
+      <p v-else class="uc-wardrobe-empty" data-wardrobe-empty>{{ emptyLabel }}</p>
+    </div>
   </section>
 </template>
-
-<style scoped>
-.uc-wardrobe { margin: 12px 0; border: 1px solid rgba(184,166,130,.35); border-radius: 12px; padding: 14px; color: inherit; }
-.uc-wardrobe-heading { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; }
-.uc-wardrobe-heading h2 { margin: 0; font-size: 1.05rem; }
-.uc-wardrobe-heading small, .uc-wardrobe-note { opacity: .8; }
-.uc-wardrobe-note { margin: 8px 0 12px; font-size: .86rem; line-height: 1.6; }
-.uc-wardrobe-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: .9rem; }
-.uc-wardrobe-filter select { min-width: 0; max-width: 100%; padding: 7px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; }
-.uc-wardrobe-filter option { color: #222; }
-.uc-wardrobe-options { max-height: 330px; overflow-y: auto; display: grid; gap: 8px; }
-.uc-wardrobe-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid rgba(184,166,130,.35); border-radius: 10px; }
-.uc-wardrobe-item.chosen { border-color: #c49a62; }
-.uc-wardrobe-item div { min-width: 0; flex: 1; }
-.uc-wardrobe-item strong { font-size: .9rem; }
-.uc-wardrobe-item p { opacity: .78; font-size: .8rem; line-height: 1.5; margin: 5px 0 0; }
-.uc-wardrobe-item button { flex-shrink: 0; border-radius: 8px; padding: 7px 10px; border: 1px solid rgba(184,166,130,.6); background: transparent; color: inherit; font-size: .85rem; }
-.uc-wardrobe-item button:disabled { opacity: .58; }
-.uc-wardrobe-details { margin-top: 12px; }
-.uc-wardrobe-details summary { cursor: pointer; font-size: .9rem; }
-.uc-wardrobe-details dl { margin: 10px 0 0; display: grid; gap: 6px; }
-.uc-wardrobe-details dl div { display: grid; grid-template-columns: minmax(64px, 22%) 1fr; gap: 10px; font-size: .88rem; }
-.uc-wardrobe-details dt { opacity: .72; } .uc-wardrobe-details dd { margin: 0; overflow-wrap: anywhere; }
-@media (max-width: 440px) { .uc-wardrobe { padding: 10px; } .uc-wardrobe-item { align-items: flex-start; flex-direction: column; } }
-</style>

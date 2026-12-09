@@ -16,7 +16,7 @@ import { runInteraction } from './interaction-action';
 import { locations, getNovelTravelQuote } from '../runtime/model';
 import { getAcademicOverview } from '../runtime/academics';
 import { getStoreAvailability } from '../runtime/convenience-store';
-import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
+import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
 import { protagonistRecap } from '../runtime/protagonist-narrative';
 import { formatGameDate, formatGameStamp, gameCalendar } from '../runtime/game-calendar';
 import { gameCalendarOccasions, upcomingGameCalendarOccasions } from '../runtime/japan-calendar-events';
@@ -27,7 +27,7 @@ import { FOCUS_CATALOG, TRAIT_CATALOG, SPIRIT_CATALOG, createGameStrategyState }
 import { transitStops, transitVehicles } from '../runtime/transit';
 import type { ShellActions, ShellModel } from './types';
 
-export type MeTab = 'body' | 'carry' | 'rel' | 'note';
+export type MeTab = 'body' | 'carry' | 'wardrobe' | 'assets' | 'rel' | 'note';
 export type MeNoteView = 'book' | 'journal';
 
 const props = defineProps<{
@@ -46,6 +46,7 @@ const emit = defineEmits<{
   stock: [code?: string];
   notebook: [];
   notebookModeChange: [active: boolean];
+  tabChange: [tab: MeTab];
   toggleNotebookExpand: [];
   idcard: [personId: string];
   relations: [];
@@ -58,6 +59,7 @@ const emit = defineEmits<{
 }>();
 
 const tab = ref<MeTab>(props.initialTab ?? 'body');
+const panelBody = ref<HTMLElement>();
 const noteView = ref<MeNoteView>(props.initialNoteView ?? 'book');
 watch([() => props.initialTab, () => props.tabNonce], ([next]) => {
   if (next) tab.value = next;
@@ -65,11 +67,16 @@ watch([() => props.initialTab, () => props.tabNonce], ([next]) => {
 watch([() => props.initialNoteView, () => props.tabNonce], ([next]) => {
   if (next) noteView.value = next;
 });
+watch(tab, next => emit('tabChange', next), { immediate: true });
+watch([tab, () => props.tabNonce], () => {
+  if (panelBody.value) panelBody.value.scrollTop = 0;
+}, { flush: 'post' });
 const notebookActive = computed(() => tab.value === 'note' && noteView.value === 'book');
 watch(notebookActive, active => emit('notebookModeChange', active), { immediate: true });
 onBeforeUnmount(() => emit('notebookModeChange', false));
 
 const protagonist = computed(() => activeProtagonist(props.model.state));
+const displayName = computed(() => protagonistName(props.model.state, protagonist.value));
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const minute = computed(() => (props.model.state.clock.day - 1) * 1440 + props.model.state.clock.hour * 60 + props.model.state.clock.minute);
@@ -126,14 +133,16 @@ function courseTravelBlocked(locationId: string) {
   >
     <header class="pn-head">
       <h2>我</h2>
-      <span class="pn-sub">{{ protagonistNames[protagonist] }}</span>
+      <span class="pn-sub">{{ displayName }}</span>
       <div class="pn-sp"></div>
       <button type="button" class="pn-close" aria-label="关闭个人面板" @click="emit('close')">×</button>
     </header>
 
     <nav class="pn-seg" role="tablist" aria-label="个人分页">
       <button type="button" role="tab" :aria-selected="tab === 'body'" :class="{ on: tab === 'body' }" data-me-tab="body" @click="tab = 'body'">身心</button>
-      <button type="button" role="tab" :aria-selected="tab === 'carry'" :class="{ on: tab === 'carry' }" data-me-tab="carry" @click="tab = 'carry'">随身</button>
+      <button type="button" role="tab" :aria-selected="tab === 'carry'" :class="{ on: tab === 'carry' }" data-me-tab="carry" @click="tab = 'carry'">背包</button>
+      <button type="button" role="tab" :aria-selected="tab === 'wardrobe'" :class="{ on: tab === 'wardrobe' }" data-me-tab="wardrobe" @click="tab = 'wardrobe'">衣柜</button>
+      <button type="button" role="tab" :aria-selected="tab === 'assets'" :class="{ on: tab === 'assets' }" data-me-tab="assets" @click="tab = 'assets'">资产</button>
       <button type="button" role="tab" :aria-selected="tab === 'rel'" :class="{ on: tab === 'rel' }" data-me-tab="rel" @click="tab = 'rel'">
         关系
         <i v-if="pendingInviteCount" class="pn-cnt">{{ pendingInviteCount }}</i>
@@ -141,15 +150,15 @@ function courseTravelBlocked(locationId: string) {
       <button type="button" role="tab" :aria-selected="tab === 'note'" :class="{ on: tab === 'note' }" data-me-tab="note" @click="tab = 'note'">手账</button>
     </nav>
 
-    <div class="pn-body">
+    <div ref="panelBody" class="pn-body">
       <!-- TAB 1: 身心 -->
       <template v-if="tab === 'body'">
         <div class="me-hero">
           <div class="me-av">
-            <MapCharacterAvatar :name="protagonistNames[protagonist]" :protagonist-id="protagonist" />
+            <MapCharacterAvatar :name="displayName" :protagonist-id="protagonist" />
           </div>
           <div class="me-hero-info">
-            <div class="me-name">{{ protagonistNames[protagonist] }}</div>
+            <div class="me-name">{{ displayName }}</div>
             <div class="me-meta">{{ academicOverview ? `${academicOverview.major.name}专业` : '入学准备中' }} · {{ currentLocation.name }}</div>
             <div v-if="traits.length || spirits.length" class="me-traits">
               <span v-for="t in traits" :key="t.id" class="fp-trait">★ {{ t.title }}</span>
@@ -218,8 +227,10 @@ function courseTravelBlocked(locationId: string) {
         </details>
       </template>
 
-      <!-- TAB 2: 随身 -->
-      <template v-else-if="tab === 'carry'">
+      <InventoryPanel v-else-if="tab === 'carry'" :model="model" :actions="actions" />
+      <WardrobePanel v-else-if="tab === 'wardrobe'" :model="model" :actions="actions" />
+
+      <template v-else-if="tab === 'assets'">
         <div class="me-sec">账户与资产</div>
         <button type="button" class="me-row-card" @click="emit('phone')">
           <div class="me-rc-ic">¥</div>
@@ -256,14 +267,9 @@ function courseTravelBlocked(locationId: string) {
           </div>
           <span class="me-rc-chev">›</span>
         </button>
-
-        <WardrobePanel :model="model" :actions="actions" />
-
-        <div class="me-sec">背包物品</div>
-        <InventoryPanel :model="model" :actions="actions" />
       </template>
 
-      <!-- TAB 3: 关系 -->
+      <!-- 关系 -->
       <template v-else-if="tab === 'rel'">
         <button type="button" class="me-row-card" data-relations-entry @click="emit('relations')">
           <div class="me-rc-ic" style="color:#e3907f">⟡</div>
@@ -288,7 +294,7 @@ function courseTravelBlocked(locationId: string) {
         <SocietyPanel :model="model" :actions="actions" />
       </template>
 
-      <!-- TAB 4: 手账 -->
+      <!-- 手账 -->
       <template v-else>
         <nav class="me-note-seg" role="tablist" aria-label="手账分页">
           <button
@@ -400,7 +406,7 @@ function courseTravelBlocked(locationId: string) {
           </div>
 
           <details v-if="model.state.protagonists" class="me-fold" data-testid="protagonist-recap" :data-owner="protagonist">
-            <summary>{{ protagonistNames[protagonist] }} · 各自的日常（{{ lifeRecap.length }}）</summary>
+            <summary>{{ displayName }} · 各自的日常（{{ lifeRecap.length }}）</summary>
             <div class="me-card" style="margin-top:8px">
               <div v-for="entry in [...lifeRecap].reverse()" :key="entry.id" class="me-log">
                 <time>{{ formatGameStamp(entry.at) }}</time>

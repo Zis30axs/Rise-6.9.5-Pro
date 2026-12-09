@@ -232,11 +232,12 @@ watch(() => props.model.switchingProtagonist, pending => {
 });
 watch(currentProtagonist, protagonist => { props.model.transitArrivals = []; menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' }; });
 type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock';
-type NavId = 'story' | 'map' | 'phone' | 'route' | 'me';
+type NavId = 'story' | 'map' | 'phone' | 'route' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
 const activeWindow = ref<WindowPanel | null>(null);
 const routeInitialTab = ref<'focus' | 'decisions'>('focus');
 const meInitialTab = ref<MeTab>('body');
+const meActiveTab = ref<MeTab>('body');
 const meInitialNoteView = ref<MeNoteView>('book');
 const meTabNonce = ref(0);
 const meNotebookDocked = ref(false);
@@ -460,6 +461,7 @@ const navItems = computed((): readonly { id: NavId; title: string; path: string;
   { id: 'map', title: '地图', path: 'm3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Zm6-2v14m6-12v14' },
   { id: 'phone', title: '手机', path: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm4 17h2' },
   { id: 'route', title: '路线', path: 'M6 3v12m0 0a3 3 0 1 0 3 3m-3-3a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V6m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', badge: readyDecisionCount.value },
+  { id: 'inventory', title: '背包', path: 'M9 6V5a3 3 0 0 1 6 0v1M7 6h10a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a3 3 0 0 1 3-3Zm1 8h8v4H8Zm1-4h6' },
   { id: 'me', title: '我', path: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0', badge: pendingInviteCount.value },
 ]);
 const activeNavId = computed<NavId>(() => {
@@ -468,7 +470,8 @@ const activeNavId = computed<NavId>(() => {
   if (w === 'map' || w === 'transit') return 'map';
   if (w === 'phone') return 'phone';
   if (w === 'route' || w === 'focus' || w === 'decisions') return 'route';
-  if (['me', 'status', 'inventory', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'idcard', 'relations'].includes(w)) return 'me';
+  if (w === 'inventory' || (w === 'me' && meActiveTab.value === 'carry')) return 'inventory';
+  if (['me', 'status', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'idcard', 'relations'].includes(w)) return 'me';
   return 'story';
 });
 function shortProtagonistName(id: ProtagonistId): string {
@@ -900,6 +903,10 @@ function selectNav(id: NavId) {
   menuOpen.value = false;
   if (id === 'story') {
     closeWindow(false);
+    return;
+  }
+  if (id === 'me' && (activeWindow.value !== 'me' || meActiveTab.value === 'carry')) {
+    openMeTab('body');
     return;
   }
   openWindow(id);
@@ -1666,7 +1673,7 @@ onBeforeUnmount(() => {
         </section>
       </div>
 
-      <!-- 5-Entry Persistent Navigation Rail (Desktop) / Bottom Bar (Mobile) -->
+      <!-- Persistent Navigation Rail (Desktop) / Bottom Bar (Mobile) -->
       <ToolDock ref="toolDock" :items="navItems" :active="activeNavId" :unread="unread" :editing="layoutEditing" @select="selectNav" />
       <span class="sr-only" role="status" aria-live="polite">{{ unread ? `手机有 ${unread} 条未读消息` : '手机没有未读消息' }}</span>
 
@@ -1873,6 +1880,7 @@ onBeforeUnmount(() => {
           @phone="openWindow('phone')"
           @stock="code => openStockWorkbench(code ?? '')"
           @notebook="openWindow('notebook')"
+          @tab-change="meActiveTab = $event"
           @notebook-mode-change="onMeNotebookModeChange"
           @toggle-notebook-expand="notebookExpanded = !notebookExpanded"
           @idcard="openIdentityCard"
