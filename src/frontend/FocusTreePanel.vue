@@ -308,7 +308,6 @@ const historyKindLabel: Readonly<Record<string, string>> = {
   spirit_expired: '精神消退',
   narrative: '剧情联动',
   major_event: '关键节点',
-  balance: '心境偏移',
 };
 const historySubjectTitles = new Map([
   ...[...FOCUS_CATALOG, ...DECISION_CATALOG, ...SPIRIT_CATALOG].map(row => [row.id, row.title] as const),
