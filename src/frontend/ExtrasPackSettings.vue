@@ -31,7 +31,7 @@ async function select(event: Event) {
 <template>
   <section class="uc-narrative-settings" aria-label="附属素材">
     <div class="uc-narrative-heading"><h2>附属素材</h2></div>
-    <p class="uc-narrative-notice">乐队角色的 Live2D 衣橱与立体沙盘可以一起安装。</p>
+    <p class="uc-narrative-notice">可以导入整合包，也可以只导入 Live2D 或立体沙盘的单独 ZIP。</p>
     <div class="uc-narrative-buttons"><button type="button" :disabled="extrasBusy || locked" @click="input?.click()">安装附属素材 ZIP</button></div>
     <input ref="input" type="file" accept=".zip,application/zip" hidden @change="select">
     <p v-if="message" class="uc-narrative-notice" role="status">{{message}}</p>

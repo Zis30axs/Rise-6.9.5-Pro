@@ -17,7 +17,7 @@ def build(lite_script: Path, output: Path) -> None:
                               '没有素材时使用缺省图像/可能无法显示模型；不联网；未经 iPhone 真机验收。')
     data['extensions']['unread_city']['immersive'].update({
         'bundle': 'lite-offline-zip-v1', 'requires_external_assets': True,
-        'resources': 'local ZIP + IndexedDB; no remote fetch', 'real_import_verified': False,
+        'resources': 'verified ZIP + IndexedDB; remote download when configured', 'real_import_verified': False,
         'assetPacks': [
             {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
             {'id': 'extras', 'archive': 'unread-city-extras.zip', 'required': False},

@@ -14,7 +14,8 @@ from pathlib import Path
 import re
 import zipfile
 
-from build_extras_pack import EXTRAS_NAME, build_extras
+from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, build_extras
+from remote_asset_config import remote_offers
 from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
 from lossy_webp import lossless_payload
 
@@ -134,9 +135,6 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     sandbox_zip, sandbox_descriptor = build_sandbox_pack()
     loader += host_bootstrap('sandbox_asset_loader.js', '__UC_SANDBOX_DESCRIPTOR__', '__UC_SANDBOX__', sandbox_descriptor)
     loader += (ROOT / 'scripts/extras_asset_loader.js').read_text(encoding='utf-8')
-    script = ('/* UNREAD_CITY_IMMERSIVE_BUNDLE LITE; extracted assets are data-only. */\n'
-              '(async function(){\n' + loader + '\nif (await __uc_lite_init__()) {\n' + compact + '\n}\n' +
-              '\n})().catch(error => console.error("[UnreadCity Lite] launch failed",error));\n')
     from io import BytesIO
     output = BytesIO()
     with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
@@ -150,11 +148,18 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     archive_bytes = output.getvalue()
     if len(archive_bytes) > MAX_ASSET_ZIP_BYTES:
         raise ValueError(f'主素材包 {len(archive_bytes):,} 字节，超过 {MAX_ASSET_ZIP_BYTES:,} 字节上限（蓝奏云单文件 100 MB）')
+    offers = remote_offers(len(archive_bytes), LIVE2D_SOURCE.stat().st_size, len(sandbox_zip))
+    remote = (ROOT / 'scripts/remote_asset_download.js').read_text(encoding='utf-8')
+    loader += '\n' + remote.replace('__UC_REMOTE_OFFERS__', json.dumps(offers, separators=(',', ':')))
+    script = ('/* UNREAD_CITY_IMMERSIVE_BUNDLE LITE; extracted assets are data-only. */\n'
+              '(async function(){\n' + loader + '\nif (await __uc_lite_init__()) {\n' + compact + '\n}\n' +
+              '\n})().catch(error => console.error("[UnreadCity Lite] launch failed",error));\n')
     report = {'status': 'offline-assets-extracted', 'fullScriptBytes': len(source.encode('utf-8')),
               'liteScriptBytes': len(script.encode('utf-8')), 'assets': len(entries),
               'extractedBytes': total, 'replacedLiteralOccurrences': occurrences,
               'manifestSha256': manifest_sha, 'zipBytes': len(archive_bytes),
-              'zipSha256': digest(archive_bytes), 'reconstructionMode': 'IndexedDB Blob URLs; no remote fetch',
+              'zipSha256': digest(archive_bytes), 'reconstructionMode': 'IndexedDB Blob URLs after pack verification',
+              'remotePackMode': 'mirror' if offers.get('core', {}).get('mirrorUrl') else 'release-link' if offers else 'local-only',
               'deviceTested': False, 'sha256Verification': 'not-required',
               'sandboxPackSha256': sandbox_descriptor['sha'], 'sandboxPackBytes': len(sandbox_zip),
               'marinaPortraitsExternalized': 4,

@@ -9,7 +9,7 @@ const __UC_LITE_FALLBACK_IMAGE__ = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAA
 const __UC_CORE_PACK__ = {
   db: __UC_LITE_DB_NAME__, sha: __UC_LITE_PACK_SHA__, entries: __UC_LITE_ENTRIES__, urls: __UC_LITE_URLS__,
   buttonId: 'unread-city-lite-import', label: '📦 安装 Lite 素材 ZIP',
-  title: '只接受本卡匹配的本地 ZIP；无网络请求。', top: '12px', width: '190px', accept: '.zip,application/zip',
+  title: '导入与本卡匹配的本地 ZIP。', top: '12px', width: '190px', accept: '.zip,application/zip',
 };
 function __UC_LITE_ASSET__(sha, mime) {
   return __UC_LITE_URLS__.get(sha) || (mime.startsWith('image/') ? __UC_LITE_FALLBACK_IMAGE__ : 'data:application/octet-stream;base64,');
@@ -194,33 +194,92 @@ function __ucPackButton(pack, installed) {
   try { host = window.parent?.document || document; void host.body; } catch { host = document; }
   if (!host.body) return;
   host.getElementById(pack.buttonId)?.remove();
+  host.getElementById(pack.buttonId + '-options')?.remove();
   if (installed) return;
-  const button = host.createElement('button');
+  const root = host.createElement('div');
+  root.id = pack.buttonId + '-options';
+  root.style.cssText = 'position:fixed;right:12px;top:' + pack.top + ';z-index:2147483646;display:grid;gap:5px;justify-items:stretch;max-width:calc(100vw - 24px);';
+  const control = node => {
+    node.style.cssText = 'background:#173b50;color:white;border:1px solid #abd3e3;border-radius:10px;padding:9px 11px;font:13px system-ui;text-align:center;';
+    root.append(node);
+    return node;
+  };
+  const button = control(host.createElement('button'));
   button.id = pack.buttonId;
   button.type = 'button';
   button.textContent = pack.label;
   button.title = pack.title;
-  button.style.cssText = 'position:fixed;right:12px;top:' + pack.top + ';z-index:2147483646;background:#173b50;color:white;border:1px solid #abd3e3;border-radius:10px;padding:9px 11px;font:13px system-ui;max-width:' + pack.width + ';';
   const input = host.createElement('input');
   input.type = 'file'; input.accept = pack.accept; input.hidden = true;
-  button.addEventListener('click', () => input.click());
-  input.addEventListener('change', async () => {
-    const file = input.files?.[0];
-    if (!file) return;
+  root.append(input);
+  const remote = globalThis.__UC_REMOTE_ASSETS__;
+  const offer = remote?.offers.core;
+  let downloadButton, cancelButton, controller, working = false;
+  const message = host.createElement('span');
+  message.setAttribute('role', 'status');
+  message.hidden = true;
+  const show = value => { message.hidden = false; message.textContent = value; };
+  if (offer?.mirrorUrl) {
+    downloadButton = control(host.createElement('button'));
+    downloadButton.type = 'button';
+    downloadButton.id = 'unread-city-core-download';
+    downloadButton.textContent = '下载并安装核心素材 · ' + (offer.bytes / 1_000_000).toFixed(1) + ' MB';
+    cancelButton = control(host.createElement('button'));
+    cancelButton.type = 'button';
+    cancelButton.textContent = '取消下载';
+    cancelButton.hidden = true;
+    cancelButton.addEventListener('click', () => controller?.abort());
+    downloadButton.addEventListener('click', () => { void install(async () => {
+      controller = new AbortController();
+      cancelButton.hidden = false;
+      try { return await remote.download('core', show, controller.signal); }
+      finally { controller = undefined; cancelButton.hidden = true; }
+    }, true); });
+    root.prepend(downloadButton);
+  }
+  if (offer?.releaseUrl) {
+    const link = control(host.createElement('a'));
+    link.href = offer.releaseUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = '用浏览器下载 ZIP';
+  }
+  control(message);
+  async function install(getFile, fromRemote = false) {
+    if (working) return;
+    working = true;
     button.disabled = true;
+    if (downloadButton) downloadButton.disabled = true;
     try {
+      const file = await getFile();
       button.textContent = '正在校验 ZIP...';
-      await __ucPackImport(file, pack, message => { button.textContent = message; });
+      await __ucPackImport(file, pack, progress => { button.textContent = progress; });
       button.textContent = '✅ 已安装，请刷新页面';
       button.title = '素材安装成功。刷新酒馆页面并重新进入角色，即可加载完整资源。';
+      message.hidden = true;
+      if (downloadButton) downloadButton.hidden = true;
     } catch (error) {
-      console.error('[UnreadCity Lite] ZIP import failed', error);
-      button.textContent = '❌ 素材包不匹配·重试';
-      button.title = error instanceof Error ? error.message : '未知错误';
-    } finally { input.value = ''; button.disabled = false; }
+      const detail = error instanceof Error ? error.message : '未知错误';
+      if (fromRemote) {
+        button.textContent = pack.label;
+        show(detail);
+      } else {
+        console.error('[UnreadCity Lite] ZIP import failed', error);
+        button.textContent = '❌ 素材包不匹配·重试';
+        button.title = detail;
+      }
+    } finally {
+      working = false; input.value = ''; button.disabled = false;
+      if (downloadButton) downloadButton.disabled = false;
+    }
+  }
+  button.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (file) void install(() => file);
   });
-  host.body.append(input, button);
-  window.addEventListener('pagehide', () => { button.remove(); input.remove(); }, {once: true});
+  host.body.append(root);
+  window.addEventListener('pagehide', () => { controller?.abort(); root.remove(); }, { once: true });
 }
 async function __uc_lite_init__() {
   let closed = false;
