@@ -18,8 +18,16 @@ describe('法院和若叶家外景', () => {
     expect(outside).toMatchObject({ id: 'wakaba-home-exterior-day', phase: 'dusk', imagePhase: 'day' });
     expect(outside.src).toMatch(/^data:image\/webp/);
     expect(getNovelBackground('highland', 18, { x: wakabaEntrance.x + 5.01, z: wakabaEntrance.z }).id)
-      .toBe('highland-district-dusk');
-    expect(getNovelBackground('highland', 18).id).toBe('highland-district-dusk');
-    expect(getNovelBackground('residential-mutsumi', 18, wakabaEntrance).id).toBe('highland-house-dusk');
+      .toBe('highland-district-day');
+    expect(getNovelBackground('highland', 18).id).toBe('highland-district-day');
+    const inside = getNovelBackground('residential-mutsumi', 18, wakabaEntrance);
+    expect(inside).toMatchObject({ id: 'home-wakaba/living-day', phase: 'dusk', imagePhase: 'day' });
+    expect(inside.src).not.toBe(outside.src);
+    for (const hour of [12, 18, 22]) {
+      const district = getNovelBackground('highland', hour);
+      expect(district.source).toBe('city-art');
+      expect(district.src).not.toBe(outside.src);
+      expect(district.src).not.toBe(inside.src);
+    }
   });
 });

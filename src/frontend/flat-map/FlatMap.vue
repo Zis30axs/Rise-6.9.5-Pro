@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { wakabaEntrance } from '../../runtime/highland';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { sandboxReady, setMapMode } from './preference';
@@ -66,7 +67,10 @@ const cardViews: Readonly<Record<string, string>> = { 'sfo-airport': sfoAerial }
 const chosenBg = computed(() => {
   if (!chosen.value || region.value === 'world') return undefined;
   const placeId = chosen.value.visitPlaceId ?? chosen.value.id;
-  const scene = getNovelBackground(placeId, travelLocalClock(placeId, props.model.state.clock).hour);
+  const hour = travelLocalClock(placeId, props.model.state.clock).hour;
+  const scene = placeId === 'residential-mutsumi'
+    ? getNovelBackground('highland', hour, wakabaEntrance)
+    : getNovelBackground(placeId, hour);
   const view = cardViews[chosen.value.id];
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
