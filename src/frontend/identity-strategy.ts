@@ -12,17 +12,14 @@ import {
 import {
   DECISION_CATALOG,
   FOCUS_CATALOG,
-  MUTSUMI_OWNER_ID,
   SPIRIT_CATALOG,
   TRAIT_CATALOG,
   canStartFocus,
   createGameStrategyState,
   focusBranchLocked,
   focusWeight,
-  mutsumiBalanceValue,
   type StrategyOwner,
 } from '../runtime/strategy';
-import { mutsumiBalanceStatus } from '../runtime/mutsumi-balance';
 import { bandLeaderName, bandLeaderPersonId, musicRolesLabel, performanceMemberIds } from '../runtime/livehouse';
 import type { WorldState } from './types';
 export interface IdentityCardTraitHint {
@@ -89,13 +86,9 @@ export function identityStrategyDossier(cardId:string,personId:string,state:Worl
    ...FOCUS_CATALOG.map(x => [x.id, x.title] as const),
    ...DECISION_CATALOG.map(x => [x.id, x.title] as const),
    ...SPIRIT_CATALOG.map(x => [x.id, x.title] as const),
-   ['mutsumi_balance', '心境天平'] as const,
  ]);
  const strategy = state.protagonists?.strategy;
  const effectiveNpcStrategy = hasNpcFocusTree ? (strategy ?? createGameStrategyState(0)) : null;
- const mutsumiBalance = npcStrategyOwner === MUTSUMI_OWNER_ID && effectiveNpcStrategy
-   ? mutsumiBalanceStatus(mutsumiBalanceValue(effectiveNpcStrategy))
-   : null;
  const p = owner && strategy ? strategy.people[owner] : null;
  const active = p?.active ?? null;
  const def = active ? FOCUS_CATALOG.find(x => x.id === active.id) : null;
@@ -157,7 +150,6 @@ export function identityStrategyDossier(cardId:string,personId:string,state:Worl
    npcCompleted: npcPerson?.completed.map(id => subjectTitles.get(id) ?? id) ?? [],
    npcFocusNodes,
    npcWeights,
-   mutsumiBalance,
    traits: p?.traits.map(id => TRAIT_CATALOG.find(x => x.id === id)?.title ?? id) ?? [],
    spirits: p?.spirits.map(x => ({ title: SPIRIT_CATALOG.find(s => s.id === x.id)?.title ?? x.id, expiresAt: x.expiresAt })) ?? [],
    npcTraits,

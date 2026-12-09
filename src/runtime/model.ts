@@ -75,7 +75,6 @@ import { parseStoryItemCatalog } from './story-items';
 import { residentById } from './npc-cast';
 import { sceneGiftOffers } from './scene-gifts';
 import { acknowledgeNpcGiftDaily, parseNpcGiftDailyState } from './npc-gift-traits';
-import { applyMutsumiBalanceTurn, hasMutsumiBalanceReceipt, mutsumiBalanceOpportunity } from './mutsumi-balance';
 import { STORY_RECORD_LIMIT, retainStoryHistory } from './story-history';
 import { parseWardrobeState, wardrobeCategory, commitWardrobeUpdates, seedWardrobe } from './wardrobe-state';
 import { live2dPack } from './live2d-pack';
@@ -1413,9 +1412,6 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
           : `${giver}在今日初次见面时递来 ${quantity} ${item.useUnit}${item.name}：${action.reason}`);
         break;
       }
-      case 'mutsumi_balance':
-        // Settled atomically onto protagonists.strategy after legacy reduction merges.
-        break;
       case 'use': next = reduceLegacyState(next, { type: 'use_item', itemId: action.itemId }); break;
       case 'interact':
         if (action.interactionId === 'dorm-rest' || isStudyInteraction(action.interactionId)) throw new Error('休息或学习请使用包含明确分钟数的剧情行动。');
@@ -2807,7 +2803,7 @@ function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[])
 
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','mutsumi_balance','talk'].includes(action.type));
+  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
   const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
@@ -2817,12 +2813,12 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
   const withAgenda = applySocialAgendaActions(invited,actions,turnId);
   const withGiftDaily = acknowledgeNpcGiftDaily(before, withAgenda, actions, turnId);
   const withTransfers = acknowledgeCourtTransfers(applyStoryTransferLegs(withGiftDaily, actions, turnId), actions, turnId, withGiftDaily);
-  return parseState(applyMutsumiBalanceTurn(before, withTransfers, actions, turnId), ownerOverride);
+  return parseState(withTransfers, ownerOverride);
 }
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
   const parsed = parseState(state);
   const needsWorld = !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
-    result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','mutsumi_balance','talk'].includes(action.type)));
+    result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly
   // summary; commit its ordinary story/actions first, then atomically apply the
@@ -2840,9 +2836,6 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   if (alreadyCommitted && (requestedUpdates?.length || requestedMajor?.length)
     && !hasStrategyNarrativeReceipt(before.protagonists?.strategy, ids.assistantId))
     throw new Error('重复剧情 ID 不得新增原先没有的国策效果');
-  const requestedBalance = !!modelResult.worldActions?.some(action => !!action && typeof action === 'object' && (action as { type?: string }).type === 'mutsumi_balance');
-  if (alreadyCommitted && requestedBalance && !hasMutsumiBalanceReceipt(before.protagonists?.strategy, ids.assistantId))
-    throw new Error('重复剧情 ID 不得新增原先没有的心境天平效果');
   const validated: GeneratedStory = alreadyCommitted
     ? { ...validateGeneratedStory(withoutSide, before, ids.assistantId),
       ...(requestedSide !== undefined ? { otherSide: requestedSide } : {}),
@@ -2855,10 +2848,6 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   if (alreadyCommitted && wardrobeUpdates?.some(update => before.wardrobe?.[update.person]?.changedTurnId !== ids.assistantId))
     throw new Error('重复剧情 ID 不得补写新的衣着变化');
   const narrativeActions = legacyResult.worldActions ?? [];
-  if (!alreadyCommitted && narrativeActions.some(action => action.type === 'mutsumi_balance')
-    && !mutsumiBalanceOpportunity(before, input, { worldActions: narrativeActions }).allowed) {
-    throw new Error('本轮未触发若叶睦心境交涉条件，禁止提交 mutsumi_balance');
-  }
   const reservedOtherSide = new Set((otherSide ?? []).flatMap(event => event.protagonists));
   // Saying "I go and talk to her" settles like pressing the talk button: a leading talk opens
   // the turn so this turn's dialogue is already face to face; replays keep the saved state.
@@ -2891,18 +2880,17 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   acknowledgeAgendaNarration(turnStart,next);
   const withChronicle = acknowledgeWorldChronicle(turnStart, next, alreadyCommitted ? undefined : worldChronicleReceipt);
   const withGiftDaily = acknowledgeNpcGiftDaily(turnStart, withChronicle, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
-  const withBalance = applyMutsumiBalanceTurn(turnStart, withGiftDaily, narrativeActions, ids.assistantId, alreadyCommitted ? ids.assistantId : undefined);
   // A replay keeps the thoughts saved with the original turn.
   if (!alreadyCommitted && innerThoughts?.length) {
-    const entry = withBalance.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
+    const entry = withGiftDaily.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
     if (entry) entry.innerThoughts = innerThoughts.map(row => ({ ...row }));
   }
   // Likewise the summary: a replay keeps the saved (possibly player-edited) one.
   if (!alreadyCommitted && turnSummary) {
-    const entry = withBalance.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
+    const entry = withGiftDaily.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
     if (entry) entry.summary = turnSummary;
   }
-  return parseState(commitWardrobeUpdates(seedWardrobe(withBalance, alreadyCommitted ? undefined : wardrobeBootstrap),
+  return parseState(commitWardrobeUpdates(seedWardrobe(withGiftDaily, alreadyCommitted ? undefined : wardrobeBootstrap),
     alreadyCommitted ? [] : wardrobeUpdates ?? [], ids.assistantId));
 }
 

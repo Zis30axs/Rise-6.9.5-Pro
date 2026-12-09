@@ -99,7 +99,6 @@ interface FocusStepSpec {
   durationMinutes: number;
   aiWeight: number;
   statAmount: number;
-  balanceDelta?: number;
   available?: Condition;
   bypass?: Condition;
   cancel?: Condition;
@@ -114,9 +113,6 @@ function buildFocus(
   branchGroup?: string,
 ): FocusDefinition {
   const onComplete: StrategyEffect[] = [{ type: 'add_stat', key: stat, amount: spec.statAmount }];
-  if (typeof spec.balanceDelta === 'number' && spec.balanceDelta !== 0) {
-    onComplete.push({ type: 'shift_balance', delta: spec.balanceDelta });
-  }
   return {
     id: spec.id,
     owner,
@@ -304,7 +300,6 @@ export const NPC_FOCUS_CATALOG: readonly FocusDefinition[] = Object.freeze([
       durationMinutes: 1440,
       aiWeight: 85,
       statAmount: 3,
-      balanceDelta: -8,
     },
     {
       id: 'mutsumi_mortis_rehearsal',
@@ -313,9 +308,7 @@ export const NPC_FOCUS_CATALOG: readonly FocusDefinition[] = Object.freeze([
       durationMinutes: 2880,
       aiWeight: 78,
       statAmount: 5,
-      balanceDelta: 18,
       aiModifiers: [
-        { when: { balance: { gte: 25 } }, add: 40 },
         { when: { flag: 'sakiko_band_plan_ready' }, add: 15 },
         { when: { flag: 'sakiko_final_break' }, add: 15 },
       ],
@@ -327,9 +320,7 @@ export const NPC_FOCUS_CATALOG: readonly FocusDefinition[] = Object.freeze([
       durationMinutes: 2160,
       aiWeight: 82,
       statAmount: 4,
-      balanceDelta: -18,
       aiModifiers: [
-        { when: { balance: { lte: -10 } }, add: 40 },
         { when: { flag: 'crychic_reunited' }, add: 25 },
       ],
     },

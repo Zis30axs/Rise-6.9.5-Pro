@@ -7,20 +7,6 @@ import { REGULAR_TRAINING_ID, REGULAR_TRAINING_TITLE, TRAINING_DAILY_ENERGY, TRA
 import { NPC_CIRCLE_STATS, NPC_FOCUS_CATALOG } from './npc-focuses.ts';
 
 export const MUTSUMI_OWNER_ID = 'bang-mutsumi' as const;
-export const MUTSUMI_BOP_MIN = -100;
-export const MUTSUMI_BOP_MAX = 100;
-export const MUTSUMI_BOP_INITIAL = 15;
-export const MUTSUMI_BOP_BASELINE = 10;
-
-export function clampMutsumiBalance(value: number): number {
-  return Math.max(MUTSUMI_BOP_MIN, Math.min(MUTSUMI_BOP_MAX, Math.round(value)));
-}
-
-export function mutsumiBalanceValue(strategy?: StrategyState | null): number {
-  const raw = strategy?.people?.[MUTSUMI_OWNER_ID]?.balance;
-  return typeof raw === 'number' && Number.isFinite(raw) ? clampMutsumiBalance(raw) : MUTSUMI_BOP_INITIAL;
-}
-
 export type StrategyOwner = 'soyo' | 'sakiko' | 'emma' | 'renako' | (string & {});
 const DEFAULT_OWNERS = ['soyo', 'sakiko', 'emma', 'renako'] as const;
 export const PLAYABLE_STRATEGY_OWNERS = DEFAULT_OWNERS;
@@ -36,8 +22,7 @@ export type Condition =
   | { stat: string; gte?: number; lte?: number }
   | { completed: string }
   | { hasSpirit: string }
-  | { hasTrait: string }
-  | { balance: { gte?: number; lte?: number } };
+  | { hasTrait: string };
 export type ModifierTarget =
   | 'focus_ai_weight'
   | 'focus_progress_rate'
@@ -83,8 +68,7 @@ export type StrategyEffect =
   | { type: 'set_flag'; key: string; value: boolean }
   | { type: 'add_stat'; key: string; amount: number }
   | { type: 'add_spirit'; id: string; durationMinutes?: number }
-  | { type: 'remove_spirit'; id: string }
-  | { type: 'shift_balance'; delta: number };
+  | { type: 'remove_spirit'; id: string };
 export interface FocusAiModifier { when: Condition; add: number }
 export interface FocusDefinition {
   id: string;
@@ -128,14 +112,12 @@ export interface StrategyPerson {
   traits: string[];
   spirits: SpiritInstance[];
   decisionUsedAt: Record<string, number>;
-  /** Mutsumi-exclusive psychological balance [-100 Self .. +100 Mortis]. */
-  balance?: number;
 }
 export interface StrategyHistory {
   id: string;
   at: number;
   owner: StrategyOwner;
-  kind: 'start' | 'complete' | 'cancel' | 'bypass' | 'decision' | 'spirit_expired' | 'narrative' | 'major_event' | 'balance';
+  kind: 'start' | 'complete' | 'cancel' | 'bypass' | 'decision' | 'spirit_expired' | 'narrative' | 'major_event';
   subject: string;
   note?: string;
 }
@@ -369,7 +351,6 @@ export function createGameStrategyState(at: number): StrategyState {
   for (const owner of STRATEGY_OWNERS) {
     if (!isPlayableStrategyOwner(owner)) base.people[owner].controller = 'auto';
   }
-  base.people[MUTSUMI_OWNER_ID].balance = MUTSUMI_BOP_INITIAL;
   return base;
 }
 
@@ -403,10 +384,10 @@ export function parseStrategyState(raw: unknown, at: number): StrategyState {
   for (const owner of STRATEGY_OWNERS) {
     if (!Object.hasOwn(rawPeopleObj, owner)) {
       people[owner] = personDefault(owner, 'auto');
-      if (owner === MUTSUMI_OWNER_ID) people[owner].balance = MUTSUMI_BOP_INITIAL;
       continue;
     }
     const rawPerson = rawPeopleObj[owner];
+    // Accept the retired field only when loading an existing Mutsumi save; discard it.
     const hasBalance = owner === MUTSUMI_OWNER_ID && !!rawPerson && typeof rawPerson === 'object' && Object.hasOwn(rawPerson, 'balance');
     const p = record(rawPerson, ['controller','includeInPrompt','active','completed','traits','spirits','decisionUsedAt', ...(hasBalance ? ['balance'] : [])], `人物 ${owner}`);
     if (p.controller !== 'manual' && p.controller !== 'auto') fail('托管模式');
@@ -442,12 +423,10 @@ export function parseStrategyState(raw: unknown, at: number): StrategyState {
       if (typeof progress !== 'number' || !Number.isFinite(progress) || progress < 0 || progress >= definition.durationMinutes || Math.abs(Math.round(progress*100) - progress*100) > 1e-7) fail('国策进度');
       active = { id, startedAt, progress };
     }
-    const balance = hasBalance ? boundedInt(p.balance, MUTSUMI_BOP_MIN, MUTSUMI_BOP_MAX, '心境天平') : undefined;
-    people[owner] = { controller: p.controller, includeInPrompt: p.includeInPrompt, active, completed, traits, spirits, decisionUsedAt,
-      ...(balance !== undefined ? { balance } : {}) };
+    people[owner] = { controller: p.controller, includeInPrompt: p.includeInPrompt, active, completed, traits, spirits, decisionUsedAt };
   }
   if (!Array.isArray(s.receipts) || s.receipts.length > RECEIPT_LIMIT) fail('操作记录');
-  const receipts = s.receipts.map(rawReceipt => {
+  const receipts = s.receipts.filter(rawReceipt => !(rawReceipt && typeof rawReceipt === 'object' && typeof (rawReceipt as { id?: unknown }).id === 'string' && (rawReceipt as { id: string }).id.startsWith('bop:'))).map(rawReceipt => {
     const receipt = record(rawReceipt, ['id','command'], '操作回执');
     const id = identifier(receipt.id,'请求 ID');
     if (typeof receipt.command !== 'string' || receipt.command.length > 500) fail('请求内容');
@@ -455,8 +434,8 @@ export function parseStrategyState(raw: unknown, at: number): StrategyState {
   });
   unique(receipts.map(row => row.id), '请求回执');
   if (!Array.isArray(s.history) || s.history.length > HISTORY_LIMIT) fail('历史');
-  const kinds = new Set(['start','complete','cancel','bypass','decision','spirit_expired','narrative','major_event','balance']);
-  const history: StrategyHistory[] = s.history.map(rawHistory => {
+  const kinds = new Set(['start','complete','cancel','bypass','decision','spirit_expired','narrative','major_event']);
+  const history: StrategyHistory[] = s.history.filter(rawHistory => !(rawHistory && typeof rawHistory === 'object' && (rawHistory as { kind?: unknown }).kind === 'balance' && (rawHistory as { owner?: unknown }).owner === MUTSUMI_OWNER_ID)).map(rawHistory => {
     const hasNote = !!rawHistory && typeof rawHistory === 'object' && Object.hasOwn(rawHistory,'note');
     const row = record(rawHistory,['id','at','owner','kind','subject',...(hasNote?['note']:[])],'历史条目');
     const id=identifier(row.id,'历史 ID'), subject=identifier(row.subject,'历史对象');
@@ -497,10 +476,7 @@ export function checkCondition(condition: Condition, context: ConditionContext, 
   }
   if ('completed' in condition) return context.state.people[context.owner].completed.includes(condition.completed);
   if ('hasSpirit' in condition) return context.state.people[context.owner].spirits.some(x=>x.id===condition.hasSpirit && (x.expiresAt===null || x.expiresAt>(context.at??context.state.cursor)));
-  if ('hasTrait' in condition) return context.state.people[context.owner].traits.includes(condition.hasTrait);
-  const balance = mutsumiBalanceValue(context.state);
-  return (condition.balance.gte === undefined || balance >= condition.balance.gte)
-    && (condition.balance.lte === undefined || balance <= condition.balance.lte);
+  return context.state.people[context.owner].traits.includes(condition.hasTrait);
 }
 export interface ModifierBreakdown { source: string; operation: 'add'|'multiply'; amount: number }
 export function calculateModifier(context: ConditionContext, target: ModifierTarget, initial: number, focusId?: string): { value: number; breakdown: ModifierBreakdown[] } {
@@ -581,10 +557,6 @@ function applyEffects(state: StrategyState,owner:StrategyOwner,effects:readonly 
       const instance:SpiritInstance={id:effect.id,grantedAt:at,expiresAt:effect.durationMinutes?at+effect.durationMinutes:null};
       p.spirits=[...p.spirits.filter(s=>s.id!==effect.id),instance];
     } else if (effect.type==='remove_spirit') p.spirits=p.spirits.filter(s=>s.id!==effect.id);
-    else if (effect.type==='shift_balance') {
-      if (owner!==MUTSUMI_OWNER_ID || !Number.isSafeInteger(effect.delta) || Math.abs(effect.delta)>100) fail('心境天平变化无效');
-      p.balance=clampMutsumiBalance((p.balance??MUTSUMI_BOP_INITIAL)+effect.delta);
-    }
   }
 }
 function finishFocus(state:StrategyState,owner:StrategyOwner,kind:'complete'|'bypass',at:number) {
@@ -649,10 +621,8 @@ export function applyStrategyCommand(state: StrategyState,command:StrategyComman
 export function settleStrategyState(input: StrategyState, end: number, externalModifiers?: ExternalStrategyModifiers): StrategyState {
   boundedInt(end, input.cursor, MAX_MINUTE, '结算时间');
   const state: StrategyState = structuredClone(input);
-  const mutsumi = state.people[MUTSUMI_OWNER_ID];
-  const maxDays = Math.ceil((end - input.cursor) / 1440) + 2;
   let at = state.cursor, iterations = 0;
-  const limit = 16 + FOCUS_CATALOG.length * 4 + SPIRIT_CATALOG.length * STRATEGY_OWNERS.length + maxDays;
+  const limit = 16 + FOCUS_CATALOG.length * 4 + SPIRIT_CATALOG.length * STRATEGY_OWNERS.length;
   while (at <= end) {
     if (++iterations > limit) fail('事件结算超过安全上限');
     state.cursor = at;
@@ -663,24 +633,6 @@ export function settleStrategyState(input: StrategyState, end: number, externalM
         p.spirits = p.spirits.filter(x => x.id !== spirit.id);
         pushHistory(state, owner, 'spirit_expired', spirit.id, at);
       }
-    }
-    // Mutsumi's Balance of Power settles deterministically at each midnight boundary.
-    if (typeof mutsumi?.balance === 'number' && at > input.cursor && at % 1440 === 0) {
-      const current = mutsumi.balance;
-      const activeId = mutsumi.active?.id;
-      let shift = 0;
-      if (state.flags.crychic_reunited && activeId !== 'mutsumi_mortis_rehearsal') {
-        shift = -2;
-      } else if (state.flags.sakiko_final_break || activeId === 'mutsumi_mortis_rehearsal') {
-        shift = 2;
-      } else if (activeId === 'mutsumi_say_one_honest_word') {
-        shift = -1;
-      } else if (current > MUTSUMI_BOP_BASELINE) {
-        shift = -1;
-      } else if (current < MUTSUMI_BOP_BASELINE) {
-        shift = 1;
-      }
-      if (shift !== 0) mutsumi.balance = clampMutsumiBalance(current + shift);
     }
     // Resolve same-minute completion/cancellation dependencies before time advances.
     for (let attempt = 0; attempt < FOCUS_CATALOG.length + 2; attempt++) {
@@ -710,7 +662,6 @@ export function settleStrategyState(input: StrategyState, end: number, externalM
     }
     if (at === end) break;
     let nextAt = end;
-    if (typeof mutsumi?.balance === 'number') nextAt = Math.min(nextAt, Math.floor(at / 1440) * 1440 + 1440);
     const rates = new Map<StrategyOwner, number>();
     for (const owner of STRATEGY_OWNERS) {
       const p = state.people[owner];
@@ -762,13 +713,6 @@ export function appendStrategyNarrativeAudit(state: StrategyState, id: string, o
   if (state.history.some(row => row.id===id)) return;
   state.history.push({id,at:state.cursor,owner,kind:major?'major_event':'narrative',subject,note});
   state.history=state.history.slice(-HISTORY_LIMIT);
-}
-
-/** Record a validated Mutsumi Balance of Power transition in the omniscient ledger. */
-export function appendStrategyBalanceAudit(state: StrategyState, id: string, note: string): void {
-  if (state.history.some(row => row.id === id)) return;
-  state.history.push({ id, at: state.cursor, owner: MUTSUMI_OWNER_ID, kind: 'balance', subject: 'mutsumi_balance', note });
-  state.history = state.history.slice(-HISTORY_LIMIT);
 }
 
 export function consumeStrategyMajor(state: StrategyState, id: string, owner: StrategyOwner): StrategyMajor {

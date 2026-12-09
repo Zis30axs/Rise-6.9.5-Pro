@@ -24,7 +24,6 @@ import { COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeC
 import { agendaTargetProtagonist, parseAgendaDraft, socialMinute } from './social-agenda';
 import { sceneGiftOffers } from './scene-gifts';
 import { npcGiftOpportunity } from './npc-gift-traits';
-import { validateMutsumiBalanceDelta } from './mutsumi-balance';
 import { validateCourtDocketOffers, validateCourtSpecial, validateCourtOpen, validateCourtFeeQuote, validateCourtStep, validateCourtAssist, validateCourtSettlement, validateCourtFulfillment, validateCourtFinish } from './courtroom';
 
 export const STORY_ACTION_LIMITS = {
@@ -63,8 +62,6 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
     return invalid('每轮最多当面搭话一位人物');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'exchange_contact').length > 1)
     return invalid('每轮最多直接交换一位新联系人的号码');
-  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'mutsumi_balance').length > 1)
-    return invalid('每轮最多一次若叶睦心境天平变动');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_invite').length > 3)
     return invalid('每轮最多三项邀约');
   const storyItems = new Map(state.storyItems?.map(row => [row.itemId, row.definition]));
@@ -355,20 +352,6 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
           quantity: matched.quantity,
           traitId: matched.traitId,
           reason: text(item.reason, 240, `${path} 赠礼依据`),
-        };
-      }
-      case 'mutsumi_balance': {
-        const item = record(raw, ['type', 'delta', 'reason'], path);
-        let delta: number;
-        try {
-          delta = validateMutsumiBalanceDelta(item.delta);
-        } catch (err) {
-          return invalid(err instanceof Error ? err.message : `${path} 心境天平偏移`);
-        }
-        return {
-          type: 'mutsumi_balance',
-          delta,
-          reason: text(item.reason, 140, `${path} 心境变化依据`),
         };
       }
       case 'use': {

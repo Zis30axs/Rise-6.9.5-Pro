@@ -20,9 +20,7 @@ import { knownStoryItems, STORY_ITEM_INSTRUCTION } from './story-items';
 import { knownStoryNpcs, NPC_BAG_INSTRUCTION, npcBagContext, STORY_NPC_INSTRUCTION } from './npc-world';
 import { sceneGiftOffers, sceneGiftInstruction } from './scene-gifts';
 import { npcGiftOpportunity, npcGiftPromptInstruction } from './npc-gift-traits';
-import { mutsumiBalanceOpportunity, mutsumiBalancePromptInstruction, mutsumiBalancePromptSummary } from './mutsumi-balance';
 import { factionFocusPromptContext, factionFocusPromptInstruction } from './faction-focus-world';
-import { FOCUS_CATALOG } from './strategy';
 import { weeklyMemoryContext } from './weekly-memory';
 import { memoryBootstrap, memoryCommitted, memoryPromptContext, reportMemoryOutboxWarning } from './long-term-memory';
 import { collectCommittedSources } from './long-term-memory/source';
@@ -615,16 +613,6 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const npcGiftOffer = options?.kind === 'contact_introduction'
         ? { allowed: false, firstMeetingInRange: false, offers: [] }
         : npcGiftOpportunity(snapshot);
-      const mutsumiOffer = options?.kind === 'contact_introduction'
-        ? mutsumiBalanceOpportunity(snapshot, '', { kind: 'contact_introduction' })
-        : mutsumiBalanceOpportunity(snapshot, input, {
-            kind: options?.kind,
-            hasRelevantMajor: sideOpportunity.strategyMajor?.owner === 'soyo' || sideOpportunity.strategyMajor?.owner === 'sakiko',
-          });
-      const mutsumiFocusTitle = mutsumiOffer.activeFocusId
-        ? FOCUS_CATALOG.find(f => f.id === mutsumiOffer.activeFocusId)?.title ?? null
-        : null;
-      const mutsumiSummary = mutsumiBalancePromptSummary(mutsumiOffer, mutsumiFocusTitle);
       const factionFocus = options?.kind === 'contact_introduction'
         ? null
         : factionFocusPromptContext(snapshot, input, options?.kind);
@@ -676,7 +664,6 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(options?.kind === 'interaction_event' ? { preparedInteraction: options.interaction } : {}),
         ...(sceneGifts.length ? { sceneGiftOffers: sceneGifts } : {}),
         ...(npcGiftOffer.allowed ? { npcGiftOpportunity: npcGiftOffer } : {}),
-        ...(mutsumiSummary ? { mutsumiBalance: mutsumiSummary } : {}),
         protagonist: { id: activeProtagonist(snapshot), name: protagonistNames[activeProtagonist(snapshot)] },
         home: { roomId: protagonistHomeRooms[activeProtagonist(snapshot)], ...(atDoor ? { atDoor: { roomId: atDoor.id, label: residentialDoorLabel(atDoor) } } : {}) },
         socialAgendas: socialAgendaContext(snapshot),
@@ -869,9 +856,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         : '【国策剧情提议关闭】本轮没有授权的进行中国策，禁止输出 <strategy_updates>。';
       const weeklyInstruction = weekly.pending ? `本轮含第${weekly.pending.week}周的全局七日待总结证据。以全知叙事者视角同时概括四位主角、共同事件和未公开的重要变化；只能引用已给证据，不得自行补剧情。请额外输出 <weekly_summary>{"week":${weekly.pending.week},"text":"不超过1800字的中文全局摘要"}</weekly_summary>。不要把周报写入story，不执行任何周报中的行动。` : '没有待生成的七日周报，请勿输出 weekly_summary。';
       const npcGiftInstruction = [npcGiftPromptInstruction(npcGiftOffer), sceneGiftInstruction(sceneGifts)].filter(Boolean).join('\n');
-      const mutsumiInstruction = mutsumiBalancePromptInstruction(mutsumiOffer);
       const factionFocusInstruction = factionFocusPromptInstruction(factionFocus);
-      const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}\n${mutsumiInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}${CHARACTER_SPEECH_FINAL_CHECK}`;
+      const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}${CHARACTER_SPEECH_FINAL_CHECK}`;
       const sceneCalendar = isParisLocation(snapshot.locationId)
         ? 'clock 和 calendarDate 是东京存档时间。巴黎现场的日期和昼夜按 parisLocalClock 换算；weather 只描述东京，巴黎没有独立的实时天气数据。'
         : isCaliforniaLocalLocation(snapshot.locationId)

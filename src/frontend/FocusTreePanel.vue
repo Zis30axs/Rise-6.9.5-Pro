@@ -5,11 +5,10 @@ import mygoBranchIcon from './assets/focus/mygo-branch.webp';
 import type { ShellActions, ShellModel } from './types';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
 import {
-  FOCUS_CATALOG, DECISION_CATALOG, MUTSUMI_OWNER_ID, TRAIT_CATALOG, SPIRIT_CATALOG,
-  canStartFocus, checkCondition, createGameStrategyState, focusWeight, focusBranchLocked, mutsumiBalanceValue,
+  FOCUS_CATALOG, DECISION_CATALOG, TRAIT_CATALOG, SPIRIT_CATALOG,
+  canStartFocus, checkCondition, createGameStrategyState, focusWeight, focusBranchLocked,
   type FocusDefinition, type StrategyCommand, type StrategyEffect, type StrategyOwner,
 } from '../runtime/strategy';
-import { mutsumiBalanceStatus } from '../runtime/mutsumi-balance';
 import {
   NPC_CIRCLE_STAT_LABELS,
   NPC_FOCUS_DIRECTORY,
@@ -31,9 +30,6 @@ const viewerName = computed(() => viewingNpc.value ? (NPC_FOCUS_OWNER_NAMES[view
 const minute = computed(() => (props.model.state.clock.day - 1) * 1440 + props.model.state.clock.hour * 60 + props.model.state.clock.minute);
 const state = computed(() => props.model.state.protagonists?.strategy ?? createGameStrategyState(minute.value));
 const profile = computed(() => state.value.people[actor.value]);
-const mutsumiBalance = computed(() =>
-  actor.value === MUTSUMI_OWNER_ID ? mutsumiBalanceStatus(mutsumiBalanceValue(state.value)) : null,
-);
 const focuses = computed(() => FOCUS_CATALOG.filter(row => row.owner === actor.value));
 const history = computed(() => state.value.history.filter(row => row.owner === actor.value).slice(-12).reverse());
 const current = computed(() => FOCUS_CATALOG.find(row => row.id === profile.value.active?.id) ?? null);
@@ -280,11 +276,6 @@ function effectLabel(effect: StrategyEffect): string {
   }
   if (effect.type === 'set_flag') return '推进关键阶段路线';
   if (effect.type === 'add_spirit') return `获得精神状态：${SPIRIT_CATALOG.find(s => s.id === effect.id)?.title ?? effect.id}`;
-  if (effect.type === 'shift_balance') {
-    return effect.delta < 0
-      ? `心境倾向若叶睦（本我） ${effect.delta}`
-      : `心境倾向 Mortis（舞台护盾） +${effect.delta}`;
-  }
   return '移除精神状态';
 }
 
@@ -321,7 +312,6 @@ const historyKindLabel: Readonly<Record<string, string>> = {
 };
 const historySubjectTitles = new Map([
   ...[...FOCUS_CATALOG, ...DECISION_CATALOG, ...SPIRIT_CATALOG].map(row => [row.id, row.title] as const),
-  ['mutsumi_balance', '心境天平'] as const,
 ]);
 </script>
 
@@ -371,26 +361,6 @@ const historySubjectTitles = new Map([
         </select>
       </label>
     </div>
-
-    <!-- Mutsumi Balance of Mind -->
-    <section v-if="mutsumiBalance" class="fp-bop-card" data-testid="mutsumi-balance-panel" aria-label="若叶睦心境天平">
-      <div class="fp-bop-head">
-        <strong>心境天平 · {{ mutsumiBalance.poleLeft }} ↔ {{ mutsumiBalance.poleRight }}</strong>
-        <span class="fp-bop-pill">{{ mutsumiBalance.tierLabel }}（{{ mutsumiBalance.value > 0 ? `+${mutsumiBalance.value}` : mutsumiBalance.value }}）</span>
-      </div>
-      <div
-        class="fp-bop-track"
-        role="meter"
-        :aria-label="`心境天平：${mutsumiBalance.tierLabel}`"
-        :aria-valuenow="mutsumiBalance.value"
-        aria-valuemin="-100"
-        aria-valuemax="100"
-      >
-        <span class="fp-bop-center" aria-hidden="true"></span>
-        <span class="fp-bop-needle" :style="{ left: mutsumiBalance.markerPercent + '%' }"></span>
-      </div>
-      <p class="fp-bop-summary">{{ mutsumiBalance.summary }}</p>
-    </section>
 
     <p v-if="feedback" role="status" class="fp-feedback">{{ feedback }}</p>
 

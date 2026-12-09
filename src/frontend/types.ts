@@ -303,7 +303,6 @@ export type StoryAction =
   | { type: 'npc_give'; npcId: string; itemId: string; quantity: number; reason: string }
   | { type: 'receive_scene_gift'; npcId: string; itemId: string }
   | { type: 'npc_trait_gift'; npcId: string; itemId: string; quantity: number; traitId: string; reason: string }
-  | { type: 'mutsumi_balance'; delta: number; reason: string }
   | { type: 'equip' | 'unequip'; itemId: string; slot?: import('../runtime/equipment').EquipmentSlot | null }
   | { type: 'use'; itemId: string }
   | { type: 'interact'; interactionId: string; practiceMode?: import('../runtime/campus-interiors').BassPracticeMode }
