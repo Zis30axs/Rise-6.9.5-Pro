@@ -4,6 +4,7 @@ import { cookingDishItems, cookingIngredientItems } from './cooking-catalog';
 import { adjustEnergy, energyDifference } from './energy';
 import { getLocationStatus, locationServiceCatalog } from './location-services';
 import { cafeInventoryItems } from './margo-cafe-menu';
+import { MANGO_JUICE_ITEM_ID, margoCounterMenu } from './margo-counter-menu';
 import { pro200GameItem } from './california';
 import { mysteryVisitorItems, secondMysteryVisitorItems } from './mystery-visitor';
 import { BICYCLE_ITEM_ID, GUITAR_ITEM_IDS, onlineShopGoods } from './online-shop';
@@ -27,7 +28,7 @@ export interface StoreItem {
   readonly effects: Readonly<{ energy: number; satiety: number; stress: number; health: number; morale?: number }>;
 }
 
-export const MANGO_JUICE_ITEM_ID = 'drink-mango-juice';
+export { MANGO_JUICE_ITEM_ID } from './margo-counter-menu';
 
 /** Fictional products and game effects, per single use. Prices are per package. */
 export const storeCatalog: readonly StoreItem[] = Object.freeze([
@@ -83,7 +84,9 @@ export function getStoreItem(itemId: string, owner?: Pick<WorldState, 'storyItem
   return getInventoryCatalog().find(item => item.id === itemId) ?? null;
 }
 
-const takeawayProducts = [
+const takeawayProducts: readonly {
+  serviceId: string; name: string; category: 'drink' | 'meal' | 'snack'; unit: string; stockedItemId?: string;
+}[] = [
   { serviceId: 'drink-coffee', name: '打包美式咖啡', category: 'drink', unit: '杯' },
   { serviceId: 'drink-latte', name: '打包拿铁', category: 'drink', unit: '杯' },
   { serviceId: 'drink-tea', name: '打包热茶', category: 'drink', unit: '杯' },
@@ -95,13 +98,19 @@ const takeawayProducts = [
   { serviceId: 'matcha-warabi', name: '打包抹茶蕨饼', category: 'snack', unit: '份' },
   { serviceId: 'bookcafe-coffee', name: '打包手冲咖啡', category: 'drink', unit: '杯' },
   { serviceId: 'bookcafe-sandwich', name: '打包三明治', category: 'meal', unit: '份' },
-] as const;
+  ...margoCounterMenu.map(({ id, name, category, unit, stockedItemId }) => ({ serviceId: id, name, category, unit, stockedItemId })),
+];
 
 /** Derive packaged food from the service facts; buying it never consumes it. */
 export function getServiceTakeawayItem(serviceId: string): StoreItem | null {
   const product = takeawayProducts.find(item => item.serviceId === serviceId);
   const service = product && locationServiceCatalog.find(item => item.id === serviceId);
   if (!product || !service) return null;
+  if (product.stockedItemId) {
+    // Keep the original backpack item (and gifts) while quoting this venue's price.
+    const item = storeCatalog.find(item => item.id === product.stockedItemId);
+    return item ? { ...item, price: service.price } : null;
+  }
   return { id: `takeaway-${service.id}`, name: product.name, brand: '现制餐饮', tier: 'standard', category: product.category,
     price: service.price, packSize: 1, purchaseUnit: product.unit, useUnit: product.unit, kcal: service.effects.foodEnergy,
     useMinutes: service.minutes, effects: { energy: service.effects.energy, satiety: service.effects.satiety,
@@ -145,7 +154,9 @@ export const sceneGiftItems = [
 ] as const;
 
 export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'>): readonly StoreItem[] {
-  return [...storeCatalog, ...goodsCatalog, ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
+  return [...storeCatalog, ...goodsCatalog, ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog,
+    ...takeawayProducts.filter(product => !product.stockedItemId).map(product => getServiceTakeawayItem(product.serviceId)!),
+    ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
 }
 
 /** Goods sold by the street shops; kept as collectibles that can be held or given away. */

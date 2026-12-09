@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { applyStoryActions, commitStoryTurn, createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
-import { getStoreItem, INVENTORY_ITEM_LIMIT } from '../src/runtime/convenience-store';
+import { getInventoryCatalog, getStoreItem, INVENTORY_ITEM_LIMIT, MANGO_JUICE_ITEM_ID, PACKAGING_FEE } from '../src/runtime/convenience-store';
+import { getCounterServices, getLocationServiceQuote, getTakeawayQuote } from '../src/runtime/location-services';
+import { npcBag } from '../src/runtime/npc-world';
+import { getSceneArea, sceneLocationId, scenePersonAnchors } from '../src/runtime/scene-context';
 import { validateStoryActions } from '../src/runtime/story-actions';
+import { parseGeneratedStory } from '../src/runtime/story-protocol';
+import { worldSceneRoster } from '../src/runtime/world-presence';
 import { getStoreProductImage } from '../src/frontend/store-product-images';
 import { getMargoCafeOffer } from '../src/runtime/margo-cafe';
 import {
@@ -22,6 +27,65 @@ function atCafe(seed = 'save-alpha', day = 1, hour = 14): WorldState {
 }
 
 describe('margo cafe menu', () => {
+  it('lists all new prepared orders at both Margo entrances, without changing other cafes', () => {
+    const outdoor = atCafe();
+    const indoor = parseState({
+      ...outdoor,
+      locationId: 'margo-cafe-room',
+      interior: { roomId: 'margo-cafe-room', x: 0, z: 3.8, yaw: 0, activityId: null, lastRest: null, lastStudy: null },
+    });
+    const menu = [
+      ['margo-mango-juice', '芒果汁', 260], ['margo-yuzu-soda', '蜂蜜柚子苏打', 390],
+      ['margo-peach-oolong', '白桃乌龙', 420], ['margo-caramel-pudding', '焦糖布丁', 430],
+      ['margo-basque-cheesecake', '巴斯克芝士蛋糕', 560], ['margo-butter-scone', '黄油司康', 340],
+    ] as const;
+    for (const [serviceId, name, price] of menu) {
+      expect(getCounterServices(outdoor).map(service => service.id)).toContain(serviceId);
+      expect(getCounterServices(indoor).map(service => service.id)).toContain(serviceId);
+      expect(getCounterServices({ ...outdoor, locationId: 'cafe' }).map(service => service.id)).not.toContain(serviceId);
+      expect(getLocationServiceQuote(indoor, serviceId)).toMatchObject({ price, blockedReason: null });
+      expect(getTakeawayQuote(indoor, serviceId)).toMatchObject({ item: { name }, totalPrice: price + PACKAGING_FEE, blockedReason: null });
+    }
+    const closed = atCafe('save-alpha', 1, 3);
+    expect(getLocationServiceQuote(closed, 'margo-yuzu-soda').blockedReason).toBeTruthy();
+    expect(getTakeawayQuote(closed, 'margo-yuzu-soda').blockedReason).toMatch(/打烊/);
+  });
+
+  it('settles dine-in immediately and merges Margo takeaway mango juice with the giftable shelf item', () => {
+    const open = atCafe();
+    const dessertId = 'margo-caramel-pudding';
+    const quote = getLocationServiceQuote(open, dessertId);
+    const seated = applyStoryActions(open, [{ type: 'service', serviceId: dessertId }]);
+    expect(seated.player).toEqual(quote.playerAfter);
+    expect(seated.clock).toEqual({ ...open.clock, minute: quote.minutes });
+    expect(seated.inventory).toEqual(open.inventory);
+
+    const boxed = reduceState(open, { type: 'pack_service', serviceId: dessertId, quantity: 1 });
+    expect(boxed.inventory).toContainEqual({ itemId: 'takeaway-margo-caramel-pudding', quantity: 1 });
+    expect(reduceState(boxed, { type: 'use_item', itemId: 'takeaway-margo-caramel-pudding' }).inventory).toEqual(open.inventory);
+
+    const stocked = { ...open, inventory: [...open.inventory, { itemId: MANGO_JUICE_ITEM_ID, quantity: 1 }] };
+    expect(getInventoryCatalog().filter(item => item.id === MANGO_JUICE_ITEM_ID)).toHaveLength(1);
+    expect(getStoreItem(MANGO_JUICE_ITEM_ID)?.price).toBe(180);
+    const packed = applyStoryActions(stocked, [{ type: 'takeaway', serviceId: 'margo-mango-juice', quantity: 1 }]);
+    expect(packed.player).toEqual({ ...stocked.player, balance: stocked.player.balance - 300 });
+    expect(packed.clock).toEqual(stocked.clock);
+    expect(packed.inventory.filter(row => row.itemId === MANGO_JUICE_ITEM_ID)).toEqual([{ itemId: MANGO_JUICE_ITEM_ID, quantity: 2 }]);
+
+    const { x, z } = scenePersonAnchors.find(row => row.id === 'city-park-bank')!;
+    const area = getSceneArea(x, z)!;
+    const npcId = 'bang-mutsumi';
+    const meeting = { ...packed, clock: createInitialState().clock, locationId: sceneLocationId(area.id),
+      scene: { areaId: area.id, x, z, yaw: 0, seed: 'mango-test', encounterId: null } };
+    expect(worldSceneRoster(meeting)).toContainEqual(expect.objectContaining({ canTalk: true, person: expect.objectContaining({ id: npcId }) }));
+    const gift = { type: 'gift', itemId: MANGO_JUICE_ITEM_ID, npcId, quantity: 1, affinityDelta: 0, reason: '睦接过了芒果汁。' };
+    const reply = parseGeneratedStory('<story>睦伸手接过芒果汁。</story><phone_messages>[]</phone_messages>' +
+      '<world_actions>' + JSON.stringify([gift]) + '</world_actions>', meeting);
+    const gifted = commitStoryTurn(meeting, '把咖啡馆买的芒果汁递给若叶睦。', reply, { userId: 'u-cafe-gift', assistantId: 'a-cafe-gift' });
+    expect(gifted.inventory).toContainEqual({ itemId: MANGO_JUICE_ITEM_ID, quantity: 1 });
+    expect(npcBag(gifted, npcId)).toContainEqual({ itemId: MANGO_JUICE_ITEM_ID, quantity: 1 });
+  });
+
   it('buys a listed drink into inventory and keeps the convenience store rules', () => {
     const open = atCafe();
     const latte = getStoreItem('cafe-latte')!;

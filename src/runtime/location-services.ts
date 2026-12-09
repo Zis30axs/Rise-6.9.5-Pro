@@ -6,7 +6,8 @@ import { advancePlayerNutrition, getServiceTakeawayItem, INVENTORY_ITEM_LIMIT, M
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
 import { applyOutdoorHealth, exposureSeed, outdoorExertionDrain, outdoorHealthExposure, resolveWeather } from './weather';
 
-import { cafeServiceLocation, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
+import { cafeServiceLocation, MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
+import { margoCounterMenu } from './margo-counter-menu';
 import {
   CIRCLE_CAFE_MENU_IDS, CIRCLE_CAFE_ROOM_ID, CIRCLE_CLOSES, CIRCLE_HOURS_LABEL, CIRCLE_LOCATION_ID,
   CIRCLE_MENU_LOCATION_IDS, CIRCLE_OPENS, CIRCLE_STAFF_NAME, CIRCLE_STUDIO_ROOM_ID,
@@ -203,6 +204,10 @@ const authoredLocationServices: readonly LocationService[] = Object.freeze([
   { id: 'drink-latte', locationIds: ['cafe', 'street-cafe'], label: '喝拿铁', description: '点一杯拿铁，坐下慢慢喝完。', minutes: 15, price: 440, effects: effects({ energy: 15, morale: 5, stress: -5, satiety: 6, foodEnergy: 150 }) },
   { id: 'drink-tea', locationIds: ['cafe', 'street-cafe'], label: '喝热茶', description: '点一杯热茶，坐下歇一会儿。', minutes: 10, price: 240, effects: effects({ energy: 8, morale: 5, stress: -5 }) },
   { id: 'eat-dessert', locationIds: ['cafe', 'street-cafe'], label: '吃一份甜点', description: '点一份当日甜点，坐下吃完。', minutes: 15, price: 360, effects: effects({ energy: 10, morale: 6, stress: -4, satiety: 12, foodEnergy: 260 }) },
+  ...margoCounterMenu.map(({ id, name, category, description, minutes, price, effects: changes }) => ({
+    id, locationIds: [MARGO_CAFE_LOCATION_ID], label: `${category === 'drink' ? '喝' : '吃'}${name}`,
+    description, minutes, price, effects: effects(changes),
+  })),
   { id: 'eat-meal', locationIds: ['commercial'], label: '吃简餐', description: '从沿街餐点窗口取一份饭菜，在街边用餐区吃完。', minutes: 20, price: 360, effects: effects({ energy: 22, morale: 4, health: 1, stress: -4, satiety: 40, foodEnergy: 600 }) },
   { id: 'eat-noodles', locationIds: ['commercial'], label: '吃热汤面', description: '从沿街餐点窗口取一碗热汤面，在街边用餐区吃完。', minutes: 15, price: 300, effects: effects({ energy: 18, morale: 3, stress: -3, satiety: 32, foodEnergy: 480 }) },
   { id: 'eat-mall-meal', locationIds: ['grand-commercial'], label: '吃商场快餐', description: '在商业区美食广场点一份快餐，坐下吃完。', minutes: 20, price: 420, effects: effects({ energy: 24, morale: 5, health: 1, stress: -5, satiety: 45, foodEnergy: 650 }) },
