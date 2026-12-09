@@ -4,7 +4,7 @@ export const TURN_SUMMARY_LIMIT = 200;
 export const TURN_SUMMARY_RAW_TURNS = 4;
 
 export const TURN_SUMMARY_INSTRUCTION =
-  '【本轮总结】剧情回合追加 <turn_summary>本轮总结</turn_summary>，60–150字符，最多' + TURN_SUMMARY_LIMIT + '字符，单行五段，以全角｜分隔：时间地点｜主角行动｜人物及交流结果｜状态变化（无则写无变化）｜待办（无则写无）。只总结本轮主角实际经历，不写旁线秘密或推测。历史 summary 用于承接。';
+  '【本轮总结】剧情回合追加 <turn_summary>本轮总结</turn_summary>，简体中文纯文本，60–150字，最多' + TURN_SUMMARY_LIMIT + '字符，单行五段，以全角｜分隔：时间地点｜主角行动｜人物及交流结果｜状态变化（无则写无变化）｜待办（无则写无）。只总结本轮主角实际经历，不写旁线秘密或推测。历史 summary 用于承接。';
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu;
 

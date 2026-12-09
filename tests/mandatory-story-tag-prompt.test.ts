@@ -35,3 +35,13 @@ describe('compact language-neutral story envelope', () => {
     expect(bridge).toContain('const combinedSystemPrompt = taggedPrompts.systemPrompt;');
   });
 });
+
+
+describe('Chinese language for compact auxiliary records only', () => {
+  it('keeps diary and summary and inner thoughts concise without restricting story language', () => {
+    expect(MANDATORY_STORY_TAG_CONTRACT).toContain('按玩家要求、叙事预设及人物语境选择语言');
+    expect(MANDATORY_STORY_TAG_CONTRACT).toContain('标题和正文使用简体中文，标题2–24字、正文80–360字');
+    expect(STORY_PROTOCOL).toContain('简体中文纯文本，60–150字');
+    expect(STORY_PROTOCOL).toContain('简体中文第一人称简短心声');
+  });
+});
