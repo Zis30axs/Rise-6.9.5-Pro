@@ -27,6 +27,8 @@ export interface StoreItem {
   readonly effects: Readonly<{ energy: number; satiety: number; stress: number; health: number; morale?: number }>;
 }
 
+export const MANGO_JUICE_ITEM_ID = 'drink-mango-juice';
+
 /** Fictional products and game effects, per single use. Prices are per package. */
 export const storeCatalog: readonly StoreItem[] = Object.freeze([
   { id: 'meal-basic', name: '家常饭团', brand: '晨巷', tier: 'basic', category: 'meal', price: 160, packSize: 1, purchaseUnit: '份', useUnit: '份', kcal: 350, useMinutes: 10, effects: { energy: 18, satiety: 25, stress: -3, health: 0 } },
@@ -38,6 +40,7 @@ export const storeCatalog: readonly StoreItem[] = Object.freeze([
   { id: 'drink-basic', name: '柠檬汽水', brand: '泡晴', description: '拧开瓶盖就能闻到柠檬香，细密的气泡带一点酸甜。', tier: 'basic', category: 'drink', price: 150, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 120, useMinutes: 2, effects: { energy: 8, satiety: 2, stress: -4, health: -1 } },
   { id: 'drink-standard', name: '原味酸奶', brand: '白牧', description: '原味酸奶，入口微酸，质地比牛奶浓稠。一瓶适合配早餐。', tier: 'standard', category: 'drink', price: 160, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 180, useMinutes: 3, effects: { energy: 15, satiety: 8, stress: -5, health: 1 } },
   { id: 'drink-premium', name: '谷物鲜乳', brand: '禾沐', description: '鲜乳带着谷物的香气，比原味鲜奶更有口感。', tier: 'premium', category: 'drink', price: 280, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 240, useMinutes: 4, effects: { energy: 22, satiety: 12, stress: -7, health: 2 } },
+  { id: MANGO_JUICE_ITEM_ID, name: '芒果汁', brand: '果屿', description: '冰柜里的小瓶芒果汁，颜色橙黄，入口酸甜。可以买一瓶留着，也可以带去给朋友。', tier: 'standard', category: 'drink', price: 180, packSize: 1, purchaseUnit: '瓶', useUnit: '瓶', kcal: 125, useMinutes: 2, effects: { energy: 9, satiety: 4, stress: -4, health: 0 } },
   { id: 'cigarette-basic', name: '灰桥香烟', brand: '灰桥', tier: 'basic', category: 'cigarette', price: 500, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 25, satiety: 0, stress: -20, health: -8 } },
   { id: 'cigarette-standard', name: '夜渡香烟', brand: '夜渡', tier: 'standard', category: 'cigarette', price: 600, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 35, satiety: 0, stress: -30, health: -6 } },
   { id: 'cigarette-premium', name: '青屿香烟', brand: '青屿', tier: 'premium', category: 'cigarette', price: 700, packSize: 20, purchaseUnit: '盒', useUnit: '支', kcal: 0, useMinutes: 5, effects: { energy: 40, satiety: 0, stress: -35, health: -8 } },

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyStoryActions, commitStoryTurn, createInitialState, reduceState } from '../src/runtime/model';
+import { applyStoryActions, commitStoryTurn, createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { parseGeneratedStory } from '../src/runtime/story-protocol';
 import { getTakeawayQuote } from '../src/runtime/location-services';
-import { R27ET1_ITEM_ID } from '../src/runtime/convenience-store';
+import { getPurchaseQuote, MANGO_JUICE_ITEM_ID, R27ET1_ITEM_ID } from '../src/runtime/convenience-store';
+import { npcBag } from '../src/runtime/npc-world';
+import { getSceneArea, sceneLocationId, scenePersonAnchors } from '../src/runtime/scene-context';
+import { worldSceneRoster } from '../src/runtime/world-presence';
 
 function atShelf() {
   const state = createInitialState();
@@ -36,6 +39,33 @@ describe('便利店货架价与带走', () => {
       expect(saved.inventory.find(row => row.itemId === 'ingredient-egg')?.quantity).toBe(12);
       expect(saved.clock).toEqual(state.clock);
     }
+  });
+
+  it('芒果汁通过饮品货架买入，见到若叶睦后可送进她的背包，不替玩家喝掉', () => {
+    const state = atShelf();
+    const itemId = MANGO_JUICE_ITEM_ID;
+    const npcId = 'bang-mutsumi';
+    const quote = getPurchaseQuote(state, itemId);
+    expect(quote).toMatchObject({ item: { name: '芒果汁', category: 'drink' }, totalPrice: 180, unitsAdded: 1, blockedReason: null });
+    expect(getPurchaseQuote({ ...state, locationId: 'residential-supermarket' }, itemId).blockedReason).toBeNull();
+    expect(getPurchaseQuote({ ...state, locationId: 'residential-supermarket', clock: { ...state.clock, hour: 23 } }, itemId).blockedReason).toMatch(/打烊/);
+    expect(getPurchaseQuote(createInitialState(), itemId).blockedReason).toBeTruthy();
+    const bought = applyStoryActions(state, [{ type: 'buy', itemId, quantity: 1 }]);
+    expect(bought.player).toEqual({ ...state.player, balance: state.player.balance - quote.totalPrice });
+    expect(bought.inventory).toContainEqual({ itemId, quantity: 1 });
+
+    const { x, z } = scenePersonAnchors.find(row => row.id === 'city-park-bank')!;
+    const area = getSceneArea(x, z)!;
+    const meeting = { ...bought, locationId: sceneLocationId(area.id), scene: { areaId: area.id, x, z, yaw: 0, seed: 'mango-test', encounterId: null } };
+    expect(worldSceneRoster(meeting)).toContainEqual(expect.objectContaining({ canTalk: true, person: expect.objectContaining({ id: npcId }) }));
+    const gift = { type: 'gift', itemId, npcId, quantity: 1, affinityDelta: 0, reason: '她接过了我递来的饮料。' };
+    const reply = parseGeneratedStory('<story>睦伸手接过那瓶芒果汁。</story><phone_messages>[]</phone_messages>' +
+      '<world_actions>' + JSON.stringify([gift]) + '</world_actions>', meeting);
+    const saved = parseState(JSON.parse(JSON.stringify(commitStoryTurn(meeting, '把芒果汁递给若叶睦。', reply, { userId: 'u-mango', assistantId: 'a-mango' }))));
+    expect(saved.inventory.some(row => row.itemId === itemId)).toBe(false);
+    expect(npcBag(saved, npcId)).toContainEqual({ itemId, quantity: 1 });
+    expect(saved.player).toEqual(bought.player);
+    expect(saved.clock).toEqual(bought.clock);
   });
 
   it('旧带走入口仍检查地点、数量、余额、库存上限，不能用于其他店的商品', () => {
