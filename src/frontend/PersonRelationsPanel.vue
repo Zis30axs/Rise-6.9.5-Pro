@@ -334,7 +334,7 @@ function composeSmsToCardHolder() {
 
 const strategyDossier = computed(() => identityStrategyDossier(activeCard.value.id, activeCard.value.personId, props.model.state, activeCard.value));
 const strategyTime = (at: number) => '第 ' + (Math.floor(at / 1440) + 1) + ' 天 ' + String(Math.floor(at % 1440 / 60)).padStart(2, '0') + ':' + String(at % 60).padStart(2, '0');
-const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: '完成国策', cancel: '取消国策', bypass: '跳过国策', decision: '执行决议', narrative: '剧情进展', major_event: '重大事件', spirit_expired: '民族精神到期', balance: '心境偏移' } as Record<string, string>)[kind] ?? kind;
+const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: '完成国策', cancel: '取消国策', bypass: '跳过国策', decision: '执行决议', narrative: '剧情进展', major_event: '重大事件', spirit_expired: '民族精神到期' } as Record<string, string>)[kind] ?? kind;
 </script>
 
 <template>
@@ -840,30 +840,6 @@ const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: 
             <span class="idcard-npc-traits-title">个人国策 · 自主轨迹</span>
             <span class="idcard-npc-advisor-pill is-active">AI 自主推进</span>
           </div>
-          <article v-if="strategyDossier.mutsumiBalance" class="idcard-strategy-block idcard-bop-card" data-mutsumi-bop>
-            <div class="idcard-bop-head">
-              <span class="idcard-bop-title">心境天平 · 本我与舞台防卫</span>
-              <span class="idcard-bop-badge" :class="`is-${strategyDossier.mutsumiBalance.side}`">
-                {{ strategyDossier.mutsumiBalance.tierLabel }}（{{ strategyDossier.mutsumiBalance.value > 0 ? `+${strategyDossier.mutsumiBalance.value}` : strategyDossier.mutsumiBalance.value }}）
-              </span>
-            </div>
-            <div class="idcard-bop-poles">
-              <span>{{ strategyDossier.mutsumiBalance.poleLeft }} (-100)</span>
-              <span>{{ strategyDossier.mutsumiBalance.poleRight }} (+100)</span>
-            </div>
-            <div
-              class="idcard-bop-track"
-              role="meter"
-              :aria-label="`若叶睦心境天平：${strategyDossier.mutsumiBalance.tierLabel}`"
-              :aria-valuenow="strategyDossier.mutsumiBalance.value"
-              aria-valuemin="-100"
-              aria-valuemax="100"
-            >
-              <span class="idcard-bop-center-tick" aria-hidden="true"></span>
-              <span class="idcard-bop-needle" :style="{ left: strategyDossier.mutsumiBalance.markerPercent + '%' }"></span>
-            </div>
-            <p class="idcard-bop-summary">{{ strategyDossier.mutsumiBalance.summary }}</p>
-          </article>
           <article class="idcard-strategy-block idcard-npc-focus-current">
             <strong>{{ strategyDossier.npcFocus?.title ?? (strategyDossier.npcCompleted.length ? '当前阶段国策已告一段落' : '待命 · 等待下一时段展开日程') }}</strong>
             <p v-if="strategyDossier.npcFocus">
