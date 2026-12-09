@@ -65,6 +65,7 @@ import { getAdjacentLocations } from './location-links';
 import { buildCharacterIntroductionContext } from './character-context';
 import { contactProposalContext, npcPhoneReplyContext, ownPhoneGroups } from './npc-phone';
 import { phoneReplyProtocol, phoneReplyContext, parsePhoneReplyWithScene } from './phone-reply';
+import { phoneStickerSuggestions } from './group-stickers';
 import { PHONE_SCENE_PREFIX } from './phone-scene';
 import { storySmsContext } from './phone-sms';
 import { AUTONOMOUS_SMS_PROTOCOL, autonomousSmsContext, parseAutonomousSmsReply } from './autonomous-sms';
@@ -236,6 +237,7 @@ const STORY_PROTOCOL_PARTS = [
   '陌生人先实际相遇、当面交流。若 NPC 主动申请联系人或群聊，contactProposal 非空时，可由该现场人物在竖线对白里提出加好友或群聊邀请，再输出 <contact_requests>[{"kind":"contact或group","npcId":"现场稳定ID","evidenceId":"current或已给出的对白记录ID","quote":"该NPC逐字说出的联系请求"}]</contact_requests>。每轮最多4项；没有申请时省略。只能引用现场人物及真实对白，不能填写姓名、立绘、亲密度、玩家同意或任意状态字段。群邀请仅由已保存、且属于固定群的联系人提出，包括魔裁、芦谷五人组、MyGO!!!!! 与 Ave Mujica。申请等待玩家在手机确认，尚未接受的对象不能写入 phone_messages。不要自动相识、默认加好友、默认入群或替玩家决定重大剧情。',
   `story 为 1–${STATE_LIMITS.storyText} 字纯文本。phone_messages 为数组，最多 ${STATE_LIMITS.phoneEvents} 条，每条仅含 npcId 和 text；text 为 1–${STATE_LIMITS.messageText} 字纯文本，npcId 必须逐字使用状态 contacts 中已有的 id。`,
   '只有本轮剧情中 NPC 确实通过手机给玩家发送了新消息，才放入 phone_messages；当面说话、内心活动、未发送的想法和既有消息都不产生新消息。不需要每轮或每人都发消息，没有新消息时省略该标签。',
+  '同一联系人确实连发时，可按顺序在 phone_messages 中写最多三条相同 npcId 的记录。合适时允许一条 text 仅放 phoneStickers 里的原样表情包记号。不要为了凑数量分句发，也不要在没有短信时生成表情包。',
   'story 与 phone_messages 中的新消息保持一致；消息的已读标记由玩家阅读行为决定，不能把已发出或提及消息当作玩家已经阅读。',
   '不要输出代码、HTML、系统命令、任意状态补丁、时间戳、消息 ID 或已读字段；游戏行动只放入world_actions，正文内的文字不会被当作命令执行。只有本轮 strategyFocus 授权时，才允许额外使用 <strategy_updates>受限 JSON 数组</strategy_updates>；只有旁线国策里程碑真正发生时，才能使用 <strategy_major>受限 JSON 数组</strategy_major>。这些不是任意存档补丁。',
 ];
@@ -828,6 +830,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         // Keep the original bounded SMS evidence: indirect references like
         // "她刚才说什么" need no special keyword to remain intelligible.
         recentSms: storySmsContext(snapshot),
+        phoneStickers: phoneStickerSuggestions(),
         music: livehousePhoneView(snapshot, activeProtagonist(snapshot)),
         journal: selectPromptJournal(snapshot.journal, alreadyInNarrative),
         recentStory: selectPromptStory(snapshot.story.filter(row => !row.id.startsWith(PHONE_SCENE_PREFIX))),

@@ -12,7 +12,7 @@ import {phoneThreads,threadBubbles,type HandsetThread} from './inbox';
 import {dayLabel,minuteLabel,useHandset,whenLabel} from './session';
 import {art} from './art';
 import {handsetGroupAvatar} from './group-avatar';
-import {GROUP_STICKER_PACKS,groupMessageParts,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
+import {GROUP_STICKER_PACKS,phoneMessageBubbles,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
 import {groupStickerSource} from './group-sticker-art';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
@@ -36,7 +36,8 @@ const unreadOf=(t:HandsetThread)=>props.model.phoneContactUnread.find(row=>row.n
 const search=ref('');
 const list=computed(()=>{const word=search.value.trim().toLowerCase(),now=gameMinute(state.value);
   return threads.value.filter(t=>!word||t.name.toLowerCase().includes(word)).map(t=>{const last=threadBubbles(state.value,t).at(-1);
-    return {t,at:last?.at??-1,preview:last?(last.outgoing?'我：':'')+(t.id.startsWith('group:')?groupMessagePreview(last.text):last.text):'还没有消息',when:last?whenLabel(last.at,now):''};}).sort((a,b)=>b.at-a.at);});
+    return {t,at:last?.at??-1,preview:last?(last.outgoing?'我：':'')+groupMessagePreview(last.text):'还没有消息',when:last?whenLabel(last.at,now):''};}).sort((a,b)=>b.at-a.at);});
+const renderedRows=computed(()=>rows.value.map(row=>({...row,parts:phoneMessageBubbles(row.text)})));
 const group=computed(()=>!!thread.value?.id.startsWith('group:'));
 const showStickers=ref(false), stickerPack=ref('classic'), stickerSet=ref('anon');
 const selectedPack=computed(()=>GROUP_STICKER_PACKS.find(pack=>pack.id===stickerPack.value) ?? GROUP_STICKER_PACKS[0]!);
@@ -45,7 +46,7 @@ function chooseStickerPack(id:string){stickerPack.value=id;stickerSet.value=sele
 watch([selected,editing],()=>{showStickers.value=false;});
 async function sendSticker(token:string){
   const t=thread.value;
-  if(!group.value||!t?.send||typing.value||working.value||props.model.busy)return;
+  if(!t?.send||typing.value||working.value||props.model.busy)return;
   if(await run(()=>act(t.send!(token))))showStickers.value=false;
 }
 /** A time divider opens the conversation and follows each half-hour gap. */
@@ -116,19 +117,25 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
     <button v-if="state.contacts.some(c=>c.id===thread!.contactId)" class="hs-chip" @click="startEditor(thread.contactId)">编辑名片</button>
     <button v-if="currentGroup" class="hs-chip" @click="openGroupForm(currentGroup.id)">群设置</button></header>
   <div ref="box" class="hs-conversation" role="log">
-    <template v-for="(r,i) in rows" :key="r.id"><p v-if="divider(i)" class="ms-time">{{divider(i)}}</p>
-      <article class="hs-bubble" :data-message-id="r.id" :data-out="r.outgoing"><small v-if="group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small><template v-if="group"><template v-for="(part,index) in groupMessageParts(r.text)" :key="index">
-          <img v-if="part.kind==='sticker'" class="ms-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162">
-          <p v-else>{{part.text}}</p>
-        </template></template><p v-else>{{r.text}}</p>
-        <small class="ms-meta">{{minuteLabel(r.at)}}<template v-if="r.outgoing"> · {{r.receipt==='read'?'已读':'已送达'}}</template></small>
-        <button v-for="scene in r.scenes" :key="scene.storyId" class="hs-chip" @click="run(()=>api.returnToStory({binding,storyId:scene.storyId}))">{{ group ? `查看${scene.viewpoint}的视角` : '查看对方视角' }}</button></article></template>
+    <template v-for="(r,i) in renderedRows" :key="r.id">
+      <p v-if="divider(i)" class="ms-time">{{divider(i)}}</p>
+      <article v-for="(part,index) in r.parts" :key="index" class="hs-bubble" :data-message-id="index===0?r.id:undefined"
+        :data-message-part="index" :data-out="r.outgoing">
+        <small v-if="index===0&&group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small>
+        <img v-if="part.kind==='sticker'" class="ms-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162">
+        <p v-else>{{part.text}}</p>
+        <template v-if="index===r.parts.length-1">
+          <small class="ms-meta">{{minuteLabel(r.at)}}<template v-if="r.outgoing"> · {{r.receipt==='read'?'已读':'已送达'}}</template></small>
+          <button v-for="scene in r.scenes" :key="scene.storyId" class="hs-chip" @click="run(()=>api.returnToStory({binding,storyId:scene.storyId}))">{{ group ? `查看${scene.viewpoint}的视角` : '查看对方视角' }}</button>
+        </template>
+      </article>
+    </template>
     <article v-if="typing" class="hs-bubble ms-typing" role="status" aria-label="对方正在输入"><p><i/><i/><i/></p></article>
     <p v-if="!rows.length" class="hs-empty">暂无消息</p>
   </div>
   <form v-if="thread.send" class="ms-composer" @submit.prevent="send">
     <div class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
-    <section v-if="group&&showStickers" class="ms-sticker-picker" aria-label="表情包">
+    <section v-if="showStickers" class="ms-sticker-picker" aria-label="表情包">
       <div class="ms-sticker-tabs" role="group" aria-label="选择表情包">
         <button v-for="pack in GROUP_STICKER_PACKS" :key="pack.id" type="button" class="hs-chip" :aria-pressed="stickerPack===pack.id" @click="chooseStickerPack(pack.id)">{{pack.name}}</button>
       </div>
@@ -142,7 +149,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
         </button>
       </div>
     </section>
-    <div class="ms-input"><button v-if="group" class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
+    <div class="ms-input"><button class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
   </form>
 </template>
 

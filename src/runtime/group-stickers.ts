@@ -1,3 +1,4 @@
+import { PHONE_BUBBLE_BREAK } from './phone-message-body';
 import { EXTRA_GROUP_STICKER_PACKS } from './group-sticker-packs';
 
 interface GroupStickerSet {
@@ -55,6 +56,12 @@ const GROUP_STICKER_SETS = GROUP_STICKER_PACKS.flatMap(pack => pack.sets);
 export const groupStickerToken = (name: string, label: string) => `[${name}_${label}]`;
 export const GROUP_STICKER_TOKENS = GROUP_STICKER_SETS.flatMap(set =>
   set.stickers.map(sticker => groupStickerToken(set.name, sticker.label)));
+const sharedSuggestions = ['[千早爱音_期待]', '[丰川祥子_打call]', '[长崎素世_侧目]'];
+/** Private prompts get a small selection; the UI still recognizes the whole library. */
+export function phoneStickerSuggestions(actorName?: string): readonly string[] {
+  const own = actorName ? GROUP_STICKER_TOKENS.filter(token => token.startsWith('[' + actorName + '_')).slice(0, 8) : [];
+  return [...new Set([...own, ...sharedSuggestions.filter(token => GROUP_STICKER_TOKENS.includes(token))])];
+}
 type StickerPart = { kind: 'sticker'; id: string; label: string };
 type MessagePart = StickerPart | { kind: 'text'; text: string };
 const byToken = new Map<string, StickerPart>();
@@ -81,6 +88,10 @@ export function groupMessageParts(text: string): MessagePart[] {
   return parts.length ? parts : [{ kind: 'text', text }];
 }
 
+export function phoneMessageBubbles(text: string): MessagePart[] {
+  return text.split(PHONE_BUBBLE_BREAK).filter(part => part.trim()).flatMap(groupMessageParts);
+}
+
 export function groupMessagePreview(text: string): string {
-  return groupMessageParts(text).map(part => part.kind === 'sticker' ? '[表情包]' : part.text).join(' ');
+  return phoneMessageBubbles(text).map(part => part.kind === 'sticker' ? '[表情包]' : part.text).join(' ');
 }

@@ -3,7 +3,7 @@ import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue';
 import type {NpcPeekPages} from '../../runtime/npc-peek-pages';
 import {networkPhotoLabels} from '../../runtime/network-media';
 import {networkPhotos} from './network-art';
-import {groupMessageParts,groupMessagePreview} from '../../runtime/group-stickers';
+import {phoneMessageBubbles,groupMessagePreview} from '../../runtime/group-stickers';
 import {groupStickerSource} from './group-sticker-art';
 import {minuteLabel} from './session';
 import {appNames,dockApps,mainApps,type DeviceThread,type PeekApp,type PhoneView} from './peek-device';
@@ -22,7 +22,7 @@ const foundSearches=computed(()=>(props.pages?.searches??[]).filter(s=>s.include
 const photoIndex=computed(()=>route.value.detail===undefined?-1:Number(route.value.detail)),photo=computed(()=>props.pages?.photos[photoIndex.value]);
 const note=computed(()=>route.value.detail===undefined?undefined:props.pages?.notes[Number(route.value.detail)]);
 const recent=computed(()=>props.threads.find(t=>t.lines.length));
-const preview=(t:DeviceThread)=>{const text=t.lines.at(-1)?.text;return text===undefined?undefined:t.key.startsWith('group:')?groupMessagePreview(text):text;};
+const preview=(t:DeviceThread)=>{const text=t.lines.at(-1)?.text;return text===undefined?undefined:groupMessagePreview(text);};
 const wall=computed(()=>{let hue=0;for(const c of props.identity)hue=(hue*31+c.charCodeAt(0))%360;
  return {'--pd-wall':props.wallpaper?`linear-gradient(180deg,#111b2c45,#10192bc4),url("${props.wallpaper}")`:`linear-gradient(150deg,hsl(${hue} 36% 46%),hsl(${(hue+38)%360} 39% 20%))`};});
 const label=(id:Route['app'])=>id==='lock'||id==='home'?props.name:props.device&&id==='settings'?'Appie Pay':props.device&&id==='cart'?'订单':appNames[id];
@@ -56,7 +56,7 @@ onBeforeUnmount(()=>{serial++;});defineExpose({back});
   <header class="pd-bar"><button class="hs-back" aria-label="返回上一层" @click="back"><Glyph name="back"/></button><strong>{{app==='messages'&&thread?thread.name:label(app)}}</strong><button class="hs-back" aria-label="返回这部手机的桌面" @click="home"><Glyph name="home"/></button></header>
   <main ref="scroll" class="pd-content">
     <template v-if="app==='messages'">
-      <template v-if="thread"><div class="pd-chat" role="log" :aria-label="thread.name+'的会话'"><article v-for="m in thread.lines" :key="m.id" :data-own="m.own"><small>{{m.speaker}}<template v-if="m.at!==undefined"> · {{minuteLabel(m.at)}}</template></small><template v-if="thread.key.startsWith('group:')"><template v-for="(part,index) in groupMessageParts(m.text)" :key="index"><img v-if="part.kind==='sticker'" class="pd-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162"><p v-else>{{part.text}}</p></template></template><p v-else>{{m.text}}</p></article></div><p v-if="!thread.lines.length" class="pd-empty">还没有短信往来。</p><slot v-if="thread.canDraft" name="draft"/></template>
+      <template v-if="thread"><div class="pd-chat" role="log" :aria-label="thread.name+'的会话'"><template v-for="m in thread.lines" :key="m.id"><article v-for="(part,index) in phoneMessageBubbles(m.text)" :key="index" :data-own="m.own"><small v-if="index===0">{{m.speaker}}<template v-if="m.at!==undefined"> · {{minuteLabel(m.at)}}</template></small><img v-if="part.kind==='sticker'" class="pd-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162"><p v-else>{{part.text}}</p></article></template></div><p v-if="!thread.lines.length" class="pd-empty">还没有短信往来。</p><slot v-if="thread.canDraft" name="draft"/></template>
       <template v-else><button v-for="t in threads" :key="t.key" class="pd-row" :data-peek-thread="t.key" :aria-label="t.name" @click="go('messages',t.key)"><b>{{t.name}}</b><span>{{preview(t)??'还没有短信往来'}}</span></button><p v-if="!threads.length" class="pd-empty">还没有聊天记录。</p></template>
     </template>
     <template v-else-if="app==='photos'"><figure v-if="photo" class="pd-photo"><img :src="networkPhotos[photo]" :alt="networkPhotoLabels[photo]"><figcaption>{{networkPhotoLabels[photo]}}</figcaption><div class="pd-pager"><button :disabled="photoIndex===0" @click="route={app:'photos',detail:String(photoIndex-1)}">上一张</button><span>{{photoIndex+1}} / {{pages?.photos.length}}</span><button :disabled="photoIndex+1===(pages?.photos.length??0)" @click="route={app:'photos',detail:String(photoIndex+1)}">下一张</button></div></figure><div v-else-if="pages?.photos.length" class="pd-photos"><button v-for="(p,i) in pages.photos" :key="i" :aria-label="networkPhotoLabels[p]" @click="go('photos',String(i))"><img loading="lazy" :src="networkPhotos[p]" alt=""></button></div><p v-else class="pd-empty">相册还是空的。</p></template>

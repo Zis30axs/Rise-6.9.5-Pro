@@ -14,7 +14,7 @@ import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { mutsumiBalanceStatus, mutsumiBalanceValue } from './mutsumi-balance';
 import { MUTSUMI_OWNER_ID } from './strategy';
 import { storyNpcPeople } from './npc-world';
-import { GROUP_STICKER_TOKENS } from './group-stickers';
+import { GROUP_STICKER_TOKENS, phoneStickerSuggestions } from './group-stickers';
 import { openingPhoneGroups, openingPhoneId, openingPhoneLines } from './viewpoint-opening-messages';
 
 export interface ContactProposal {
@@ -636,6 +636,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
         .map(({ text, at }) => ({ text: text.slice(0,1000), at }))
       : [],
     messages: thread.map(npcSmsForPrompt),
+    ...(source.channel === 'npc' ? { stickers: phoneStickerSuggestions(resident?.name ?? contact?.name ?? meeting?.name) } : {}),
     group: source.channel === 'group' ? { id: source.targetId, name: groupDef?.name ?? MAJO_GROUP_NAME,
       members: [...baseGroupMembers, ...extraGroupProtagonists],
       stickers: GROUP_STICKER_TOKENS,

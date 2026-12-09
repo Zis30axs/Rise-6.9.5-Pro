@@ -59,7 +59,7 @@ export function unreadLockPreview(s: WorldState) {
   });
   const personal=s.phone.filter(m=>!m.read).map(m=>{
     const t=threads.get(m.npcId);
-    return {id:m.id,name:t?.name??'新消息',text:m.text,at:inboxMinute(m.at),
+    return {id:m.id,name:t?.name??'新消息',text:groupMessagePreview(m.text),at:inboxMinute(m.at),
       avatarKey:t?.id.slice(t.id.indexOf(':')+1)};
   });
   return [...personal,...groups].reverse().sort((a,b)=>b.at-a.at).slice(0,3);
