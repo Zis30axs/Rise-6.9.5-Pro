@@ -1,6 +1,8 @@
 import { isSmsPhoneNotice } from './phone-notifications';
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
+import { adjustEnergy } from './energy';
+import { AFTER_RAIN_SPIRIT_TITLE, advanceBookReading, getBook, MYGO_RAIN_BOOK_ID } from './book-reading';
 import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_THREAD_LIMIT, CHATGPT_TOPICS, historyFromChat, type ChatGptCommand, type ChatGptHistory, type ChatGptExchange } from './chatgpt-client';
 import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
 import { applyTrainingRecovery } from './neighborhood-gym';
@@ -43,7 +45,7 @@ import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子', custom: '自定义主角' } as const;
 /** Game configuration, not a claim about the original work. Awarded only once. */
 export const SAKIKO_START_CENTS = 2_400_000;
-export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
+export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'bookReading', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
 export type PersonalState = Pick<WorldState, typeof personalKeys[number]>;
 export interface CalendarEvent { id: string; title: string; locationId: string; start: number; duration: number; reminded: boolean; stockCode?: string; reviewed?: boolean }
 export interface PhoneNotification { id: string; text: string; at: number; read: boolean }
@@ -148,7 +150,7 @@ export const otherProtagonist = (id: ProtagonistId): ProtagonistId => otherProta
 export const gameMinute = (s: Pick<WorldState, 'clock'>): number => (s.clock.day - 1) * 1440 + s.clock.hour * 60 + s.clock.minute;
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 export function personalState(s: PersonalState): PersonalState {
-  const withCatalog = { ...s, storyItems: s.storyItems ?? [] };
+  const withCatalog = { ...s, storyItems: s.storyItems ?? [], bookReading: s.bookReading ?? {} };
   return Object.fromEntries(personalKeys.map(key => [key, clone(withCatalog[key])])) as unknown as PersonalState;
 }
 export function legacyView(s: WorldState): WorldState { const { protagonists: _p, ...base } = s; return { ...base, schema_version: '1.11.0' }; }
@@ -369,8 +371,9 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   }));
   function readPersonal(value: unknown): PersonalState {
     const hasCatalog = !!value && typeof value === 'object' && Object.hasOwn(value, 'storyItems');
-    const row = exact(value, personalKeys.filter(key => key !== 'storyItems' || hasCatalog));
-    return personalState(parseLegacy({ ...base, storyItems: [], ...row, schema_version: '1.11.0' }));
+    const hasBooks = !!value && typeof value === 'object' && Object.hasOwn(value, 'bookReading');
+    const row = exact(value, personalKeys.filter(key => (key !== 'storyItems' || hasCatalog) && (key !== 'bookReading' || hasBooks)));
+    return personalState(parseLegacy({ ...base, storyItems: [], bookReading: {}, ...row, schema_version: '1.11.0' }));
   }
   const inactive = readPersonal(p.inactive);
   let third: PersonalState;
@@ -617,6 +620,7 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   settleSocialAgendas(before,next);
   settlePhoneTime(next);
   settleStockWorld(before,next);
+  settleEquippedReading(before, next);
   settleStockDividends({
     minuteBefore: gameMinute(before),
     minuteAfter: gameMinute(next),
@@ -732,6 +736,36 @@ function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, a
   // Source times and a stable tie-break keep delayed reminders independent of step size.
   const index=d.notifications.findIndex(n=>n.at>at || n.at===at && n.id>id);
   d.notifications.splice(index<0?d.notifications.length:index,0,{id,text,at,read:isSmsPhoneNotice(id)});
+}
+/** Foreground time is accrued at each action; unchanged background equipment follows the same interval. */
+export function settleEquippedReading(before: WorldState, next: WorldState): void {
+  const active = activeProtagonist(next);
+  for (const owner of enabledProtagonists(next)) {
+    if (!next.protagonists!.devices[owner]) continue;
+    if (owner !== active) advanceBookReading(personState(next, owner), gameMinute(before), gameMinute(next));
+    flushBookReadingCompletions(next, owner);
+  }
+}
+
+function flushBookReadingCompletions(state: WorldState, owner: ProtagonistId): void {
+  const personal = personState(state, owner), device = state.protagonists!.devices[owner];
+  const travelPending = state.protagonists!.backgroundLife?.people[owner]?.pending?.kind === 'travel';
+  for (const [id, receipt] of Object.entries(personal.bookReading ?? {})) {
+    const item = getBook(id);
+    if (!item || receipt.completedAt === undefined || receipt.completedAt > gameMinute(state)) continue;
+    // Keep a background trip’s recorded departure/body quote valid until that trip ends.
+    if (!receipt.rewarded && !travelPending) {
+      personal.player.energy = adjustEnergy(personal.player.energy, item.readingReward.energy ?? 0);
+      personal.player.morale = Math.min(100, personal.player.morale + (item.readingReward.morale ?? 0));
+      personal.player.stress = Math.max(0, personal.player.stress + (item.readingReward.stress ?? 0));
+      receipt.rewarded = true;
+    }
+    if (!receipt.notified && (device.notifications.length < 200 || device.notifications.some(n => n.read))) {
+      const extra = id === MYGO_RAIN_BOOK_ID ? `获得民族精神「${AFTER_RAIN_SPIRIT_TITLE}」，持续 3 天。` : '';
+      notify(state, owner, `book-reading:${id}`, `读完${item.name}了。${extra}`, receipt.completedAt);
+      receipt.notified = true;
+    }
+  }
 }
 export function settlePhoneTime(s: WorldState) {
   const p=s.protagonists!;
@@ -873,6 +907,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     // A null major is this protagonist's own unmade choice, not a reason to inherit.
     Object.assign(s, arriving);
     Object.assign(p, slots); p.accounts.active=target; p.revision++;
+    flushBookReadingCompletions(s, target);
     return s;
   }
   exact(action,['type','requestId','owner','command']);
@@ -900,7 +935,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     if (owner !== who) fail('请使用当前主角自己的手机');
     const unread = p.devices[owner].notifications.filter(n => !n.read && (command.id === undefined || n.id === command.id));
     unread.forEach(n => { n.read = true; });
-    if (unread.length) p.revision++;
+    if (unread.length) { flushBookReadingCompletions(s, owner); p.revision++; }
     return s;
   }
   // The embedded revision prevents old chat requests from replaying even after their receipt expires.
@@ -1081,6 +1116,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       notify(s,recipient,`message:${requestId}`,`${protagonistName(s, owner)}发来新消息。`);break;
     }
   }
+  if (owner === who) flushBookReadingCompletions(s, owner);
   target.player.balance=appiePayBalance(p.accounts,owner)/100;
   if(owner!==who){
     p.accounts=recordPhoneAccess(p.accounts,{id:requestId,actor:who,owner,operation:read?'inspect':command.type.startsWith('calendar')?'change_calendar':command.type==='send_message'?'send_message':command.type==='order'&&command.kind==='delivery'?'order_delivery':'buy',authorized:read?device.share!=='none':device.share==='write',detail:command.type,at:`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`});

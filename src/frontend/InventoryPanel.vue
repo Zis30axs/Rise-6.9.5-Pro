@@ -4,6 +4,7 @@ import { useReceipt } from './use-receipt';
 import { computed, ref, watch } from 'vue';
 import { equipmentCatalog, equipmentQuote, EQUIPMENT_SLOTS, equippedItem, type EquipmentSlot } from '../runtime/equipment';
 import StoreProductImage from './StoreProductImage.vue';
+import { bookReadingProgress, bookRewardText } from '../runtime/book-reading';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { getUseItemQuote, getInventoryCatalog } from '../runtime/convenience-store';
@@ -15,7 +16,7 @@ const entries = computed(() => {
   const state = props.model.state;
   const held = new Set(state.inventory.map(row => row.itemId));
   return getInventoryCatalog(state).filter(item => held.has(item.id))
-    .map(item => ({ item, quote: getUseItemQuote(state, item.id) }));
+    .map(item => ({ item, reading: bookReadingProgress(state, item.id), quote: getUseItemQuote(state, item.id) }));
 });
 const owner = computed(() => props.model.state.protagonists?.accounts.active ?? 'soyo');
 const equipmentEntries = computed(() => equipmentCatalog.flatMap(item => {
@@ -88,10 +89,14 @@ async function useItem(itemId: string) {
         <p v-else class="inventory-serving">确认专业后，这份回忆对学习与交往的影响也会随之明确。</p>
         <div class="inventory-use-row"><small>{{ quote.blockedReason ?? '装备后生效 · 不会消耗' }}</small><button type="button" class="inventory-use" :disabled="model.busy || model.switchingProtagonist || !!quote.blockedReason" :aria-label="`${quote.equipped ? '卸下' : '装备'}${item.name}`" @click="equipItem(item.id)">{{ quote.equipped ? '卸下' : '装备' }}</button></div>
       </article>
-      <article v-for="{ item, quote } in entries" :key="item.id" class="inventory-item" :data-inventory-product="item.id">
+      <article v-for="{ item, reading, quote } in entries" :key="item.id" class="inventory-item" :data-inventory-product="item.id">
         <div class="inventory-item-heading"><StoreProductImage :item-id="item.id" :name="item.name" class="inventory-product-image" /><div class="inventory-item-title"><small>{{ item.brand }}</small><h3>{{ item.name }}</h3></div><span class="inventory-owned" data-inventory-quantity>{{ quote.owned }} {{ item.useUnit }}</span></div>
         <p v-if="item.description" class="inventory-serving">{{ item.description }}</p>
-        <p v-if="item.category === 'tool'" class="inventory-serving">可重复使用 · 每次 {{ item.useMinutes }} 分钟</p>
+        <template v-if="reading">
+          <p class="inventory-serving" data-book-reading>阅读进度 {{ reading.hours }}/{{ reading.item.readingHours }}h · {{ reading.complete ? '已读完' : reading.equipped ? '阅读中' : '装备后阅读' }}</p>
+          <p v-if="!reading.complete" class="inventory-serving">{{ bookRewardText(reading.item) }}</p>
+        </template>
+        <p v-else-if="item.category === 'tool'" class="inventory-serving">可重复使用 · 每次 {{ item.useMinutes }} 分钟</p>
         <p v-else-if="item.category === 'supply'" class="inventory-serving">每次消耗 1 {{ item.useUnit }} · 用时 {{ item.useMinutes }} 分钟</p>
         <p v-else-if="item.id === BICYCLE_ITEM_ID" class="inventory-serving">常驻道具 · 装备后可骑行，减少精力消耗 · 不消耗</p>
         <p v-else-if="item.equipmentKind" class="inventory-serving">常驻道具 · 装备后学习效率 +25% · 多支不叠加 · 不消耗</p>

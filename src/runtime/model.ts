@@ -1,3 +1,4 @@
+import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
@@ -13,12 +14,12 @@ import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
 import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter, recordStoryTexts, seedOpeningPhone } from './npc-phone';
 import { openingNetworkPosts } from './network-posts';
-import { addCustomProtagonist, enabledProtagonists, protagonistSlots, protagonistName, activeProtagonist, enableProtagonists, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
+import { addCustomProtagonist, enabledProtagonists, protagonistSlots, protagonistName, activeProtagonist, enableProtagonists, settleEquippedReading, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
 import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, isProtagonistId } from './dual-protagonists';
 import { initializeBackgroundLife } from './background-life';
 import { createWeeklyMemory } from './weekly-memory';
 import { settleStockWorld } from './stock-world';
-import { commitStrategyCommand, projectTrainingSpirits } from './strategy-world';
+import { commitStrategyCommand, projectReadingSpirits, projectTrainingSpirits } from './strategy-world';
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
@@ -138,6 +139,7 @@ export interface NovelTravelQuote {
   conditionMultiplier: number;
   calculatedEnergyCost: number;
   regularTraining?: true;
+  rainReadingDiscount?: true;
   airportWalk?: true;
   mobility?: { mode: 'tram' | 'trail'; walkingMinutes: number; transfers: number; label: string };
   energyCost: number;
@@ -189,8 +191,11 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     if (walkingMinutes && fit) quote.regularTraining = true;
     const raw = walkingMinutes * (mode === 'trail' ? .18 : .12);
     quote.baseEnergyCost = raw * 10;
-    quote.calculatedEnergyCost = walkingMinutes ? Math.round((raw * conditionMultiplier + outdoorEnergyDrain(resolveWeather(state).id))
-      * (fit ? TRAINING_TRAVEL_MULTIPLIER : 1) * 100) / 100 : 0;
+    const weatherId = resolveWeather(state).id;
+    const afterRain = !trip && walkingMinutes > 0 && rainReadingWalkDiscount(state, gameMinute(state), weatherId);
+    if (afterRain) quote.rainReadingDiscount = true;
+    quote.calculatedEnergyCost = walkingMinutes ? Math.round((raw * conditionMultiplier + outdoorEnergyDrain(weatherId))
+      * (fit ? TRAINING_TRAVEL_MULTIPLIER : 1) * (afterRain ? AFTER_RAIN_WALK_MULTIPLIER : 1) * 100) / 100 : 0;
     quote.energyCost = quote.calculatedEnergyCost;
     if (departure.balance < quote.fare) throw new Error(`余额不足，本次轻轨需要 ${quote.fare} 日元。`);
     if (energyUnits(departure.energy) < energyUnits(quote.energyCost)) throw new Error('精力不足');
@@ -373,11 +378,15 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     quote.minutes = absoluteMinutes(next) - absoluteMinutes(state);
     quote.baseEnergyCost = 100 - next.player.energy;
     const scaledEnergyCost = Math.round(quote.baseEnergyCost * conditionNumerator / 30) / 100;
-    const weatherDrain = outdoorEnergyDrain(resolveWeather(state).id);
+    const weatherId = resolveWeather(state).id, weatherDrain = outdoorEnergyDrain(weatherId);
     const fit = gymTrainingProgress(state, owner).active;
-    const trained = allowTraining && quote.rides.length === 0 && quote.minutes > 0 && fit;
+    const walkingOnly = allowTraining && quote.rides.length === 0 && quote.minutes > 0;
+    const trained = walkingOnly && fit;
+    const afterRain = walkingOnly && rainReadingWalkDiscount(state, gameMinute(state), weatherId);
     if (trained) quote.regularTraining = true;
-    quote.calculatedEnergyCost = Math.round((scaledEnergyCost + weatherDrain) * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1) * 100) / 100;
+    if (afterRain) quote.rainReadingDiscount = true;
+    quote.calculatedEnergyCost = Math.round((scaledEnergyCost + weatherDrain) * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1)
+      * (afterRain ? AFTER_RAIN_WALK_MULTIPLIER : 1) * 100) / 100;
     quote.energyCost = Math.min(energyUnits(departure.energy), energyUnits(quote.calculatedEnergyCost)) / 100;
     quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = state.player.satiety - next.player.satiety;
@@ -467,9 +476,11 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     const rideEnergy = base.calculatedEnergyCost > 0 ? base.calculatedEnergyCost
       : Math.round(Math.max(2, Math.ceil(base.minutes / 30)) * base.baseEnergyMultiplier * base.conditionMultiplier * 100) / 100;
     const trained = gymTrainingProgress(state, owner).active;
+    const afterRain = !cycling && rainReadingWalkDiscount(state, gameMinute(state), resolveWeather(state).id);
     if (trained) quote.regularTraining = true;
+    if (afterRain) quote.rainReadingDiscount = true;
     quote.calculatedEnergyCost = Math.round(rideEnergy * WALK_ENERGY_MULTIPLIER * (cycling ? 0.5 : 1)
-      * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1) * 100) / 100;
+      * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1) * (afterRain ? AFTER_RAIN_WALK_MULTIPLIER : 1) * 100) / 100;
     quote.energyCost = quote.calculatedEnergyCost;
     if (energyUnits(departure.energy) < energyUnits(quote.energyCost)) throw new Error('精力不足');
     if (next.interior) next = reduceLegacyState(next, { type: 'leave_interior' });
@@ -941,6 +952,7 @@ function clearDepartedProtagonistEncounters(state: WorldState): WorldState {
 export function parseState(value: unknown, ownerOverride?: ProtagonistId): WorldState {
   const state = parseStateCore(value, true);
   projectTrainingSpirits(state);
+  projectReadingSpirits(state);
   validateLivehouseLinks(state);
   reconcileEstablishedBands(state);
   validateLivehouseLinks(state);
@@ -1024,6 +1036,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasCalifornia = version === '1.11.0' && Object.hasOwn(value, 'california');
   const hasMysteryVisitor = version === '1.11.0' && Object.hasOwn(value, 'mysteryVisitor');
   const hasAnthropicVisitor = version === '1.11.0' && Object.hasOwn(value, 'anthropicVisitor');
+  const hasBookReading = version === '1.11.0' && Object.hasOwn(value, 'bookReading');
   const hasStoryItems = version === '1.11.0' && Object.hasOwn(value, 'storyItems');
   const hasNpcWorld = version === '1.11.0' && Object.hasOwn(value, 'npcWorld');
   const hasMorale = version === '1.8.0' || (version === '1.9.0' || version === '1.10.0' || version === '1.11.0');
@@ -1031,7 +1044,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -1098,6 +1111,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       ...(hasInventory ? { health: number(player.health, 'player.health', 0, 100), stress: number(player.stress, 'player.stress', 0, 100), satiety: number(player.satiety, 'player.satiety', 0, 100), foodEnergy: number(player.foodEnergy, 'player.foodEnergy', 0, 3000) } : initialPlayerNeeds),
       morale: hasMorale ? number(player.morale, 'player.morale', 0, 100) : 70 },
     inventory, storyItems,
+    ...(hasBookReading ? { bookReading: parseBookReading(state.bookReading) } : {}),
     academics: (version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? parseAcademics(state.academics, parsedClock, version === '1.9.0') : null,
     phone: list(state.phone, 'phone', STATE_LIMITS.phone, (value, path) => {
       const item = object(value, ['id', 'npcId', 'text', 'read', 'at'], path);
@@ -1664,11 +1678,13 @@ function parseWeather(value: unknown, day: number): WeatherState {
 }
 
 function advance(state: WorldState, minutes: number) {
+  const beforeBookMinute = gameMinute(state);
   const startDay = state.clock.day;
   state.player = advancePlayerNutrition(state.player, state.clock, minutes);
   const next = state.clock.hour * 60 + state.clock.minute + minutes;
   state.clock = { day: state.clock.day + Math.floor(next / 1440), hour: Math.floor(next / 60) % 24, minute: next % 60 };
   if (state.clock.day > 365000) throw new Error('已到达最大天数，无法继续推进。');
+  advanceBookReading(state, beforeBookMinute, gameMinute(state));
   if (state.clock.day !== startDay || !state.weather || state.weather.day !== state.clock.day) state.weather = weatherForDay(state.clock.day);
   if (state.clock.day > startDay) state.player = applyWeatherForElapsedDays(state.player, startDay, state.clock.day);
   clearIndoorEncounter(state);
@@ -2524,18 +2540,21 @@ function applyDebugUpdate(before: WorldState, action: Extract<WorldAction, { typ
     const beforeMin = (next.clock.day - 1) * 1440 + next.clock.hour * 60 + next.clock.minute;
     const targetMin = (day - 1) * 1440 + hour * 60 + minute;
     if (targetMin !== beforeMin) {
+      const beforeClockSnapshot: WorldState = JSON.parse(JSON.stringify(next));
+      advanceBookReading(next, beforeMin, targetMin);
       if (targetMin > beforeMin && targetMin - beforeMin <= 1440 * 7 && next.protagonists) {
-        const beforeClockSnapshot: WorldState = JSON.parse(JSON.stringify(next));
         next.clock = { day, hour, minute };
         next.weather = weatherForDay(day);
         next = finishPersonalChange(beforeClockSnapshot, next, '调试调整时间');
       } else {
-        const beforeClockSnapshot: WorldState = JSON.parse(JSON.stringify(next));
         next.clock = { day, hour, minute };
         next.weather = weatherForDay(day);
         if (targetMin < beforeMin) rewindDebugClockState(next, targetMin);
         if (next.protagonists) {
-          if (targetMin > beforeMin) settleStockWorld(beforeClockSnapshot, next);
+          if (targetMin > beforeMin) {
+            settleStockWorld(beforeClockSnapshot, next);
+            settleEquippedReading(beforeClockSnapshot, next);
+          }
           else if (next.protagonists.stockAccounts) {
             for (const acct of Object.values(next.protagonists.stockAccounts)) {
               if (acct) acct.minute = targetMin;
@@ -2564,7 +2583,9 @@ export function commitWeekSkip(state: WorldState, preview: WeekSkipPreview, id: 
   const clock = { day: 1 + Math.floor(end / 1440), hour: Math.floor(calendarMinute / 60), minute: calendarMinute % 60 };
   // An ellipsis is not a seven-day starvation action for the foreground player.
   // Existing world routines still settle background life, weather, reminders, money and scheduled systems.
-  const next = finishPersonalChange(before, { ...parseState(before), clock, weather: weatherForDay(clock.day) }, '快进一周');
+  const advanced = { ...parseState(before), clock, weather: weatherForDay(clock.day) };
+  advanceBookReading(advanced, window.fromMinute, end);
+  const next = finishPersonalChange(before, advanced, '快进一周');
   for (const owner of enabledProtagonists(next)) {
     const personal = personState(next, owner);
     if (personal.scene?.encounterId) personal.scene = { ...personal.scene, encounterId: null };
@@ -2595,7 +2616,10 @@ ${event.summary}`,
 /** Public reducers keep the active legacy view as a compatibility projection only. */
 export function reduceState(state: WorldState, action: WorldAction, ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const before = action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId) ? enableProtagonists(parsed) : parsed;
+  const startsReadingWorld = !ownerOverride && ((action?.type === 'buy_item' && !!getBook(action.itemId))
+    || parsed.inventory.some(row => !!getBook(row.itemId)));
+  const before = (action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId))
+    || (!parsed.protagonists && startsReadingWorld) ? enableProtagonists(parsed) : parsed;
   if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','debug_update'].includes(action.type))
     throw new Error('当前正在庭审，结案前不能离开法庭或进行其他活动。');
   if (action?.type === 'handset_store') {
@@ -2808,9 +2832,14 @@ function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[])
   return recordNpcEncounter(state, talk.personId);
 }
 
+function storyUsesBooks(state: WorldState, actions: readonly StoryAction[]): boolean {
+  return state.inventory.some(row => !!getBook(row.itemId)) ||
+    actions.some(action => 'itemId' in action && (action.type === 'buy' || action.type === 'npc_give') && !!getBook(action.itemId));
+}
+
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
+  const needsWorld = (!ownerOverride && !parsed.protagonists && storyUsesBooks(parsed, actions)) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
   const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
@@ -2824,7 +2853,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
 }
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
   const parsed = parseState(state);
-  const needsWorld = !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
+  const needsWorld = (!parsed.protagonists && storyUsesBooks(parsed, result.worldActions ?? [])) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
     result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly

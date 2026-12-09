@@ -197,6 +197,8 @@ export interface WorldState {
   /** Quantities count individual uses, not purchased packages. */
   storyItems?: import('../runtime/story-items').RegisteredStoryItem[];
   inventory: { itemId: string; quantity: number; equipped?: boolean | import('../runtime/equipment').EquipmentSlot }[];
+  /** Accumulated equipped reading and completion receipts for this protagonist. */
+  bookReading?: import('../runtime/book-reading').BookReadingState;
   academics: AcademicState | null;
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
   contacts: CharacterContact[];

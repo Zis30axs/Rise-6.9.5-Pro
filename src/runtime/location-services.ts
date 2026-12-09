@@ -87,7 +87,7 @@ export const venues: readonly Venue[] = [
   { locationId: 'pocket-park', label: '口袋公园', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: '可以在长椅上小憩，或沿着公园步道散步。' },
   { locationId: 'city-park', label: '城市公园', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: '可以在树荫下的长椅小憩，也可以沿公园步道散步。' },
   { locationId: 'promenade', label: '林荫步道', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: '沿现有林荫步道散步，花一点时间放松心情。' },
-  { locationId: 'bookshop', label: '街角书店', hoursLabel: '09:00–22:00', opens: 9 * 60, closes: 22 * 60, outdoor: false, description: '营业时可在门前书摊选书阅读，沿用学科阅读入口和学习结算。' },
+  { locationId: 'bookshop', label: '街角书店', hoursLabel: '09:00–22:00', opens: 9 * 60, closes: 22 * 60, outdoor: false, description: '营业时可以在门前书摊看书学习，也可以买一本带走。' },
   { locationId: 'convenience', label: '便利店', hoursLabel: '24 小时营业', opens: null, closes: null, outdoor: false, description: '全天可从便利店货架购买商品；购买后进入背包，再从背包使用。' },
   { locationId: CIRCLE_LOCATION_ID, label: 'CiRCLE 现场屋', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: `现场屋门前广场连通一楼咖啡厅与侧翼练团室。咖啡厅由${CIRCLE_STAFF_NAME}接待，可点美式、拿铁和一份甜点。` },
   { locationId: CIRCLE_CAFE_ROOM_ID, label: 'CiRCLE 咖啡厅', hoursLabel: CIRCLE_HOURS_LABEL, opens: CIRCLE_OPENS, closes: CIRCLE_CLOSES, outdoor: false, description: `${CIRCLE_STAFF_NAME}在柜台接待。菜单是美式、拿铁和一份甜点，坐下喝完或吃完。` },

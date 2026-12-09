@@ -1,4 +1,5 @@
 import { getNovelTravelQuote, getNovelTramQuote, getNovelWalkQuote, getNovelBikeQuote, isWalkableTrip, isBikeableTrip, novelDestinations, type NovelTravelQuote } from '../runtime/model';
+import { AFTER_RAIN_SPIRIT_TITLE, AFTER_RAIN_WALK_MULTIPLIER, AFTER_RAIN_WALK_SAVINGS } from '../runtime/book-reading';
 import { TRAINING_TRAVEL_MULTIPLIER, TRAINING_TRAVEL_SAVINGS } from '../runtime/neighborhood-gym';
 import { bicycleEquipped } from '../runtime/equipment';
 import { internationalConnections, type InternationalLeg } from '../runtime/california';
@@ -19,10 +20,11 @@ function tripCosts(q:NovelTravelQuote){
   q.satietyCost?`饱腹 −${q.satietyCost}`:'',
   q.airportWalk?'步行进航站楼':q.rides.some(ride=>ride.vehicleId==='zbd04a')?'地铁联程':q.rides.length>1?'公交换乘':q.rides.length?'公交出行':'',
   q.regularTraining?`规律训练 · 精力 −${TRAINING_TRAVEL_SAVINGS}%`:'',
+  q.rainReadingDiscount?`${AFTER_RAIN_SPIRIT_TITLE} · 精力 −${AFTER_RAIN_WALK_SAVINGS}%`:'',
  ].filter(Boolean).join(' · ');
 }
 function tripEnergy(q:NovelTravelQuote){
- const text=`${formatGameNumber(q.baseEnergyCost)} × ${formatGameNumber(q.baseEnergyMultiplier)} × 状态倍率 ${formatGameNumber(q.conditionMultiplier)}${q.regularTraining ? ` × 规律训练 ${TRAINING_TRAVEL_MULTIPLIER}` : ''} ≈ ${formatGameNumber(q.calculatedEnergyCost)} 点精力`;
+ const text=`${formatGameNumber(q.baseEnergyCost)} × ${formatGameNumber(q.baseEnergyMultiplier)} × 状态倍率 ${formatGameNumber(q.conditionMultiplier)}${q.regularTraining ? ` × 规律训练 ${TRAINING_TRAVEL_MULTIPLIER}` : ''}${q.rainReadingDiscount ? ` × ${AFTER_RAIN_SPIRIT_TITLE} ${AFTER_RAIN_WALK_MULTIPLIER}` : ''} ≈ ${formatGameNumber(q.calculatedEnergyCost)} 点精力`;
  return q.energyCost<q.calculatedEnergyCost?`${text}；精力不足仍可前往，实际扣除 ${formatGameNumber(q.energyCost)}`:text;
 }
 export function mapTrip(m:ShellModel,id:string){

@@ -4,6 +4,7 @@
  * through a catalog without changing the condition/modifier/state machinery.
  */
 import { REGULAR_TRAINING_ID, REGULAR_TRAINING_TITLE, TRAINING_DAILY_ENERGY, TRAINING_DAILY_HEALTH, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER } from './neighborhood-gym.ts';
+import { AFTER_RAIN_SPIRIT_ID, AFTER_RAIN_SPIRIT_TITLE, AFTER_RAIN_WALK_MULTIPLIER } from './book-reading';
 import { NPC_CIRCLE_STATS, NPC_FOCUS_CATALOG } from './npc-focuses.ts';
 
 export const MUTSUMI_OWNER_ID = 'bang-mutsumi' as const;
@@ -32,6 +33,7 @@ export type ModifierTarget =
   | 'training_daily_energy'
   | 'outdoor_health_risk'
   | 'self_powered_travel_energy'
+  | 'rainy_walk_energy'
   | 'decision_energy_cost'
   | 'decision_stress_relief';
 export interface StrategyModifier {
@@ -54,6 +56,7 @@ export const MODIFIER_TARGET_LABELS: Readonly<Record<ModifierTarget, string>> = 
   training_daily_health: '每日健康',
   training_daily_energy: '每日精力',
   outdoor_health_risk: '恶劣天气损害健康概率',
+  rainy_walk_energy: '雨天户外步行精力消耗',
   self_powered_travel_energy: '步行与骑行精力消耗',
   decision_energy_cost: '行动精力消耗',
   decision_stress_relief: '行动减压效果',
@@ -232,6 +235,9 @@ export const SPIRIT_CATALOG: readonly SpiritDefinition[] = [
     { target: 'training_daily_energy', operation: 'add', amount: TRAINING_DAILY_ENERGY },
     { target: 'outdoor_health_risk', operation: 'multiply', amount: TRAINING_EXPOSURE_MULTIPLIER },
     { target: 'self_powered_travel_energy', operation: 'multiply', amount: TRAINING_TRAVEL_MULTIPLIER },
+  ] },
+  { id: AFTER_RAIN_SPIRIT_ID, title: AFTER_RAIN_SPIRIT_TITLE, modifiers: [
+    { target: 'rainy_walk_energy', operation: 'multiply', amount: AFTER_RAIN_WALK_MULTIPLIER },
   ] },
   { id: 'fragile_resolve', title: '动摇的决心', modifiers: [
     { target: 'focus_progress_rate', operation: 'multiply', amount: 0.8 },

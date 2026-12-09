@@ -1,5 +1,6 @@
 import type { WorldState } from '../frontend/types';
 import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { AFTER_RAIN_SPIRIT_ID, rainReadingSpirit } from './book-reading';
 import { gymTrainingProgress, REGULAR_TRAINING_ID } from './neighborhood-gym';
 import { adjustEnergy } from './energy';
 import { emptyLivehouseVisit, INSTRUMENT_SKILL_CAP } from './livehouse-visit';
@@ -102,5 +103,21 @@ export function projectTrainingSpirits(state: WorldState): void {
     if (progress.active) profile.spirits.push({
       id: REGULAR_TRAINING_ID, grantedAt: progress.grantedAt, expiresAt: progress.expiresAt,
     });
+  }
+}
+
+
+/** Reading receipts are the authority; the existing spirit dossier shows the active duration. */
+export function projectReadingSpirits(state: WorldState): void {
+  const p = state.protagonists, strategy = p?.strategy;
+  if (!p || !strategy) return;
+  for (const owner of Object.keys(p.devices) as ProtagonistId[]) {
+    const profile = strategy.people[owner];
+    if (!p.devices[owner] || !profile) continue;
+    const active = rainReadingSpirit(personState(state, owner), gameMinute(state));
+    const existing = profile.spirits.find(row => row.id === AFTER_RAIN_SPIRIT_ID);
+    if ((!existing && !active) || (existing && active && existing.grantedAt === active.grantedAt && existing.expiresAt === active.expiresAt)) continue;
+    profile.spirits = profile.spirits.filter(row => row.id !== AFTER_RAIN_SPIRIT_ID);
+    if (active) profile.spirits.push(active);
   }
 }

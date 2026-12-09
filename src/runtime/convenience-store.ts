@@ -1,4 +1,5 @@
 import type { PlayerState, WorldState } from '../frontend/types';
+import { bookCatalog } from './book-reading';
 import { cookingDishItems, cookingIngredientItems } from './cooking-catalog';
 import { adjustEnergy, energyDifference } from './energy';
 import { getLocationStatus, locationServiceCatalog } from './location-services';
@@ -15,7 +16,7 @@ export interface StoreItem {
   readonly name: string;
   readonly brand: string;
   readonly tier: 'basic' | 'standard' | 'premium';
-  readonly category: 'meal' | 'snack' | 'drink' | 'cigarette' | 'medicine' | 'ingredient' | 'stationery' | 'collectible' | 'tool' | 'supply';
+  readonly category: 'meal' | 'snack' | 'drink' | 'cigarette' | 'medicine' | 'ingredient' | 'stationery' | 'book' | 'collectible' | 'tool' | 'supply';
   readonly equipmentKind?: 'permanent' | 'special';
   readonly price: number;
   readonly packSize: number;
@@ -141,7 +142,7 @@ export const sceneGiftItems = [
 ] as const;
 
 export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'>): readonly StoreItem[] {
-  return [...storeCatalog, ...goodsCatalog, ...onlineShopGoods, ...stationeryCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
+  return [...storeCatalog, ...goodsCatalog, ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog, ...takeawayProducts.map(product => getServiceTakeawayItem(product.serviceId)!), ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
 }
 
 /** Goods sold by the street shops; kept as collectibles that can be held or given away. */
@@ -175,6 +176,10 @@ const groceryCategories = ['meal', 'snack', 'drink', 'ingredient'] as const;
 export const shopFronts: readonly ShopFront[] = Object.freeze([
   { locationId: 'convenience', label: '便利店', tagline: '街角的一点补给', entry: '逛便利店',
     categories: ['meal', 'snack', 'drink', 'cigarette', 'medicine', 'ingredient'], items: storeCatalog },
+  { locationId: 'bookshop', label: '街角书店', tagline: '新刊与随身读物', entry: '买书',
+    categories: ['book'], items: bookCatalog },
+  { locationId: 'jinbocho-books', label: '神保町旧书店街', tagline: '街边书摊也有好书', entry: '买书',
+    categories: ['book'], items: bookCatalog },
   { locationId: 'residential-supermarket', label: '杂司谷二丁目超市', tagline: '住宅区里的日常采买', entry: '逛超市',
     categories: [...groceryCategories], items: storeCatalog.filter(item => (groceryCategories as readonly string[]).includes(item.category)) },
   { locationId: 'akihabara-games', label: '秋叶原电器街', tagline: '中古游戏与配件', entry: '逛游戏店',
@@ -191,6 +196,7 @@ export const shopFronts: readonly ShopFront[] = Object.freeze([
 export function getShopFront(state: Pick<WorldState, 'locationId' | 'interior'>): ShopFront | null {
   const shop = shopFronts.find(entry => entry.locationId === state.locationId) ?? null;
   if (!shop) return null;
+  if (shop.locationId === 'jinbocho-books' && state.interior?.roomId !== shop.locationId) return null;
   return state.interior ? (state.interior.roomId === shop.locationId ? shop : null) : shop;
 }
 
@@ -203,7 +209,7 @@ export function getStoreAvailability(state: Pick<WorldState, 'locationId' | 'int
 }
 
 /** Every item a shop shelf can sell, across all shops. */
-export const retailCatalog: readonly StoreItem[] = Object.freeze([...storeCatalog, ...goodsCatalog]);
+export const retailCatalog: readonly StoreItem[] = Object.freeze([...storeCatalog, ...goodsCatalog, ...bookCatalog]);
 
 export function getConvenienceShelfItem(itemId: string) {
   return retailCatalog.find(item => item.id === itemId);
@@ -241,6 +247,7 @@ export function getUseItemQuote(state: WorldState, itemId: string) {
   let blockedReason = !item ? '不存在的商品。' : owned < 1 ? '背包里没有这件商品。'
     : item.id === BICYCLE_ITEM_ID ? '请在背包的常驻道具栏装备自行车。'
     : item.category === 'ingredient' ? '这份食材留到下厨时使用。'
+    : item.category === 'book' ? '将书装备到常驻道具栏即可阅读。'
     : item.category === 'stationery' ? '这支文具需要装备在常驻道具栏才能生效。' : item.category === 'collectible' ? item.id === 'pro200-game-voucher' ? '收藏凭证不能直接使用，请前往湾区二手交易市场出售。' : '这件珍藏可以留作纪念。' : null;
   if (!blockedReason && item && state.player.health < -item.effects.health) blockedReason = '健康不足，请先恢复健康再使用这件商品。';
   const endDay = state.clock.day + Math.floor((state.clock.hour * 60 + state.clock.minute + minutes) / 1440);

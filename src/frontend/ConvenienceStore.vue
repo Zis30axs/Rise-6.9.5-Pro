@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import InventoryPanel from './InventoryPanel.vue';
 import StoreProductImage from './StoreProductImage.vue';
+import { bookRewardText, getBook } from '../runtime/book-reading';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { getPurchaseQuote, getShopFront, getStoreAvailability, shopFronts, type StoreItem } from '../runtime/convenience-store';
@@ -16,6 +17,7 @@ const allCategories: { id: StoreItem['category']; label: string; description: st
   { id: 'medicine', label: '医药', description: '常备非处方药与急救调理品。' },
   { id: 'ingredient', label: '食材', description: '买回去，在有厨房的住处自己做。' },
   { id: 'collectible', label: '周边', description: '买下放进背包，可以留着，也可以送人。' },
+  { id: 'book', label: '书籍', description: '挑一本到背包里，随身带着慢慢读。' },
   { id: 'tool', label: '乐器', description: '买下放进背包，可以反复拿出来用。' },
 ];
 const tiers: Record<StoreItem['tier'], string> = { basic: '基础款', standard: '标准款', premium: '精选款' };
@@ -41,7 +43,7 @@ const currentStats = computed(() => [
 ]);
 const currentCategory = computed(() => categories.value.find(category => category.id === selectedCategory.value) ?? categories.value[0]);
 const products = computed(() => shop.value.items.filter(item => item.category === selectedCategory.value)
-  .map(item => ({ item, quote: getPurchaseQuote(props.model.state, item.id, quantity.value) })));
+  .map(item => ({ item, book: getBook(item.id), quote: getPurchaseQuote(props.model.state, item.id, quantity.value) })));
 const effectLabels: Record<keyof StoreItem['effects'], string> = {
   energy: '精力', morale: '精神', satiety: '饱腹', stress: '压力', health: '健康',
 };
@@ -67,7 +69,7 @@ async function buy(itemId: string) {
     <nav v-if="categories.length > 1" class="store-categories" aria-label="商品分类"><button v-for="category in categories" :key="category.id" type="button" :data-store-category="category.id" :aria-pressed="selectedCategory === category.id" @click="selectedCategory = category.id">{{ category.label }}</button></nav>
     <div class="store-shelf-heading"><p>{{ currentCategory.description }}</p><fieldset class="store-quantity"><legend>每次购买数量</legend><button v-for="amount in [1, 3, 5]" :key="amount" type="button" :data-store-quantity="amount" :aria-pressed="quantity === amount" @click="quantity = amount">{{ amount }} 件</button></fieldset></div>
     <div class="store-products">
-      <article v-for="{ item, quote } in products" :key="item.id" class="store-product" :data-product-id="item.id">
+      <article v-for="{ item, book, quote } in products" :key="item.id" class="store-product" :data-product-id="item.id">
         <button type="button" class="store-inspect" :aria-label="`${item.name}详情`" :aria-expanded="expandedItemId === item.id"
           :aria-controls="expandedItemId === item.id ? `store-details-${item.id}` : undefined" @click="toggleDetails(item.id)">
           <StoreProductImage :item-id="item.id" :name="item.name" class="store-shelf-image" />
@@ -85,6 +87,10 @@ async function buy(itemId: string) {
           <p v-if="item.description">{{ item.description }}</p>
           <p v-if="item.packSize > 1" class="store-serving">每{{ item.purchaseUnit }} {{ item.packSize }} {{ item.useUnit }}</p>
           <p v-if="item.category === 'ingredient'" class="store-serving">下厨用食材</p>
+          <template v-else-if="book">
+            <p class="store-serving">阅读时长 {{ book.readingHours }}h · 装备后开始读</p>
+            <p class="store-serving">{{ bookRewardText(book) }}</p>
+          </template>
           <p v-else-if="item.category === 'collectible'" class="store-serving">放进背包留着，也可以送人</p>
           <template v-else-if="item.category === 'tool'">
             <p class="store-serving">可重复使用 · 每次 {{ item.useMinutes }} 分钟</p>
