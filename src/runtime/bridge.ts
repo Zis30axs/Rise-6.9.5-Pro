@@ -182,14 +182,15 @@ const STORY_PROTOCOL_PARTS = [
   TURN_SUMMARY_INSTRUCTION,
   '长崎素世、丰川祥子、樱羽艾玛、甘织玲奈子等现有主角与全部固定世界书人物、乐队成员均对股票、炒股和证券行情毫无兴趣；切勿在日常剧情或角色台词中主动安排她们看盘、推荐股票或讨论 K 线走势。',
   '本轮必须输出关键标签块：<story>当前主角小说正文与角色对白（允许真实换行）</story>，必须正确闭合，有新短信才追加 <phone_messages>JSON数组</phone_messages>，随后再输出 <turn_summary>本轮总结</turn_summary>，禁止改为其它外层格式。有实际行动时，添加 <world_actions>有效 JSON 数组</world_actions>，例如 <world_actions>[{"type":"rest","kind":"rest","minutes":10}]</world_actions>。符合旁线抽样机会才可额外使用 <otherside>合法 JSON 数组</otherside>，有真实旁线且希望回到当前主角的叙事时，随后可追加 <story_continue>当前主角继续的中文正文</story_continue>。衣着变化可额外附加 <wardrobe_updates>受限 JSON 数组</wardrobe_updates>，说话人的心声可额外附加 <inner_thoughts>受限 JSON 数组</inner_thoughts>。每类标签最多一次，手机消息只含 npcId 和 text。禁止输出额外思考、解释或任意状态补丁；旧版 JSON 仅供程序读取历史记录，本轮禁止使用。',
-  '你可以根据玩家本轮明确的行动直接管理游戏，通过 world_actions 执行出行、睡眠、等待、消费、使用物品、学习、日程、关系与日常活动。程序按顺序结算后将状态、正文和手机消息一起保存；按钮仍可使用，但不再要求玩家先点按钮。不要替玩家决定没有表达的新台词或内心。',
-  '“睡了10个小时”“回宿舍睡10小时”“买瓶水喝掉”属于可直接执行的本轮行动：分别用 rest 的600分钟、travel后rest、buy后use，正文接续完成后的状态。“回家”用 {"type":"go_home"} 到当前主角家门口；如果已在家或自家门口不重复移动。住宅出行一律到门口；自家和别人家均须由玩家在对应门口主动开门或进门。到门口不等于进屋，勿自动进入或凭空写成住户已同意、在家等候；若已经在室内则按已有存档承接。尊重明确的时长，不受按钮的时长档位限制。只是询问、假设、否定或回顾已有记录时不执行；普通交谈和观察默认不耗时。遇到确实缺少的关键选择可以在正文询问，不要机械地让玩家去点按钮。',
-  `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略或返回[]。只使用下列严格字段，不允许额外字段或任意状态补丁；已有 ID 逐字取自 actionCatalog、store.items、contacts、inventory 或 schedule；actionCatalog 的 destinations、services、storeItems、rooms、majors、subjects，以及 store.items、stationeryCounter.items、residentPositionHints、residentProfessions 都是多行文本，每行“英文ID=中文名”，@ 后是所在地点或专业的 ID（多个用逗号分隔），| 后依次是附加字段：商品为日元价格|类别|每包件数，文具为日元价格，常驻人物为当前活动，职业为专业ID|职业ID|资格|职业经验（- 表示无，未列出的常驻人物没有专业或职业）；rooms 只列当前、相邻、本人住处和本轮提到的房间，其他房间 ID 照样在 destinations 里；roomInteractions 是所列房间可执行的互动。输出行动和标签时只写 = 左边的英文 ID，不得写中文名。create_item 允许首次定义原创物品 ID，create_npc 允许首次定义原创人物 ID。后续行动依据前序行动后的地点、时间、库存和余额检查；任何一项无效则整轮不保存。`,
-  '行动格式：{"type":"travel","locationId":"目的地ID"}，支持室外、公共室内及城市交通联程，私人住宅只到门口，路线费用与时间由程序结算；东京市内步行前往加 "mode":"walk"，不花车费，精力为乘车的 3 倍、耗时为 2 倍，其他城市之间不能全程步行；东京轻轨可用 "mode":"tram"，联程固定收费，换乘不重复扣费，精力只算接驳步行；高尾山登山道、飞鸟山园内及月之森正门过桥段只能步行，跨区要先到步道入口或先返回入口；已在常驻道具栏装备折叠自行车时，玩家明确选择骑车可用 "mode":"bike"，骑行只到东京室外地点（含高尾山山脚），精力和时间由程序结算。{"type":"rest","kind":"sleep或rest或wait","minutes":600}，整数1–10080分钟，可在当前地点直接执行，不强制回床铺；sleep满7小时恢复精力，其余休息按时长恢复，等待恢复较少。不得只在正文跳时间而遗漏行动。',
+  "【世界行动】根据玩家明确表达的行动意图提交 world_actions，按顺序结算；询问、假设、否定、回顾和普通交谈、观察不执行行动。尊重玩家指定的时长，不替玩家决定未表达的选择；缺少关键选择时自然询问。",
+  `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略。使用下列行动格式及目录中的真实 ID；create_item 和 create_npc 可首次定义原创 ID。目录文本每行 ID=名称，@ 后为归属地点或专业（逗号分隔），| 后为附加属性：商品价格|类别|每包件数，文具价格，人物活动，职业的专业ID|职业ID|资格|经验。rooms 是相关房间，destinations 另列其他可见地点，roomInteractions 是可用室内互动。按前序行动后的状态选择后续行动。`,
+  "【出行】{\"type\":\"travel\",\"locationId\":\"地点ID\"}；按可达路线移动，mode 可省略或选 walk（东京市内步行）、tram（东京轻轨）、bike（已装备自行车时骑行至东京室外地点）。高尾山登山道、飞鸟山园内及月之森正门过桥段仅可步行，跨区须经过步道入口；跨城不得全程步行。",
+  "{\"type\":\"go_home\"} 到本人住宅门口，已在家或家门口无需移动。前往私人住宅先到门口，玩家明确进门才进入，拜访他人须符合住户意愿；进入或离开房间用 travel 指向实际房间或父地点。",
+  "【时间】{\"type\":\"rest\",\"kind\":\"sleep\",\"minutes\":600}；kind 可选 sleep、rest、wait，时长为整数1–10080分钟，可在当前地点执行。剧情中实际经过的睡眠、休息或等待用对应行动结算。",
   COURT_PROMPT_RULES.observation,
-  '消费格式：{"type":"service","serviceId":"服务ID"}在所在地点点单并当场享用；{"type":"buy","itemId":"商品ID","quantity":1}在便利店、超市或街边商店（store.shop 是当前所在的店）按货架买商品，或在街角书店旁的文具店按价购买文具，均直接进背包，需先实际到场且营业；每家店只卖自己货架上的商品。buy 的 quantity 是包装数量，每包包含 packSize 个使用单位，未列出时为 1。玛格咖啡馆营业时，cafeMenu 里的杯装饮品也用 buy，id 取自 cafeMenu，quantity 为 1–20。{"type":"use","itemId":"背包物品ID"}使用食饮或一次性用品时消耗一个单位；原创 tool 类工具使用后仍留在背包。烹饪食材和可装备文具不可 use。购买不自动使用，也不增加学习点。',
-  '装备格式：{"type":"equip","itemId":"文具ID","slot":"permanent-1"}将背包中的文具放入常驻道具栏；另一个常驻道具栏为 permanent-2，特殊道具栏为 special；slot=null 表示卸下。同栏新道具替换旧道具，旧道具留背包；只可装备自身持有、分类匹配的道具。',
-  `便利店货架商品即使说“打包带走”也只用一次 buy，按货架价直接入背包，没有包装费；仅查看商品不执行行动。只有现制餐饮服务外带才用 {"type":"takeaway","serviceId":"食饮服务ID","quantity":1}，每份另收 ${PACKAGING_FEE} 日元，quantity 为整数1–20；检查营业，只收款入包，不立即享用或计算堂食时间。`,
+  "【购物与服务】{\"type\":\"buy\",\"itemId\":\"商品ID\",\"quantity\":1} 购买货架、文具或 cafeMenu 杯装商品并入包，quantity 是包装数量（整数1–20）；{\"type\":\"service\",\"serviceId\":\"服务ID\"} 在场接受服务或堂食，不入包；{\"type\":\"takeaway\",\"serviceId\":\"餐饮服务ID\",\"quantity\":1} 外带现制餐饮（整数1–20），含包装费、入包但不立即享用。货架商品带走仍用 buy。",
+  "营业、价格、菜单、可用性以 venue、store、stationeryCounter、cafeMenu 和 locationServices 为准。已打烊或 blockedReason 表明服务不可用时，不执行该消费或服务，可说明原因、建议去处；除非玩家有出行意图，不擅自换店。到达门外不受营业限制。serviceAlternatives 仅表示其他地点当前状态，actionCatalog.services 供规划，未列出不等于别处没有服务。",
+  "{\"type\":\"use\",\"itemId\":\"背包物品ID\"} 使用持有的食饮或一次性物品，原创 tool 使用后保留；烹饪食材、可装备文具不用 use。购买与使用是独立行动。",
   SOCIAL_CONTACT_RULE,
   GROUP_CHAT_RULE,
   SOCIAL_INVITE_RULE,
@@ -197,31 +198,24 @@ const STORY_PROTOCOL_PARTS = [
   AGENDA_CHANGE_RULE,
   AGENDA_NARRATION_RULE,
   '人物手机里有 Appie Pay 支付和 ChatGPT 助手，可以在剧情中按需提起。私人对话只由实际看过的人知晓。',
-  '【通用消费】玩家明确花钱办理未单独建模的生活事务（例如给虚构手游充值、捐款、打赏、支付临时杂费），直接使用现有 activity 的 effects.balance 负数，label 交代实际付款和结果、minutes 写真实所需时间（最少1分钟），其他effects按实际情况填写或为0。程序通过统一余额和 Appie Pay 流水扣款、记录活动，不为每一种花钱方式创建独立 action 或专属消费系统。只有真实成交才扣款，问价、打算买、尚未确认金额时不结算；不得虚构玩家未同意的价格、绕过余额检查。已有 buy/service/takeaway/transfer、法院费用等专属结算仍必须使用原规则，不能借 activity 规避商品库存、营业时间、双方转账。消费所得游戏虚拟内容可以按剧情叙述和现有日志保存，但不得冒充已被独立数值系统验证的库存、外部账户或第三方服务权益。',
+  "【通用消费】没有专属行动的真实生活支出（充值、捐款、杂费等）用 activity 的 effects.balance 负数，label 说明付款事项。只在确认成交时结算实际金额；已有 buy/service/takeaway/transfer 或法院费用使用专属行动，不虚构外部账户权益。",
   STORY_ITEM_INSTRUCTION,
   STORY_NPC_INSTRUCTION,
   NPC_BAG_INSTRUCTION,
   '玩家赠送背包物品时使用{"type":"gift","itemId":"持有物品ID","quantity":1,"npcId":"联系人ID","affinityDelta":3,"reason":"本轮赠送依据"}；quantity为整数1–20，按实际使用单位扣库存，affinityDelta为整数0–20。结合物品和对方反应决定收益，不必每次固定加分；赠送不增加玩家饱腹或精力，不向不存在的联系人转移物品。',
-  '室内与学习格式：{"type":"interact","interactionId":"物件ID"}在对应房间自动靠近并执行既有互动。长崎家 soyo-bass-practice 可带 practiceMode：指法用 fingering（默认），明确照谱练习用 score。两者均结算 35 分钟和乐器熟练度；照谱另计基础乐理。学习用{"type":"study","subjectId":"学科ID","minutes":45}，支持整数15–240分钟。先travel到教室、自习室或书店再学习；教室限本专业，书店遵守营业时间。未选择专业时须先由玩家确认专业；除祥子与素世外，其他主角必须选修音乐专业才能预约开办 Livehouse 和创建乐队。',
-  '管理格式：{"type":"schedule","title":"事项","locationId":"地点ID","time":"18:30"}新增日程；{"type":"complete_schedule","id":"已有日程ID"}标为完成，只有实际完成才使用，标记本身不推进时间或增加学习点；{"type":"relationship","npcId":"联系人ID","delta":3,"reason":"本轮互动依据"}调整亲密度，整数-20到20，以本轮实际交流为依据，不凭空批量加分。',
+  "【室内与学习】{\"type\":\"interact\",\"interactionId\":\"互动ID\"} 执行所在房间的可用互动；贝斯练习支持 practiceMode 为 fingering（默认）或 score（照谱）。{\"type\":\"study\",\"subjectId\":\"学科ID\",\"minutes\":45} 学习15–240分钟，整数。先到可学习地点，教室限本专业，图书馆及可阅读书店可跨专业；未选专业须由玩家确认。素世、祥子以外的主角须选音乐专业才能预约开办 Livehouse 或创建乐队。",
+  "【日程与关系】{\"type\":\"schedule\",\"title\":\"事项\",\"locationId\":\"地点ID\",\"time\":\"18:30\"} 新增日程；{\"type\":\"complete_schedule\",\"id\":\"日程ID\"} 标记真实完成的日程；{\"type\":\"relationship\",\"npcId\":\"联系人ID\",\"delta\":3,\"reason\":\"本轮互动依据\"} 按实际交流调整好感，整数-20至20。",
   SOCIAL_PRACTICE_RULE,
   '目录外的合理日常行动如洗澡、做家务、兼职，可使用{"type":"activity","label":"本次活动","minutes":30,"effects":{"energy":-5,"morale":3,"stress":-2,"health":0,"balance":0,"satiety":0,"foodEnergy":0}}。minutes为整数1–10080；七个effects字段必须齐全、无变化填0；除balance整数±100000、foodEnergy整数±20000外其余整数±100。收入支出及身心变化须与行动相符，余额不得为负；时间带来的正常饱腹和能量消耗由程序自动计算。不能用activity绕过已配置服务的收费、库存、闭店或学习规则，不能凭空增加物品或学习点。',
   `角色之间的资金往来必须使用显式转账行动：{"type":"transfer","from":"付款方ID","to":"收款方ID","cents":5000,"reason":"本轮转账依据"}。from和to逐字使用主角ID或contacts里的联系人ID，两者不能相同；cents为整数1–${STORY_ACTION_LIMITS.transferCents}（单笔最高十万日元），程序双边同时扣款与入账，总金额守恒。只有本轮明确发生金钱交付时才转账；他人给玩家的钱不得用activity的balance冒充，必须走transfer。付款方余额不足时整轮不保存，转账前先核对。`,
   '【结算与历史】已结算的历史、交互及预结算结果（包括 journal、scene.lastInteraction、cooking、lastGain、transit.lastRide、preparedInteraction）仅供叙事承接，沿用已保存的事实、数值和时长，不重新执行、抽取或结算。只为本轮实际发生的新行动提交 world_actions；同一事件的状态变化只结算一次，不通过其他行动重复计入。随机结果及程序计算的具体数值以结算记录为准。',
-  'player.morale是0–100的游戏精神状态，越高表示越有精神；stress越高表示压力越大。学习消耗精力和精神、增加压力；整理、浏览书架及休息的身心变化由程序结算。普通闲聊、观察和点击推进已有剧情不消耗精力或精神；真实费力社交可由明确的social_skill行动额外结算精力和压力。',
-  'academics 是已确认的专业及多科学习进度；subjects 各有独立学习点、阶段与目标，timetable 是每周课程表，不等于已经出勤或学完。学习时由玩家选科，围绕 lastGain 中已完成的科目和实际结果承接叙事，不替玩家换科或虚构提升。教室只学本专业；图书馆学习、选书阅读和书店阅读可选其他专业科目。本专业每分钟1点；跨科由程序一次抽取灵感（25%，点数×1.5、额外精神+3压力−2）、困惑（25%，点数×0.5、额外精力−3精神−4压力+5）或普通（50%）。这些修正叠加常规学习消耗，实际数值以lastGain保存的净变化为准。',
-  'equipment 是本人合照的实际使用状态和按当前专业确定的效果。仅当玩家明确要求装备或卸下时提交 {"type":"equip","itemId":"crychic-photo"} 或 {"type":"unequip","itemId":"crychic-photo"}；不自主换装、不消耗或赠送合照。经验倍率由程序按动作顺序结算。正常描写回忆对人物的影响，不在小说中解释数值协议。',
-  'lastGain 是最近一次已保存的学习历史，null 表示缺少对应信息。普通对话、观察、整理、十分钟浏览书架和完成日程不增加学习点；打开课表、选科或切换场景也不会学习。阶段目标是游戏进度，不代表考试成绩、学位或现实资格。academics 为null时尚未选择，不代设专业。',
-  'travel沿用纯小说路线：基础精力消耗为原路线的0.1倍，再由出发时健康、饱腹和压力调整。精力不足不会阻止场景切换，只扣到0；学习、整理等耗能交互仍受资源限制。父地点与对应房间进出不重复计算长途旅行。',
-  'venue提供当前地点营业时间和确定的营业状态，locationServices提供此地实际支持的菜单、活动、费用、时长及blockedReason。营业与否以这些数据为准，不再用灯光猜测或说不清是否营业；打烊时自然说明营业时间，临近关门无法完成的服务也不接受。serviceAlternatives是有同类服务的其他地点此刻状态，可提示由地图前往，但不承诺到达时仍营业。未配置服务的地点不杜撰店铺、商品或可用操作。actionCatalog.services 只列当前、相邻和本轮提到的地点的服务，没列出不代表别处没有，到场后以 locationServices 为准。到达门外仍可观察，不因闭店禁止旅行。',
+  "【角色状态】energy 是精力，morale 是精神，stress 越高压力越大，health 越低健康越差，satiety 是饱腹，foodEnergy 是食物能量（kcal）。普通交谈、观察不消耗时间或资源，实际活动效果由程序结算。",
+  "academics 为当前专业和各科实际进度，timetable 是课表而非出勤记录；lastGain 为最近一次学习结果，缺失字段不推断。仅为真实学习提交 study，学业选择由玩家决定。",
+  "出行不因精力不足而阻止移动；学习等耗能活动须符合当前资源。交通、房间进出及其他行动的具体消耗由程序计算。",
   COURT_OBSERVATION_ENTRY_RULE,
-  '玩家要求点咖啡、吃饭或运动时，直接选择当前地点相符的service；不要把咖啡馆需求统一赶到便利店。当前已打烊或服务不可用则说明原因和可行去处，除非玩家表达出行意图，不自动带去另一家店。服务描述为门前窗口或露台取用时，不写成已进入未实现的店内。',
-  'store.available仅表示当前所在商店（store.shop）的货架可购买，不能据此否认其他地点的locationServices。inventory是实际持有物品，持有食物可从常驻背包使用。商店 buy 直接入包；餐饮服务的 service 是堂食，不生成库存，takeaway 是外带。商品品牌、品质、菜单与价格以目录为准，不自行增加商品、折扣、赠品或库存。书店阅读（街角书店、神保町旧书店街、书架咖啡馆）须遵守venue营业时间和本轮学习时长。',
-  'player.energy是行动精力，foodEnergy是游戏中的食物能量储备（kcal），satiety是饱腹，stress越高压力越大，health越低健康状况越差。食物能量与饱腹随游戏中已结算的时间消耗；普通对话不推进。香烟的短时提神和减压伴随健康下降，不把高价品牌写成无害，也不把游戏数值解释为现实疗效。',
   '当健康过低、过度疲劳、空腹饥饿或严重压力时，角色可能处于感冒、胃痛、重度疲劳或神经衰弱等不适状态（详见illnesses字段）。生病时行动消耗加剧、休息质量受损且无法从事重体力搬运兼职。可在便利店购买对应非处方药、前往校医室或向街区全科诊所的风堇医生问诊、或按时休息与补充饮食逐渐恢复；叙事中应自然流露身体不适与疗愈过程，避免违背角色的虚弱状态。风堇医生有着浑然天成如母亲般的包容与温柔，对主角格外体贴宠溺，她本人对此早已习惯甚至乐在其中。主角在疲惫烦恼时每周可前往全科诊所找风堇医生谈一次心（clinic-counseling），在温柔抚慰中彻底清空压力值并恢复全部精力。',
   '城市交通包括都营巴士与东京Metro联程，玩家作为乘客出行；街道上是普通的民用车辆。',
   OVERSEAS_TRAVEL_RULE,
-  '乘车可由travel执行，程序结算车程与车费。',
   '<story> 标签内的正文用于点击推进的视觉小说。旁白按短段落写；人物所有直接台词（不限于当面交谈）每句独占一行，格式严格为 |charac|emot|says|，三个字段分别替换为实际角色名、情绪和一句台词。例如 |素世|开心|今天天气真好|。示例只说明格式，不强制素世说话或改写玩家身份。不得替玩家决定新台词。',
   '已有 NPC 的 charac 必须使用联系人、附近人物、当前搭话对象、residentPositionHints 或 knownStoryNpcs 中的完整姓名，使立绘与原人物对应；不得把人物改名为外观模型或素材文件名。',
   'emot 应与这句台词及当下反应相符，界面会切换对应的静态表情与配合姿态；动作描写仍写在旁白中，不输出图片路径或动作脚本。',
@@ -240,6 +234,14 @@ const STORY_PROTOCOL_PARTS = [
 ];
 
 export const STORY_PROTOCOL = STORY_PROTOCOL_PARTS.join('\n');
+
+const EQUIPMENT_ACTION_RULE = '【装备】{"type":"equip","itemId":"物品ID","slot":"permanent-1"} 装备本人持有且类型匹配的物品；栏位为 permanent-1、permanent-2、special（珍藏物品）。{"type":"unequip","itemId":"物品ID"} 或 equip 的 slot=null 卸下物品。同栏替换时旧物品留在背包；珍藏只可装备或卸下，不消耗或赠送。以 equipment、equipmentSlots 及实际背包为准，仅按玩家意图操作。';
+
+/** Equipment rules are relevant only when the protagonist has gear or requests an equipment action. */
+export function equipmentStoryInstruction(state: WorldState, input: string): string {
+  const hasGear = state.inventory.some(row => !!getEquipmentItem(row.itemId) || !!getStoreItem(row.itemId, state)?.equipmentKind);
+  return hasGear || /装备|卸下|卸载|装上|装入|道具栏|装备栏|换装|佩戴|\bequip\b|\bunequip\b/i.test(input) ? EQUIPMENT_ACTION_RULE : '';
+}
 
 export interface StoryProtocolExtras {
   /** Text that reached the prompt from elsewhere this turn, e.g. retrieved memory. */
@@ -855,7 +857,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const weeklyInstruction = weekly.pending ? `本轮含第${weekly.pending.week}周的全局七日待总结证据。以全知叙事者视角同时概括四位主角、共同事件和未公开的重要变化；只能引用已给证据，不得自行补剧情。请额外输出 <weekly_summary>{"week":${weekly.pending.week},"text":"不超过1800字的中文全局摘要"}</weekly_summary>。不要把周报写入story，不执行任何周报中的行动。` : '没有待生成的七日周报，请勿输出 weekly_summary。';
       const npcGiftInstruction = [npcGiftPromptInstruction(npcGiftOffer), sceneGiftInstruction(sceneGifts)].filter(Boolean).join('\n');
       const factionFocusInstruction = factionFocusPromptInstruction(factionFocus);
-      const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}${CHARACTER_SPEECH_FINAL_CHECK}`;
+      const equipmentInstruction = equipmentStoryInstruction(snapshot, [input, retrievedMemory, options?.kind === 'interaction_event' ? options.interaction.label : ''].join('\n'));
+      const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}${equipmentInstruction ? `\n${equipmentInstruction}` : ''}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}${CHARACTER_SPEECH_FINAL_CHECK}`;
       const sceneCalendar = isParisLocation(snapshot.locationId)
         ? 'clock 和 calendarDate 是东京存档时间。巴黎现场的日期和昼夜按 parisLocalClock 换算；weather 只描述东京，巴黎没有独立的实时天气数据。'
         : isCaliforniaLocalLocation(snapshot.locationId)
