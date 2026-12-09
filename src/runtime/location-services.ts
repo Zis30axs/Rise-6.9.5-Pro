@@ -172,6 +172,8 @@ export interface LocationService {
   readonly majorId?: string;
   /** Major side jobs open once this subject reaches the given study points. */
   readonly requiredSubject?: { readonly id: string; readonly points: number };
+  /** A made-to-order serving listed at the counter even though it cannot be packed. */
+  readonly counterDineOnly?: true;
   readonly effects: Readonly<LocationServiceEffects>;
 }
 
@@ -290,7 +292,7 @@ const authoredLocationServices: readonly LocationService[] = Object.freeze([
   { id: 'diner-drink-bar', locationIds: ['otsuka-diner'], label: '开饮料吧坐一会儿', description: '点一份饮料吧，续几杯饮料，在卡座里慢慢坐。', minutes: 45, price: 350, effects: effects({ energy: 8, morale: 5, stress: -10, satiety: 4, foodEnergy: 160 }) },
   { id: 'matcha-latte', locationIds: ['matcha-shop'], label: '喝抹茶拿铁', description: '点一杯抹茶拿铁，坐下慢慢喝完。', minutes: 15, price: 620, effects: effects({ energy: 12, morale: 6, stress: -6, satiety: 6, foodEnergy: 180 }) },
   { id: 'matcha-warabi', locationIds: ['matcha-shop'], label: '吃抹茶蕨饼', description: '点一份撒着抹茶粉的蕨饼，配一小杯煎茶。', minutes: 15, price: 780, effects: effects({ energy: 10, morale: 8, stress: -6, satiety: 12, foodEnergy: 260 }) },
-  { id: 'matcha-parfait', locationIds: ['matcha-shop'], label: '吃抹茶芭菲', description: '点一份层层叠起的抹茶芭菲，坐在茶寮里吃完。', minutes: 25, price: 1480, effects: effects({ energy: 14, morale: 12, stress: -10, satiety: 20, foodEnergy: 480 }) },
+  { id: 'matcha-parfait', locationIds: ['matcha-shop'], counterDineOnly: true, label: '吃抹茶芭菲', description: '点一份层层叠起的抹茶芭菲，坐在茶寮里吃完。', minutes: 25, price: 1480, effects: effects({ energy: 14, morale: 12, stress: -10, satiety: 20, foodEnergy: 480 }) },
   { id: 'bookcafe-coffee', locationIds: ['book-cafe'], label: '喝手冲咖啡', description: '点一杯手冲咖啡，坐在书架旁喝完。', minutes: 15, price: 520, effects: effects({ energy: 16, morale: 4, stress: -4, foodEnergy: 10 }) },
   { id: 'bookcafe-sandwich', locationIds: ['book-cafe'], label: '吃三明治', description: '点一份烤三明治，坐在窗边吃完。', minutes: 20, price: 780, effects: effects({ energy: 20, morale: 4, stress: -4, satiety: 35, foodEnergy: 520 }) },
   { id: 'observation-roof-view', locationIds: ['observation-roof'], label: '登上展望台眺望', description: '买票上到展望层，沿落地窗走一圈，看池袋的街道延伸到天边。', minutes: 30, price: 1200, effects: effects({ energy: -2, morale: 14, stress: -14 }) },
@@ -365,12 +367,12 @@ export function getLocationServices(state: Pick<WorldState, 'locationId' | 'inte
     && (!service.majorId || state.academics?.majorId === service.majorId));
 }
 
-/** Food and drink sold over the counter: eat it here now, or pack it for later. */
+/** Packable counter dishes replace the duplicate standalone shortcut. Dine-only dishes keep it. */
 export function isCounterService(serviceId: string): boolean {
   return getServiceTakeawayItem(serviceId) !== null;
 }
 export function getCounterServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
-  return getLocationServices(state).filter(service => isCounterService(service.id));
+  return getLocationServices(state).filter(service => service.counterDineOnly || isCounterService(service.id));
 }
 
 /** Pay for the portion plus packaging now; nutrition is settled only on later use. */

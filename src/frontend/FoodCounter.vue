@@ -25,7 +25,7 @@ const cups = computed(() => margo.value ? getCafeMenu(props.model.state) : []);
 const dishes = computed(() => getCounterServices(props.model.state).map(service => {
   const quote = getLocationServiceQuote(props.model.state, service.id);
   const takeaway = getTakeawayQuote(props.model.state, service.id);
-  return { service, quote, takeaway, effects: serviceEffects(quote), name: takeaway.item?.name.replace(/^打包/, '') ?? service.label };
+  return { service, quote, takeaway, effects: serviceEffects(quote), name: takeaway.item?.name.replace(/^打包/, '') ?? service.label.replace(/^(?:喝|吃)/u, '') };
 }));
 const owned = (itemId: string) => props.model.state.inventory.find(row => row.itemId === itemId)?.quantity ?? 0;
 const attempted = ref(false);
@@ -95,7 +95,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     </section>
 
     <section v-if="dishes.length" class="food-counter-section" data-counter-menu aria-labelledby="food-counter-dishes">
-      <header><h3 id="food-counter-dishes">{{ cups.length ? '店内现点' : '菜单' }}</h3><p>坐下享用当场结算时间与效果；打包带走另收包装费，放进背包稍后再用。</p></header>
+      <header><h3 id="food-counter-dishes">{{ cups.length ? '店内现点' : '菜单' }}</h3><p>坐下享用会当场结算。能打包的品项可另付包装费，带走后再用。</p></header>
       <ul class="food-counter-list">
         <li v-for="{ service, quote, takeaway, effects, name } in dishes" :key="service.id" class="food-counter-item" :data-counter-item="service.id">
           <div class="food-counter-item-head"><h4>{{ name }}</h4><strong>¥{{ formatGameNumber(service.price) }}</strong></div>
