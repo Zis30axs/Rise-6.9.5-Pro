@@ -1,3 +1,4 @@
+import { SOYO_BEDROOM, SOYO_HOME, SOYO_FOYER, homeFloorNeighbors, isHiddenHomeRoom, isSoyoFloorRoom } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import { novelScenePlaces, getCampusInterior } from './campus-interiors';
 import { isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
@@ -25,7 +26,7 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
 ];
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */
-export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene'>>): AdjacentLocation[] {
+export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene' | 'protagonists'>>): AdjacentLocation[] {
   const room = getCampusInterior(state.interior?.roomId ?? state.locationId);
   const origin = room?.parentLocationId ?? state.locationId;
   const result: AdjacentLocation[] = [];
@@ -37,6 +38,15 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     result.push({ id, label: door ? residentialDoorLabel(door) : destination.name, kind: door ? 'nearby' : kind });
   };
   if (room) {
+    if (isSoyoFloorRoom(room.id)) {
+      if (room.id === SOYO_FOYER) result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
+      for (const id of homeFloorNeighbors(room.id)) {
+        if (id === SOYO_BEDROOM && (state.protagonists?.accounts.active ?? 'soyo') !== 'soyo') continue;
+        const label = getCampusInterior(id)?.label.split(' · ').at(-1);
+        result.push({ id, label: id === SOYO_HOME ? '客餐厅' : label ?? id, kind: 'enter' });
+      }
+      return result;
+    }
     add(room.parentLocationId, 'exit');
     if (hanedaWalkLeg(room.id, 'haneda-airport')) add('haneda-airport', 'nearby');
     // These doors connect two rooms in a single building.
@@ -46,7 +56,7 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     }
     return result;
   }
-  novelScenePlaces.filter(item => item.parentLocationId === origin).forEach(item => add(item.id, 'enter'));
+  novelScenePlaces.filter(item => item.parentLocationId === origin && !isHiddenHomeRoom(item.id)).forEach(item => add(item.id, 'enter'));
   for (const [from, to] of outdoorLinks) {
     if (from === origin) add(to, 'nearby');
     if (to === origin) add(from, 'nearby');

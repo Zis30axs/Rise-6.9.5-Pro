@@ -1,5 +1,6 @@
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
+import { SOYO_HOME, SOYO_FOYER, SOYO_BEDROOM, homeFloorNeighbors, isHiddenHomeRoom, isSoyoFloorRoom } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
@@ -168,6 +169,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [],
     alreadyThere: false, blockedReason: null };
   try {
+    if (isHiddenHomeRoom(locationId) || homeFloorNeighbors(state.interior?.roomId ?? '').includes(locationId)) throw new Error('室内房间之间请步行。');
     const from = state.interior?.roomId ?? state.locationId;
     if (from === locationId || atTravelDoor(state, locationId)) { quote.alreadyThere = true; return { next, quote }; }
     if (locationId === 'court-hearing' || !novelDestinations.some(dest => dest.id === locationId))
@@ -253,6 +255,24 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
   const conditionNumerator = Math.min(450, Math.max(150, 350 - departure.health - departure.satiety + departure.stress));
   const conditionMultiplier = Math.round((conditionNumerator / 300) * debuffs.travelEnergyMultiplier * 100) / 100;
   const quote: NovelTravelQuote = { minutes: 0, baseEnergyCost: 0, baseEnergyMultiplier: 0.1, conditionMultiplier, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [], alreadyThere: false, blockedReason: null };
+  const fromRoom = next.interior?.roomId;
+  if (fromRoom && fromRoom === locationId) return { next, quote: { ...quote, alreadyThere: true } };
+  if (fromRoom && homeFloorNeighbors(fromRoom).includes(locationId)) {
+    if (locationId === SOYO_BEDROOM && owner !== 'soyo') {
+      quote.blockedReason = '这里是素世的私人卧室。';
+      return { next, quote };
+    }
+    const room = getCampusInterior(locationId)!;
+    next.locationId = room.id;
+    next.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
+    if (next.scene) next.scene.encounterId = null;
+    note(next, `走到${room.label}。`);
+    return { next, quote };
+  }
+  if (isHiddenHomeRoom(locationId)) {
+    quote.blockedReason = '请经相连的房门前往。';
+    return { next, quote };
+  }
   if (tokyoWalkRestriction(state.interior?.roomId ?? state.locationId, locationId))
     return planTokyoLocal(state, locationId, 'trail', authority, owner);
   // Exiting an already visited room is free and must retain its real exterior pose;
@@ -427,6 +447,7 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
   }
   const ride = planNovelTravel(state, locationId, vehicleId, authority, false, owner);
   const base = ride.quote;
+  if (!cycling && state.interior && homeFloorNeighbors(state.interior.roomId).includes(locationId)) return ride;
   if (base.alreadyThere || (!cycling && state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId)) return ride;
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
@@ -1245,7 +1266,8 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'go_home': {
-        const owner = activeProtagonist(worldAuthority ?? next);
+        const owner = ownerOverride ?? activeProtagonist(worldAuthority ?? next);
+        if (owner === 'soyo' && isSoyoFloorRoom(next.interior?.roomId)) break;
         next = reduceLegacyState(next, { type: 'novel_travel', locationId: protagonistHomeRooms[owner] }, worldAuthority, owner);
         break;
       }
@@ -2073,7 +2095,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'enter_interior': {
       if (next.interior) throw new Error('请先离开当前房间。');
       const room = getCampusInterior(action.roomId);
-      if (!room) throw new Error('不存在的室内地点。');
+      if (!room || isHiddenHomeRoom(room.id)) throw new Error('请经相连的房门前往。');
       if (room.privateHome && hereResidentialDoor(next)?.id !== room.id) {
         throw new Error('请先到这处住宅的门口。');
       }
@@ -2097,10 +2119,11 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const outside = worldScenePresence(next);
       next.scene = outside && Math.hypot(outside.x - room.entrance.x, outside.z - room.entrance.z) <= INTERIOR_ENTRANCE_RANGE
         ? outside : { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed: outside?.seed ?? 'novel-world-v1', encounterId: null };
-      next.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
-      next.locationId = room.id;
+      const arrival = room.id === SOYO_HOME ? getCampusInterior(SOYO_FOYER)! : room;
+      next.interior = { roomId: arrival.id, ...arrival.spawn, activityId: null, lastRest: null, lastStudy: null };
+      next.locationId = arrival.id;
       next.scene.encounterId = null;
-      note(next, `进入${room.label}。`);
+      note(next, `进入${arrival.label}。`);
       break;
     }
     case 'leave_interior': {

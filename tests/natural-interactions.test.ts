@@ -189,7 +189,9 @@ describe('自然输入与面板操作共用真实状态', () => {
   it('素世回家进入长崎家高层公寓，支持全部居家交互、开放式厨房与长崎夫人同住日程', () => {
     const door = outcome(world(), '素世回到公寓门口。', [{ type: 'go_home' }], 'soyo-go-home');
     expect(door.interior).toBeNull();
-    const home = reduceState(door,{type:'enter_interior',roomId:'soyo-house'});
+    const foyer = reduceState(door,{type:'enter_interior',roomId:'soyo-house'});
+    expect(foyer.interior?.roomId).toBe('soyo-house-foyer');
+    const home = reduceState(foyer, { type: 'novel_travel', locationId: 'soyo-house' });
     expect(home.locationId).toBe('soyo-house');
     expect(home.interior?.roomId).toBe('soyo-house');
     expect(kitchenAt(home)?.roomId).toBe('soyo-house');

@@ -1,3 +1,4 @@
+import { isHiddenHomeRoom } from './home-floor-plan';
 import { savedOutingLocation } from './legacy-outing-places';
 import type { StoryAction, WorldState } from '../frontend/types';
 import { PROTAGONISTS, PROTAGONIST_PERSON_IDS, type ProtagonistId } from './dual-protagonists';
@@ -47,7 +48,7 @@ const invitationLimit = 120;
 const ID_RE = /^[A-Za-z0-9][\w.:-]{0,127}$/;
 const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const PLACE_IDS = new Set([
-  ...novelScenePlaces.map(room => room.id),
+  ...novelScenePlaces.filter(room => !isHiddenHomeRoom(room.id)).map(room => room.id),
   ...sceneLandmarks.map(landmark => sceneLocationId(landmark.id)),
 ]);
 

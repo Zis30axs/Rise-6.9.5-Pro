@@ -1,3 +1,4 @@
+import { isHiddenHomeRoom } from '../runtime/home-floor-plan';
 import { highland } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
 import { campusInteriors, getCampusInterior } from '../runtime/campus-interiors';
@@ -40,7 +41,7 @@ export function districtBounds(scope: LocalMapScope) {
   if (scope === 'campus') return campusDetailBounds;
   if (scope === 'haneda-airport') return airportLegacyBounds;
   const area = sceneAreas.find(item => item.id === scope)!;
-  const entrances = campusInteriors.filter(room => locationDistrict(room.id) === scope).map(room => room.entrance);
+  const entrances = campusInteriors.filter(room => !isHiddenHomeRoom(room.id) && locationDistrict(room.id) === scope).map(room => room.entrance);
   return {
     minX: Math.min(area.minX, ...entrances.map(p => p.x)) - 8,
     maxX: Math.max(area.maxX, ...entrances.map(p => p.x)) + 8,
@@ -51,5 +52,5 @@ export function districtBounds(scope: LocalMapScope) {
 
 /** Every place the player can travel to inside one district, including building entrances. */
 export function districtMapPlaces(scope: MapDistrictId) {
-  return novelDestinations.filter(place => !isCaliforniaLocalLocation(place.id) && !isParisLocation(place.id) && locationDistrict(place.id) === scope);
+  return novelDestinations.filter(place => !isHiddenHomeRoom(place.id) && !isCaliforniaLocalLocation(place.id) && !isParisLocation(place.id) && locationDistrict(place.id) === scope);
 }

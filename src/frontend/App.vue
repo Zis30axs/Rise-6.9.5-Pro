@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import HomeFloorPlan from './HomeFloorPlan.vue';
+import { SOYO_FOYER, isSoyoFloorRoom } from '../runtime/home-floor-plan';
 import WeekSkipDialog from './WeekSkipDialog.vue';
 import type { WeekSkipPreview } from '../runtime/week-skip';
 import ReceiptClose from './ReceiptClose.vue';
@@ -510,7 +512,10 @@ function useHomeDoor() {
   if (!door || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
   props.actions.dispatch({type: 'enter_interior',roomId:door.id});
   if (props.model.notice) return;
-  if (props.model.state.interior?.roomId===door.id) {
+  if (props.model.state.interior?.roomId === SOYO_FOYER) {
+    if (activeWindow.value !== 'map') openWindow('map');
+    void setReadingMode('compact');
+  } else if (props.model.state.interior?.roomId===door.id) {
     closeWindow(false);
     void setReadingMode('compact');
   }
@@ -922,6 +927,14 @@ async function travelAdjacent(locationId: string) {
   if (quote.blockedReason) return;
   if (!await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId })) return;
   closeWindow(false);
+}
+async function moveOnFloorPlan(locationId: string) {
+  if (props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
+  if (!getAdjacentLocations(props.model.state).some(place => place.id === locationId)) return;
+  await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId });
+}
+function exitFloorPlan() {
+  if (currentRoom.value?.id === SOYO_FOYER) void moveOnFloorPlan(currentRoom.value.parentLocationId);
 }
 function openCooking() {
   if (props.model.busy || props.model.interaction || !kitchenAt(props.model.state)) return;
@@ -1808,6 +1821,10 @@ onBeforeUnmount(() => {
             <WorldPanels panel="phone" :model="model" :actions="actions" :refresh-token="graphicsRevision" @compose="name => prepareAction(`给${name}发消息：`)" />
           </div>
         </template>
+
+        <HomeFloorPlan v-else-if="activeWindow === 'map' && currentRoom && isSoyoFloorRoom(currentRoom.id)"
+          :room-id="currentRoom.id" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
+          :bedroom-allowed="currentProtagonist === 'soyo'" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" />
 
         <MapView v-else-if="activeWindow === 'map'"
           :model="model" :actions="actions" :refresh-token="graphicsRevision" closable

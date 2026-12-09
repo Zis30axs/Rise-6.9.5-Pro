@@ -1,3 +1,4 @@
+import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME } from './home-floor-plan';
 import { allHousings } from './majo-housing';
 import { wakabaEntrance } from './highland';
 import venues from './affinity-venues.json' with { type: 'json' };
@@ -198,7 +199,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
   },
   {
-    privateHome: true, id: 'soyo-house', label: '长崎家高层公寓', parentLocationId: 'downtown',
+    privateHome: true, doorLabel: '长崎家', id: SOYO_HOME, label: '长崎家高层公寓', parentLocationId: 'downtown',
     description: '位于目白台与池袋交界高地的豪华高层塔楼公寓复式户。挑高宽敞的落地窗外可俯瞰都市天际线，室内设有整洁考究的开放式料理岛台与厨房、原木长餐桌、木质香氛扩香器与素世练习贝斯和低音提琴的音乐角落；忙于公司事务的母亲长崎夫人常在餐桌上留下字迹娟秀的便签与生活费，清晨或夜晚归家时也会在此饮茶小憩。',
     entrance: { x: -76, z: 158, yaw: 0 }, bounds, spawn,
     obstacles: [
@@ -230,6 +231,27 @@ const campusInteriorRooms: readonly CampusInterior[] = [
         result: '站在高层公寓宽阔的落地窗前，静静俯瞰脚下流淌的都市车流与远方天际线。',
         prompt: '你站在长崎家高层公寓的落地窗前俯瞰都市街景，未消耗时间或精力。' },
     ],
+  },
+  {
+    id: SOYO_FOYER, label: '长崎家 · 玄关', parentLocationId: 'downtown',
+    description: '电梯厅隔在大门外。玄关摆着换鞋凳和伞架，沿短廊走几步就是客餐厅。',
+    entrance: { x: -76, z: 158, yaw: 0 }, bounds, spawn, obstacles: [],
+    interactions: [{
+      id: 'soyo-foyer-umbrella', label: '看看玄关', description: '看看门边的换鞋凳和伞架。',
+      x: -1.8, z: 1.7, minutes: 0, energyDelta: 0,
+      result: '看了看玄关的换鞋凳和伞架。', prompt: '你看过长崎家的玄关。没有取走物品。人物是否在场以当前场景为准。',
+    }],
+  },
+  {
+    id: SOYO_BEDROOM, label: '长崎家 · 素世的卧室', parentLocationId: 'downtown',
+    description: '顺着室内楼梯上楼便是素世的房间。书桌靠窗，床边叠着一条薄毯。',
+    entrance: { x: -76, z: 158, yaw: 0 }, bounds, spawn,
+    obstacles: [{ id: 'soyo-bedroom-bed', kind: 'bed', minX: -5, maxX: -2.6, minZ: -3.7, maxZ: -1 }],
+    interactions: [{
+      id: 'soyo-bedroom-desk', label: '整理书桌', description: '花 10 分钟收好桌上的谱纸和笔。',
+      x: 2.2, z: -1.8, minutes: 10, energyDelta: -1, stressDelta: -2,
+      result: '把书桌上的谱纸理齐，收好了笔。', prompt: '素世在自己卧室整理了十分钟书桌，时间和状态已经结算。',
+    }],
   },
   {
     privateHome: true, doorLabel: '丰川家', id: 'toyokawa-house', label: '丰川家会客厅', parentLocationId: 'downtown',

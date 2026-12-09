@@ -13,11 +13,17 @@ import { emptyLivehouseVisit, instrumentSkill, prepareLivehouseService } from '.
 import { validateStoryActions } from '../src/runtime/story-actions';
 import { MAX_ACADEMIC_POINTS } from '../src/runtime/academics';
 
+function visitSoyoLivingRoom(state: ReturnType<typeof createInitialState>) {
+  const street = reduceState(state, { type: 'novel_travel', locationId: 'soyo-house' });
+  const foyer = reduceState(street, { type: 'enter_interior', roomId: 'soyo-house' });
+  return reduceState(foyer, { type: 'novel_travel', locationId: 'soyo-house' });
+}
+
 it('先展示练琴插画和台词，返回不耗时，继续只完成一次练习', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
-  const state = reduceState(reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' }), { type: 'enter_interior', roomId: 'soyo-house' });
+  const state = visitSoyoLivingRoom(student);
   const model = reactive({ state, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
   const dispatch = vi.fn((action: WorldAction) => { model.state = reduceState(toRaw(model.state), action); });
   const root = document.body.appendChild(document.createElement('div'));
@@ -71,7 +77,7 @@ const exercise = { type: 'interior_interact', interactionId: 'soyo-bass-practice
 
 function atMusicCorner() {
   const student = reduceState(createInitialState(), { type: 'choose_academics', majorId: 'music' });
-  const home = reduceState(reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' }), { type: 'enter_interior', roomId: 'soyo-house' });
+  const home = visitSoyoLivingRoom(student);
   return reduceState(home, { type: 'novel_approach', interactionId: exercise.interactionId });
 }
 
@@ -99,7 +105,7 @@ it('默认指法和显式指法收益相同，RiNG 读取同一熟练度，满�
 it('自然语言照谱给正在练习的另一位主角记跨专业乐理，拒绝给其他互动附加练琴收益', () => {
   let state = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'sakiko' });
   state = reduceState(state, { type: 'choose_academics', majorId: 'law' });
-  state = reduceState(reduceState(state, { type: 'novel_travel', locationId: 'soyo-house' }), { type: 'enter_interior', roomId: 'soyo-house' });
+  state = visitSoyoLivingRoom(state);
   const input = { type: 'interact', interactionId: exercise.interactionId, practiceMode: 'score' };
   const actions = validateStoryActions([input], state);
   const beforeSoyo = personState(state, 'soyo').academics;
@@ -121,7 +127,7 @@ it('两种茶歇共用插画，沙发小憩用独立插画，且每次只结算�
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
-  const state = reduceState(reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' }), { type: 'enter_interior', roomId: 'soyo-house' });
+  const state = visitSoyoLivingRoom(student);
   state.clock = { ...state.clock, hour: 18, minute: 0 };
   const model = reactive({ state, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
   const dispatch = vi.fn((action: WorldAction) => { model.state = reduceState(toRaw(model.state), action); });
@@ -183,7 +189,7 @@ it('妈妈离开客餐厅就移除两处茶歇入口，文字与直接动作也�
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const student = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'music' });
-  const home = reduceState(reduceState(student, { type: 'novel_travel', locationId: 'soyo-house' }), { type: 'enter_interior', roomId: 'soyo-house' });
+  const home = visitSoyoLivingRoom(student);
   const away = { ...home, clock: { ...home.clock, hour: 12, minute: 0 } };
   const present = { ...home, clock: { ...home.clock, hour: 18, minute: 0 } };
   const interactionId = 'soyo-mother-chat';

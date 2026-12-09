@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isHiddenHomeRoom } from '../runtime/home-floor-plan';
 import { computed, nextTick, ref, watch } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import { locations, getNovelTravelQuote } from '../runtime/model';
@@ -36,7 +37,7 @@ const calendar = computed(() => gameCalendar(props.model.state.clock.day));
 const contacts = computed(() => props.model.state.contacts.filter(item => !search.value.trim() || item.name.includes(search.value.trim())));
 const target = computed(() => props.model.state.contacts.find(item => item.id === targetId.value));
 const canMeet = computed(() => !!target.value && [target.value.id, target.value.sourcePersonId].some(id => !!id && props.nearbyPersonIds.includes(id)));
-const places = locations.filter(item => item.id !== 'court-hearing');
+const places = locations.filter(item => item.id !== 'court-hearing' && !isHiddenHomeRoom(item.id));
 const placeName = (id: string) => locations.find(item => item.id === id)?.name ?? '约定地点';
 const travelQuote = computed(() => selected.value ? getNovelTravelQuote(props.model.state, selected.value.locationId) : null);
 const atDestination = computed(() => selected.value?.locationId === (props.model.state.interior?.roomId ?? props.model.state.locationId));
