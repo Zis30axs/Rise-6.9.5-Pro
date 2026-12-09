@@ -4,10 +4,7 @@ export const TURN_SUMMARY_LIMIT = 200;
 export const TURN_SUMMARY_RAW_TURNS = 4;
 
 export const TURN_SUMMARY_INSTRUCTION =
-  '【本轮总结】每个剧情回合都必须在 phone_messages 之后输出一次 <turn_summary>本轮总结</turn_summary>。内容是简体中文纯文本，60–150字，最多'
-  + TURN_SUMMARY_LIMIT + '字，固定按五段写成一行，用全角竖线“｜”分隔：时间与地点｜当前主角做了什么｜在场人物与关键对话的结果｜金钱、物品、关系或状态的变化（没有就写“无变化”）｜留待之后的事（没有就写“无”）。'
-  + '只写本轮 <story> 与 <story_continue> 中真实发生、且已由程序结算的内容；不写旁线秘密、不补写剧情、不写推测，不用 JSON、列表、换行或对白竖线标签。'
-  + 'recentStory 与 worldContinuity 里只给出 summary 的回合，是该回合的总结（玩家可能改过）；承接时以 summary 为准，不要据此重复执行或补写当时的行动。';
+  '【本轮总结】剧情回合追加 <turn_summary>本轮总结</turn_summary>，60–150字符，最多' + TURN_SUMMARY_LIMIT + '字符，单行五段，以全角｜分隔：时间地点｜主角行动｜人物及交流结果｜状态变化（无则写无变化）｜待办（无则写无）。只总结本轮主角实际经历，不写旁线秘密或推测。历史 summary 用于承接。';
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu;
 

@@ -9,9 +9,7 @@ export const INNER_THOUGHT_LIMITS = { count: 6, speaker: 40, text: 120 } as cons
 const nonSpeakers = /^(旁白|叙述|narrator|你的行动)$/i;
 
 export const INNER_THOUGHT_INSTRUCTION =
-  '【内心戏】本轮 <story>（以及 <story_continue>、<otherside>）里用 |说话人|情绪|台词| 说过话的人物，可在 phone_messages 后追加一次 <inner_thoughts>[{"speaker":"若叶睦","text":"……要不要把小黄瓜分给她呢。"}]</inner_thoughts>，为每位说话人写一句此刻没说出口的真实心声。speaker 必须与对白竖线里的说话人标签逐字相同，每人最多一条，最多'
-  + INNER_THOUGHT_LIMITS.count + '人；text 为简体中文第一人称心声，不超过' + INNER_THOUGHT_LIMITS.text
-  + '字，不写旁白、动作或对白原句。内心戏只给读者看，其他人物（包括当前主角）不会因此得知，正文也不能当作已经说出口；不得借此写入状态变化。没有说话人时省略此标签。';
+  '【内心戏】可为本轮正文、旁线中实际说话的人物追加 <inner_thoughts>[{"speaker":"说话人","text":"未说出口的第一人称心声"}]</inner_thoughts>。speaker 与对白标签一致，每人一条，最多' + INNER_THOUGHT_LIMITS.count + '人，text 不超过' + INNER_THOUGHT_LIMITS.text + '字符。仅供读者知晓，不作为已说出口的话或状态变化。';
 
 function speakersOf(texts: readonly string[]): Set<string> {
   const speakers = new Set<string>();
