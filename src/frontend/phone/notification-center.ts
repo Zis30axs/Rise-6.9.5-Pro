@@ -1,0 +1,30 @@
+import { isSmsPhoneNotice } from '../../runtime/phone-notifications';
+import type { PhoneNotification } from '../../runtime/protagonist-world';
+
+const noticeSources = {
+  calendar: { label: '日历', glyph: 'today' },
+  social: { label: '见面提醒', glyph: 'clock' },
+  transfer: { label: 'Appie Pay', glyph: 'card' },
+  allowance: { label: 'Appie Pay', glyph: 'card' },
+  interest: { label: 'Appie Pay', glyph: 'card' },
+  order: { label: '订单', glyph: 'receipt' },
+  'stock-div': { label: '东都证券', glyph: 'card' },
+  'book-reading': { label: '阅读', glyph: 'book' },
+} as const;
+
+const systemSource = { label: '系统', glyph: 'bell' } as const;
+
+export function phoneNoticeSource(id: string) {
+  const prefix = id.split(':', 1)[0]!;
+  return Object.hasOwn(noticeSources, prefix) ? noticeSources[prefix as keyof typeof noticeSources] : systemSource;
+}
+
+/** Personal device metadata only: no inbox, model output or history reconstruction. */
+export function phoneNoticeRows(notices: readonly PhoneNotification[] = []) {
+  // Reverse before a stable sort so the latest arrival wins when timestamps coincide.
+  return notices.filter(n => !isSmsPhoneNotice(n.id)).reverse().sort((a, b) => b.at - a.at);
+}
+
+export function phoneNoticeUnread(notices: readonly PhoneNotification[] = []) {
+  return notices.reduce((count, n) => count + Number(!n.read && !isSmsPhoneNotice(n.id)), 0);
+}

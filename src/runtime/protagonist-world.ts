@@ -1,3 +1,4 @@
+import { isSmsPhoneNotice } from './phone-notifications';
 import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_THREAD_LIMIT, CHATGPT_TOPICS, historyFromChat, type ChatGptCommand, type ChatGptHistory, type ChatGptExchange } from './chatgpt-client';
 import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
 import { applyTrainingRecovery } from './neighborhood-gym';
@@ -124,7 +125,7 @@ export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
   | { type: 'calendar_delete'; id: string }
   | { type: 'send_message'; to?: ProtagonistId; text: string }
   | { type: 'peek_chat_append'; npcId: string; lines: { speaker: 'protagonist' | 'npc'; text: string }[] }
-  | { type: 'read_notifications' };
+  | { type: 'read_notifications'; id?: string };
 
 export const activeProtagonist = (s: WorldState): ProtagonistId => s.protagonists?.accounts.active ?? 'soyo';
 /** Canonical order of the protagonists that are not currently controlled. */
@@ -405,7 +406,8 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
       if (!isKnownLocation(locationId)) invalid('日历地点无效');
       return event;
     })), notifications: distinct(array(d.notifications,200,raw => {
-      const n = exact(raw, ['id','text','at','read']); return {id:string(n.id,128),text:string(n.text),at:integer(n.at,525600000),read:boolean(n.read)};
+      const n = exact(raw, ['id','text','at','read']), id = string(n.id,128);
+      return {id,text:string(n.text),at:integer(n.at,525600000),read:boolean(n.read) || isSmsPhoneNotice(id)};
     })) };
   };
   const devices: Record<ProtagonistId, DeviceState> = { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() };
@@ -678,7 +680,7 @@ function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, a
   if(d.notifications.length>=200){ const index=d.notifications.findIndex(n=>n.read); if(index<0) fail('未读通知已满，请先阅读');d.notifications.splice(index,1); }
   // Source times and a stable tie-break keep delayed reminders independent of step size.
   const index=d.notifications.findIndex(n=>n.at>at || n.at===at && n.id>id);
-  d.notifications.splice(index<0?d.notifications.length:index,0,{id,text,at,read:false});
+  d.notifications.splice(index<0?d.notifications.length:index,0,{id,text,at,read:isSmsPhoneNotice(id)});
 }
 export function settlePhoneTime(s: WorldState) {
   const p=s.protagonists!;
@@ -767,7 +769,12 @@ function parseCommand(raw: unknown): PhoneCommand {
     if (type === 'chatgpt_delete') return {type, id:identifier(row.id), ...guard};
     return {type, ...guard};
   }
-  const fields: Record<Exclude<PhoneCommand['type'], ChatGptCommand['type'] | NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id'],read_notifications:[]};
+  if (type === 'read_notifications') {
+    const withId = Object.hasOwn(raw as object, 'id');
+    const c = exact(raw, ['type', ...(withId ? ['id'] : [])]);
+    return withId ? { type, id: string(c.id, 128) } : { type };
+  }
+  const fields: Record<Exclude<PhoneCommand['type'], ChatGptCommand['type'] | NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like' | 'read_notifications'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id']};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
@@ -796,7 +803,6 @@ function parseCommand(raw: unknown): PhoneCommand {
     case 'transfer': return {type,from:card(c.from),to:card(c.to),cents:integer(c.cents,2000000000,1)};
     case 'send_transfer': return {type,to:string(c.to,120),from:card(c.from),cents:integer(c.cents,2000000000,1)};
     case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return invalid('订单类型无效');return {type,kind:c.kind,storeId:identifier(c.storeId),itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address)};
-    case 'read_notifications':return {type};
     default:return {type,id:identifier(c.id)};
   }
 }
@@ -835,6 +841,15 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       }catch{ /* Malformed receipts still fail the original comparison. */ }
     }
     if(previous.actor!==who||previous.owner!==owner||priorKey!==key) invalid('重复请求内容不一致');return s;
+  }
+  // Acknowledgements are monotonic, scoped to the current handset and do not
+  // consume payment/order receipt slots or change SMS read receipts.
+  if (command.type === 'read_notifications') {
+    if (owner !== who) fail('请使用当前主角自己的手机');
+    const unread = p.devices[owner].notifications.filter(n => !n.read && (command.id === undefined || n.id === command.id));
+    unread.forEach(n => { n.read = true; });
+    if (unread.length) p.revision++;
+    return s;
   }
   // The embedded revision prevents old chat requests from replaying even after their receipt expires.
   // Keep only the latest guarded receipt per device. Reading and chatting cannot fill the payment ledger.
@@ -1012,7 +1027,6 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       p.conversations.push({id:`dual:${requestId}`,from:owner,to:recipient,at:gameMinute(s),text:command.text,replyTo:null,expectsReply:who===owner});
       notify(s,recipient,`message:${requestId}`,`${protagonistNames[owner]}发来新消息。`);break;
     }
-    case 'read_notifications':device.notifications.forEach(n=>{n.read=true;});break;
   }
   target.player.balance=appiePayBalance(p.accounts,owner)/100;
   if(owner!==who){

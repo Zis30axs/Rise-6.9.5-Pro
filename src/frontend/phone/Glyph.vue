@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const paths = {
+  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+  book: 'M4 4h6a2 2 0 0 1 2 2v14a3 3 0 0 0-3-2H4zM20 4h-6a2 2 0 0 0-2 2v14a3 3 0 0 1 3-2h5z',
   today: 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h4',
   games: 'M7 7h10c3 0 4 4 5 9 .4 2-2 3-3 2l-4-3H9l-4 3c-2 1-4 0-3-2 1-5 2-9 5-9zM6 11h5M8.5 9v4M16 10h.1M18 12h.1',
   layers: 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',

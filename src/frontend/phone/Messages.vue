@@ -22,7 +22,6 @@ const threads=computed(()=>phoneThreads(state.value)), selected=ref(threads.valu
 const thread=computed(()=>threads.value.find(t=>t.id===selected.value)), rows=computed(()=>thread.value?threadBubbles(state.value,thread.value):[]);
 const social=computed(()=>npcPhoneView(state.value,owner)), music=computed(()=>livehousePhoneView(state.value,owner));
 const requests=computed(()=>social.value.requests.filter(r=>r.status==='pending'));
-const notifications=computed(()=>state.value.protagonists!.devices[owner].notifications.filter(n=>!n.read));
 /** The other side is writing back to a message in this thread; the composer waits until the reply lands. */
 const typing=computed(()=>!!props.model.phoneReplyFor&&rows.value.some(r=>r.outgoing&&r.id===props.model.phoneReplyFor));
 const latest=computed(()=>[...rows.value].reverse().find(r=>r.outgoing && r.reply && !music.value.invitations.some(i=>i.messageId===r.id&&i.status==='cancelled')));
@@ -156,7 +155,6 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 <template v-else>
   <div class="ms-toolbar"><button class="hs-chip" @click="startEditor()"><Glyph name="plus"/>新建名片</button><button class="hs-chip" @click="openGroupForm()"><Glyph name="plus"/>发起群聊</button></div>
   <label class="hs-search"><Glyph name="search"/><input v-model="search" type="search" maxlength="40" aria-label="搜索联系人" placeholder="搜索联系人"></label>
-  <section v-if="notifications.length" class="hs-card ms-record"><strong>通知</strong><p v-for="n in notifications" :key="n.id">{{n.text}}</p><button class="hs-chip" @click="run(()=>act({type:'read_notifications'}))">通知标为已读</button></section>
   <article v-for="r in requests" :key="r.id" class="hs-card ms-record"><strong>{{r.name}}</strong><p>{{r.quote}}</p><div class="ms-toolbar"><button v-for="accept in [true,false]" :key="String(accept)" :class="accept?'hs-primary':''" @click="run(()=>act({type:'resolve_contact_request',id:r.id,accept}))">{{accept?'接受':'婉拒'}}</button></div></article>
   <div v-if="list.length" class="ms-list"><button v-for="row in list" :key="row.t.id" class="hs-row ms-row" :data-thread="row.t.id" @click="selected=row.t.id"><Avatar :name="row.t.name" :src="avatarOf(row.t)" :class="{'ms-avatar-sprite':usesFullSprite(row.t)}"/>
     <span class="ms-row-body"><strong>{{row.t.name}}</strong><span>{{row.preview}}</span></span>

@@ -14,6 +14,8 @@ import {dayLabel,minuteLabel,whenLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
 import Messages from './Messages.vue';
+import Notifications from './Notifications.vue';
+import {phoneNoticeUnread} from './notification-center';
 import MajorApp from './MajorApp.vue';
 import {majorAppFor,majorAppIds} from './major-tools';
 import Peek from './Peek.vue';
@@ -33,11 +35,11 @@ import type {StoreTab} from './store-catalog';
 import {OPTIONAL_APPS, type OptionalApp, type SnapScene} from '../../runtime/handset-store';
 import {storeIcon} from './store-icons';
 const props=defineProps<{model:ShellModel;actions:ShellActions}>();
-const apps={worldmessages:'消息',appie:'Appie Pay',chatgpt:'ChatGPT',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置',appstore:'App Store',tiktok:'TikTok',radio:'校园电台',snapbook:'拍立记'} as const;
+const apps={worldmessages:'消息',notifications:'通知',appie:'Appie Pay',chatgpt:'ChatGPT',worldcalendar:'日历',worldshop:'购物',worlddelivery:'外卖',forum:'Xitter',music:'音乐',law:'法学',code:'计算机',econ:'经济',design:'设计',lit:'汉语言',math:'数学',psych:'心理',bio:'生物',peek:'查手机',worldstock:'东都证券',twiitch:'Twiitch',settings:'设置',appstore:'App Store',tiktok:'TikTok',radio:'校园电台',snapbook:'拍立记'} as const;
 type App=keyof typeof apps;
 type Page=App|'home';
 const dockIds:readonly App[]=['worldmessages','forum','appie','settings'];
-const gridIds:readonly App[]=['appstore','worldcalendar','worldshop','worlddelivery',...majorAppIds,'chatgpt','peek','worldstock','twiitch'];
+const gridIds:readonly App[]=['appstore','worldcalendar','notifications','worldshop','worlddelivery',...majorAppIds,'chatgpt','peek','worldstock','twiitch'];
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
 const linkedPages: Page[] = [];
 const appStore = ref<InstanceType<typeof AppStore>>();
@@ -62,6 +64,7 @@ const lockedScreen=ref(appearance.value.lockOnOpen !== false);
 const bandApp=computed(()=>livehousePhoneView(props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)),owner.value).canManage);
 const majorApp=computed(()=>majorAppFor(props.model.state.academics?.majorId));
 const device = computed(() => props.model.state.protagonists?.devices[owner.value]);
+const notificationUnread = computed(() => phoneNoticeUnread(device.value?.notifications));
 function optionalApp(id: App): id is OptionalApp { return OPTIONAL_APPS.some(app => app === id); }
 function visibleApp(id: App) {
   if (optionalApp(id)) return !!device.value?.[id];
@@ -141,6 +144,7 @@ onBeforeUnmount(()=>release?.());
     <div class="hs-lock-head"><Glyph name="lock"/><span>{{today.month}}月{{today.date}}日 {{today.weekday}} · {{today.weather}}</span><time>{{clock.time}}</time><small>{{protagonistNames[owner]}}的手机</small></div>
     <div v-if="model.phoneUnread" class="hs-notices"><p>{{model.phoneUnread}} 条未读消息</p>
       <article v-for="n in previews" :key="n.id" class="hs-notice"><Avatar :name="n.name" :src="n.avatar"/><div><b>{{n.name}}</b><span>{{n.text}}</span></div><time>{{n.when}}</time></article></div>
+    <button v-if="notificationUnread" type="button" class="hs-lock-bell" @click="lockedScreen=false;go('notifications')"><Glyph name="bell"/>{{notificationUnread}} 条未读通知</button>
     <button class="hs-unlock" @click="lockedScreen=false"><Glyph name="up"/>解锁</button>
   </div>
 
@@ -152,7 +156,7 @@ onBeforeUnmount(()=>release?.());
         <span v-if="!upcoming.length" class="hs-plan"><b>暂无日程</b><span>打开日历添加</span></span></button>
     </div>
     <nav v-for="(ids,index) in appRows" :key="index" :class="index?'hs-dock':'hs-apps'" :aria-label="index?'常用应用':'手机应用'">
-      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><img :class="{'gpt-icon':id==='chatgpt'}" :src="id==='chatgpt'?openAiMark:id==='appstore'||optionalApp(id)?storeIcon(id):icon(owner,id)" alt=""><span>{{label(id)}}</span><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
+      <button v-for="id in ids" :key="id" :data-open-app="id" @click="go(id)"><i v-if="id==='notifications'" class="hs-bell-tile"><Glyph name="bell"/></i><img v-else :class="{'gpt-icon':id==='chatgpt'}" :src="id==='chatgpt'?openAiMark:id==='appstore'||optionalApp(id)?storeIcon(id):icon(owner,id)" alt=""><span>{{label(id)}}</span><b v-if="id==='notifications' && notificationUnread" class="hs-badge" :aria-label="notificationUnread+' 条未读通知'">{{notificationUnread}}</b><b v-if="id==='worldmessages' && model.phoneUnread" class="hs-badge">{{model.phoneUnread}}</b></button>
     </nav>
   </div>
 
@@ -164,6 +168,7 @@ onBeforeUnmount(()=>release?.());
     </header>
     <header v-else-if="page!=='appstore' && page!=='tiktok' && page!=='forum' && page!=='peek' && page!=='worldstock'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
+    <Notifications v-else-if="page==='notifications'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
     <ChatGpt v-else-if="page==='chatgpt'" :key="JSON.stringify([model.memoryScope,owner])" ref="chatGpt" :archive="model.state.protagonists?.devices[owner].chatGpt" :manage="manageChatGpt" :revision="model.state.protagonists?.revision ?? 0" :busy="model.busy" @open="goLinked($event)"/>
     <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="go('home')"/>
