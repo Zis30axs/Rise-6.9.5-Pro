@@ -1701,7 +1701,9 @@ onBeforeUnmount(() => {
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
           :active="!soyoScene && !novelHistory" :entries="storyEntries"
-          :busy="model.busy" @segment="novelSegment = $event"
+          :busy="model.busy" :reroll-entry-id="model.rerollStoryId" :rerolling="model.rerollingStory"
+          :reroll-disabled="!!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
+          @reroll="id => actions.rerollStory?.(id)" @segment="novelSegment = $event"
           @history="readEarlier" @edit="beginStoryEditById" @summary="beginSummaryEditById" @switch-side="switchToOtherSide" />
 
         <div v-show="!soyoScene && novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
@@ -1709,6 +1711,9 @@ onBeforeUnmount(() => {
             <div class="story-entry-toolbar">
               <span>{{ entry.role === 'user' ? '你的行动' : '剧情回复' }}</span>
               <button type="button" class="story-edit-button" :disabled="model.busy || !!model.interaction || !!switchingLease" :aria-label="`编辑${entry.role === 'user' ? '行动' : '剧情'}消息`" @click="beginStoryEdit(entry)">编辑</button>
+              <button v-if="entry.id === model.rerollStoryId" type="button" class="story-edit-button" data-story-reroll
+                :disabled="model.busy || !!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
+                aria-label="重写本轮剧情并重新结算" @click="actions.rerollStory?.(entry.id)">{{ model.rerollingStory ? '重写中…' : '重写本轮' }}</button>
             </div>
             <StoryEntryContent :text="entry.text" :role="entry.role" :protagonist="protagonistNames[currentProtagonist]"
               :other-side-beats="entry.otherSideBeats" :return-story="entry.returnStory"

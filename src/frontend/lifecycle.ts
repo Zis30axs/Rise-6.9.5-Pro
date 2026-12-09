@@ -19,6 +19,7 @@ import App from './App.vue';
 import css from './shell.css?inline';
 import { acknowledgePhoneRead, commitStoryTurn, commitWeekSkip, locations, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
+import { makeStoryCheckpoint, type StoryTurnCheckpoint } from '../runtime/story-reroll';
 import { editStoryEntry as editSavedStoryEntry, editStorySummary as editSavedStorySummary } from '../runtime/story-editor';
 import type { Bridge, GeneratedStory, TransitJourney, ShellActions, ShellModel, WorldAction, WorldState } from './types';
 import { unreadByContact } from './phone/inbox';
@@ -198,15 +199,27 @@ export function mountShell(
 
   const stillCurrent = (request: number) => !dead && epoch === request && bridge.session() === session;
   const snapshot = () => parseState(toRaw(model.state));
+  function publishSavedState(before: WorldState, saved: WorldState, displayedRideIds: readonly string[] = []) {
+    model.state = saved;
+    const arrivals = newTransitJourneys(before, saved).filter(ride => !displayedRideIds.includes(ride.id));
+    if (arrivals.length) (model.transitArrivals ??= []).push(...arrivals);
+  }
   function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = []): WorldState {
     const before = snapshot();
     const prepared = stageAutonomousSms(before, next);
     bridge.save(prepared);
-    model.state = prepared;
-    const arrivals = newTransitJourneys(before, prepared).filter(ride => !displayedRideIds.includes(ride.id));
-    if (arrivals.length) (model.transitArrivals ??= []).push(...arrivals);
+    publishSavedState(before, prepared, displayedRideIds);
     return prepared;
   }
+  function loadStoryCheckpoint(): StoryTurnCheckpoint | null {
+    try { return bridge.loadStoryCheckpoint?.() ?? null; } catch { return null; }
+  }
+  function projectStoryNotebooks() {
+    void bridge.drainStoryNotebooks?.().then(changed => {
+      if (changed && !dead && bridge.session() === session) model.notebookRevision = (model.notebookRevision ?? 0) + 1;
+    }).catch(() => { /* Durable queue will retry on the next save or notebook open. */ });
+  }
+
   /** Never compete with the main generation. A persisted reservation survives busy turns. */
   async function tickAutonomousSms() {
     // Defer starting an automatic request while away. A request already in flight
@@ -476,6 +489,8 @@ export function mountShell(
   const stopBadges = watch(() => model.state, s => {
     model.phoneContactUnread = unreadByContact(s.phone, groupUnread(s));
     model.phoneUnread = model.phoneContactUnread.reduce((n, row) => n + row.unread, 0);
+    model.rerollStoryId = loadStoryCheckpoint()?.assistantId;
+    projectStoryNotebooks();
   }, {immediate:true, flush:'sync'});
 
   const protagonistSwitch = createProtagonistSwitchController({
@@ -614,14 +629,19 @@ export function mountShell(
           ? { text: reply.text, phoneMessages: [], worldChronicleReceipt: reply.worldChronicleReceipt }
           : reply;
         const ids = { userId: storyId(), assistantId: storyId() };
-        const next = commitStoryTurn(snapshot(), trimmed, safeReply, ids);
-        saveWithSms(next);
+        const before = snapshot();
+        const next = parseState(stageAutonomousSms(before, commitStoryTurn(before, trimmed, safeReply, ids)));
+        const pages = mode === 'story' ? (reply.notebookPages ?? []).map((draft, i) =>
+          notebookPageFromDraft(draft, next, ids.assistantId, i)) : [];
+        const checkpoint = mode === 'story' && bridge.loadStoryCheckpoint
+          ? makeStoryCheckpoint(before, next, trimmed, ids, pages) : null;
+        bridge.save(next, checkpoint ? { storyTurn: checkpoint } : undefined);
+        publishSavedState(before, next);
         // Saved already: nothing after this point may reopen the reply for a second commit.
         try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
-        if (mode === 'story' && reply.notebookPages?.length) {
+        if (!checkpoint && pages.length) {
           try {
-            await writeNotebook(session, reply.notebookPages.map((draft, i) =>
-              notebookPageFromDraft(draft, next, ids.assistantId, i)));
+            await writeNotebook(session, pages);
             model.notebookRevision = (model.notebookRevision ?? 0) + 1;
           } catch (error) {
             if (stillCurrent(request)) model.notice = '剧情已保存，但手账归档失败：' + message(error);
@@ -636,6 +656,56 @@ export function mountShell(
       } finally {
         if (stillCurrent(request)) model.busy = false;
       }
+    },
+    async rerollStory(entryId) {
+      if (dead || model.busy || model.switchingProtagonist || model.externalPhoneOpen
+        || pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) {
+        model.notice = '先完成正在进行的操作，再重写剧情。';
+        return;
+      }
+      const previous = loadStoryCheckpoint();
+      if (!previous || previous.assistantId !== entryId) {
+        model.rerollStoryId = previous?.assistantId;
+        model.notice = '这段剧情之后已有新进度，无法重写。';
+        return;
+      }
+      const request = ++epoch;
+      model.busy = true; model.rerollingStory = true; model.notice = '';
+      const live = () => stillCurrent(request) && loadStoryCheckpoint()?.assistantId === entryId;
+      try {
+        await settleReply('重写剧情', STORY_TEMPLATE, live,
+          () => bridge.generate(previous.input, previous.before),
+          reply => {
+            if (!live()) throw new StaleReply();
+            const ids = { userId: previous.userId, assistantId: storyId() };
+            const next = parseState(stageAutonomousSms(previous.before,
+              commitStoryTurn(previous.before, previous.input, reply, ids)));
+            const pages = (reply.notebookPages ?? []).map((draft, i) => notebookPageFromDraft(draft, next, ids.assistantId, i));
+            const checkpoint = makeStoryCheckpoint(previous.before, next, previous.input, ids, pages);
+            if (!checkpoint) throw Error('这次未能生成可保存的剧情，已保留原进度。');
+            const originalRides = new Set(newTransitJourneys(previous.before, snapshot()).map(ride => ride.id));
+            bridge.save(next, { storyTurn: checkpoint, replaceStoryId: previous.assistantId });
+            if (model.transitArrivals?.length) model.transitArrivals =
+              model.transitArrivals.filter(ride => !originalRides.has(ride.id));
+            publishSavedState(previous.before, next);
+            try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
+          });
+      } catch (error) {
+        if (stillCurrent(request)) model.notice = error instanceof StaleReply
+          ? '进度已经改变，未替换原剧情。' : message(error);
+      } finally {
+        model.rerollingStory = false;
+        if (stillCurrent(request)) model.busy = false;
+      }
+    },
+    async prepareStoryNotebook() {
+      const draft = loadStoryCheckpoint();
+      if (draft?.pages.length && !model.busy && bridge.session() === session) {
+        const current = snapshot();
+        bridge.save(current, { finalizeStory: true });
+        model.rerollStoryId = undefined;
+      }
+      await bridge.drainStoryNotebooks?.();
     },
     editStoryEntry(entryId, expectedText, revisedText) {
       if (dead || model.busy || model.switchingProtagonist ||

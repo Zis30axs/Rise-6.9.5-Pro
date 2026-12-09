@@ -17,6 +17,9 @@ import {
 const props = defineProps<{
   entries: WorldState['story'];
   busy: boolean;
+  rerollEntryId?: string;
+  rerolling?: boolean;
+  rerollDisabled?: boolean;
   active: boolean;
   protagonist: string;
   protagonistId?: ProtagonistId | string;
@@ -35,6 +38,7 @@ const emit = defineEmits<{
   history: [];
   edit: [entryId: string];
   summary: [entryId: string];
+  reroll: [entryId: string];
   switchSide: [target: ProtagonistId];
   message: [contactId: string];
   profile: [personId: string];
@@ -259,6 +263,8 @@ function onDialogueWheel(event: WheelEvent) {
     <div class="novel-dialogue-controls">
       <button v-if="current" :disabled="busy" aria-label="编辑本条剧情消息" @click="emit('edit', current.entryId)">编辑本条</button>
       <button v-if="current && currentIsReply" type="button" data-summary-open :disabled="busy" aria-label="查看或修改本轮总结" @click="emit('summary', current.entryId)">本轮总结</button>
+      <button v-if="current && current.entryId === rerollEntryId" type="button" data-story-reroll :disabled="busy || rerollDisabled"
+        aria-label="重写本轮剧情并重新结算" @click="emit('reroll', current.entryId)">{{ rerolling ? '重写中…' : '重写本轮' }}</button>
       <button :disabled="cursor === 0" aria-label="上一句剧情" @click="retreat">上一句</button>
       <button @click="emit('history')">全文回看</button>
       <button v-if="!sideChoice" :disabled="!canAdvance" aria-label="下一句剧情" @click="advance">{{ canAdvance ? '点击继续 ▸' : busy ? '等待下一段…' : '本段已读完' }}</button>

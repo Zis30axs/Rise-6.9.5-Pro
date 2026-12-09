@@ -410,8 +410,10 @@ export interface Bridge {
   label: string;
   session(): string | null;
   load(): WorldState;
-  save(state: WorldState, options?: { weekCheckpoint: WorldState }): void;
+  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean }): void;
   loadWeekCheckpoint?(): WorldState | null;
+  loadStoryCheckpoint?(): import('../runtime/story-reroll').StoryTurnCheckpoint | null;
+  drainStoryNotebooks?(): Promise<boolean>;
   onSessionChange(callback: () => void): () => void;
   generate(text: string, state: WorldState, options?: StoryGenerationOptions): Promise<GeneratedStory>;
   /** Isolated phone task. No story preset, private history or lore injection. */
@@ -426,6 +428,8 @@ export interface ShellModel {
   state: WorldState;
   busy: boolean;
   weekCheckpointAvailable?: boolean;
+  rerollStoryId?: string;
+  rerollingStory?: boolean;
   /** Temporary presentation lock; never serialized into WorldState. */
   switchingProtagonist?: boolean;
   /** The sent message whose reply is being generated; the phone shows the other side typing. Never serialized. */
@@ -472,6 +476,8 @@ export interface ShellActions {
   cancelInteraction?(): void;
   /** Narrative-only recaps may not submit additional world effects. */
   send(text: string, mode?: 'story' | 'law_narration'): Promise<void>;
+  rerollStory?(entryId: string): Promise<void>;
+  prepareStoryNotebook?(): Promise<void>;
   previewWeek?(): Promise<import('../runtime/week-skip').WeekSkipPreview>;
   confirmWeek?(): void;
   cancelWeek?(): void;

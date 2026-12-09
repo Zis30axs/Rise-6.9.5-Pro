@@ -24,7 +24,8 @@ import { factionFocusPromptContext, factionFocusPromptInstruction } from './fact
 import { weeklyMemoryContext } from './weekly-memory';
 import { memoryBootstrap, memoryCommitted, memoryPromptContext, reportMemoryOutboxWarning } from './long-term-memory';
 import { collectCommittedSources } from './long-term-memory/source';
-import { notebookPeople } from './notebook';
+import { notebookPeople, writeNotebook, type NotebookPage } from './notebook';
+import { STORY_STEP_KEY, STORY_NOTEBOOK_QUEUE_KEY, storyCheckpoint } from './story-reroll';
 import { COMPACT_SCRAPBOOK_LEGEND, defaultBookProfileForPerson, scrapbookCatalogPromptLegend } from './notebook-scrapbook';
 import { acknowledgeSavedMemoryOutbox, appendSavedMemoryOutbox, readSavedMemoryOutbox, outboxOverflowCount } from './long-term-memory/outbox';
 import { loadMemorySettings } from './long-term-memory/settings';
@@ -411,6 +412,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
   let epoch = 0;
   let requestSequence = 0;
   let committedSnapshot: WorldState | null = null;
+  let notebookDrain: Promise<boolean> | null = null;
   // This callback only acknowledges sources already durably written to IndexedDB.
   // It never writes an older copy of the authoritative WorldState.
   const acknowledgeMemory = (keys: ReadonlySet<string>): void => {
@@ -489,6 +491,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
     }
   });
 
+  const readNotebookQueue = (variables: Record<string, unknown>): NotebookPage[] => {
+    const queue = variables[STORY_NOTEBOOK_QUEUE_KEY];
+    return Array.isArray(queue) ? queue.filter((row): row is NotebookPage =>
+      !!row && typeof row === 'object' && typeof row.id === 'string') : [];
+  };
+
   return {
     kind: 'tavern', label: 'SillyTavern · 聊天独立存档',
     session: () => disposed ? null : currentSession(),
@@ -503,7 +511,10 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         state.protagonists?.narrativeTurn ?? 0,
         (state.clock.day - 1) * 1440 + state.clock.hour * 60 + state.clock.minute);
       reportMemoryOutboxWarning(ownerSession, outbox.overflowCount);
-      memoryBootstrap(ownerSession, state, outbox.sources, acknowledgeMemory);
+      // The latest provisional turn has not been indexed yet. On reload,
+      // rehydrate only its pre-turn history so a reroll cannot remember itself.
+      const checkpoint = storyCheckpoint(variables[STORY_STEP_KEY], state);
+      memoryBootstrap(ownerSession, checkpoint?.before ?? state, outbox.sources, acknowledgeMemory);
       return state;
     },
     loadWeekCheckpoint() {
@@ -512,33 +523,74 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       if (!variables.unread_city_before_week_skip) return null;
       return parseState(variables.unread_city_before_week_skip);
     },
+    loadStoryCheckpoint() {
+      assertOwner();
+      const variables = table(api.getVariables({ type: 'chat' }));
+      return variables.unread_city ? storyCheckpoint(variables[STORY_STEP_KEY], parseState(variables.unread_city)) : null;
+    },
+    drainStoryNotebooks() {
+      if (notebookDrain) return notebookDrain;
+      const run = async () => {
+        assertOwner();
+        const pages = readNotebookQueue(table(api.getVariables({ type: 'chat' })));
+        if (!pages.length) return false;
+        await writeNotebook(ownerSession, pages);
+        assertOwner();
+        const current = table(api.getVariables({ type: 'chat' }));
+        const done = new Set(pages.map(page => page.id));
+        const queue = readNotebookQueue(current).filter(page => !done.has(page.id));
+        api.replaceVariables({ ...current, [STORY_NOTEBOOK_QUEUE_KEY]: queue }, { type: 'chat' });
+        return true;
+      };
+      notebookDrain = run().finally(() => { notebookDrain = null; });
+      return notebookDrain;
+    },
     save(state: WorldState, options) {
       const snapshot = parseState(state);
       assertOwner();
       const variables = table(api.getVariables({ type: 'chat' }));
-      // A save corrupted externally between UI load and save must also survive.
-      if (Object.prototype.hasOwnProperty.call(variables, 'unread_city')) parseState(variables.unread_city);
+      const live = Object.prototype.hasOwnProperty.call(variables, 'unread_city') ? parseState(variables.unread_city) : null;
       const before = committedSnapshot;
-      // Capture the irreversible source delta BEFORE the main game's bounded
-      // story array has any chance to discard it. The outbox and WorldState
-      // travel together in one synchronous chat-variable write.
-      let sources: ReturnType<typeof collectCommittedSources> = [];
-      if (before && loadMemorySettings().enabled) {
-        try { sources = collectCommittedSources(ownerSession, before, snapshot); }
-        catch { sources = []; }
+      const previous = live ? storyCheckpoint(variables[STORY_STEP_KEY], live) : null;
+      const replacement = options?.replaceStoryId;
+      const draft = options?.storyTurn ? storyCheckpoint(options.storyTurn, snapshot) : null;
+      if (options?.storyTurn && !draft) throw Error('本轮剧情与存档不一致，未保存。');
+      if (options?.weekCheckpoint || options?.storyTurn || options?.finalizeStory || replacement) {
+        if (!before || (live ? JSON.stringify(live) !== JSON.stringify(before)
+          : !!(options?.weekCheckpoint || options?.finalizeStory || replacement)))
+          throw Error('这里的进度已经改变，请重新进入后再试。');
       }
+      if (draft && !replacement && JSON.stringify(draft.before) !== JSON.stringify(before))
+        throw Error('本轮开始时的进度已经改变，未保存。');
+      if (replacement && (!previous || previous.assistantId !== replacement || !draft
+        || previous.input !== draft.input || previous.userId !== draft.userId
+        || JSON.stringify(previous.before) !== JSON.stringify(draft.before)))
+        throw Error('这段剧情已经不能重写，已保留原进度。');
+      const unchanged = !!previous && !draft && !options?.finalizeStory
+        && JSON.stringify(live) === JSON.stringify(snapshot);
+      const finalize = previous && !replacement && !unchanged ? previous : null;
+      // Until a turn is final, defer external projections. The notebook and
+      // memory outboxes are stored with the authoritative state in one write.
+      const evidence: { from: WorldState; to: WorldState }[] = [];
+      if (finalize && live) evidence.push({ from: finalize.before, to: live });
+      if (before && !draft && !unchanged) evidence.push({ from: before, to: snapshot });
+      let sources: ReturnType<typeof collectCommittedSources> = [];
+      if (loadMemorySettings().enabled) {
+        try { sources = evidence.flatMap(({ from, to }) => collectCommittedSources(ownerSession, from, to)); }
+        catch { /* The optional archive must not block world-state saves. */ }
+      }
+      const queue = readNotebookQueue(variables).concat(finalize?.pages ?? []);
       const nextVariables = appendSavedMemoryOutbox(variables, ownerSession, sources);
-      // No await between session check and synchronous TH variable replacement.
       assertOwner();
-      if (options?.weekCheckpoint && (!before || !variables.unread_city ||
-          JSON.stringify(parseState(variables.unread_city)) !== JSON.stringify(before)))
-        throw Error('这里的进度已经改变，请重新进入后再试。');
       api.replaceVariables({ ...nextVariables, unread_city: snapshot,
         ...(options?.weekCheckpoint ? { unread_city_before_week_skip: parseState(options.weekCheckpoint) } : {}),
+        [STORY_STEP_KEY]: draft ?? (unchanged ? previous : null),
+        ...(queue.length ? { [STORY_NOTEBOOK_QUEUE_KEY]: queue } : {}),
       }, { type: 'chat' });
       reportMemoryOutboxWarning(ownerSession, outboxOverflowCount(nextVariables, ownerSession));
       committedSnapshot = structuredClone(snapshot);
-      if (before) memoryCommitted(ownerSession, before, snapshot, sources, acknowledgeMemory);
+      if (evidence.length) memoryCommitted(ownerSession, evidence[0].from,
+        evidence[evidence.length - 1].to, sources, acknowledgeMemory);
     },
     onSessionChange(callback) {
       if (disposed) return () => {};
