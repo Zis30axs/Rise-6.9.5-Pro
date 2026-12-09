@@ -1,0 +1,5263 @@
+[
+  {
+    "id": "studio",
+    "name": "单身公寓",
+    "code": "1K",
+    "summary": "一人居住，玄关经过独立厨房，再进入朝阳台的洋室。",
+    "extent": [
+      248,
+      299
+    ],
+    "occupant": "main",
+    "floors": [
+      {
+        "title": "起居层",
+        "rooms": [
+          {
+            "id": "bal",
+            "name": "阳台",
+            "rect": [
+              0,
+              0,
+              248,
+              31
+            ],
+            "label": [
+              123,
+              16
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "main",
+            "name": "洋室",
+            "rect": [
+              0,
+              31,
+              248,
+              135
+            ],
+            "label": [
+              139,
+              109
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "在书桌前坐下",
+              "休息"
+            ]
+          },
+          {
+            "id": "bath",
+            "name": "浴室",
+            "rect": [
+              0,
+              166,
+              87,
+              79
+            ],
+            "label": [
+              43,
+              218
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              0,
+              245,
+              87,
+              54
+            ],
+            "label": [
+              56,
+              273
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "kit",
+            "name": "厨房",
+            "rect": [
+              87,
+              166,
+              161,
+              79
+            ],
+            "label": [
+              144,
+              204
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "烧水"
+            ]
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              87,
+              245,
+              161,
+              54
+            ],
+            "label": [
+              161,
+              270
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "main",
+            "b": "bal",
+            "axis": "h",
+            "start": 98,
+            "fixed": 31,
+            "width": 59,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "kit",
+            "b": "main",
+            "axis": "h",
+            "start": 113,
+            "fixed": 166,
+            "width": 30,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "kit",
+            "b": "bath",
+            "axis": "v",
+            "start": 185,
+            "fixed": 87,
+            "width": 24,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "wc",
+            "axis": "v",
+            "start": 261,
+            "fixed": 87,
+            "width": 23,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "kit",
+            "axis": "h",
+            "start": 108,
+            "fixed": 245,
+            "width": 55,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 144,
+            "fixed": 299,
+            "width": 32,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            32,
+            31,
+            42
+          ],
+          [
+            "v",
+            85,
+            248,
+            53
+          ],
+          [
+            "v",
+            189,
+            0,
+            29
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 9,
+            "y": 40,
+            "w": 53,
+            "h": 83,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 178,
+            "y": 39,
+            "w": 60,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 7,
+            "y": 137,
+            "w": 64,
+            "h": 21,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 104,
+            "y": 54,
+            "w": 44,
+            "h": 26,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 95,
+            "y": 47,
+            "w": 62,
+            "h": 42,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 231,
+            "y": 98,
+            "w": 9,
+            "h": 54,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 220,
+            "y": 256,
+            "w": 19,
+            "h": 34,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 205,
+            "y": 173,
+            "w": 35,
+            "h": 65,
+            "rotate": 90
+          },
+          {
+            "kind": "tub",
+            "x": 7,
+            "y": 172,
+            "w": 60,
+            "h": 28,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 8,
+            "y": 222,
+            "w": 22,
+            "h": 17,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 9,
+            "y": 251,
+            "w": 23,
+            "h": 36,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      }
+    ],
+    "stairs": []
+  },
+  {
+    "id": "family",
+    "name": "家庭公寓",
+    "code": "2LDK",
+    "summary": "两间卧室各自开向过厅，客餐厅与厨房连通，共用一条生活动线。",
+    "extent": [
+      316,
+      312
+    ],
+    "occupant": "living",
+    "floors": [
+      {
+        "title": "起居层",
+        "rooms": [
+          {
+            "id": "bal",
+            "name": "阳台",
+            "rect": [
+              0,
+              0,
+              171,
+              32
+            ],
+            "label": [
+              88,
+              17
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "living",
+            "name": "客餐厅",
+            "rect": [
+              0,
+              32,
+              171,
+              115
+            ],
+            "label": [
+              91,
+              108
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "坐沙发",
+              "喝茶"
+            ]
+          },
+          {
+            "id": "bed1",
+            "name": "主卧",
+            "rect": [
+              171,
+              0,
+              145,
+              147
+            ],
+            "label": [
+              244,
+              109
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "休息"
+            ]
+          },
+          {
+            "id": "kit",
+            "name": "厨房",
+            "rect": [
+              0,
+              147,
+              111,
+              61
+            ],
+            "label": [
+              58,
+              185
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "烧水"
+            ]
+          },
+          {
+            "id": "hall",
+            "name": "过厅",
+            "rect": [
+              111,
+              147,
+              205,
+              61
+            ],
+            "label": [
+              193,
+              180
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bath",
+            "name": "洗面浴室",
+            "rect": [
+              0,
+              208,
+              111,
+              60
+            ],
+            "label": [
+              72,
+              246
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              0,
+              268,
+              111,
+              44
+            ],
+            "label": [
+              75,
+              291
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              111,
+              208,
+              82,
+              104
+            ],
+            "label": [
+              151,
+              260
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bed2",
+            "name": "次卧",
+            "rect": [
+              193,
+              208,
+              123,
+              104
+            ],
+            "label": [
+              256,
+              268
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "在书桌前坐下"
+            ]
+          }
+        ],
+        "doors": [
+          {
+            "a": "living",
+            "b": "bal",
+            "axis": "h",
+            "start": 57,
+            "fixed": 32,
+            "width": 61,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "kit",
+            "axis": "h",
+            "start": 24,
+            "fixed": 147,
+            "width": 70,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "hall",
+            "axis": "h",
+            "start": 121,
+            "fixed": 147,
+            "width": 37,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "bed1",
+            "b": "hall",
+            "axis": "h",
+            "start": 270,
+            "fixed": 147,
+            "width": 30,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "kit",
+            "axis": "v",
+            "start": 162,
+            "fixed": 111,
+            "width": 30,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "entry",
+            "axis": "h",
+            "start": 124,
+            "fixed": 208,
+            "width": 55,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "bed2",
+            "axis": "h",
+            "start": 267,
+            "fixed": 208,
+            "width": 27,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "entry",
+            "b": "bath",
+            "axis": "v",
+            "start": 222,
+            "fixed": 111,
+            "width": 22,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "wc",
+            "axis": "v",
+            "start": 275,
+            "fixed": 111,
+            "width": 22,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 139,
+            "fixed": 312,
+            "width": 30,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "v",
+            54,
+            0,
+            43
+          ],
+          [
+            "h",
+            203,
+            0,
+            73
+          ],
+          [
+            "v",
+            45,
+            316,
+            55
+          ],
+          [
+            "v",
+            233,
+            316,
+            44
+          ],
+          [
+            "h",
+            224,
+            312,
+            48
+          ],
+          [
+            "h",
+            43,
+            32,
+            11
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "sofa",
+            "x": 8,
+            "y": 45,
+            "w": 75,
+            "h": 28,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 20,
+            "y": 78,
+            "w": 47,
+            "h": 25,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 25,
+            "y": 82,
+            "w": 37,
+            "h": 16,
+            "rotate": 0
+          },
+          {
+            "kind": "dining",
+            "x": 117,
+            "y": 44,
+            "w": 42,
+            "h": 45,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 8,
+            "y": 117,
+            "w": 12,
+            "h": 23,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 184,
+            "y": 9,
+            "w": 64,
+            "h": 79,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 277,
+            "y": 7,
+            "w": 30,
+            "h": 69,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 252,
+            "y": 13,
+            "w": 15,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 5,
+            "y": 151,
+            "w": 98,
+            "h": 17,
+            "rotate": 0
+          },
+          {
+            "kind": "fridge",
+            "x": 4,
+            "y": 183,
+            "w": 19,
+            "h": 20,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 254,
+            "y": 151,
+            "w": 51,
+            "h": 11,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 6,
+            "y": 214,
+            "w": 37,
+            "h": 44,
+            "rotate": 90
+          },
+          {
+            "kind": "basin",
+            "x": 57,
+            "y": 212,
+            "w": 24,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 10,
+            "y": 272,
+            "w": 20,
+            "h": 32,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 116,
+            "y": 216,
+            "w": 14,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 168,
+            "y": 275,
+            "w": 16,
+            "h": 26,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 199,
+            "y": 215,
+            "w": 41,
+            "h": 69,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 246,
+            "y": 284,
+            "w": 57,
+            "h": 22,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      }
+    ],
+    "stairs": []
+  },
+  {
+    "id": "duplex",
+    "name": "挑空复式",
+    "code": "2LDK",
+    "summary": "下层用餐会客，上层内廊绕过客厅挑空，分别通向两间卧室。",
+    "extent": [
+      300,
+      300
+    ],
+    "occupant": "living",
+    "floors": [
+      {
+        "title": "公共层",
+        "rooms": [
+          {
+            "id": "bal",
+            "name": "阳台",
+            "rect": [
+              0,
+              0,
+              180,
+              30
+            ],
+            "label": [
+              90,
+              16
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "living",
+            "name": "客厅",
+            "rect": [
+              0,
+              30,
+              180,
+              140
+            ],
+            "label": [
+              84,
+              110
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "坐沙发"
+            ]
+          },
+          {
+            "id": "kit",
+            "name": "厨房",
+            "rect": [
+              180,
+              0,
+              120,
+              115
+            ],
+            "label": [
+              233,
+              77
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "烧水"
+            ]
+          },
+          {
+            "id": "dine",
+            "name": "餐厅",
+            "rect": [
+              180,
+              115,
+              120,
+              83
+            ],
+            "label": [
+              215,
+              162
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "用餐"
+            ]
+          },
+          {
+            "id": "bath",
+            "name": "洗面浴室",
+            "rect": [
+              0,
+              170,
+              102,
+              71
+            ],
+            "label": [
+              50,
+              213
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              0,
+              241,
+              102,
+              59
+            ],
+            "label": [
+              66,
+              274
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              102,
+              170,
+              78,
+              130
+            ],
+            "label": [
+              142,
+              241
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "hall",
+            "name": "梯厅",
+            "rect": [
+              180,
+              198,
+              66,
+              102
+            ],
+            "label": [
+              212,
+              240
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st1",
+            "name": "楼梯",
+            "rect": [
+              246,
+              198,
+              54,
+              102
+            ],
+            "label": [
+              273,
+              247
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "living",
+            "b": "bal",
+            "axis": "h",
+            "start": 57,
+            "fixed": 30,
+            "width": 73,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "kit",
+            "b": "living",
+            "axis": "v",
+            "start": 52,
+            "fixed": 180,
+            "width": 48,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "kit",
+            "b": "dine",
+            "axis": "h",
+            "start": 201,
+            "fixed": 115,
+            "width": 76,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "dine",
+            "b": "living",
+            "axis": "v",
+            "start": 122,
+            "fixed": 180,
+            "width": 34,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "living",
+            "axis": "h",
+            "start": 118,
+            "fixed": 170,
+            "width": 46,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "bath",
+            "axis": "v",
+            "start": 190,
+            "fixed": 102,
+            "width": 24,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "wc",
+            "axis": "v",
+            "start": 254,
+            "fixed": 102,
+            "width": 25,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "hall",
+            "axis": "v",
+            "start": 246,
+            "fixed": 180,
+            "width": 34,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "dine",
+            "axis": "h",
+            "start": 188,
+            "fixed": 198,
+            "width": 46,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "st1",
+            "axis": "v",
+            "start": 265,
+            "fixed": 246,
+            "width": 28,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 124,
+            "fixed": 300,
+            "width": 31,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "v",
+            53,
+            0,
+            73
+          ],
+          [
+            "h",
+            201,
+            0,
+            61
+          ],
+          [
+            "v",
+            126,
+            300,
+            38
+          ],
+          [
+            "v",
+            183,
+            0,
+            32
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "sofa",
+            "x": 10,
+            "y": 43,
+            "w": 84,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 21,
+            "y": 77,
+            "w": 65,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 29,
+            "y": 80,
+            "w": 48,
+            "h": 17,
+            "rotate": 0
+          },
+          {
+            "kind": "chair",
+            "x": 129,
+            "y": 103,
+            "w": 30,
+            "h": 32,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 9,
+            "y": 150,
+            "w": 55,
+            "h": 11,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 186,
+            "y": 6,
+            "w": 108,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "fridge",
+            "x": 269,
+            "y": 34,
+            "w": 24,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "dining",
+            "x": 251,
+            "y": 127,
+            "w": 37,
+            "h": 58,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 7,
+            "y": 175,
+            "w": 56,
+            "h": 26,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 6,
+            "y": 216,
+            "w": 21,
+            "h": 18,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 10,
+            "y": 248,
+            "w": 24,
+            "h": 36,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 106,
+            "y": 177,
+            "w": 15,
+            "h": 46,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 154,
+            "y": 262,
+            "w": 16,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "stUp",
+            "x": 250,
+            "y": 201,
+            "w": 46,
+            "h": 96,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      },
+      {
+        "title": "卧室层",
+        "rooms": [
+          {
+            "id": "void",
+            "name": "客厅上空",
+            "rect": [
+              0,
+              30,
+              180,
+              120
+            ],
+            "label": [
+              90,
+              89
+            ],
+            "finish": "void",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bed1",
+            "name": "主卧",
+            "rect": [
+              180,
+              0,
+              120,
+              150
+            ],
+            "label": [
+              242,
+              105
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "休息"
+            ]
+          },
+          {
+            "id": "gallery",
+            "name": "回廊",
+            "rect": [
+              0,
+              150,
+              300,
+              48
+            ],
+            "label": [
+              138,
+              176
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bed2",
+            "name": "次卧",
+            "rect": [
+              0,
+              198,
+              180,
+              102
+            ],
+            "label": [
+              100,
+              253
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "在书桌前坐下"
+            ]
+          },
+          {
+            "id": "landing",
+            "name": "梯厅",
+            "rect": [
+              180,
+              198,
+              66,
+              102
+            ],
+            "label": [
+              213,
+              242
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st2",
+            "name": "楼梯",
+            "rect": [
+              246,
+              198,
+              54,
+              102
+            ],
+            "label": [
+              273,
+              247
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "gallery",
+            "b": "bed1",
+            "axis": "h",
+            "start": 218,
+            "fixed": 150,
+            "width": 27,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "gallery",
+            "b": "bed2",
+            "axis": "h",
+            "start": 123,
+            "fixed": 198,
+            "width": 28,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "gallery",
+            "b": "landing",
+            "axis": "h",
+            "start": 189,
+            "fixed": 198,
+            "width": 45,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "landing",
+            "b": "st2",
+            "axis": "v",
+            "start": 204,
+            "fixed": 246,
+            "width": 30,
+            "style": "open",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "v",
+            57,
+            0,
+            69
+          ],
+          [
+            "h",
+            204,
+            0,
+            65
+          ],
+          [
+            "v",
+            45,
+            300,
+            39
+          ],
+          [
+            "h",
+            59,
+            300,
+            68
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 187,
+            "y": 7,
+            "w": 67,
+            "h": 78,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 274,
+            "y": 7,
+            "w": 19,
+            "h": 62,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 257,
+            "y": 11,
+            "w": 14,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 12,
+            "y": 181,
+            "w": 50,
+            "h": 9,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 9,
+            "y": 207,
+            "w": 48,
+            "h": 83,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 99,
+            "y": 271,
+            "w": 65,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 63,
+            "y": 205,
+            "w": 38,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "stDown",
+            "x": 250,
+            "y": 201,
+            "w": 46,
+            "h": 96,
+            "rotate": 0
+          }
+        ],
+        "rails": [
+          [
+            "h",
+            0,
+            150,
+            180
+          ]
+        ],
+        "id": "2F",
+        "focusRoom": "st2"
+      }
+    ],
+    "stairs": [
+      [
+        "st1",
+        "st2"
+      ]
+    ]
+  },
+  {
+    "id": "house",
+    "name": "庭院独栋",
+    "code": "3LDK＋书房",
+    "summary": "一楼和室经缘侧朝向庭院，二楼由公共走廊分入卧室、书房。",
+    "extent": [
+      325,
+      322
+    ],
+    "occupant": "tatami",
+    "floors": [
+      {
+        "title": "庭院层",
+        "rooms": [
+          {
+            "id": "engawa",
+            "name": "缘侧",
+            "rect": [
+              0,
+              0,
+              112,
+              30
+            ],
+            "label": [
+              55,
+              16
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "deck",
+            "name": "庭院露台",
+            "rect": [
+              112,
+              0,
+              164,
+              30
+            ],
+            "label": [
+              194,
+              16
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "tatami",
+            "name": "和室",
+            "rect": [
+              0,
+              30,
+              112,
+              108
+            ],
+            "label": [
+              55,
+              100
+            ],
+            "finish": "tatami",
+            "private": false,
+            "actions": [
+              "在榻榻米上坐下"
+            ]
+          },
+          {
+            "id": "living",
+            "name": "客厅",
+            "rect": [
+              112,
+              30,
+              213,
+              108
+            ],
+            "label": [
+              213,
+              98
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "坐沙发",
+              "喝茶"
+            ]
+          },
+          {
+            "id": "hall",
+            "name": "内廊",
+            "rect": [
+              0,
+              138,
+              166,
+              44
+            ],
+            "label": [
+              100,
+              162
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "kit",
+            "name": "餐厨",
+            "rect": [
+              166,
+              138,
+              159,
+              79
+            ],
+            "label": [
+              224,
+              188
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "用餐"
+            ]
+          },
+          {
+            "id": "st1",
+            "name": "楼梯",
+            "rect": [
+              0,
+              182,
+              70,
+              108
+            ],
+            "label": [
+              34,
+              234
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              70,
+              182,
+              96,
+              108
+            ],
+            "label": [
+              116,
+              232
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wash",
+            "name": "洗面室",
+            "rect": [
+              166,
+              217,
+              84,
+              41
+            ],
+            "label": [
+              208,
+              240
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              166,
+              258,
+              84,
+              32
+            ],
+            "label": [
+              211,
+              276
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bath",
+            "name": "浴室",
+            "rect": [
+              250,
+              217,
+              75,
+              73
+            ],
+            "label": [
+              285,
+              269
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "engawa",
+            "b": "deck",
+            "axis": "v",
+            "start": 3,
+            "fixed": 112,
+            "width": 23,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "engawa",
+            "b": "tatami",
+            "axis": "h",
+            "start": 26,
+            "fixed": 30,
+            "width": 55,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "deck",
+            "axis": "h",
+            "start": 151,
+            "fixed": 30,
+            "width": 83,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "tatami",
+            "b": "living",
+            "axis": "v",
+            "start": 58,
+            "fixed": 112,
+            "width": 47,
+            "style": "slide",
+            "side": -1
+          },
+          {
+            "a": "tatami",
+            "b": "hall",
+            "axis": "h",
+            "start": 62,
+            "fixed": 138,
+            "width": 39,
+            "style": "slide",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "living",
+            "axis": "h",
+            "start": 119,
+            "fixed": 138,
+            "width": 40,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "kit",
+            "axis": "h",
+            "start": 207,
+            "fixed": 138,
+            "width": 76,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "entry",
+            "axis": "h",
+            "start": 88,
+            "fixed": 182,
+            "width": 55,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "st1",
+            "axis": "v",
+            "start": 252,
+            "fixed": 70,
+            "width": 30,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "wash",
+            "axis": "v",
+            "start": 222,
+            "fixed": 166,
+            "width": 21,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "entry",
+            "b": "wc",
+            "axis": "v",
+            "start": 264,
+            "fixed": 166,
+            "width": 20,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "wash",
+            "b": "bath",
+            "axis": "v",
+            "start": 224,
+            "fixed": 250,
+            "width": 23,
+            "style": "slide",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 102,
+            "fixed": 290,
+            "width": 31,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "v",
+            53,
+            0,
+            52
+          ],
+          [
+            "v",
+            57,
+            325,
+            52
+          ],
+          [
+            "v",
+            157,
+            325,
+            37
+          ],
+          [
+            "h",
+            265,
+            290,
+            40
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "tea",
+            "x": 29,
+            "y": 47,
+            "w": 49,
+            "h": 34,
+            "rotate": 0
+          },
+          {
+            "kind": "sofa",
+            "x": 125,
+            "y": 41,
+            "w": 80,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 140,
+            "y": 73,
+            "w": 46,
+            "h": 28,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 145,
+            "y": 80,
+            "w": 35,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "chair",
+            "x": 274,
+            "y": 77,
+            "w": 29,
+            "h": 31,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 280,
+            "y": 34,
+            "w": 35,
+            "h": 10,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 169,
+            "y": 142,
+            "w": 146,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "dining",
+            "x": 270,
+            "y": 167,
+            "w": 40,
+            "h": 40,
+            "rotate": 0
+          },
+          {
+            "kind": "stUp",
+            "x": 5,
+            "y": 186,
+            "w": 60,
+            "h": 99,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 75,
+            "y": 188,
+            "w": 14,
+            "h": 39,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 137,
+            "y": 253,
+            "w": 18,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 175,
+            "y": 220,
+            "w": 24,
+            "h": 12,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 227,
+            "y": 262,
+            "w": 18,
+            "h": 23,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 257,
+            "y": 223,
+            "w": 61,
+            "h": 31,
+            "rotate": 0
+          },
+          {
+            "kind": "porch",
+            "x": 89,
+            "y": 291,
+            "w": 60,
+            "h": 20,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      },
+      {
+        "title": "居住层",
+        "rooms": [
+          {
+            "id": "bed1",
+            "name": "主卧",
+            "rect": [
+              0,
+              26,
+              160,
+              112
+            ],
+            "label": [
+              87,
+              103
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "休息"
+            ]
+          },
+          {
+            "id": "study",
+            "name": "书房",
+            "rect": [
+              160,
+              36,
+              119,
+              102
+            ],
+            "label": [
+              220,
+              99
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "阅读"
+            ]
+          },
+          {
+            "id": "bal",
+            "name": "阳台",
+            "rect": [
+              279,
+              36,
+              46,
+              102
+            ],
+            "label": [
+              302,
+              93
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "hall2",
+            "name": "二楼走廊",
+            "rect": [
+              0,
+              138,
+              325,
+              44
+            ],
+            "label": [
+              160,
+              162
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st2",
+            "name": "楼梯",
+            "rect": [
+              0,
+              182,
+              70,
+              108
+            ],
+            "label": [
+              34,
+              234
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "landing",
+            "name": "梯厅",
+            "rect": [
+              70,
+              182,
+              95,
+              108
+            ],
+            "label": [
+              113,
+              229
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bed2",
+            "name": "次卧",
+            "rect": [
+              165,
+              182,
+              160,
+              108
+            ],
+            "label": [
+              245,
+              244
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "在书桌前坐下"
+            ]
+          }
+        ],
+        "doors": [
+          {
+            "a": "hall2",
+            "b": "bed1",
+            "axis": "h",
+            "start": 95,
+            "fixed": 138,
+            "width": 27,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "study",
+            "axis": "h",
+            "start": 219,
+            "fixed": 138,
+            "width": 26,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "study",
+            "b": "bal",
+            "axis": "v",
+            "start": 61,
+            "fixed": 279,
+            "width": 45,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "landing",
+            "axis": "h",
+            "start": 91,
+            "fixed": 182,
+            "width": 55,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "bed2",
+            "axis": "h",
+            "start": 269,
+            "fixed": 182,
+            "width": 28,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "landing",
+            "b": "st2",
+            "axis": "v",
+            "start": 185,
+            "fixed": 70,
+            "width": 29,
+            "style": "open",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            48,
+            26,
+            66
+          ],
+          [
+            "v",
+            60,
+            0,
+            43
+          ],
+          [
+            "h",
+            184,
+            36,
+            59
+          ],
+          [
+            "h",
+            221,
+            290,
+            64
+          ],
+          [
+            "v",
+            208,
+            325,
+            43
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 8,
+            "y": 32,
+            "w": 65,
+            "h": 75,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 78,
+            "y": 34,
+            "w": 16,
+            "h": 16,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 119,
+            "y": 31,
+            "w": 33,
+            "h": 52,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 173,
+            "y": 43,
+            "w": 62,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 255,
+            "y": 43,
+            "w": 12,
+            "h": 43,
+            "rotate": 0
+          },
+          {
+            "kind": "stDown",
+            "x": 5,
+            "y": 186,
+            "w": 60,
+            "h": 99,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 80,
+            "y": 268,
+            "w": 68,
+            "h": 14,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 173,
+            "y": 188,
+            "w": 46,
+            "h": 79,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 253,
+            "y": 258,
+            "w": 61,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 293,
+            "y": 190,
+            "w": 23,
+            "h": 13,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "2F",
+        "focusRoom": "st2"
+      }
+    ],
+    "stairs": [
+      [
+        "st1",
+        "st2"
+      ]
+    ]
+  },
+  {
+    "id": "wakaba",
+    "name": "若叶睦家",
+    "code": "若叶家专属",
+    "summary": "地下一层为练习室。一楼起居室面向种着黄瓜的南向阳台，二楼安排睦的卧室。",
+    "extent": [
+      350,
+      286
+    ],
+    "occupant": "studio",
+    "floors": [
+      {
+        "title": "排练层",
+        "rooms": [
+          {
+            "id": "studio",
+            "name": "地下练习室",
+            "rect": [
+              9,
+              45,
+              191,
+              222
+            ],
+            "label": [
+              100,
+              153
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "练吉他",
+              "坐下休息"
+            ]
+          },
+          {
+            "id": "equipment",
+            "name": "器材间",
+            "rect": [
+              200,
+              197,
+              142,
+              70
+            ],
+            "label": [
+              266,
+              241
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "soundlock",
+            "name": "隔音前室",
+            "rect": [
+              200,
+              95,
+              66,
+              102
+            ],
+            "label": [
+              233,
+              148
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "stB",
+            "name": "楼梯",
+            "rect": [
+              266,
+              95,
+              76,
+              102
+            ],
+            "label": [
+              304,
+              175
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": [],
+            "planLabel": "↑ 1F"
+          }
+        ],
+        "doors": [
+          {
+            "a": "studio",
+            "b": "soundlock",
+            "axis": "v",
+            "start": 151,
+            "fixed": 200,
+            "width": 27,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "soundlock",
+            "b": "stB",
+            "axis": "v",
+            "start": 101,
+            "fixed": 266,
+            "width": 24,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "studio",
+            "b": "equipment",
+            "axis": "v",
+            "start": 226,
+            "fixed": 200,
+            "width": 24,
+            "style": "swing",
+            "side": 1
+          }
+        ],
+        "windows": [],
+        "furniture": [
+          {
+            "kind": "drums",
+            "x": 23,
+            "y": 56,
+            "w": 62,
+            "h": 55,
+            "rotate": 0
+          },
+          {
+            "kind": "amp",
+            "x": 99,
+            "y": 51,
+            "w": 37,
+            "h": 12,
+            "rotate": 0
+          },
+          {
+            "kind": "keys",
+            "x": 140,
+            "y": 61,
+            "w": 50,
+            "h": 19,
+            "rotate": 0
+          },
+          {
+            "kind": "acoustic",
+            "x": 12,
+            "y": 123,
+            "w": 7,
+            "h": 83,
+            "rotate": 0
+          },
+          {
+            "kind": "guitar",
+            "x": 33,
+            "y": 193,
+            "w": 22,
+            "h": 49,
+            "rotate": 0
+          },
+          {
+            "kind": "amp",
+            "x": 21,
+            "y": 249,
+            "w": 35,
+            "h": 13,
+            "rotate": 0
+          },
+          {
+            "kind": "chair",
+            "x": 78,
+            "y": 202,
+            "w": 24,
+            "h": 26,
+            "rotate": 0
+          },
+          {
+            "kind": "chair",
+            "x": 142,
+            "y": 117,
+            "w": 19,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 205,
+            "y": 201,
+            "w": 80,
+            "h": 13,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 312,
+            "y": 206,
+            "w": 22,
+            "h": 51,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldUp",
+            "x": 269,
+            "y": 98,
+            "w": 70,
+            "h": 96,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "B1",
+        "focusRoom": "stB"
+      },
+      {
+        "title": "起居层",
+        "rooms": [
+          {
+            "id": "kit",
+            "name": "厨房",
+            "rect": [
+              7,
+              14,
+              173,
+              81
+            ],
+            "label": [
+              92,
+              73
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "烧水"
+            ]
+          },
+          {
+            "id": "dine",
+            "name": "餐厅",
+            "rect": [
+              180,
+              14,
+              162,
+              81
+            ],
+            "label": [
+              290,
+              72
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "用餐"
+            ]
+          },
+          {
+            "id": "living",
+            "name": "起居室",
+            "rect": [
+              7,
+              95,
+              193,
+              145
+            ],
+            "label": [
+              100,
+              178
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "坐沙发",
+              "喝茶"
+            ]
+          },
+          {
+            "id": "landing",
+            "name": "楼梯厅",
+            "rect": [
+              200,
+              95,
+              66,
+              102
+            ],
+            "label": [
+              233,
+              143
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "stG",
+            "name": "楼梯",
+            "rect": [
+              266,
+              95,
+              76,
+              102
+            ],
+            "label": [
+              304,
+              175
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": [],
+            "planLabel": "↓ B1 · ↑ 2F"
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              200,
+              197,
+              84,
+              85
+            ],
+            "label": [
+              242,
+              249
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              284,
+              197,
+              58,
+              85
+            ],
+            "label": [
+              313,
+              249
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bal",
+            "name": "南向阳台",
+            "rect": [
+              7,
+              240,
+              193,
+              42
+            ],
+            "label": [
+              76,
+              262
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": [
+              "照料黄瓜"
+            ]
+          }
+        ],
+        "doors": [
+          {
+            "a": "entry",
+            "b": "living",
+            "axis": "v",
+            "start": 204,
+            "fixed": 200,
+            "width": 29,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "landing",
+            "axis": "h",
+            "start": 210,
+            "fixed": 197,
+            "width": 43,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "wc",
+            "axis": "v",
+            "start": 220,
+            "fixed": 284,
+            "width": 21,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "landing",
+            "b": "stG",
+            "axis": "v",
+            "start": 101,
+            "fixed": 266,
+            "width": 24,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "landing",
+            "axis": "v",
+            "start": 112,
+            "fixed": 200,
+            "width": 36,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "kit",
+            "axis": "h",
+            "start": 66,
+            "fixed": 95,
+            "width": 58,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "kit",
+            "b": "dine",
+            "axis": "v",
+            "start": 45,
+            "fixed": 180,
+            "width": 36,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "dine",
+            "b": "landing",
+            "axis": "h",
+            "start": 214,
+            "fixed": 95,
+            "width": 39,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "bal",
+            "axis": "h",
+            "start": 59,
+            "fixed": 240,
+            "width": 83,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 228,
+            "fixed": 282,
+            "width": 32,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            39,
+            14,
+            71
+          ],
+          [
+            "h",
+            235,
+            14,
+            65
+          ],
+          [
+            "v",
+            123,
+            7,
+            75
+          ],
+          [
+            "v",
+            34,
+            342,
+            40
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "kitchen",
+            "x": 14,
+            "y": 19,
+            "w": 151,
+            "h": 23,
+            "rotate": 0
+          },
+          {
+            "kind": "fridge",
+            "x": 12,
+            "y": 49,
+            "w": 23,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "dining",
+            "x": 206,
+            "y": 23,
+            "w": 58,
+            "h": 50,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 314,
+            "y": 20,
+            "w": 20,
+            "h": 45,
+            "rotate": 0
+          },
+          {
+            "kind": "sofa",
+            "x": 21,
+            "y": 110,
+            "w": 83,
+            "h": 30,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 32,
+            "y": 145,
+            "w": 62,
+            "h": 25,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 40,
+            "y": 149,
+            "w": 45,
+            "h": 18,
+            "rotate": 0
+          },
+          {
+            "kind": "chair",
+            "x": 135,
+            "y": 182,
+            "w": 28,
+            "h": 28,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 14,
+            "y": 205,
+            "w": 17,
+            "h": 28,
+            "rotate": 0
+          },
+          {
+            "kind": "trellis",
+            "x": 140,
+            "y": 251,
+            "w": 52,
+            "h": 21,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 264,
+            "y": 254,
+            "w": 13,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 316,
+            "y": 204,
+            "w": 19,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 290,
+            "y": 201,
+            "w": 19,
+            "h": 14,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldBoth",
+            "x": 269,
+            "y": 98,
+            "w": 70,
+            "h": 96,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      },
+      {
+        "title": "居住层",
+        "rooms": [
+          {
+            "id": "parents",
+            "name": "主卧",
+            "rect": [
+              7,
+              14,
+              199,
+              81
+            ],
+            "label": [
+              155,
+              60
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "休息"
+            ]
+          },
+          {
+            "id": "bath",
+            "name": "洗面浴室",
+            "rect": [
+              206,
+              14,
+              136,
+              81
+            ],
+            "label": [
+              265,
+              70
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "hall2",
+            "name": "二楼走廊",
+            "rect": [
+              7,
+              95,
+              259,
+              60
+            ],
+            "label": [
+              145,
+              125
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st2",
+            "name": "楼梯",
+            "rect": [
+              266,
+              95,
+              76,
+              102
+            ],
+            "label": [
+              304,
+              175
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": [],
+            "planLabel": "↓ 1F"
+          },
+          {
+            "id": "mutsumi",
+            "name": "睦的卧室",
+            "rect": [
+              7,
+              155,
+              169,
+              116
+            ],
+            "label": [
+              104,
+              217
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "在书桌前坐下",
+              "休息"
+            ]
+          },
+          {
+            "id": "study",
+            "name": "书房",
+            "rect": [
+              176,
+              155,
+              90,
+              107
+            ],
+            "label": [
+              222,
+              218
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "阅读"
+            ]
+          }
+        ],
+        "doors": [
+          {
+            "a": "hall2",
+            "b": "parents",
+            "axis": "h",
+            "start": 132,
+            "fixed": 95,
+            "width": 28,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "bath",
+            "axis": "h",
+            "start": 220,
+            "fixed": 95,
+            "width": 23,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "st2",
+            "axis": "v",
+            "start": 101,
+            "fixed": 266,
+            "width": 24,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "mutsumi",
+            "axis": "h",
+            "start": 108,
+            "fixed": 155,
+            "width": 27,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "hall2",
+            "b": "study",
+            "axis": "h",
+            "start": 207,
+            "fixed": 155,
+            "width": 25,
+            "style": "swing",
+            "side": 1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            54,
+            14,
+            86
+          ],
+          [
+            "h",
+            256,
+            14,
+            54
+          ],
+          [
+            "h",
+            65,
+            271,
+            81
+          ],
+          [
+            "v",
+            181,
+            7,
+            44
+          ],
+          [
+            "h",
+            200,
+            262,
+            41
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 14,
+            "y": 18,
+            "w": 69,
+            "h": 70,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 88,
+            "y": 22,
+            "w": 14,
+            "h": 14,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 164,
+            "y": 19,
+            "w": 34,
+            "h": 21,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 280,
+            "y": 20,
+            "w": 54,
+            "h": 31,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 214,
+            "y": 19,
+            "w": 38,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 316,
+            "y": 62,
+            "w": 16,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 14,
+            "y": 104,
+            "w": 55,
+            "h": 11,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 14,
+            "y": 163,
+            "w": 48,
+            "h": 86,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 101,
+            "y": 237,
+            "w": 60,
+            "h": 25,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 67,
+            "y": 169,
+            "w": 13,
+            "h": 13,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 180,
+            "y": 161,
+            "w": 12,
+            "h": 63,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 197,
+            "y": 234,
+            "w": 59,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldDown",
+            "x": 269,
+            "y": 98,
+            "w": 70,
+            "h": 96,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "2F",
+        "focusRoom": "st2"
+      }
+    ],
+    "stairs": [
+      [
+        "stB",
+        "stG"
+      ],
+      [
+        "stG",
+        "st2"
+      ]
+    ],
+    "locationId": "residential-mutsumi",
+    "sources": {
+      "basement": "https://haneoka.org/jp/en/stories/uika_mutsumi_linkstory_1/story/",
+      "livingBalcony": "https://github.com/Zis30axs/Rise-6.9.5-Pro/blob/lite/src/worldbook/bang-dream-canon.json",
+      "layout": "房间尺寸、方位组合、楼梯和器材摆位是游戏示意。二楼按居住层设计。"
+    }
+  },
+  {
+    "id": "chihaya",
+    "name": "千早爱音家",
+    "code": "两层独栋",
+    "summary": "按两层独栋绘制。一楼玄关旁就能上楼，二楼将吉他、衣装工作桌和镜子布置在爱音自己的房间。",
+    "extent": [
+      282,
+      289
+    ],
+    "occupant": "anon",
+    "floors": [
+      {
+        "title": "家庭起居",
+        "rooms": [
+          {
+            "id": "living",
+            "name": "客厅",
+            "rect": [
+              0,
+              0,
+              170,
+              145
+            ],
+            "label": [
+              104,
+              97
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "坐沙发"
+            ]
+          },
+          {
+            "id": "kitchen",
+            "name": "餐厨",
+            "rect": [
+              170,
+              0,
+              112,
+              145
+            ],
+            "label": [
+              222,
+              63
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "用餐"
+            ]
+          },
+          {
+            "id": "hall",
+            "name": "内廊",
+            "rect": [
+              0,
+              145,
+              282,
+              53
+            ],
+            "label": [
+              170,
+              174
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st1",
+            "name": "楼梯",
+            "rect": [
+              0,
+              198,
+              65,
+              91
+            ],
+            "label": [
+              34,
+              254
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              65,
+              198,
+              87,
+              91
+            ],
+            "label": [
+              108,
+              248
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              152,
+              198,
+              51,
+              91
+            ],
+            "label": [
+              178,
+              254
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bath",
+            "name": "洗面浴室",
+            "rect": [
+              203,
+              198,
+              79,
+              91
+            ],
+            "label": [
+              242,
+              255
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "living",
+            "b": "kitchen",
+            "axis": "v",
+            "start": 67,
+            "fixed": 170,
+            "width": 63,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "living",
+            "axis": "h",
+            "start": 71,
+            "fixed": 145,
+            "width": 57,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "kitchen",
+            "axis": "h",
+            "start": 209,
+            "fixed": 145,
+            "width": 40,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "wc",
+            "axis": "h",
+            "start": 165,
+            "fixed": 198,
+            "width": 22,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "hall",
+            "b": "bath",
+            "axis": "h",
+            "start": 228,
+            "fixed": 198,
+            "width": 25,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "hall",
+            "b": "entry",
+            "axis": "h",
+            "start": 81,
+            "fixed": 198,
+            "width": 52,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "st1",
+            "axis": "v",
+            "start": 208,
+            "fixed": 65,
+            "width": 25,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 91,
+            "fixed": 289,
+            "width": 32,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            51,
+            0,
+            81
+          ],
+          [
+            "v",
+            38,
+            0,
+            57
+          ],
+          [
+            "h",
+            193,
+            0,
+            65
+          ],
+          [
+            "v",
+            232,
+            282,
+            34
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "sofa",
+            "x": 12,
+            "y": 14,
+            "w": 81,
+            "h": 30,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 23,
+            "y": 50,
+            "w": 56,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 31,
+            "y": 55,
+            "w": 41,
+            "h": 18,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 147,
+            "y": 13,
+            "w": 13,
+            "h": 44,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 176,
+            "y": 6,
+            "w": 101,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "fridge",
+            "x": 250,
+            "y": 37,
+            "w": 25,
+            "h": 26,
+            "rotate": 0
+          },
+          {
+            "kind": "dining",
+            "x": 197,
+            "y": 85,
+            "w": 49,
+            "h": 49,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 238,
+            "y": 150,
+            "w": 34,
+            "h": 10,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldUp",
+            "x": 3,
+            "y": 201,
+            "w": 58,
+            "h": 85,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 70,
+            "y": 202,
+            "w": 12,
+            "h": 36,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 129,
+            "y": 254,
+            "w": 16,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 166,
+            "y": 263,
+            "w": 19,
+            "h": 23,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 249,
+            "y": 205,
+            "w": 27,
+            "h": 39,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 210,
+            "y": 267,
+            "w": 28,
+            "h": 16,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      },
+      {
+        "title": "卧室层",
+        "rooms": [
+          {
+            "id": "anon",
+            "name": "爱音的卧室",
+            "rect": [
+              0,
+              0,
+              157,
+              145
+            ],
+            "label": [
+              83,
+              87
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "练吉他",
+              "整理演出服"
+            ]
+          },
+          {
+            "id": "parents",
+            "name": "父母卧室",
+            "rect": [
+              157,
+              0,
+              125,
+              145
+            ],
+            "label": [
+              226,
+              106
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": []
+          },
+          {
+            "id": "hall2",
+            "name": "二楼走廊",
+            "rect": [
+              0,
+              145,
+              205,
+              53
+            ],
+            "label": [
+              118,
+              173
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "store",
+            "name": "储物间",
+            "rect": [
+              205,
+              145,
+              77,
+              53
+            ],
+            "label": [
+              244,
+              175
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st2",
+            "name": "楼梯",
+            "rect": [
+              0,
+              198,
+              65,
+              91
+            ],
+            "label": [
+              34,
+              254
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "landing",
+            "name": "楼梯厅",
+            "rect": [
+              65,
+              198,
+              100,
+              91
+            ],
+            "label": [
+              117,
+              244
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "hall2",
+            "b": "anon",
+            "axis": "h",
+            "start": 88,
+            "fixed": 145,
+            "width": 29,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "parents",
+            "axis": "h",
+            "start": 169,
+            "fixed": 145,
+            "width": 26,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "store",
+            "axis": "v",
+            "start": 157,
+            "fixed": 205,
+            "width": 24,
+            "style": "slide",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "landing",
+            "axis": "h",
+            "start": 85,
+            "fixed": 198,
+            "width": 51,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "landing",
+            "b": "st2",
+            "axis": "v",
+            "start": 208,
+            "fixed": 65,
+            "width": 25,
+            "style": "open",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            51,
+            0,
+            71
+          ],
+          [
+            "v",
+            37,
+            0,
+            52
+          ],
+          [
+            "h",
+            185,
+            0,
+            63
+          ],
+          [
+            "v",
+            45,
+            282,
+            57
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 8,
+            "y": 8,
+            "w": 44,
+            "h": 73,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 65,
+            "y": 6,
+            "w": 67,
+            "h": 32,
+            "rotate": 0
+          },
+          {
+            "kind": "guitar",
+            "x": 129,
+            "y": 74,
+            "w": 18,
+            "h": 49,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 9,
+            "y": 106,
+            "w": 52,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "mirror",
+            "x": 145,
+            "y": 17,
+            "w": 5,
+            "h": 36,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 165,
+            "y": 8,
+            "w": 64,
+            "h": 76,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 232,
+            "y": 11,
+            "w": 14,
+            "h": 13,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 259,
+            "y": 8,
+            "w": 16,
+            "h": 67,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 211,
+            "y": 149,
+            "w": 58,
+            "h": 12,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldDown",
+            "x": 3,
+            "y": 201,
+            "w": 58,
+            "h": 85,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 83,
+            "y": 268,
+            "w": 60,
+            "h": 12,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "2F",
+        "focusRoom": "st2"
+      }
+    ],
+    "locationId": "residential-anon",
+    "sources": {
+      "worldbook": "https://github.com/Zis30axs/Rise-6.9.5-Pro/blob/lite/src/worldbook/bang-dream-canon.json",
+      "layout": "二层按用户的场景记忆绘制；卧室位置、门洞及衣装桌均为游戏设计。"
+    },
+    "planNote": "爱音家按场景回忆绘成两层；各房间位置为游戏示意。",
+    "stairs": [
+      [
+        "st1",
+        "st2"
+      ]
+    ]
+  },
+  {
+    "id": "nagasaki",
+    "name": "长崎素世家",
+    "code": "高层复式",
+    "summary": "沿用项目中玄关、客餐厅和二楼卧室的关系。下层客餐厅外侧是一整面可步入的大露台。",
+    "extent": [
+      368,
+      287
+    ],
+    "occupant": "living",
+    "floors": [
+      {
+        "title": "户内下层",
+        "rooms": [
+          {
+            "id": "terrace",
+            "name": "观景露台",
+            "rect": [
+              0,
+              0,
+              368,
+              82
+            ],
+            "label": [
+              184,
+              43
+            ],
+            "finish": "deck",
+            "private": false,
+            "actions": [
+              "看夜景",
+              "在露台喝茶"
+            ]
+          },
+          {
+            "id": "living",
+            "name": "客餐厅",
+            "rect": [
+              0,
+              82,
+              245,
+              139
+            ],
+            "label": [
+              126,
+              164
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "喝茶",
+              "练贝斯",
+              "坐沙发"
+            ],
+            "worldRoomId": "soyo-house"
+          },
+          {
+            "id": "kitchen",
+            "name": "厨房",
+            "rect": [
+              245,
+              82,
+              123,
+              72
+            ],
+            "label": [
+              300,
+              133
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "烧水"
+            ]
+          },
+          {
+            "id": "hall",
+            "name": "梯厅",
+            "rect": [
+              245,
+              154,
+              50,
+              100
+            ],
+            "label": [
+              270,
+              204
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st1",
+            "name": "楼梯",
+            "rect": [
+              295,
+              154,
+              73,
+              100
+            ],
+            "label": [
+              332,
+              212
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              128,
+              221,
+              117,
+              66
+            ],
+            "label": [
+              194,
+              250
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": [],
+            "worldRoomId": "soyo-house-foyer"
+          },
+          {
+            "id": "wash",
+            "name": "洗面间",
+            "rect": [
+              65,
+              221,
+              63,
+              66
+            ],
+            "label": [
+              97,
+              255
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              0,
+              221,
+              65,
+              66
+            ],
+            "label": [
+              33,
+              255
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "terrace",
+            "b": "living",
+            "axis": "h",
+            "start": 25,
+            "fixed": 82,
+            "width": 69,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "terrace",
+            "b": "living",
+            "axis": "h",
+            "start": 130,
+            "fixed": 82,
+            "width": 84,
+            "style": "glass",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "kitchen",
+            "axis": "v",
+            "start": 98,
+            "fixed": 245,
+            "width": 44,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "living",
+            "axis": "h",
+            "start": 151,
+            "fixed": 221,
+            "width": 54,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "living",
+            "b": "hall",
+            "axis": "v",
+            "start": 171,
+            "fixed": 245,
+            "width": 35,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "st1",
+            "axis": "v",
+            "start": 162,
+            "fixed": 295,
+            "width": 24,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "wash",
+            "axis": "v",
+            "start": 250,
+            "fixed": 128,
+            "width": 23,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "wash",
+            "b": "wc",
+            "axis": "v",
+            "start": 249,
+            "fixed": 65,
+            "width": 23,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 171,
+            "fixed": 287,
+            "width": 32,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            266,
+            82,
+            78
+          ],
+          [
+            "v",
+            121,
+            0,
+            58
+          ],
+          [
+            "v",
+            97,
+            368,
+            34
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "lounger",
+            "x": 16,
+            "y": 11,
+            "w": 54,
+            "h": 19,
+            "rotate": 0
+          },
+          {
+            "kind": "lounger",
+            "x": 16,
+            "y": 40,
+            "w": 54,
+            "h": 19,
+            "rotate": 0
+          },
+          {
+            "kind": "outsideTea",
+            "x": 289,
+            "y": 14,
+            "w": 53,
+            "h": 48,
+            "rotate": 0
+          },
+          {
+            "kind": "bench",
+            "x": 78,
+            "y": 11,
+            "w": 46,
+            "h": 12,
+            "rotate": 0
+          },
+          {
+            "kind": "sofa",
+            "x": 12,
+            "y": 98,
+            "w": 94,
+            "h": 30,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 26,
+            "y": 135,
+            "w": 56,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 32,
+            "y": 141,
+            "w": 44,
+            "h": 16,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 9,
+            "y": 173,
+            "w": 12,
+            "h": 35,
+            "rotate": 0
+          },
+          {
+            "kind": "dining6",
+            "x": 170,
+            "y": 99,
+            "w": 56,
+            "h": 56,
+            "rotate": 0
+          },
+          {
+            "kind": "guitar",
+            "x": 218,
+            "y": 167,
+            "w": 15,
+            "h": 35,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 250,
+            "y": 88,
+            "w": 111,
+            "h": 21,
+            "rotate": 0
+          },
+          {
+            "kind": "fridge",
+            "x": 339,
+            "y": 115,
+            "w": 20,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldUp",
+            "x": 299,
+            "y": 158,
+            "w": 65,
+            "h": 91,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 9,
+            "y": 226,
+            "w": 18,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 75,
+            "y": 225,
+            "w": 35,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 216,
+            "y": 256,
+            "w": 17,
+            "h": 23,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      },
+      {
+        "title": "户内上层",
+        "rooms": [
+          {
+            "id": "soyo",
+            "name": "素世的卧室",
+            "rect": [
+              0,
+              82,
+              165,
+              141
+            ],
+            "label": [
+              88,
+              158
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "照镜子",
+              "休息"
+            ],
+            "worldRoomId": "soyo-house-bedroom"
+          },
+          {
+            "id": "mother",
+            "name": "母亲卧室",
+            "rect": [
+              165,
+              82,
+              130,
+              72
+            ],
+            "label": [
+              246,
+              129
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": []
+          },
+          {
+            "id": "hall2",
+            "name": "上层走廊",
+            "rect": [
+              165,
+              154,
+              130,
+              58
+            ],
+            "label": [
+              227,
+              184
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bath",
+            "name": "浴室",
+            "rect": [
+              165,
+              212,
+              130,
+              75
+            ],
+            "label": [
+              222,
+              257
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st2",
+            "name": "楼梯",
+            "rect": [
+              295,
+              154,
+              73,
+              100
+            ],
+            "label": [
+              332,
+              212
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "hall2",
+            "b": "soyo",
+            "axis": "v",
+            "start": 173,
+            "fixed": 165,
+            "width": 27,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "mother",
+            "axis": "h",
+            "start": 215,
+            "fixed": 154,
+            "width": 25,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "bath",
+            "axis": "h",
+            "start": 205,
+            "fixed": 212,
+            "width": 25,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "hall2",
+            "b": "st2",
+            "axis": "v",
+            "start": 162,
+            "fixed": 295,
+            "width": 24,
+            "style": "open",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            36,
+            82,
+            100
+          ],
+          [
+            "h",
+            197,
+            82,
+            63
+          ],
+          [
+            "v",
+            123,
+            0,
+            53
+          ],
+          [
+            "h",
+            192,
+            287,
+            57
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 9,
+            "y": 92,
+            "w": 51,
+            "h": 83,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 64,
+            "y": 95,
+            "w": 14,
+            "h": 15,
+            "rotate": 0
+          },
+          {
+            "kind": "vanity",
+            "x": 81,
+            "y": 190,
+            "w": 69,
+            "h": 25,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 132,
+            "y": 88,
+            "w": 22,
+            "h": 47,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 169,
+            "y": 86,
+            "w": 46,
+            "h": 62,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 257,
+            "y": 87,
+            "w": 29,
+            "h": 17,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 245,
+            "y": 158,
+            "w": 34,
+            "h": 11,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldDown",
+            "x": 299,
+            "y": 158,
+            "w": 65,
+            "h": 91,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 246,
+            "y": 218,
+            "w": 42,
+            "h": 43,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 170,
+            "y": 262,
+            "w": 32,
+            "h": 18,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "lowerOutline": {
+          "rect": [
+            0,
+            0,
+            368,
+            82
+          ],
+          "name": "下方为起居层露台"
+        },
+        "id": "2F",
+        "focusRoom": "st2"
+      }
+    ],
+    "locationId": "soyo-house",
+    "sources": {
+      "duplex": "https://github.com/Zis30axs/Rise-6.9.5-Pro/blob/lite/src/frontend/HomeFloorPlan.vue#L25",
+      "rooms": "https://github.com/Zis30axs/Rise-6.9.5-Pro/blob/lite/src/runtime/home-floor-plan.ts",
+      "balcony": "https://note.com/light_alpaca748/n/n46eb25879105",
+      "layout": "下层玄关、客餐厅和上层卧室沿用项目。大露台面积和家具位置是游戏设计，户内楼层号不代表整栋楼层。"
+    },
+    "planNote": "项目设定为高层复式。1F、2F 指户内下层和上层；露台面积为设计值。",
+    "entranceLabel": "公共电梯厅",
+    "stairs": [
+      [
+        "st1",
+        "st2"
+      ]
+    ]
+  },
+  {
+    "id": "amaori",
+    "name": "甘织家",
+    "code": "两层住宅",
+    "summary": "玲奈子、遥奈与父母同住。两姐妹各有一间卧室，都从二楼公共走廊进出。",
+    "extent": [
+      310,
+      279
+    ],
+    "occupant": "living",
+    "floors": [
+      {
+        "title": "家庭起居",
+        "rooms": [
+          {
+            "id": "living",
+            "name": "客厅",
+            "rect": [
+              0,
+              0,
+              181,
+              149
+            ],
+            "label": [
+              104,
+              98
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "坐沙发"
+            ]
+          },
+          {
+            "id": "dining",
+            "name": "餐厨",
+            "rect": [
+              181,
+              0,
+              129,
+              149
+            ],
+            "label": [
+              228,
+              73
+            ],
+            "finish": "kitchen",
+            "private": false,
+            "actions": [
+              "用餐"
+            ]
+          },
+          {
+            "id": "hall",
+            "name": "过厅",
+            "rect": [
+              0,
+              149,
+              310,
+              47
+            ],
+            "label": [
+              168,
+              174
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st1",
+            "name": "楼梯",
+            "rect": [
+              0,
+              196,
+              73,
+              83
+            ],
+            "label": [
+              36,
+              251
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "entry",
+            "name": "玄关",
+            "rect": [
+              73,
+              196,
+              86,
+              83
+            ],
+            "label": [
+              119,
+              243
+            ],
+            "finish": "entry",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "wc",
+            "name": "卫生间",
+            "rect": [
+              159,
+              196,
+              50,
+              83
+            ],
+            "label": [
+              184,
+              243
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "bath",
+            "name": "洗面浴室",
+            "rect": [
+              209,
+              196,
+              101,
+              83
+            ],
+            "label": [
+              258,
+              249
+            ],
+            "finish": "wet",
+            "private": false,
+            "actions": []
+          }
+        ],
+        "doors": [
+          {
+            "a": "living",
+            "b": "dining",
+            "axis": "v",
+            "start": 70,
+            "fixed": 181,
+            "width": 60,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "living",
+            "axis": "h",
+            "start": 57,
+            "fixed": 149,
+            "width": 65,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "dining",
+            "axis": "h",
+            "start": 223,
+            "fixed": 149,
+            "width": 46,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "entry",
+            "b": "hall",
+            "axis": "h",
+            "start": 89,
+            "fixed": 196,
+            "width": 54,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "st1",
+            "axis": "h",
+            "start": 17,
+            "fixed": 196,
+            "width": 34,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall",
+            "b": "wc",
+            "axis": "h",
+            "start": 170,
+            "fixed": 196,
+            "width": 24,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "hall",
+            "b": "bath",
+            "axis": "h",
+            "start": 221,
+            "fixed": 196,
+            "width": 25,
+            "style": "swing",
+            "side": 1
+          },
+          {
+            "a": "entry",
+            "b": "street",
+            "axis": "h",
+            "start": 102,
+            "fixed": 279,
+            "width": 32,
+            "style": "swing",
+            "side": -1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            37,
+            0,
+            92
+          ],
+          [
+            "v",
+            39,
+            0,
+            64
+          ],
+          [
+            "h",
+            210,
+            0,
+            77
+          ],
+          [
+            "v",
+            50,
+            310,
+            47
+          ],
+          [
+            "h",
+            236,
+            279,
+            38
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "sofa",
+            "x": 12,
+            "y": 16,
+            "w": 83,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "rug",
+            "x": 25,
+            "y": 53,
+            "w": 66,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "lowtable",
+            "x": 35,
+            "y": 57,
+            "w": 44,
+            "h": 18,
+            "rotate": 0
+          },
+          {
+            "kind": "chair",
+            "x": 128,
+            "y": 41,
+            "w": 29,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 8,
+            "y": 107,
+            "w": 13,
+            "h": 32,
+            "rotate": 0
+          },
+          {
+            "kind": "kitchen",
+            "x": 188,
+            "y": 6,
+            "w": 114,
+            "h": 22,
+            "rotate": 0
+          },
+          {
+            "kind": "fridge",
+            "x": 277,
+            "y": 34,
+            "w": 23,
+            "h": 27,
+            "rotate": 0
+          },
+          {
+            "kind": "dining",
+            "x": 221,
+            "y": 86,
+            "w": 43,
+            "h": 48,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 244,
+            "y": 155,
+            "w": 55,
+            "h": 11,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldUp",
+            "x": 3,
+            "y": 200,
+            "w": 67,
+            "h": 75,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 77,
+            "y": 205,
+            "w": 14,
+            "h": 36,
+            "rotate": 0
+          },
+          {
+            "kind": "slipper",
+            "x": 139,
+            "y": 248,
+            "w": 14,
+            "h": 24,
+            "rotate": 0
+          },
+          {
+            "kind": "toilet",
+            "x": 175,
+            "y": 251,
+            "w": 18,
+            "h": 25,
+            "rotate": 0
+          },
+          {
+            "kind": "tub",
+            "x": 258,
+            "y": 201,
+            "w": 46,
+            "h": 34,
+            "rotate": 0
+          },
+          {
+            "kind": "basin",
+            "x": 217,
+            "y": 258,
+            "w": 27,
+            "h": 16,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "1F",
+        "focusRoom": "entry"
+      },
+      {
+        "title": "家庭卧室",
+        "rooms": [
+          {
+            "id": "renako",
+            "name": "玲奈子的卧室",
+            "rect": [
+              0,
+              0,
+              155,
+              149
+            ],
+            "label": [
+              78,
+              92
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "玩游戏",
+              "休息"
+            ],
+            "ownerPersonId": "watanare-renako"
+          },
+          {
+            "id": "haruna",
+            "name": "遥奈的卧室",
+            "rect": [
+              155,
+              0,
+              155,
+              149
+            ],
+            "label": [
+              234,
+              92
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "整理球拍",
+              "休息"
+            ],
+            "ownerPersonId": "watanare-haruna"
+          },
+          {
+            "id": "hall2",
+            "name": "二楼走廊",
+            "rect": [
+              0,
+              149,
+              310,
+              47
+            ],
+            "label": [
+              172,
+              174
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "st2",
+            "name": "楼梯",
+            "rect": [
+              0,
+              196,
+              73,
+              83
+            ],
+            "label": [
+              36,
+              251
+            ],
+            "finish": "stair",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "linen",
+            "name": "储物间",
+            "rect": [
+              73,
+              196,
+              82,
+              83
+            ],
+            "label": [
+              114,
+              244
+            ],
+            "finish": "hall",
+            "private": false,
+            "actions": []
+          },
+          {
+            "id": "parents",
+            "name": "父母卧室",
+            "rect": [
+              155,
+              196,
+              155,
+              83
+            ],
+            "label": [
+              251,
+              243
+            ],
+            "finish": "wood",
+            "private": true,
+            "actions": [
+              "休息"
+            ]
+          }
+        ],
+        "doors": [
+          {
+            "a": "hall2",
+            "b": "renako",
+            "axis": "h",
+            "start": 98,
+            "fixed": 149,
+            "width": 30,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "haruna",
+            "axis": "h",
+            "start": 179,
+            "fixed": 149,
+            "width": 30,
+            "style": "swing",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "st2",
+            "axis": "h",
+            "start": 17,
+            "fixed": 196,
+            "width": 34,
+            "style": "open",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "linen",
+            "axis": "h",
+            "start": 92,
+            "fixed": 196,
+            "width": 27,
+            "style": "slide",
+            "side": -1
+          },
+          {
+            "a": "hall2",
+            "b": "parents",
+            "axis": "h",
+            "start": 245,
+            "fixed": 196,
+            "width": 28,
+            "style": "swing",
+            "side": 1
+          }
+        ],
+        "windows": [
+          [
+            "h",
+            54,
+            0,
+            68
+          ],
+          [
+            "h",
+            201,
+            0,
+            65
+          ],
+          [
+            "v",
+            54,
+            0,
+            40
+          ],
+          [
+            "v",
+            52,
+            310,
+            48
+          ],
+          [
+            "h",
+            225,
+            279,
+            56
+          ]
+        ],
+        "furniture": [
+          {
+            "kind": "bed",
+            "x": 8,
+            "y": 8,
+            "w": 45,
+            "h": 77,
+            "rotate": 0
+          },
+          {
+            "kind": "gameDesk",
+            "x": 71,
+            "y": 5,
+            "w": 66,
+            "h": 32,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 9,
+            "y": 113,
+            "w": 48,
+            "h": 23,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 257,
+            "y": 8,
+            "w": 45,
+            "h": 77,
+            "rotate": 0
+          },
+          {
+            "kind": "desk",
+            "x": 168,
+            "y": 6,
+            "w": 63,
+            "h": 29,
+            "rotate": 0
+          },
+          {
+            "kind": "racket",
+            "x": 269,
+            "y": 99,
+            "w": 25,
+            "h": 38,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 217,
+            "y": 120,
+            "w": 38,
+            "h": 19,
+            "rotate": 0
+          },
+          {
+            "kind": "console",
+            "x": 254,
+            "y": 154,
+            "w": 44,
+            "h": 10,
+            "rotate": 0
+          },
+          {
+            "kind": "stFoldDown",
+            "x": 3,
+            "y": 200,
+            "w": 67,
+            "h": 75,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 78,
+            "y": 220,
+            "w": 13,
+            "h": 53,
+            "rotate": 0
+          },
+          {
+            "kind": "shelf",
+            "x": 123,
+            "y": 263,
+            "w": 25,
+            "h": 12,
+            "rotate": 0
+          },
+          {
+            "kind": "bed",
+            "x": 161,
+            "y": 200,
+            "w": 63,
+            "h": 74,
+            "rotate": 0
+          },
+          {
+            "kind": "night",
+            "x": 227,
+            "y": 203,
+            "w": 12,
+            "h": 12,
+            "rotate": 0
+          },
+          {
+            "kind": "ward",
+            "x": 284,
+            "y": 201,
+            "w": 20,
+            "h": 47,
+            "rotate": 0
+          }
+        ],
+        "rails": [],
+        "id": "2F",
+        "focusRoom": "st2"
+      }
+    ],
+    "locationId": "amaori-family-home",
+    "stairs": [
+      [
+        "st1",
+        "st2"
+      ]
+    ],
+    "sources": {
+      "household": "https://github.com/Zis30axs/Rise-6.9.5-Pro/blob/lite/src/worldbook/watanare-residents.json",
+      "bedrooms": "《我们不可能成为恋人！绝对不行。》第七卷「甘织遥奈的故事 其2」写到玲奈子会去遥奈自己的房间。",
+      "layout": "按用户的回忆设计为两层。姐妹房间的位置、家具和走廊均为游戏示意。"
+    },
+    "planNote": "同一栋甘织家，两姐妹分房。按场景回忆将各自的卧室安排在二楼。"
+  }
+]

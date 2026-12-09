@@ -1,25 +1,14 @@
-.floor-plan { display: grid; flex: 1; align-content: start; gap: 12px; padding: clamp(12px, 3vw, 24px); background: #14242c; color: #eaf5f1; overflow: auto; min-height: 0; }
-.floor-plan .floor-title { display: flex; justify-content: space-between; align-items: center; }
-.floor-plan .floor-title h1 { font-size: 1.25rem; margin: 1px 0 0; }
-.floor-plan .floor-title small { color: #abc7c7; letter-spacing: .12em; }
-.floor-plan .floor-title button { font-size: 1.5rem; width: 44px; padding: 0; }
-.floor-plan .drawing { position: relative; width: 100%; min-width: 0; aspect-ratio: 660/338; background: repeating-linear-gradient(90deg,#abc7c719 0 1px,transparent 1px 18px),repeating-linear-gradient(0deg,#abc7c719 0 1px,transparent 1px 18px),#0d1d23; border: 1px solid #6d99995e; box-sizing: border-box; margin-inline: auto; max-width: 109svh; }
-.floor-plan .drawing svg { display: block; position: absolute; width: 100%; height: 100%; inset: 0; }
-.floor-plan .rooms rect { fill: #102e38; }
-.floor-plan .rooms .here { fill: #225252; }
-.floor-plan .walls, .floor-plan .door, .floor-plan .furniture, .floor-plan .stairs { fill: none; stroke-linejoin: round; }
-.floor-plan .walls { stroke: #add1cf; stroke-width: 4; }
-.floor-plan .door { stroke: #9ac5ba; stroke-width: 1.5; }
-.floor-plan .furniture { stroke: #6c9d9d; stroke-width: 1.25; }
-.floor-plan .stairs { stroke: #a3c6c2; stroke-width: 1.5; stroke-dasharray: 4 4; }
-.floor-plan .drawing text { fill: #ecf5f5; font-size: 23px; font-weight: 600; }
-.floor-plan .drawing .floor-label { fill: #a9cfcc; font-family: monospace; }
-.floor-plan .position { fill: #66efd0; stroke: #172930; stroke-width: 2; }
-.floor-plan .room-target { position: absolute; background: transparent; border: 1px solid transparent; border-radius: 0; cursor: pointer; }
-.floor-plan .room-target:hover, .floor-plan .room-target:focus-visible { background: #c7fff427; border-color: #92e6d2; outline-offset: -3px; }
-.floor-plan .floor-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.floor-plan .floor-actions button, .floor-plan .floor-title button { min-height: 44px; background: #1c373e; color: inherit; border: 1px solid #6d99997a; border-radius: 8px; }
-.floor-plan .floor-actions button { padding: 0 12px; }
-.floor-plan .floor-actions button:disabled { opacity: .58; cursor: default; }
-.floor-plan .current { font-size: .85rem; display: flex; align-items: center; gap: 7px; margin-right: auto; }
-.floor-plan .current i { width: 9px; height: 9px; border-radius: 50%; background: #66efd0; }
+.floor-plan { flex: 1; min-height: 0; overflow: auto; padding: clamp(12px,3vw,24px); background: #172a2e; color: #edf4ec; }
+.floor-plan .floor-title, .floor-plan .floor-controls { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.floor-plan .floor-title { justify-content: space-between; margin-bottom: .75rem; }
+.floor-plan .floor-title h1 { font-size: 1.25rem; margin: .12rem 0; }
+.floor-plan .floor-title small, .floor-plan .floor-current { color: #bfdbd0; }
+.floor-plan .floor-controls button, .floor-return { min-height: 44px; padding: 0 .8rem; border: 1px solid #61857c; border-radius: 7px; color: #edf4ec; background: #284640; cursor: pointer; }
+.floor-plan .floor-controls button[aria-pressed=true] { background: #d8e4d6; color: #18372e; }
+.floor-plan .floor-controls button:disabled { opacity: .6; cursor: default; }
+.floor-plan .floor-drawing { position: relative; width: min(100%, 76svh); margin: .9rem auto; }
+.floor-plan .floor-drawing img { display: block; width: 100%; height: auto; }
+.floor-plan .room-target { position: absolute; border: 0; padding: 0; border-radius: 0; margin: 0; background: transparent; cursor: pointer; }
+.floor-plan .room-target:disabled { cursor: default; }
+.floor-plan .room-target[data-here], .floor-plan .room-target:enabled:hover, .floor-plan .room-target:focus-visible { background: #3d9b7950; box-shadow: inset 0 0 0 2px #2e7059; }
+.floor-return { align-self: flex-start; margin: .4rem .75rem; }

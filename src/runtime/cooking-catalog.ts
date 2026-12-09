@@ -1,3 +1,4 @@
+import { homeRoom } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import type { StoreItem } from './convenience-store';
 import type { ProtagonistId } from './dual-protagonists';
@@ -324,5 +325,7 @@ export function kitchenResidences(): readonly KitchenResidence[] {
 export function kitchenAt(state: Pick<WorldState, 'interior'>): KitchenResidence | null {
   const roomId = state.interior?.roomId;
   if (!roomId) return null;
-  return kitchenResidences().find(item => item.roomId === roomId) ?? null;
+  const place = homeRoom(roomId);
+  const address = place?.room.finish === 'kitchen' ? place.plan.address : roomId;
+  return kitchenResidences().find(item => item.roomId === address) ?? null;
 }

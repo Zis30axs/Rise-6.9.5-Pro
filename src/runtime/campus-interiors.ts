@@ -1,4 +1,4 @@
-import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME } from './home-floor-plan';
+import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
 import { allHousings } from './majo-housing';
 import { wakabaEntrance } from './highland';
 import venues from './affinity-venues.json' with { type: 'json' };
@@ -698,7 +698,19 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   },
 ];
 
-export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions(campusInteriorRooms);
+const existingInteriors = new Map(campusInteriorRooms.map(room => [room.id, room]));
+const floorInteriors: CampusInterior[] = [];
+for (const { plan, floor, room } of homeRooms.values()) {
+  if (existingInteriors.has(room.id)) continue;
+  const address = existingInteriors.get(plan.address)!;
+  floorInteriors.push({
+    id: room.id, label: plan.name + ' · ' + room.name,
+    description: plan.name + ' ' + floor.id + ' 的' + room.name + '。',
+    parentLocationId: address.parentLocationId, entrance: address.entrance,
+    outdoors: room.finish === 'deck', bounds, spawn, obstacles: [], interactions: [],
+  });
+}
+export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions([...campusInteriorRooms, ...floorInteriors]);
 
 // Novel destinations share the save, travel and appointment machinery. Their access
 // landmarks are transfer points in the schematic city, not coordinates of the actual venues.

@@ -1,3 +1,4 @@
+import { homeRoom, type HomeRoom } from '../runtime/home-floor-plan';
 import { housingForInterior, type MajoHousingType } from '../runtime/majo-housing';
 import { dayPhase as novelBackgroundPhase } from '../runtime/day-phase';
 import towerDay from '../../assets/backgrounds/toyokawa-executive-day.webp?inline';
@@ -278,8 +279,32 @@ const interiorByHousingType = {
   'shared-apartment': 'anan-noa-milia-home', 'studio-apartment': 'majo-studio',
 } satisfies Record<MajoHousingType, string>;
 
+const homeArt = import.meta.glob<string>('../../assets/backgrounds/home-plans/*/*.webp',
+  { eager: true, import: 'default', query: '?inline' });
+
+function getHomeArt(place: HomeRoom, hour: number): NovelBackground | undefined {
+  const phase = novelBackgroundPhase(hour);
+  const phases = [...new Set([phase, 'day', 'dusk', 'night'] as const)];
+  const keys = new Set([place.plan.id + '/' + place.room.key, place.room.art]);
+  for (const key of keys) for (const imagePhase of phases) {
+    const src = homeArt['../../assets/backgrounds/home-plans/' + key + '-' + imagePhase + '.webp'];
+    if (src) return { id: 'home-' + key + '-' + imagePhase, src, imagePhase, phase, source: 'user-art' };
+  }
+}
+
 /** Pure selection from bundled resources. No clock mutation, weather inference or network. */
 export function getNovelBackground(locationId: string, hour: number, scene?: { x: number; z: number } | null): NovelBackground {
+  const place = homeRoom(locationId);
+  if (place) {
+    const art = getHomeArt(place, hour);
+    if (art) return art;
+    if (place.plan.address !== locationId && !Object.hasOwn(novelBackgroundLocations, locationId)) {
+      if (place.room.name.includes('卧室') || place.room.name === '主卧') {
+        return { id: 'bedroom-day', src: bedroomDay, phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'legacy' };
+      }
+      return getNovelBackground(place.plan.address, hour);
+    }
+  }
   if (Object.hasOwn(cityBackgrounds, locationId)) {
     return { id: locationId + '-day', src: cityBackgrounds[locationId], phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import HomeFloorPlan from './HomeFloorPlan.vue';
-import { SOYO_FOYER, isSoyoFloorRoom } from '../runtime/home-floor-plan';
+import { homeRoom, sameHome } from '../runtime/home-floor-plan';
 import WeekSkipDialog from './WeekSkipDialog.vue';
 import type { WeekSkipPreview } from '../runtime/week-skip';
 import ReceiptClose from './ReceiptClose.vue';
@@ -504,6 +504,8 @@ function endDrawerDrag(e: PointerEvent) {
 }
 
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
+const showStreetMap = ref(false);
+watch(activeWindow, () => { showStreetMap.value = false; });
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(currentProtagonist.value, homeDoor.value.id));
@@ -512,7 +514,8 @@ function useHomeDoor() {
   if (!door || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
   props.actions.dispatch({type: 'enter_interior',roomId:door.id});
   if (props.model.notice) return;
-  if (props.model.state.interior?.roomId === SOYO_FOYER) {
+  if (homeRoom(props.model.state.interior?.roomId)) {
+    showStreetMap.value = false;
     if (activeWindow.value !== 'map') openWindow('map');
     void setReadingMode('compact');
   } else if (props.model.state.interior?.roomId===door.id) {
@@ -930,11 +933,14 @@ async function travelAdjacent(locationId: string) {
 }
 async function moveOnFloorPlan(locationId: string) {
   if (props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
-  if (!getAdjacentLocations(props.model.state).some(place => place.id === locationId)) return;
+  const from = props.model.state.interior?.roomId;
+  const exit = homeRoom(from)?.room.key === 'entry' && currentRoom.value?.parentLocationId === locationId;
+  if (!exit && !sameHome(from, locationId)) return;
+  if (getNovelTravelQuote(props.model.state, locationId).blockedReason) return;
   await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId });
 }
 function exitFloorPlan() {
-  if (currentRoom.value?.id === SOYO_FOYER) void moveOnFloorPlan(currentRoom.value.parentLocationId);
+  if (currentRoom.value && homeRoom(currentRoom.value.id)?.room.key === 'entry') void moveOnFloorPlan(currentRoom.value.parentLocationId);
 }
 function openCooking() {
   if (props.model.busy || props.model.interaction || !kitchenAt(props.model.state)) return;
@@ -1822,13 +1828,15 @@ onBeforeUnmount(() => {
           </div>
         </template>
 
-        <HomeFloorPlan v-else-if="activeWindow === 'map' && currentRoom && isSoyoFloorRoom(currentRoom.id)"
+        <HomeFloorPlan v-else-if="activeWindow === 'map' && currentRoom && homeRoom(currentRoom.id) && !showStreetMap"
           :room-id="currentRoom.id" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
-          :bedroom-allowed="currentProtagonist === 'soyo'" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" />
+          :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" />
 
-        <MapView v-else-if="activeWindow === 'map'"
-          :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
-          @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" />
+        <template v-else-if="activeWindow === 'map'">
+          <button v-if="currentRoom && homeRoom(currentRoom.id)" class="floor-return" type="button" @click="showStreetMap = false">返回室内地图</button>
+          <MapView :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
+            @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" />
+        </template>
 
         <RoutePanel v-else-if="activeWindow === 'route'"
           :model="model" :actions="actions" :initial-tab="routeInitialTab"

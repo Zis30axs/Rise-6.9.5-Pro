@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp, nextTick, reactive, toRaw } from 'vue';
 import HomeFloorPlan from '../src/frontend/HomeFloorPlan.vue';
 import { districtMapPlaces } from '../src/frontend/map-districts';
-import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME } from '../src/runtime/home-floor-plan';
+import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeFloorRoute } from '../src/runtime/home-floor-plan';
 import { getAdjacentLocations } from '../src/runtime/location-links';
 import { applyStoryActions, createInitialState, getNovelTravelQuote, getNovelWalkQuote, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
@@ -30,7 +30,7 @@ describe('长崎家室内平面', () => {
   it('换房间不结算出行，保存房号，并从玄关原路出门', () => {
     const street = arrive();
     const foyer = enter(street);
-    expect(getNovelTravelQuote(foyer, SOYO_BEDROOM).blockedReason).toBeTruthy();
+    expect(getNovelTravelQuote(foyer, SOYO_BEDROOM).blockedReason).toBeNull();
     expect(kitchenAt(foyer)).toBeFalsy();
     const living = travel(foyer, SOYO_HOME);
     expect(kitchenAt(living)?.roomId).toBe(SOYO_HOME);
@@ -55,12 +55,24 @@ describe('长崎家室内平面', () => {
     expect(() => applyStoryActions(living, [{ type: 'travel', locationId: SOYO_BEDROOM }])).toThrow('私人卧室');
   });
 
-  it('户型图按钮走真实房间状态，只有在玄关才出现出门按钮', async () => {
+  it('从若叶家地下练习室跨层回玄关，并区分甘织姐妹的房门', () => {
+    expect(homeFloorRoute('residential-mutsumi-studio', 'residential-mutsumi-entry', 'soyo'))
+      .toEqual(expect.arrayContaining(['residential-mutsumi-stB', 'residential-mutsumi-stG']));
+    const home = 'amaori-family-home';
+    expect(homeFloorRoute(home, home + '-renako', 'renako')?.at(-1)).toBe(home + '-renako');
+    expect(homeFloorRoute(home, home + '-haruna', 'renako')).toBeNull();
+    expect(homeFloorRoute(home, home + '-renako', 'soyo')).toBeNull();
+    expect(homeFloorRoute(home, SOYO_BEDROOM, 'soyo')).toBeNull();
+  });
+
+  it.each([390, 1280])('宽度 %i 下换层只查看，选择房间才移动', async width => {
+    const previousWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     const root = document.body.appendChild(document.createElement('div'));
     const data = reactive({ state: enter() });
     const app = createApp({
       components: { HomeFloorPlan }, setup: () => ({ data, move: (id: string) => { data.state = travel(toRaw(data.state), id); } }),
-      template: '<HomeFloorPlan :room-id="data.state.interior.roomId" :busy="false" :bedroom-allowed="true" @move="move" />',
+      template: '<HomeFloorPlan :room-id="data.state.interior.roomId" :busy="false" protagonist="soyo" @move="move" />',
     });
     try {
       app.mount(root);
@@ -69,7 +81,17 @@ describe('长崎家室内平面', () => {
       await nextTick();
       expect(data.state.interior?.roomId).toBe(SOYO_HOME);
       expect(root.querySelector('[data-floor-exit]')).toBeNull();
-      expect(root.querySelector(`[data-floor-room="${SOYO_BEDROOM}"]`)).not.toBeNull();
-    } finally { app.unmount(); root.remove(); }
+      const upper = Array.from(root.querySelectorAll<HTMLButtonElement>('nav button')).find(b => b.textContent?.includes('2F'))!;
+      upper.click();
+      await nextTick();
+      expect(data.state.interior?.roomId).toBe(SOYO_HOME);
+      const bedroom = root.querySelector<HTMLButtonElement>(`[data-floor-room="${SOYO_BEDROOM}"]`)!;
+      bedroom.click();
+      await nextTick();
+      expect(data.state.interior?.roomId).toBe(SOYO_BEDROOM);
+    } finally {
+      app.unmount(); root.remove();
+      Object.defineProperty(window, 'innerWidth', { value: previousWidth, configurable: true });
+    }
   });
 });

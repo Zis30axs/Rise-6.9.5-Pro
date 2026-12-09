@@ -1,3 +1,4 @@
+import { isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { equipmentContext, getEquipmentItem } from './equipment';
 import { INNER_THOUGHT_INSTRUCTION } from './inner-thoughts';
 import { TURN_SUMMARY_INSTRUCTION } from './turn-summary';
@@ -661,11 +662,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const namedHomes = new Set(allResidentCast.filter(person => requestText.includes(person.name)
         || (person.name.length >= 3 && requestText.includes(person.name.slice(-2))))
         .map(person => housingForPerson(person.id)?.interiorId).filter(Boolean));
-      const pointedRooms = new Set(campusInteriors.filter(row => row.id === snapshot.interior?.roomId
+      const listedRoom = (id: string) => !isHiddenHomeRoom(id) || sameHome(snapshot.interior?.roomId, id) || reachable.has(id);
+      const pointedRooms = new Set(campusInteriors.filter(row => listedRoom(row.id)).filter(row => row.id === snapshot.interior?.roomId
         || row.id === protagonistHomeRooms[activeProtagonist(snapshot)] || namedHomes.has(row.id)
         || (row.id === 'court-hearing' && courtTurn)
         || [...requestBigrams].some(pair => row.label.includes(pair))).map(row => row.id));
-      const nearbyRooms = campusInteriors.filter(row => pointedRooms.has(row.id)
+      const nearbyRooms = campusInteriors.filter(row => listedRoom(row.id)).filter(row => pointedRooms.has(row.id)
         || reachable.has(row.id) || reachable.has(row.parentLocationId));
       const atDoor = hereResidentialDoor(snapshot);
       const summary = {
@@ -769,7 +771,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         equipmentSlots: EQUIPMENT_SLOTS.map(slot => ({ slot, itemId: equippedItem(snapshot, slot) })),
         actionCatalog: {
           limits: STORY_ACTION_LIMITS,
-          destinations: catalogLines(novelDestinations.map(({ id, name }) => [id, name])),
+          destinations: catalogLines(novelDestinations.filter(place => listedRoom(place.id)).map(({ id, name }) => [id, name])),
           adjacentLocations: getAdjacentLocations(snapshot),
           // Global IDs stay available without re-uploading every service description,
           // effect and opening-hours snapshot. Local, actionable quotes are below.

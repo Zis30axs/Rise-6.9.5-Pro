@@ -1,4 +1,4 @@
-import { SOYO_BEDROOM, SOYO_HOME, SOYO_FOYER, homeFloorNeighbors, isHiddenHomeRoom, isSoyoFloorRoom } from './home-floor-plan';
+import { canVisitHomeRoom, homeRoom, homeFloorNeighbors, isHiddenHomeRoom } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import { novelScenePlaces, getCampusInterior } from './campus-interiors';
 import { isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
@@ -38,12 +38,12 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     result.push({ id, label: door ? residentialDoorLabel(door) : destination.name, kind: door ? 'nearby' : kind });
   };
   if (room) {
-    if (isSoyoFloorRoom(room.id)) {
-      if (room.id === SOYO_FOYER) result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
+    const floorRoom = homeRoom(room.id);
+    if (floorRoom) {
+      if (floorRoom.room.key === 'entry') result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
       for (const id of homeFloorNeighbors(room.id)) {
-        if (id === SOYO_BEDROOM && (state.protagonists?.accounts.active ?? 'soyo') !== 'soyo') continue;
-        const label = getCampusInterior(id)?.label.split(' · ').at(-1);
-        result.push({ id, label: id === SOYO_HOME ? '客餐厅' : label ?? id, kind: 'enter' });
+        if (!canVisitHomeRoom(id, state.protagonists?.accounts.active ?? 'soyo')) continue;
+        result.push({ id, label: homeRoom(id)!.room.name, kind: 'enter' });
       }
       return result;
     }

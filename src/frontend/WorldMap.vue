@@ -26,6 +26,7 @@ let cachedViewportSize = { width: 620, height: 420 };
 </script>
 
 <script setup lang="ts">
+import { isHiddenHomeRoom } from '../runtime/home-floor-plan';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { residentialDoor } from '../runtime/residential-doors';
 import { getRouteOutlook, getNovelTravelQuote, novelDestinations, locations as allLocations, mapLocations as locations } from '../runtime/model';
@@ -249,7 +250,7 @@ function showRoute(){const id=inspected.value;if(!id||!tokyoSite.has(routeFrom.v
 function clearSelection(){inspected.value='';focused.value='';routeTo.value='';}
 const cityPlaces = mapDistricts;
 const cityDetail = computed(() => cityPlaces.find(place => place.id === selectedCity.value) ?? cityPlaces[0]);
-const novelQuotes = computed(() => new Map(novelDestinations.map(place => [place.id, getNovelTravelQuote(props.model.state, place.id)])));
+const novelQuotes = computed(() => new Map(novelDestinations.filter(place => !isHiddenHomeRoom(place.id)).map(place => [place.id, getNovelTravelQuote(props.model.state, place.id)])));
 const internationalRoutes = computed(() => internationalConnections(props.model.state.locationId));
 const parisRoutes = computed(() => internationalRoutes.value.filter(leg => isParisLocation(leg.from) || isParisLocation(leg.to)));
 const overseasRoutes = computed(() => internationalRoutes.value.filter(leg => !isParisLocation(leg.from) && !isParisLocation(leg.to)));
