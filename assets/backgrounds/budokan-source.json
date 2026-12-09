@@ -1,0 +1,46 @@
+{
+  "kind": "Wikimedia Commons photographs",
+  "encoding": {
+    "format": "WebP",
+    "quality": 79,
+    "method": 6,
+    "resize": true,
+    "crop": true
+  },
+  "images": [
+    {
+      "locationId": "nippon-budokan",
+      "filename": "budokan-exterior-day.webp",
+      "author": "Souka Kinmei",
+      "sourceUrl": "https://commons.wikimedia.org/w/index.php?oldid=1068393345",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "imagePhase": "day",
+      "crop": "centered",
+      "originalSha256": "2a1eb28bd6f595562af371cee890ff37d4849a407648bc08911749ccf78cdad2",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 105852,
+      "sha256": "95fbcbe4ced3b4678a73102200d8b0c14fa6d1a71d337e6173fc07309db9ed5e"
+    },
+    {
+      "locationId": "nippon-budokan-hall",
+      "filename": "budokan-hall.webp",
+      "author": "Nesnad",
+      "sourceUrl": "https://commons.wikimedia.org/w/index.php?oldid=1020607303",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "imagePhase": "night",
+      "crop": "upper to de-emphasize foreground spectators",
+      "originalSha256": "c9bd43c2c25c89aa09042aa2645bbe1f6955f97401fd02110e709771eec9f64c",
+      "size": [
+        1280,
+        720
+      ],
+      "bytes": 89680,
+      "sha256": "ceeecf204b49b0f7f8bd520b75594eede8d9a4d69b4feed90141d9c901b2abcb"
+    }
+  ]
+}

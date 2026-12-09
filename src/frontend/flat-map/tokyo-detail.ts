@@ -1,6 +1,6 @@
 // Map-only artwork anchored to existing parcels and trail points. Not survey elevation.
 export type TokyoBuildingDetail = {
-  id: string; layer: 'block' | 'landmark'; original: string; roof: string;
+  id: string; layer: 'block' | 'landmark'; original?: string; roof: string;
   style: 'wood' | 'glass' | 'cafe' | 'sage' | 'slate';
   trim: string; door?: string; windows?: string; props?: number[][];
 };
@@ -31,6 +31,9 @@ export const tokyoBuildings: readonly TokyoBuildingDetail[] = [
   {"id":"bookshop","layer":"block","original":"M-8.2,58.9 -25.1,57.2 -24.2,48.3 -7.3,49.9Z","roof":"M-8.2,58.9 -25.1,57.2 -24.2,48.3 -7.3,49.9Z","style":"wood","trim":"M-23.0,49.6 -8.6,51.0","door":"M-16.9,50.3 -14.9,50.5","windows":"M-21.8,51.6 -19.9,51.8 -20.1,53.2 -21.9,53.0Z M-18.4,51.9 -16.6,52.1 -16.7,53.5 -18.6,53.3Z M-14.7,52.3 -12.8,52.5 -13.0,53.9 -14.8,53.7Z","props":[]},
   {"id":"convenience","layer":"block","original":"M37.6,62.9 21.4,61.6 22.1,52.5 38.3,53.8Z","roof":"M37.6,62.9 21.4,61.6 22.1,52.5 38.3,53.8Z","style":"glass","trim":"M23.3,53.8 37.1,54.9","door":"M29.1,54.4 31.1,54.6","windows":"M24.5,55.8 26.2,55.9 26.1,57.4 24.3,57.3Z M27.7,56.1 29.5,56.2 29.4,57.7 27.6,57.5Z M31.3,56.3 33.0,56.5 32.9,57.9 31.1,57.8Z","props":[]},
   {"id":"street-cafe","layer":"block","original":"M59.1,64.5 42.9,63.2 43.7,54.1 59.8,55.4Z","roof":"M43.7,54.1 56.9,55.2 59.6,58.0 59.1,64.5 42.9,63.2Z","style":"cafe","trim":"M44.9,55.4 56.6,56.3","door":"M50.7,56.0 52.6,56.2","windows":"M46.0,57.4 47.8,57.5 47.7,59.0 45.9,58.9Z M49.2,57.7 51.0,57.8 50.9,59.3 49.1,59.1Z M52.8,57.9 54.6,58.1 54.4,59.5 52.7,59.4Z","props":[[47.04408,60.509,0.72],[54.31922999999999,61.09400000000001,0.72]]},
+  { id: 'nippon-budokan', layer: 'landmark', roof: 'M51,33H57L61,37V43L57,47H51L47,43V37Z',
+    style: 'sage', trim: 'M54,39.8 51,33M54,39.8 57,33M54,39.8 61,37M54,39.8 61,43M54,39.8 57,47M54,39.8 51,47M54,39.8 47,43M54,39.8 47,37',
+    door: 'M52.5,33H55.5', props: [[54,39.8,0.9]] },
 ];
 
 export const takaoSlopeBands = [
@@ -49,7 +52,7 @@ export const takaoContourLines = [
 export function withoutDetailedParcels(path: string | undefined, layer: TokyoBuildingDetail['layer']) {
   if (!path) return path;
   for (const parcel of tokyoBuildings) {
-    if (layer === parcel.layer) path = path.replace(parcel.original, '');
+    if (layer === parcel.layer && parcel.original) path = path.replace(parcel.original, '');
   }
   return path;
 }

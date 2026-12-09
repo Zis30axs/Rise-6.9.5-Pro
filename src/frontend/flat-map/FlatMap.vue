@@ -618,6 +618,10 @@ const catChips = [
             <div v-if="chosenBg" class="fm-bg-preview" :data-phase="chosenBg.phase">
               <img :src="chosenBg.src" :alt="chosen.name + chosenBg.caption">
             </div>
+            <p v-if="chosenBg?.photoCredit" class="fm-desc">
+              场馆实景 · <a :href="chosenBg.photoCredit.sourceUrl" target="_blank" rel="noopener noreferrer">{{ chosenBg.photoCredit.author }}</a>
+              · <a :href="chosenBg.photoCredit.licenseUrl" target="_blank" rel="noopener noreferrer">{{ chosenBg.photoCredit.license }}</a> · 已裁切
+            </p>
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
             <p v-if="opening || localTime" class="fm-desc" data-place-hours>{{ [opening, localTime].filter(Boolean).join(' · ') }}</p>
             <p v-if="legToChosen" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>

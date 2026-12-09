@@ -5,6 +5,7 @@ import { isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './re
 import { novelDestinations } from './model';
 import { hanedaWalkLeg, internationalConnections } from './california';
 import { getTransitRoutes, transitStops } from './transit';
+import { budokan } from './budokan';
 
 export interface AdjacentLocation {
   id: string;
@@ -22,7 +23,7 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
   ['bookshop', 'convenience'], ['bookshop', 'construction-site'], ['convenience', 'street-cafe'],
   ['street-cafe', 'bus-stop'], ['street-cafe', 'pocket-park'], ['convenience', 'pocket-park'],
   ['pocket-park', 'courthouse'], ['construction-site', 'courthouse'],
-  ['grand-commercial', 'circle'],
+  ['grand-commercial', 'circle'], ['bus-stop', budokan.id],
 ];
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */

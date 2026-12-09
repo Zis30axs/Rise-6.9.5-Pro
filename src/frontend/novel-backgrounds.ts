@@ -1,6 +1,10 @@
 import { homeRoom, type HomeRoom } from '../runtime/home-floor-plan';
 import { housingForInterior, type MajoHousingType } from '../runtime/majo-housing';
 import { dayPhase as novelBackgroundPhase } from '../runtime/day-phase';
+import { budokan, budokanHall } from '../runtime/budokan';
+import budokanSources from '../../assets/backgrounds/budokan-source.json';
+import budokanExteriorBg from '../../assets/backgrounds/budokan-exterior-day.webp?inline';
+import budokanHallBg from '../../assets/backgrounds/budokan-hall.webp?inline';
 import towerDay from '../../assets/backgrounds/toyokawa-executive-day.webp?inline';
 import towerNight from '../../assets/backgrounds/toyokawa-executive-night.webp?inline';
 import sfoAirportBg from '../../assets/backgrounds/sfo-airport-day.webp?inline';
@@ -94,6 +98,7 @@ export interface NovelBackground {
   phase: NovelBackgroundPhase;
   imagePhase: NovelBackgroundPhase;
   source: 'legacy' | 'majo-art' | 'user-art' | 'model-render' | 'city-art';
+  photoCredit?: { author: string; sourceUrl: string; license: string; licenseUrl: string };
 }
 
 const backgrounds: Record<BackgroundFamily, Partial<Record<NovelBackgroundPhase, string>> & { day: string }> = {
@@ -317,6 +322,12 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
   if (locationId === 'tsukinomori-gate') {
     return { id: 'tsukinomori-gate-day', src: tsukinomoriGateDay,
       phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
+  }
+  if (locationId === budokan.id || locationId === budokanHall.id) {
+    const inside = locationId === budokanHall.id;
+    const photoCredit = budokanSources.images.find(image => image.locationId === locationId);
+    return { id: inside ? 'budokan-hall' : 'budokan-exterior-day', src: inside ? budokanHallBg : budokanExteriorBg,
+      phase: novelBackgroundPhase(hour), imagePhase: inside ? 'night' : 'day', source: 'city-art', photoCredit };
   }
   if (locationId === 'courthouse') {
     return { id: 'courthouse-exterior-day', src: courthouseExteriorDay,

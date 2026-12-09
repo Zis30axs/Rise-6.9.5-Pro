@@ -1,4 +1,5 @@
 import data from './data.json';
+import { budokanPins } from '../../runtime/budokan';
 import { asukayamaWestEntrance, kandaRiversideEntrance, tokyoCampusExterior } from './tokyo-areas';
 export type Region = keyof typeof data;
 export type Pin = {
@@ -36,10 +37,13 @@ export const sheets: Record<Region, MapSheet> = {
   ...baseSheets,
   tokyo: {
     ...baseSheets.tokyo,
-    pins: baseSheets.tokyo.pins.map(pin => {
-      const anchor = tokyoPinAnchors[pin.id];
-      return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
-    }),
+    pins: [
+      ...baseSheets.tokyo.pins.map(pin => {
+        const anchor = tokyoPinAnchors[pin.id];
+        return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
+      }),
+      ...budokanPins,
+    ],
   },
 };
 export const regions: Region[] = ['world', 'tokyo', 'beijing', 'california', 'london', 'moscow', 'paris'];

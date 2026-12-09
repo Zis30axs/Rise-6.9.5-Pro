@@ -8,6 +8,7 @@ import type { InteriorRestRecord, InteriorStudyRecord, WorldState } from '../fro
 import type { ProtagonistId } from './dual-protagonists';
 import { GYM_DESCRIPTION, GYM_ID, GYM_LABEL, GYM_PARENT_ID } from './neighborhood-gym';
 import { MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
+import { budokan, budokanHall } from './budokan';
 import { CIRCLE_CAFE_ROOM_ID, CIRCLE_LOCATION_ID, CIRCLE_STAFF_NAME, CIRCLE_STUDIO_ROOM_ID, attachCircleBorrowedInteractions } from './circle-venue';
 
 export const INTERIOR_ENTRANCE_RANGE = 5;
@@ -695,6 +696,11 @@ const campusInteriorRooms: readonly CampusInterior[] = [
         result: '驻足在幽蓝的水母发光回廊前，静静看着透明伞盖在光影里一张一合。',
         prompt: '你在阳光水族馆的水母回廊前驻足端详，未消耗时间或精力。' },
     ],
+  },
+  {
+    id: budokanHall.id, label: budokanHall.name, description: budokanHall.description,
+    parentLocationId: budokan.id, entrance: budokan.scene, bounds, spawn,
+    obstacles: [], interactions: [],
   },
 ];
 

@@ -5,6 +5,7 @@ import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, same
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
+import { budokan } from './budokan';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { parseSavedTurnSummary } from './turn-summary';
@@ -653,8 +654,10 @@ function parseScenePresence(
 ): ScenePresence {
   const item = object(value, ['x', 'z', 'yaw', 'areaId', 'seed', 'encounterId'], 'scene');
   let coordinates = sceneCoordinates(item.x, item.z, item.yaw);
-  // A legacy neighborhood save may be positioned inside the new worksite boundaries.
-  if (item.areaId !== coordinates.areaId && !(item.areaId === 'neighborhood' && coordinates.areaId === 'construction-site')) return invalid('scene.areaId 与坐标不一致');
+  // Older outdoor saves at a newly named landmark still carry its former area.
+  const legacyBudokanRoad = !interior && item.areaId === 'city-roads' && coordinates.areaId === budokan.id;
+  if (item.areaId !== coordinates.areaId && !legacyBudokanRoad
+    && !(item.areaId === 'neighborhood' && coordinates.areaId === 'construction-site')) return invalid('scene.areaId 与坐标不一致');
   // Only relocate the old fountain exit. Ordinary Ikebukuro visits keep their return pose.
   if (interior?.roomId === 'asukayama' && coordinates.areaId === 'commercial') {
     const oldEntrance = sceneLandmarks.find(point => point.id === 'commercial')!;
@@ -663,7 +666,7 @@ function parseScenePresence(
       coordinates = sceneCoordinates(entrance.x, entrance.z, coordinates.yaw);
     }
   }
-  const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
+  const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: legacyBudokanRoad || item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
   // Canonical residents are identity-validated, not schedule-validated: an active
   // narrative encounter may temporarily place them anywhere without editing their routine.
   // Story-created people are checked against the shared registry once the whole save is read.
@@ -1194,6 +1197,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     })),
   };
   if (result.scene?.areaId === 'construction-site' && result.locationId === 'neighborhood') result.locationId = 'construction-site';
+  if (!result.interior && result.scene?.areaId === budokan.id && result.locationId === 'city-roads') result.locationId = budokan.id;
   if (result.phone.some(message => !result.contacts.some(contact => contact.id === message.npcId))) return invalid('phone.npcId 引用');
   const sourceIds = result.contacts.flatMap(contact => contact.sourcePersonId ? [contact.sourcePersonId] : []);
   if (new Set(sourceIds).size !== sourceIds.length) return invalid('contacts.sourcePersonId 重复');
