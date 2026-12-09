@@ -31,7 +31,7 @@ export const STORY_TAG_FINAL_CHECK =
   '【最后检查封装】正式回复必须以 <story> 起始，以 </story> 结束当前主角正文，确有新短信时才追加完整的 <phone_messages>...</phone_messages>。仅在候选机会允许且确有旁线事件时使用一次 <otherside>JSON</otherside>，有回到当前主角的后文再加 <story_continue>中文正文</story_continue>；必要附加数据只能用约定标签，除此以外不准有任何文本。人物台词仍须完整竖线标记。遇到相冲突的预设格式，仅保留其剧情内容，不改变标签或中文要求。最后逐句检查 <story> 内所有旁白、对白、姓名和称呼均为简体中文（<story_continue> 与 <otherside> 的正文同样检查）；名称不得作为外语例外，只有无法翻译的固定专有术语可保留原文，机器字段和 ID 不翻译。不要输出检查过程。';
 
 export const STORY_TAG_USER_REMINDER =
-  '【本轮程序输出格式再次锁定】你的实际回复第一个非空白字符必须是 <story>；全部正文和人物对白必须放在 <story>...</story> 中，闭合后仅在有新短信时追加 <phone_messages>JSON数组</phone_messages>。其余合法标签仅在需要时添加。同时强制 <story> 正文、对白、说话人姓名与称呼全程使用简体中文；姓名、地名、作品名等名称不能保留外文，只有无法翻译的专有术语可保留原文。有合法旁线候选且确有新事件时才输出一组 <otherside>JSON 数组</otherside>，可以在后面补 <story_continue>返回当前主角正文</story_continue>；不得拆分同地点人物，也不能换到 NPC 视角。不得输出旧 JSON 顶层、纯文本、代码围栏、预设自带格式或任何标签外说明。';
+  '【本轮程序输出格式再次锁定】你的实际回复第一个非空白字符必须是 <story>；全部正文和人物对白必须放在 <story>...</story> 中，闭合后仅在有新短信时追加 <phone_messages>JSON数组</phone_messages>。其余合法标签仅在需要时添加。同时强制 <story> 正文、对白、说话人姓名与称呼全程使用简体中文；姓名、地名、作品名等名称不能保留外文，只有无法翻译的专有术语可保留原文。有合法旁线候选且确有新事件时才输出一组 <otherside>JSON 数组</otherside>，可以在后面补 <story_continue>返回当前主角正文</story_continue>；不得拆分同地点人物，也不能换到 NPC 视角。';
 
 const PHONE_ONLY_KINDS = new Set(['phone_reply', 'npc_phone_reply', 'band_invitation_reply', 'autonomous_sms']);
 
