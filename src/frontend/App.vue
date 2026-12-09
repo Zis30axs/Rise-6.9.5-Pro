@@ -1201,9 +1201,13 @@ async function finishBassPractice(practiceMode: BassPracticeMode) {
   };
 }
 async function quickRoomActivity(interactionId: string) {
-  if (soyoScene.value || pendingSceneActivity || props.model.busy || !props.model.state.academics) return;
+  if (soyoScene.value || pendingSceneActivity || props.model.busy) return;
   const interaction = availableRoomInteractions.value.find(item => item.id === interactionId);
   if (!interaction) return;
+  if (isStudyInteraction(interactionId) && !props.model.state.academics) {
+    props.model.notice = '先选择专业，再开始学习。';
+    return;
+  }
   if (!approachNovelActivity(interactionId)) return;
   closeWindow(false);
   if (interactionId === 'livehouse-create-band' || interactionId === 'livehouse-booking') {

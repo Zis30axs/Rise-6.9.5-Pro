@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_DISTRICT_IDS, districtBounds, districtMapPlaces, locationDistrict } from '../src/frontend/map-districts';
 import { visibleMapBuildings, mapLocationPoint } from '../src/frontend/campus-map-layout';
-import { campusInteriors, getCampusInterior } from '../src/runtime/campus-interiors';
+import { campusInteriors, getCampusInterior, getInteriorMovementWorld } from '../src/runtime/campus-interiors';
+import { isScenePositionWalkable } from '../src/frontend/scene-movement';
 import { getTransitRoutes, isFarTransitLocation, requiresTransitReturn, transitStops } from '../src/runtime/transit';
 import { getLocationServiceQuote, locationServiceCatalog, venues } from '../src/runtime/location-services';
 import { createInitialState, getNovelTravelQuote, parseState, reduceState } from '../src/runtime/model';
@@ -132,16 +133,29 @@ describe('takao mountain sandbox & activities', () => {
     expect(cableExecuted.player.morale).toBe(60); // 50 + 10
   });
 
-  it('validates interior facilities and room interactions', () => {
-    const onsen = campusInteriors.find(r => r.id === 'takao-onsen')!;
-    expect(onsen.interactions.some(i => i.id === 'onsen-relax')).toBe(true);
-    expect(onsen.interactions.some(i => i.id === 'onsen-footbath')).toBe(true);
+  it.each([
+    ['takao-onsen', 3],
+    ['takao-summit', 2],
+    ['takao-teahouse', 2],
+  ] as const)('can approach, use, and save every facility in %s', (roomId, count) => {
+    const room = campusInteriors.find(item => item.id === roomId)!;
+    const base = createInitialState();
+    base.locationId = 'takao-mountain';
+    base.scene = { ...room.entrance, areaId: 'takao-mountain', seed: 'takao-test', encounterId: null };
+    base.clock = { day: 1, hour: 10, minute: 0 };
+    const inside = reduceState(base, { type: 'enter_interior', roomId });
+    const world = getInteriorMovementWorld(room);
 
-    const summit = campusInteriors.find(r => r.id === 'takao-summit')!;
-    expect(summit.interactions.some(i => i.id === 'summit-view')).toBe(true);
-
-    const teahouse = campusInteriors.find(r => r.id === 'takao-teahouse')!;
-    expect(teahouse.interactions.some(i => i.id === 'teahouse-snack')).toBe(true);
+    expect(room.interactions).toHaveLength(count);
+    for (const interaction of room.interactions) {
+      expect(isScenePositionWalkable(interaction.x, interaction.z, world), interaction.id).toBe(true);
+      const approached = reduceState(inside, { type: 'novel_approach', interactionId: interaction.id });
+      expect(approached.interior).toMatchObject({ roomId, x: interaction.x, z: interaction.z });
+      const completed = reduceState(approached, { type: 'interior_interact', interactionId: interaction.id });
+      const restored = parseState(JSON.parse(JSON.stringify(completed)));
+      expect(restored.interior?.activityId).toBe(interaction.id);
+      expect(restored.player.balance).toBe(inside.player.balance + (interaction.balanceDelta ?? 0));
+    }
   });
 
   it('contains valid worldbook lore and no japanese characters', () => {
