@@ -92,6 +92,8 @@
 .fm-detail{display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
 .fm-detail-head{display:flex;flex-direction:column;gap:10px}
 .fm-detail-titles{min-width:0}
+.fm-place-hours{margin:4px 0 6px;padding-inline-start:7px;border-inline-start:2px solid currentColor;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.fm-place-hours[data-closed=true]{font-weight:700}
 .fm h3{margin:2px 0 4px;font-size:19px;font-weight:650;letter-spacing:.02em}
 .fm-desc{font-size:13px;color:#cfd5d0;line-height:1.65;margin-bottom:4px}
 .fm[data-fm-theme=day] .fm-desc{color:#5f6368}

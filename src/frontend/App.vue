@@ -88,7 +88,7 @@ import InteractionOverlay from './InteractionOverlay.vue';
 import TransitArrival from './TransitArrival.vue';
 import { runInteraction } from './interaction-action';
 import { completeLocationService, packageLocationService } from './location-service-action';
-import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
+import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getCourtClosureReason, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import AcademicSetup from './AcademicSetup.vue';
 import { academicMajors, bookReadingVenueAt, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
@@ -547,6 +547,8 @@ const storeAvailable = computed(() => hereStore.value.available);
 const kitchenAvailable = computed(() => kitchenAt(props.model.state));
 const hereLocationStatus = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 // Food and drink are ordered from the counter window; only other activities stay as chips.
+const courtEntranceClosed = computed(() => props.model.state.courtroom?.active
+  ? '庭审进行中，暂不开放旁听' : getCourtClosureReason(props.model.state.clock));
 const hereServices = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
 const hereTakeaways = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getTakeawayQuote(props.model.state, service.id) })).filter(item => item.quote.item));
 const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCounterServices(props.model.state).length > 0);
@@ -1779,7 +1781,12 @@ onBeforeUnmount(() => {
 
             <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '进门' }}</button>
             <button v-if="currentRoom?.id === LAW_OFFICE_ID" type="button" class="hchip hchip-gold" data-place-law @click="openWindow('law')">案件卷宗</button>
-            <button v-if="!currentRoom && model.state.locationId === 'courthouse'" type="button" class="hchip" data-place-court-enter :disabled="model.busy || !hereLocationStatus?.isOpen" @click="enterInterior('court-hearing')">进入公开法庭</button>
+            <button v-if="!currentRoom && model.state.locationId === 'courthouse'" type="button" class="hchip"
+              data-place-court-enter :disabled="model.busy || !!courtEntranceClosed" :title="courtEntranceClosed ?? undefined"
+              :aria-label="courtEntranceClosed ?? '进入公开法庭'" @click="enterInterior('court-hearing')">
+              {{ courtEntranceClosed ? (model.state.courtroom?.active ? '暂不开放旁听' : '公开法庭已关闭') : '进入公开法庭' }}
+              <small>{{ hereLocationStatus?.hoursLabel }}</small>
+            </button>
             <button v-if="kitchenAvailable" type="button" class="hchip" data-place-cook :disabled="model.busy" @click="openCooking">下厨</button>
 
             <button v-for="{ service, quote } in hereServices" :key="'svc-' + service.id"

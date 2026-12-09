@@ -75,9 +75,13 @@ const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model
 const tram = computed(() => chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
 const footOnly = computed(() => chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
 const bike = computed(() => chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
+const openingStatus = computed(() => chosen.value?.kind === 'place'
+  ? getLocationStatus(chosen.value.id, props.model.state.clock) : null);
 const opening = computed(() => {
-  const status = chosen.value?.kind === 'place' ? getLocationStatus(chosen.value.id, props.model.state.clock) : null;
-  return status ? `此刻${status.statusLabel} · ${status.hoursLabel}` : '';
+  const status = openingStatus.value;
+  const trialBusy = (chosen.value?.id === 'courthouse' || chosen.value?.id === 'court-hearing') &&
+    !!props.model.state.courtroom?.active;
+  return status ? `${trialBusy ? '庭审进行中，暂不开放旁听' : '此刻' + status.statusLabel} · ${status.hoursLabel}` : '';
 });
 const localTime = computed(() => {
   if (chosen.value?.kind !== 'place') return '';
@@ -561,6 +565,10 @@ const catChips = [
             <div class="fm-detail-titles">
               <small>{{ [chosen.group, chosen.sub || (chosen.kind === 'sight' ? '观景点' : '地点')].filter(Boolean).join(' · ') }}</small>
               <h3>{{ chosen.name }}</h3>
+              <p v-if="opening || localTime" class="fm-place-hours" data-place-hours
+                :data-closed="openingStatus && !openingStatus.isOpen ? 'true' : undefined">
+                {{ [opening, localTime].filter(Boolean).join(' · ') }}
+              </p>
               <p v-if="quote" class="fm-quote" role="status">
                 {{ quote.blocked || ('约 ' + quote.minutes + ' 分钟 · 精力 −' + formatGameNumber(quote.energy) + (quote.fare ? ' · ¥' + quote.fare : '')) }}
               </p>
@@ -623,7 +631,7 @@ const catChips = [
               · <a :href="chosenBg.photoCredit.licenseUrl" target="_blank" rel="noopener noreferrer">{{ chosenBg.photoCredit.license }}</a> · 已裁切
             </p>
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
-            <p v-if="opening || localTime" class="fm-desc" data-place-hours>{{ [opening, localTime].filter(Boolean).join(' · ') }}</p>
+
             <p v-if="legToChosen" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>
             <p v-if="quote?.costs" class="fm-desc" data-trip-costs>{{ quote.costs }}</p>
             <p v-for="event in quote?.events" :key="event.title" class="fm-desc" data-trip-event>路况 · {{ event.title }}：{{ event.description }}</p>
