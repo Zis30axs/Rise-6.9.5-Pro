@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTavernBridge, overseasTravelRelevant, STORY_PROTOCOL, storyProtocolForTurn } from '../src/runtime/bridge';
+import { createTavernBridge, equipmentStoryInstruction, overseasTravelRelevant, STORY_PROTOCOL, storyProtocolForTurn } from '../src/runtime/bridge';
 import { createInitialState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { getAdjacentLocations } from '../src/runtime/location-links';
@@ -70,5 +70,27 @@ describe('service catalog', () => {
     const state = ordinary(); state.locationId = 'cafe'; state.interior = null;
     const { ids, local } = await catalogServices('看看窗外', state);
     for (const id of local) expect(ids).not.toContain(id);
+  });
+});
+
+
+describe('compact action instructions', () => {
+  it('keeps the closure rule without hardcoded equipment or calculation history', () => {
+    expect(STORY_PROTOCOL).toContain('已打烊');
+    expect(STORY_PROTOCOL).toContain('不执行该消费或服务');
+    expect(STORY_PROTOCOL).not.toContain('crychic-photo');
+    expect(STORY_PROTOCOL).not.toContain('【装备】');
+    expect(STORY_PROTOCOL).not.toContain('原路线的0.1倍');
+  });
+  it('only adds generic equipment guidance for held gear or relevant intent', () => {
+    const state = ordinary();
+    state.inventory = [];
+    expect(equipmentStoryInstruction(state, '看看窗外')).toBe('');
+    expect(equipmentStoryInstruction(state, '换装后出门')).toBe('');
+    expect(equipmentStoryInstruction(state, '卸下装备')).toContain('"type":"unequip"');
+    state.inventory = [{ itemId: 'crychic-photo', quantity: 1 }];
+    const rule = equipmentStoryInstruction(state, '看看窗外');
+    expect(rule).toContain('"type":"equip"');
+    expect(rule).not.toContain('crychic-photo');
   });
 });

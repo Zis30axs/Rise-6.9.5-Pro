@@ -189,7 +189,7 @@ const STORY_PROTOCOL_PARTS = [
   "【时间】{\"type\":\"rest\",\"kind\":\"sleep\",\"minutes\":600}；kind 可选 sleep、rest、wait，时长为整数1–10080分钟，可在当前地点执行。剧情中实际经过的睡眠、休息或等待用对应行动结算。",
   COURT_PROMPT_RULES.observation,
   "【购物与服务】{\"type\":\"buy\",\"itemId\":\"商品ID\",\"quantity\":1} 购买货架、文具或 cafeMenu 杯装商品并入包，quantity 是包装数量（整数1–20）；{\"type\":\"service\",\"serviceId\":\"服务ID\"} 在场接受服务或堂食，不入包；{\"type\":\"takeaway\",\"serviceId\":\"餐饮服务ID\",\"quantity\":1} 外带现制餐饮（整数1–20），含包装费、入包但不立即享用。货架商品带走仍用 buy。",
-  "营业、价格、菜单、可用性以 venue、store、stationeryCounter、cafeMenu 和 locationServices 为准。已打烊或 blockedReason 表明服务不可用时，不执行该消费或服务，可说明原因、建议去处；除非玩家有出行意图，不擅自换店。到达门外不受营业限制。serviceAlternatives 仅表示其他地点当前状态，actionCatalog.services 供规划，未列出不等于别处没有服务。",
+  "购买和服务须实际到场；营业、价格、菜单、可用性以对应地点的 venue、store、stationeryCounter、cafeMenu 和 locationServices 为准。已打烊或 blockedReason 表明服务不可用时，不执行该消费或服务，可说明原因、建议去处；除非玩家有出行意图，不擅自换店。到达门外不受营业限制。serviceAlternatives 仅表示其他地点当前状态，actionCatalog.services 供规划，未列出不等于别处没有服务。",
   "{\"type\":\"use\",\"itemId\":\"背包物品ID\"} 使用持有的食饮或一次性物品，原创 tool 使用后保留；烹饪食材、可装备文具不用 use。购买与使用是独立行动。",
   SOCIAL_CONTACT_RULE,
   GROUP_CHAT_RULE,
@@ -209,7 +209,7 @@ const STORY_PROTOCOL_PARTS = [
   '目录外的合理日常行动如洗澡、做家务、兼职，可使用{"type":"activity","label":"本次活动","minutes":30,"effects":{"energy":-5,"morale":3,"stress":-2,"health":0,"balance":0,"satiety":0,"foodEnergy":0}}。minutes为整数1–10080；七个effects字段必须齐全、无变化填0；除balance整数±100000、foodEnergy整数±20000外其余整数±100。收入支出及身心变化须与行动相符，余额不得为负；时间带来的正常饱腹和能量消耗由程序自动计算。不能用activity绕过已配置服务的收费、库存、闭店或学习规则，不能凭空增加物品或学习点。',
   `角色之间的资金往来必须使用显式转账行动：{"type":"transfer","from":"付款方ID","to":"收款方ID","cents":5000,"reason":"本轮转账依据"}。from和to逐字使用主角ID或contacts里的联系人ID，两者不能相同；cents为整数1–${STORY_ACTION_LIMITS.transferCents}（单笔最高十万日元），程序双边同时扣款与入账，总金额守恒。只有本轮明确发生金钱交付时才转账；他人给玩家的钱不得用activity的balance冒充，必须走transfer。付款方余额不足时整轮不保存，转账前先核对。`,
   '【结算与历史】已结算的历史、交互及预结算结果（包括 journal、scene.lastInteraction、cooking、lastGain、transit.lastRide、preparedInteraction）仅供叙事承接，沿用已保存的事实、数值和时长，不重新执行、抽取或结算。只为本轮实际发生的新行动提交 world_actions；同一事件的状态变化只结算一次，不通过其他行动重复计入。随机结果及程序计算的具体数值以结算记录为准。',
-  "【角色状态】energy 是精力，morale 是精神，stress 越高压力越大，health 越低健康越差，satiety 是饱腹，foodEnergy 是食物能量（kcal）。普通交谈、观察不消耗时间或资源，实际活动效果由程序结算。",
+  "【角色状态】energy 是精力，morale 是精神，stress 越高压力越大，health 越低健康越差，satiety 是饱腹，foodEnergy 是食物能量（kcal）。实际活动效果由程序结算。",
   "academics 为当前专业和各科实际进度，timetable 是课表而非出勤记录；lastGain 为最近一次学习结果，缺失字段不推断。仅为真实学习提交 study，学业选择由玩家决定。",
   "出行不因精力不足而阻止移动；学习等耗能活动须符合当前资源。交通、房间进出及其他行动的具体消耗由程序计算。",
   COURT_OBSERVATION_ENTRY_RULE,
@@ -240,7 +240,7 @@ const EQUIPMENT_ACTION_RULE = '【装备】{"type":"equip","itemId":"物品ID","
 /** Equipment rules are relevant only when the protagonist has gear or requests an equipment action. */
 export function equipmentStoryInstruction(state: WorldState, input: string): string {
   const hasGear = state.inventory.some(row => !!getEquipmentItem(row.itemId) || !!getStoreItem(row.itemId, state)?.equipmentKind);
-  return hasGear || /装备|卸下|卸载|装上|装入|道具栏|装备栏|换装|佩戴|\bequip\b|\bunequip\b/i.test(input) ? EQUIPMENT_ACTION_RULE : '';
+  return hasGear || /装备|卸下|卸载|装上|装入|道具栏|装备栏|佩戴|\bequip\b|\bunequip\b/i.test(input) ? EQUIPMENT_ACTION_RULE : '';
 }
 
 export interface StoryProtocolExtras {
