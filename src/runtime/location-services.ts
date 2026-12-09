@@ -1,6 +1,7 @@
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { asukayamaPark } from './asukayama';
+import { marketStreet } from './market-street';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { advancePlayerNutrition, getServiceTakeawayItem, INVENTORY_ITEM_LIMIT, MAX_PURCHASE_QUANTITY, PACKAGING_FEE } from './convenience-store';
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
@@ -58,6 +59,8 @@ interface Venue {
   closes: number | null;
   outdoor: boolean;
   workdaysOnly?: boolean;
+  /** Opt in only where the destination itself closes, not where services merely stop. */
+  timedEntry?: true;
   description: string;
 }
 
@@ -66,6 +69,7 @@ export const venues: readonly Venue[] = [
   { locationId: 'cafe', label: '街角咖啡店', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '露台旁设有外带窗口，可点饮品或甜点，在露台享用。' },
   { locationId: 'street-cafe', label: '玛格咖啡馆', hoursLabel: '10:00–次日 02:00', opens: 10 * 60, closes: 2 * 60, outdoor: false, description: '宝生玛格经营的街边咖啡馆营业到次日凌晨两点，提供咖啡、茶与当日甜点；可在露台享用，也可从店门进入馆内。' },
   { locationId: 'commercial', label: '城市商业区', hoursLabel: '10:00–22:00', opens: 10 * 60, closes: 22 * 60, outdoor: false, description: '商业街的外带餐点窗口供应简餐和热汤面，取餐后在街边用餐区吃完。' },
+  { locationId: marketStreet.id, label: marketStreet.name, hoursLabel: '16:00–23:00', opens: 16 * 60, closes: 23 * 60, outdoor: true, timedEntry: true, description: marketStreet.description },
   { locationId: 'grand-commercial', label: '大型商业区', hoursLabel: '10:00–23:00', opens: 10 * 60, closes: 23 * 60, outdoor: false, description: '大型商业娱乐区的室外步行广场，连接 Live House、KTV 包厢与商业中心。' },
   { locationId: 'livehouse', label: 'Live House', hoursLabel: '16:00–23:00', opens: 16 * 60, closes: 23 * 60, outdoor: false, description: '新宿大型商业区里的 Live House。可以买票看排期演出，也可以按小时租练习室。' },
   { locationId: 'takao-mountain', label: '高尾山风景区', hoursLabel: '06:00–21:00', opens: 6 * 60, closes: 21 * 60, outdoor: true, description: '近郊名山自然风景名胜，拥有绿荫登山步道、山顶全景展望台、山间老字号茶屋与山麓天然温泉。' },
@@ -146,6 +150,19 @@ export function getLocationStatus(locationId: string, clock: WorldState['clock']
     minutesUntilClose: alwaysOpen ? null : isOpen ? (venue.closes! - minute + 1440) % 1440 : 0,
     description: venue.description,
   };
+}
+
+const timedTravelLocations = new Set(venues.filter(venue => venue.timedEntry).map(venue => venue.locationId));
+
+export function isTimedTravelDestination(locationId: string): boolean {
+  return timedTravelLocations.has(locationId);
+}
+
+/** Check only opted-in destinations at the actual arrival time. */
+export function timedTravelClosure(locationId: string, arrival: WorldState['clock']): string | null {
+  if (!isTimedTravelDestination(locationId)) return null;
+  const status = getLocationStatus(locationId, arrival);
+  return status && !status.isOpen ? `到达时${status.label}不开放。` : null;
 }
 
 export interface LocationServiceEffects {

@@ -13,6 +13,13 @@ describe('法院和若叶家外景', () => {
     expect(inside.src).not.toBe(outside.src);
   });
 
+  it('给小吃街使用单独的无界面入夜背景', () => {
+    const bg = getNovelBackground('market', 20);
+    expect(bg).toMatchObject({ id: 'snack-street-night', phase: 'night', imagePhase: 'night', source: 'city-art' });
+    expect(bg.src).toMatch(/^data:image\/webp/);
+    expect(bg.src).not.toBe(getNovelBackground('commercial', 20).src);
+  });
+
   it('靠近若叶家院门才切换室外背景，不覆盖街区或起居室', () => {
     const outside = getNovelBackground('highland', 18, wakabaEntrance);
     expect(outside).toMatchObject({ id: 'wakaba-home-exterior-day', phase: 'dusk', imagePhase: 'day' });

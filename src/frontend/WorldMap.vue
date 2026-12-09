@@ -35,7 +35,7 @@ import { beijingPlaces, beijingConnections, isBeijingLocation } from '../runtime
 import { worldMapRadarPeople, worldScenePosition } from '../runtime/world-presence';
 import { scenePersonLabel } from '../runtime/scene-context';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
-import { getLocationStatus } from '../runtime/location-services';
+import { getLocationStatus, isTimedTravelDestination } from '../runtime/location-services';
 import { mapLocationPoint } from './campus-map-layout';
 import { districtMapPlaces, isMapDistrict, locationDistrict, mapDistricts, type MapDistrictId } from './map-districts';
 import type { ShellActions, ShellModel } from './types';
@@ -256,6 +256,7 @@ const parisRoutes = computed(() => internationalRoutes.value.filter(leg => isPar
 const overseasRoutes = computed(() => internationalRoutes.value.filter(leg => !isParisLocation(leg.from) && !isParisLocation(leg.to)));
 const beijingRoutes = computed(() => beijingConnections(props.model.state.locationId));
 function venueStatusText(locationId: string) {
+  if (isTimedTravelDestination(locationId)) return '';
   const status = getLocationStatus(locationId, props.model.state.clock);
   return status ? `此刻${status.statusLabel} · ${status.hoursLabel}` : '';
 }

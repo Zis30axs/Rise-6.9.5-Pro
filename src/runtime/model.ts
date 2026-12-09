@@ -6,6 +6,7 @@ import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialD
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
 import { budokan } from './budokan';
+import { marketStreet } from './market-street';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { parseSavedTurnSummary } from './turn-summary';
@@ -54,7 +55,7 @@ import { narrativeMessageId, narrativeOperationId, protagonistHomeRooms, recordS
 import { applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
 import { getActivityEffects, type ActivityKind } from './activity-effects';
 import { bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
-import { getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
+import { timedTravelClosure, getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
 import { californiaPlaces, travelLocalClock, isCaliforniaLocalLocation, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
 import { isParisLocation, parisPlaces } from './paris';
@@ -208,6 +209,8 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     const seed = next.scene?.seed ?? 'novel-world-v1';
     next.interior = null;
     advance(next, minutes);
+    const closed = timedTravelClosure(locationId, next.clock);
+    if (closed) throw new Error(closed);
     next.scene = { ...sceneCoordinates(point.x, point.z, stop?.yaw ?? 0), seed, encounterId: null };
     next.locationId = target;
     if (room) {
@@ -251,7 +254,8 @@ function airportWalkFrom(state: WorldState, destination: string) {
 }
 
 /** Both preview and commit execute the same deterministic plan on a private clone. */
-function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, allowTraining = true, owner = activeProtagonistId(state, authority)) {
+function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, allowTraining = true,
+  owner = activeProtagonistId(state, authority), checkOpening = true) {
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
   // Capture conditions before any leg consumes nutrition. The rational form
@@ -303,6 +307,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       quote.energyCost = Math.min(energyUnits(departure.energy), energyUnits(quote.calculatedEnergyCost)) / 100;
       if (departure.balance < leg.fare) throw new Error(`余额不足，本段行程需要 ${leg.fare} 日元。`);
       advance(next, leg.minutes);
+      const closed = checkOpening ? timedTravelClosure(locationId, next.clock) : null;
+      if (closed) throw new Error(closed);
       next.player.energy = dailyEnergyAfter(adjustEnergy(departure.energy, -quote.energyCost), state.clock.day, next.clock.day);
       next.player.balance = departure.balance - leg.fare;
       quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
@@ -392,7 +398,9 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = state.player.satiety - next.player.satiety;
     quote.fare = 1_000_000 - next.player.balance;
-    if (departure.balance < quote.fare) quote.blockedReason = `余额不足，本次出行需要 ${quote.fare} 日元。`;
+    const closed = checkOpening ? timedTravelClosure(locationId, next.clock) : null;
+    if (closed) quote.blockedReason = closed;
+    else if (departure.balance < quote.fare) quote.blockedReason = `余额不足，本次出行需要 ${quote.fare} 日元。`;
     const traveledDay = next.clock.day;
     next.player = {
       ...next.player,
@@ -454,7 +462,8 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     if (cycling) planned.quote.blockedReason = restriction.message;
     return planned;
   }
-  const ride = planNovelTravel(state, locationId, vehicleId, authority, false, owner);
+  // The other mode supplies route pricing only; its arrival time may differ.
+  const ride = planNovelTravel(state, locationId, vehicleId, authority, false, owner, false);
   const base = ride.quote;
   if (sameHome(state.interior?.roomId, locationId)) {
     if (cycling) ride.quote.blockedReason = '室内房间之间请步行。';
@@ -492,6 +501,8 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     const point = stop ?? sceneLandmarks.find(item => sceneLocationId(item.id) === target);
     if (!point) throw new Error('此地点没有可用的到达位置。');
     advance(next, quote.minutes);
+    const closed = timedTravelClosure(locationId, next.clock);
+    if (closed) throw new Error(closed);
     next.scene = { ...sceneCoordinates(point.x, point.z, stop?.yaw ?? 0), seed, encounterId: null };
     next.locationId = target;
     note(next, `${cycling ? '骑自行车' : '步行'}前往${locations.find(item => item.id === target)?.name ?? '目的地'}，耗时 ${quote.minutes} 分钟，没有花车费。`);
@@ -655,8 +666,9 @@ function parseScenePresence(
   const item = object(value, ['x', 'z', 'yaw', 'areaId', 'seed', 'encounterId'], 'scene');
   let coordinates = sceneCoordinates(item.x, item.z, item.yaw);
   // Older outdoor saves at a newly named landmark still carry its former area.
-  const legacyBudokanRoad = !interior && item.areaId === 'city-roads' && coordinates.areaId === budokan.id;
-  if (item.areaId !== coordinates.areaId && !legacyBudokanRoad
+  const legacyLandmarkRoad = !interior && item.areaId === 'city-roads' &&
+    (coordinates.areaId === budokan.id || coordinates.areaId === marketStreet.id);
+  if (item.areaId !== coordinates.areaId && !legacyLandmarkRoad
     && !(item.areaId === 'neighborhood' && coordinates.areaId === 'construction-site')) return invalid('scene.areaId 与坐标不一致');
   // Only relocate the old fountain exit. Ordinary Ikebukuro visits keep their return pose.
   if (interior?.roomId === 'asukayama' && coordinates.areaId === 'commercial') {
@@ -666,7 +678,7 @@ function parseScenePresence(
       coordinates = sceneCoordinates(entrance.x, entrance.z, coordinates.yaw);
     }
   }
-  const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: legacyBudokanRoad || item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
+  const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: legacyLandmarkRoad || item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
   // Canonical residents are identity-validated, not schedule-validated: an active
   // narrative encounter may temporarily place them anywhere without editing their routine.
   // Story-created people are checked against the shared registry once the whole save is read.
@@ -1197,7 +1209,8 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     })),
   };
   if (result.scene?.areaId === 'construction-site' && result.locationId === 'neighborhood') result.locationId = 'construction-site';
-  if (!result.interior && result.scene?.areaId === budokan.id && result.locationId === 'city-roads') result.locationId = budokan.id;
+  if (!result.interior && result.locationId === 'city-roads' &&
+      (result.scene?.areaId === budokan.id || result.scene?.areaId === marketStreet.id)) result.locationId = result.scene.areaId;
   if (result.phone.some(message => !result.contacts.some(contact => contact.id === message.npcId))) return invalid('phone.npcId 引用');
   const sourceIds = result.contacts.flatMap(contact => contact.sourcePersonId ? [contact.sourcePersonId] : []);
   if (new Set(sourceIds).size !== sourceIds.length) return invalid('contacts.sourcePersonId 重复');
@@ -1240,7 +1253,8 @@ function settleWalkedPlace(state: WorldState) {
   if (state.scene && sceneLocationId(state.scene.areaId) !== state.locationId) return;
   const from = state.scene ?? sceneLandmarks.find(point => point.id === 'south-gate')!;
   const landmark = sceneLandmarks.reduce((best, point) =>
-    Math.hypot(point.x - from.x, point.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z) ? point : best);
+    !timedTravelClosure(sceneLocationId(point.id), state.clock) &&
+      Math.hypot(point.x - from.x, point.z - from.z) < Math.hypot(best.x - from.x, best.z - from.z) ? point : best);
   state.locationId = sceneLocationId(landmark.id);
   if (state.scene) state.scene = { ...sceneCoordinates(landmark.x, landmark.z, state.scene.yaw), seed: state.scene.seed, encounterId: null };
 }

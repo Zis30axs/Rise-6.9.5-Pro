@@ -1,6 +1,7 @@
 import { highland, highlandStop } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
 import { budokan } from '../runtime/budokan';
+import { marketStreet } from '../runtime/market-street';
 import type { SceneBounds } from './scene-movement';
 
 /** Illustrative local coordinates shared by saved positions, map pins and travel rules. */
@@ -39,6 +40,7 @@ export const sceneAreas: SceneArea[] = [
   { id: budokan.id, label: budokan.name, ...budokan.area },
   { id: 'campus', label: '高田·西早稻田校园', minX: -70, maxX: 70, minZ: -60, maxZ: 27 },
   { id: 'neighborhood', label: '高田校园南门街区', minX: -70, maxX: 70, minZ: 27, maxZ: 90 },
+  { id: marketStreet.id, label: marketStreet.name, ...marketStreet.area },
   { id: 'city-roads', label: '城市连接道路', ...sceneBounds },
 ];
 
@@ -69,6 +71,7 @@ export const sceneLandmarks: SceneLandmark[] = [
   { ...asukayamaPark, label: '飞鸟山公园·王子站侧入口' },
   { id: 'circle', label: 'CiRCLE', x: -310, z: -155 },
   { id: budokan.id, label: budokan.name, x: budokan.scene.x, z: budokan.scene.z },
+  { id: marketStreet.id, label: marketStreet.name, ...marketStreet.scene },
 ];
 
 export const scenePaths: ScenePath[] = [

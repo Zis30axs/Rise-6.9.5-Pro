@@ -19,7 +19,7 @@ import { getNovelBackground } from '../novel-backgrounds';
 import { travelLocalClock } from '../../runtime/california';
 import { beijingLocalTime, isBeijingLocation } from '../../runtime/beijing';
 import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-doors';
-import { getLocationStatus } from '../../runtime/location-services';
+import { getLocationStatus, isTimedTravelDestination } from '../../runtime/location-services';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
 const props = defineProps<{
@@ -79,7 +79,10 @@ const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model
 const tram = computed(() => chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
 const footOnly = computed(() => chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
 const bike = computed(() => chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
-const openingStatus = computed(() => chosen.value?.kind === 'place'
+const timedHighlights = computed(() => new Set(sheet.value.pins
+  .filter(pin => isTimedTravelDestination(pin.id) && getLocationStatus(pin.id, props.model.state.clock)?.isOpen)
+  .map(pin => pin.id)));
+const openingStatus = computed(() => chosen.value?.kind === 'place' && !isTimedTravelDestination(chosen.value.id)
   ? getLocationStatus(chosen.value.id, props.model.state.clock) : null);
 const opening = computed(() => {
   const status = openingStatus.value;
@@ -479,13 +482,15 @@ const catChips = [
 
           <!-- POI Category Badges & Secondary Golden Dots -->
           <g v-for="p in dots" :key="p.pin.id" :data-pin="p.pin.id" :transform="'translate(' + p.x + ' ' + p.y + ')'"
-             :class="['fm-mark', { 'is-here': p.pin.id === here, 'is-chosen': p.pin.id === selected, 'is-sight': p.pin.kind === 'sight' }]">
+             :class="['fm-mark', { 'is-here': p.pin.id === here, 'is-chosen': p.pin.id === selected, 'is-sight': p.pin.kind === 'sight' }]"
+             :data-timed-highlight="timedHighlights.has(p.pin.id) ? 'true' : undefined">
             <circle r="13" fill="transparent"/>
+            <circle v-if="timedHighlights.has(p.pin.id)" r="13" class="fm-timed-halo"/>
             <template v-if="p.pin.id === here">
               <circle r="12" fill="rgba(124,192,174,0.28)"/>
               <circle r="6.8" fill="#7cc0ae" stroke="#ffffff" stroke-width="2.2"/>
             </template>
-            <template v-else-if="captionedIds.has(p.pin.id) || p.pin.id === selected">
+            <template v-else-if="captionedIds.has(p.pin.id) || p.pin.id === selected || timedHighlights.has(p.pin.id)">
               <circle class="fm-ring" :style="{ fill: p.color }" :r="p.pin.id === selected ? 10.5 : 8.5"/>
               <text y="0.5" text-anchor="middle" dominant-baseline="central" class="fm-glyph">{{ glyph(p.pin) }}</text>
             </template>
@@ -493,7 +498,7 @@ const catChips = [
           </g>
 
           <g v-for="p in captions" :key="'cap-' + p.pin.id" :data-pin="p.pin.id">
-            <text :x="p.tx" :y="p.y + 4" :text-anchor="p.anchor" :class="['fm-label', p.pin.cat || '', { 'is-here': p.pin.id === here }]">{{ p.pin.name }}</text>
+            <text :x="p.tx" :y="p.y + 4" :text-anchor="p.anchor" :class="['fm-label', p.pin.cat || '', { 'is-here': p.pin.id === here, 'is-timed-open': timedHighlights.has(p.pin.id) }]">{{ p.pin.name }}</text>
           </g>
         </svg>
 

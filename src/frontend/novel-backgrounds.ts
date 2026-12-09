@@ -2,6 +2,8 @@ import { homeRoom, type HomeRoom } from '../runtime/home-floor-plan';
 import { housingForInterior, type MajoHousingType } from '../runtime/majo-housing';
 import { dayPhase as novelBackgroundPhase } from '../runtime/day-phase';
 import { budokan, budokanHall } from '../runtime/budokan';
+import { marketStreet } from '../runtime/market-street';
+import snackStreetNight from '../../assets/backgrounds/snack-street-night.webp?inline';
 import budokanSources from '../../assets/backgrounds/budokan-source.json';
 import budokanExteriorBg from '../../assets/backgrounds/budokan-exterior-day.webp?inline';
 import budokanHallBg from '../../assets/backgrounds/budokan-hall.webp?inline';
@@ -319,6 +321,10 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
     const photoCredit = budokanSources.images.find(image => image.locationId === locationId);
     return { id: inside ? 'budokan-hall' : 'budokan-exterior-day', src: inside ? budokanHallBg : budokanExteriorBg,
       phase: novelBackgroundPhase(hour), imagePhase: inside ? 'night' : 'day', source: 'city-art', photoCredit };
+  }
+  if (locationId === marketStreet.id) {
+    return { id: 'snack-street-night', src: snackStreetNight,
+      phase: novelBackgroundPhase(hour), imagePhase: 'night', source: 'city-art' };
   }
   if (locationId === 'courthouse') {
     return { id: 'courthouse-exterior-day', src: courthouseExteriorDay,

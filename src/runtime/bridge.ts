@@ -58,7 +58,7 @@ import { lawCareerStoryContext } from './law-career';
 import { courtStoryContext } from './courtroom';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { npcProfession } from './npc-professions';
-import { COURT_HOURS, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, getLocationStatus, getLocationServices, getLocationServiceQuote, locationServiceCatalog } from './location-services';
+import { COURT_HOURS, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, getLocationStatus, getLocationServices, getLocationServiceQuote, isTimedTravelDestination, locationServiceCatalog } from './location-services';
 import { livehouseBill } from './livehouse-visit';
 import { atMargoCafe, getCafeMenu } from './margo-cafe-menu';
 import { campusInteriors } from './campus-interiors';
@@ -185,6 +185,7 @@ const STORY_PROTOCOL_PARTS = [
   "【世界行动】根据玩家明确表达的行动意图提交 world_actions，按顺序结算；询问、假设、否定、回顾和普通交谈、观察不执行行动。尊重玩家指定的时长，不替玩家决定未表达的选择；缺少关键选择时自然询问。",
   `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略。使用下列行动格式及目录中的真实 ID；create_item 和 create_npc 可首次定义原创 ID。目录文本每行 ID=名称，@ 后为归属地点或专业（逗号分隔），| 后为附加属性：商品价格|类别|每包件数，文具价格，人物活动，职业的专业ID|职业ID|资格|经验。rooms 是相关房间，destinations 另列其他可见地点，roomInteractions 是可用室内互动。按前序行动后的状态选择后续行动。`,
   "【出行】{\"type\":\"travel\",\"locationId\":\"地点ID\"}；按可达路线移动，mode 可省略或选 walk（东京市内步行）、tram（东京轻轨）、bike（已装备自行车时骑行至东京室外地点）。高尾山登山道、飞鸟山园内及月之森正门过桥段仅可步行，跨区须经过步道入口；跨城不得全程步行。",
+  '限时地点按 timedDestinations 所列时段与预计抵达时间判断；到达时未开放就不写成已经到达。',
   "{\"type\":\"go_home\"} 到本人住宅门口，已在家或家门口无需移动。前往私人住宅先到门口，玩家明确进门才进入，拜访他人须符合住户意愿；进入或离开房间用 travel 指向实际房间或父地点。",
   "【时间】{\"type\":\"rest\",\"kind\":\"sleep\",\"minutes\":600}；kind 可选 sleep、rest、wait，时长为整数1–10080分钟，可在当前地点执行。剧情中实际经过的睡眠、休息或等待用对应行动结算。",
   COURT_PROMPT_RULES.observation,
@@ -743,6 +744,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const room = campusInteriors.find(row => row.id === (snapshot.interior?.roomId ?? snapshot.locationId));
       if (room) reachable.add(room.parentLocationId);
       for (const place of novelDestinations) if (place.name && requestText.includes(place.name)) reachable.add(place.id);
+      const timedDestinations = novelDestinations.filter(place => reachable.has(place.id) && isTimedTravelDestination(place.id))
+        .map(place => {
+          const status = getLocationStatus(place.id, snapshot.clock)!;
+          return { id: place.id, hours: status.hoursLabel, openNow: status.isOpen };
+        });
       const requestBigrams = new Set([...requestText.matchAll(/(?=([\u4e00-\u9fff]{2}))/gu)].map(match => match[1]));
       const reachableServices = locationServiceCatalog.filter(service => !service.reveal && !localServiceIds.has(service.id)
         && (service.locationIds.some(id => reachable.has(id))
@@ -865,6 +871,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           limits: STORY_ACTION_LIMITS,
           destinations: catalogLines(novelDestinations.filter(place => listedRoom(place.id)).map(({ id, name }) => [id, name])),
           adjacentLocations: getAdjacentLocations(snapshot),
+          ...(timedDestinations.length ? { timedDestinations } : {}),
           // Global IDs stay available without re-uploading every service description,
           // effect and opening-hours snapshot. Local, actionable quotes are below.
           services: catalogLines(reachableServices.map(({ id, label, locationIds }) => [id, `${label}@${locationIds.join(',')}`])),

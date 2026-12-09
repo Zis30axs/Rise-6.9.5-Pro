@@ -1,5 +1,6 @@
 import map from '../frontend/flat-map/data.json';
 import { budokanPins } from './budokan';
+import { marketStreetPin } from './market-street';
 import { highland, highlandStop } from './highland';
 import { asukayamaPark } from './asukayama';
 import type { InteriorPresence, ScenePresence, TransitState } from '../frontend/types';
@@ -89,7 +90,7 @@ export function getTransitRoutes(stopId: string, vehicleId: TransitVehicleId = '
 }
 
 /** Catchment is for walking to the stop, not for boarding from a landmark. */
-const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins].map(p => [p.id, p]));
+const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, marketStreetPin].map(p => [p.id, p]));
 export function busMapDistance(a: string, b: string): number {
   const from = tokyoBusPins.get(a), to = tokyoBusPins.get(b);
   return from && to ? Math.hypot(from.x - to.x, from.y - to.y) : Infinity;

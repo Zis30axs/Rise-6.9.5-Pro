@@ -45,6 +45,10 @@
 .fm-ring{stroke:#141c24;stroke-width:1.8}
 .fm[data-fm-theme=day] .fm-ring{stroke:#fff;stroke-width:2}
 .fm-mark.is-chosen .fm-ring{stroke:#fff;stroke-width:2.8}
+.fm-timed-halo{fill:#ffe39539;stroke:#ffe395;stroke-width:1.8}
+.fm[data-fm-theme=day] .fm-timed-halo{fill:#ffaa343b;stroke:#ad5600}
+.fm-label.is-timed-open:not(.is-here){fill:#ffe395;font-weight:800}
+.fm[data-fm-theme=day] .fm-label.is-timed-open:not(.is-here){fill:#8a4300}
 .fm-glyph{fill:#fff;font-size:9px;font-weight:700;pointer-events:none}
 .fm-dot{fill:#e7c584;stroke:#18222e;stroke-width:1.4}
 .fm[data-fm-theme=day] .fm-dot{fill:#f29900;stroke:#fff}
