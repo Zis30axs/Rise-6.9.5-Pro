@@ -18,8 +18,7 @@ import {
 import { strategyExternalModifiersByOwner } from '../src/runtime/npc-traits';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists, finishPersonalChange, gameMinute } from '../src/runtime/protagonist-world';
-import { MUTSUMI_OWNER_ID, calculateModifier } from '../src/runtime/strategy';
-import { mutsumiBalanceValue } from '../src/runtime/mutsumi-balance';
+import { calculateModifier } from '../src/runtime/strategy';
 import type { WorldState } from '../src/frontend/types';
 
 const KANA_RE = /[\u3040-\u30ff]/;
@@ -219,7 +218,7 @@ describe('HoI4-style Faction Focus Trees', () => {
     );
   });
 
-  it('couples Ave Mujica faction branches directly to Mutsumi Balance of Power and isolates protagonist permissions', () => {
+  it('retains Ave Mujica faction rewards without the retired balance mechanic and isolates protagonist permissions', () => {
     let state = enableProtagonists(createInitialState());
 
     // Soyo cannot steer Ave Mujica, Emma, or Watanare factions
@@ -258,7 +257,6 @@ describe('HoI4-style Faction Focus Trees', () => {
         personId: 'bang-mutsumi',
       },
     });
-    const balanceBefore = mutsumiBalanceValue(state.protagonists!.strategy);
 
     state = reduceState(state, {
       type: 'faction_focus',
@@ -282,13 +280,7 @@ describe('HoI4-style Faction Focus Trees', () => {
     const entry = state.protagonists!.factionFocuses!.factions['band:established-ave-mujica']!;
     expect(entry.completed).toContain('faction_mujica_mutual_shield');
     expect(entry.spirits.map(s => s.id)).toContain('mujica_warm_harbor');
-    // Balance shifted noticeably toward Self (-14 relative to natural drift across settled days)
-    expect(mutsumiBalanceValue(state.protagonists!.strategy)).toBeLessThan(balanceBefore - 5);
-    expect(
-      state.protagonists!.strategy!.history.some(
-        h => h.owner === MUTSUMI_OWNER_ID && h.kind === 'balance' && h.id.startsWith('ffb:band:established-ave-mujica:'),
-      ),
-    ).toBe(true);
+    expect(state.protagonists!.strategy!.people['bang-mutsumi']).not.toHaveProperty('balance');
   });
 
   it('grants generic HoI4 faction focus trees to player-founded circles and coalitions', () => {

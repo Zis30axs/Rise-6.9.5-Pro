@@ -237,12 +237,6 @@ function modifierLabel(mod: StrategyModifier): string {
   return formatStrategyModifier(mod);
 }
 
-function mutsumiShiftText(delta?: number): string {
-  if (!delta) return '';
-  return delta < 0
-    ? `牵动若叶睦向「本我敞开」靠近 (${delta})`
-    : `牵动若叶睦向「Mortis 舞台假面」收紧 (+${delta})`;
-}
 </script>
 
 <template>
@@ -440,14 +434,10 @@ function mutsumiShiftText(delta?: number): string {
           </span>
         </div>
 
-        <div v-if="inspectedNode.spiritDefinitions.length || inspectedNode.definition.shiftMutsumiBalance" class="ff-inspector-rewards">
+        <div v-if="inspectedNode.spiritDefinitions.length" class="ff-inspector-rewards">
           <div v-for="sp in inspectedNode.spiritDefinitions" :key="sp.id" class="ff-reward-row">
             <strong>赋予全员阵营精神「{{ sp.title }}」：</strong>
             <span>{{ sp.modifiers.map(modifierLabel).join(' · ') }}</span>
-          </div>
-          <div v-if="inspectedNode.definition.shiftMutsumiBalance" class="ff-reward-row is-balance">
-            <strong>心境影响：</strong>
-            <span>{{ mutsumiShiftText(inspectedNode.definition.shiftMutsumiBalance) }}</span>
           </div>
         </div>
 

@@ -1,10 +1,4 @@
 import type { WorldState } from '../frontend/types';
-import {
-  MUTSUMI_OWNER_ID,
-  appendStrategyBalanceAudit,
-  clampMutsumiBalance,
-  mutsumiBalanceValue,
-} from './strategy';
 import { activeProtagonist, gameMinute } from './protagonist-world';
 import { resolveNpcTraits } from './npc-traits';
 import { worldSceneRoster } from './world-presence';
@@ -109,26 +103,9 @@ export function settleFactionFocusWorld(before: WorldState, after: WorldState): 
   if (saved.cursor > start) throw new Error('阵营国策时钟超越了权威时间');
 
   const metas = buildFactionRuntimeMetas(after);
-  const { state: settled, completed } = settleFactionFocusState(saved, end, metas);
+  const { state: settled } = settleFactionFocusState(saved, end, metas);
   after.protagonists.factionFocuses = settled;
 
-  const strategy = after.protagonists.strategy;
-  if (strategy && completed.length > 0) {
-    const mutsumi = strategy.people[MUTSUMI_OWNER_ID];
-    for (const ev of completed) {
-      if (mutsumi && typeof ev.shiftMutsumiBalance === 'number' && ev.shiftMutsumiBalance !== 0) {
-        mutsumi.balance = clampMutsumiBalance(
-          mutsumiBalanceValue(strategy) + ev.shiftMutsumiBalance,
-        );
-        const signed = ev.shiftMutsumiBalance >= 0 ? `+${ev.shiftMutsumiBalance}` : `${ev.shiftMutsumiBalance}`;
-        appendStrategyBalanceAudit(
-          strategy,
-          `ffb:${ev.factionId}:${ev.focusId}:${ev.at}`,
-          `阵营国策「${ev.title}」完成，影响若叶睦心理天平（${signed}）`,
-        );
-      }
-    }
-  }
 }
 
 export type FactionPromptReason =

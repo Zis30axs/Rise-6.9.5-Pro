@@ -12,8 +12,6 @@ import {
 } from './npc-cast';
 import type { AdvisorSeat } from './society';
 import {
-  MUTSUMI_OWNER_ID,
-  mutsumiBalanceValue,
   type ExternalStrategyModifiers,
   type StrategyModifier,
   type StrategyOwner,
@@ -49,8 +47,7 @@ export type FactionCondition =
   | { hasMember: string }
   | { minAdvisors: number }
   | { hasAdvisorSeat: AdvisorSeat }
-  | { strategyFlag: string }
-  | { mutsumiBalance: { gte?: number; lte?: number } };
+  | { strategyFlag: string };
 
 export interface FactionFocusDefinition {
   id: string;
@@ -68,7 +65,6 @@ export interface FactionFocusDefinition {
   cancel?: FactionCondition;
   bypass?: FactionCondition;
   grantsSpirits?: readonly string[];
-  shiftMutsumiBalance?: number;
 }
 
 export interface FactionAdvisorSnapshot {
@@ -144,7 +140,6 @@ export interface FactionCompletedEvent {
   focusId: string;
   title: string;
   at: number;
-  shiftMutsumiBalance?: number;
 }
 
 export interface FactionRateBreakdown {
@@ -405,7 +400,6 @@ export const FACTION_FOCUS_CATALOG: readonly FactionFocusDefinition[] = Object.f
     durationMinutes: 4320,
     aiWeight: 86,
     prerequisites: { completed: 'faction_mujica_cabinet_engine' },
-    shiftMutsumiBalance: 12,
     grantsSpirits: ['mujica_iron_curtain'],
   },
   {
@@ -419,7 +413,6 @@ export const FACTION_FOCUS_CATALOG: readonly FactionFocusDefinition[] = Object.f
     durationMinutes: 4320,
     aiWeight: 88,
     prerequisites: { all: [{ completed: 'faction_mujica_cabinet_engine' }, { hasMember: 'bang-mutsumi' }] },
-    shiftMutsumiBalance: -14,
     grantsSpirits: ['mujica_warm_harbor'],
   },
   {
@@ -983,12 +976,6 @@ export function checkFactionCondition(
   if ('minAdvisors' in cond) return meta.profile.advisors.length >= cond.minAdvisors;
   if ('hasAdvisorSeat' in cond) return meta.profile.advisors.some(a => a.seat === cond.hasAdvisorSeat);
   if ('strategyFlag' in cond) return meta.strategy?.flags[cond.strategyFlag] === true;
-  if ('mutsumiBalance' in cond) {
-    const val = mutsumiBalanceValue(meta.strategy);
-    if (cond.mutsumiBalance.gte !== undefined && val < cond.mutsumiBalance.gte) return false;
-    if (cond.mutsumiBalance.lte !== undefined && val > cond.mutsumiBalance.lte) return false;
-    return true;
-  }
   return false;
 }
 
@@ -1016,12 +1003,6 @@ export function describeFactionCondition(cond: FactionCondition): string {
   if ('minAdvisors' in cond) return `至少任命 ${cond.minAdvisors} 位阵营内阁顾问`;
   if ('hasAdvisorSeat' in cond) return `已任命「${SEAT_LABELS[cond.hasAdvisorSeat]}」`;
   if ('strategyFlag' in cond) return `达成关键局势前提（${cond.strategyFlag}）`;
-  if ('mutsumiBalance' in cond) {
-    const parts: string[] = [];
-    if (cond.mutsumiBalance.gte !== undefined) parts.push(`>= ${cond.mutsumiBalance.gte}`);
-    if (cond.mutsumiBalance.lte !== undefined) parts.push(`<= ${cond.mutsumiBalance.lte}`);
-    return `若叶睦心理天平 ${parts.join(' 且 ')}`;
-  }
   return '';
 }
 
@@ -1123,7 +1104,6 @@ function completeFactionFocus(
       focusId: def.id,
       title: def.title,
       at,
-      ...(def.shiftMutsumiBalance ? { shiftMutsumiBalance: def.shiftMutsumiBalance } : {}),
     });
   }
   pushHistory(state, entry.id, kind, def.id, at);
