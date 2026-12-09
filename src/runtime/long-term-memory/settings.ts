@@ -3,6 +3,7 @@ import type { MemoryProtocol } from './types';
 export interface MemorySettings {
   enabled: boolean;
   passive: boolean;
+  archiveRoute?: string;
   interval: number;
   important: boolean;
   protocol: MemoryProtocol;
@@ -59,6 +60,7 @@ function normalizeSettings(raw: unknown): MemorySettings {
   return {
     enabled: v.enabled === undefined ? d.enabled : v.enabled === true,
     passive: v.passive === undefined ? d.passive : v.passive === true,
+    archiveRoute: string(v.archiveRoute, 4096),
     // Kept only for backward-compatible settings; early important-only triggers are disabled.
     important: false,
     interval: Math.round(bounded(v.interval, d.interval, 20, 100)),

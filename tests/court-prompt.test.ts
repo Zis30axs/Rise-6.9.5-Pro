@@ -212,17 +212,16 @@ describe('actual story request integration', () => {
     } finally { h.bridge.dispose(); }
   });
 
-  it.each(['chat', 'responses'] as const)('uses the selected originals on custom %s requests without extra calls', async format => {
-    localStorage.setItem('unread-city:story-api:v1', JSON.stringify({ mode: 'custom', format, endpoint: 'https://model.example/v1', model: 'test', preset: 'test-preset' }));
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(format === 'chat'
-      ? { choices: [{ message: { content: response } }] } : { output_text: response }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  it.each(['chat', 'responses'] as const)('keeps normal narrative on Tavern with a custom %s auxiliary model', async format => {
+    localStorage.setItem('unread-city:story-api:v2', JSON.stringify({ mode: 'custom', format, endpoint: 'https://model.example/v1', model: 'test' }));
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const h = transport(), state = ordinary();
     try {
       await h.bridge.generate('去食堂吃饭', state);
-      expect(h.generate).not.toHaveBeenCalled(); expect(fetchMock).toHaveBeenCalledTimes(1);
-      const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [unknown, RequestInit])[1].body as string);
-      const system = format === 'chat' ? body.messages.filter((row: { role: string }) => row.role === 'system').map((row: { content: string }) => row.content).join('\n') : body.input[0].content[0].text;
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(h.generate).toHaveBeenCalledTimes(1);
+      const system = h.generate.mock.calls[0]![0].injects[0].content;
       expect(system).toContain(storyProtocolForTurn(state, '去食堂吃饭'));
       expect(system).not.toContain(rules.commissions);
     } finally { h.bridge.dispose(); }
@@ -273,24 +272,19 @@ describe('actual story request integration', () => {
     } finally { h.bridge.dispose(); }
   });
 
-  it('keeps full rules through native memory tools and their follow-up request', async () => {
+  it('keeps a legacy Tools memory lookup and its continuation on Tavern', async () => {
     localStorage.setItem(memoryKey, JSON.stringify({ enabled: true, protocol: 'tools', maxLookups: 1 }));
-    localStorage.setItem('unread-city:story-api:v1', JSON.stringify({ mode: 'custom', format: 'chat', endpoint: 'https://model.example/v1', model: 'test' }));
-    const fetched: { messages: { role: string; content: string }[] }[] = [];
-    const fetchMock = vi.fn(async (_url: unknown, init: RequestInit) => {
-      fetched.push(JSON.parse(init.body as string));
-      return new Response(JSON.stringify({ choices: [{ message: fetched.length === 1
-        ? { role: 'assistant', content: null, tool_calls: [{ id: 'lookup-1', type: 'function', function: { name: 'search_memory', arguments: '{"query":"之前的纠纷"}' } }] }
-        : { role: 'assistant', content: response } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    });
+    localStorage.setItem('unread-city:story-api:v2', JSON.stringify({ mode: 'custom', format: 'chat', endpoint: 'https://model.example/v1', model: 'test' }));
+    const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const h = transport();
+    h.generate.mockResolvedValueOnce('<memory_lookup>{"operation":"search_memory","query":"之前的纠纷"}</memory_lookup>');
     try {
       await h.bridge.generate('去食堂吃饭', ordinary());
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      for (const request of fetched) expect(request.messages[0].content).toContain(STORY_PROTOCOL);
-      expect(fetched[1].messages.some(row => row.role === 'tool')).toBe(true);
-      expect(h.generate).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(h.generate).toHaveBeenCalledTimes(2);
+      expect(h.generate.mock.calls[0]![0].injects[0].content).toContain('<memory_lookup>');
+      expect(h.generate.mock.calls[1]![0].injects[0].content).toContain(STORY_PROTOCOL);
     } finally { h.bridge.dispose(); }
   });
 

@@ -111,7 +111,7 @@ describe('optional ensemble wardrobe',()=>{
   });
 });
 
-it.each(['tavern','chat','responses'])('injects the confirmed costume through the existing %s narrative route',async mode=>{
+it.each(['tavern','chat','responses'])('injects the confirmed costume only to the Tavern narrative route (auxiliary setting: %s)',async mode=>{
   const answer='<story>窗外很安静。</story><phone_messages>[]</phone_messages>';
   const generate=vi.fn(async()=>answer);
   const script={parent:{SillyTavern:{getContext:()=>({characterId:0,characters:{0:{avatar:'unread-city.png'}},chatId:`clothes-${mode}`,mainApi:'openai'})}},
@@ -120,13 +120,14 @@ it.each(['tavern','chat','responses'])('injects the confirmed costume through th
   const selected=chooseLive2dOutfit(bridge.session()!,state,'soyo')!;
   const release=confirmLive2dOutfit(bridge.session()!,'soyo',selected.choice,status);
   const fetchMock=vi.fn(async()=>new Response(JSON.stringify(mode==='chat'?{choices:[{message:{content:answer}}]}:{output_text:answer}),{status:200}));
-  if(mode!=='tavern'){localStorage.setItem('unread-city:story-api:v1',JSON.stringify({mode:'custom',format:mode,endpoint:'https://model.example/v1',model:'test'}));vi.stubGlobal('fetch',fetchMock);}
+  if(mode!=='tavern'){localStorage.setItem('unread-city:story-api:v2',JSON.stringify({mode:'custom',format:mode,endpoint:'https://model.example/v1',model:'test'}));vi.stubGlobal('fetch',fetchMock);}
   await bridge.generate('看看窗外',state);
-  const payload=JSON.stringify(mode==='tavern'?generate.mock.calls:fetchMock.mock.calls);
+  const payload=JSON.stringify(generate.mock.calls);
   expect(payload).toContain('【初始 Live2D 衣着】');expect(payload).toContain(selected.outfit.description);
   status.enabled=false;
   generate.mockClear();fetchMock.mockClear();await bridge.generate('看看窗外',state);
-  expect(JSON.stringify(mode==='tavern'?generate.mock.calls:fetchMock.mock.calls)).not.toContain('【初始 Live2D 衣着】');
+  expect(JSON.stringify(generate.mock.calls)).not.toContain('【初始 Live2D 衣着】');
+  expect(fetchMock).not.toHaveBeenCalled();
   release();bridge.dispose();
 });
 

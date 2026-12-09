@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
 import LongTermMemorySettings from './LongTermMemorySettings.vue';
-import { DEFAULT_STORY_API, loadStoryApiKey, loadStoryApiSettings, requestStoryFromCustomApi, saveStoryApiKey, saveStoryApiSettings } from '../runtime/story-api';
+import { auxiliaryRouteIdentity, DEFAULT_STORY_API, loadStoryApiKey, loadStoryApiSettings, requestStoryFromCustomApi, saveStoryApiKey, saveStoryApiSettings } from '../runtime/story-api';
 import type { StoryApiSettings } from '../runtime/story-api';
 
 defineProps<{ memoryScope?: string }>();
 const settings = ref<StoryApiSettings>(loadStoryApiSettings());
 const secret = ref(loadStoryApiKey());
+const savedRoute = ref(auxiliaryRouteIdentity(settings.value));
 const notice = ref('');
 const testing = ref(false);
 let pendingTest: AbortController | undefined;
@@ -18,7 +19,8 @@ function save(): boolean {
   try {
     saveStoryApiSettings(settings.value);
     saveStoryApiKey(secret.value.trim());
-    notice.value = '叙事引擎设置已保存；下一次生成开始生效。';
+    savedRoute.value = auxiliaryRouteIdentity();
+    notice.value = '辅助模型已保存，下次请求生效。';
     return true;
   } catch (error) {
     notice.value = message(error);
@@ -50,12 +52,13 @@ onBeforeUnmount(() => pendingTest?.abort());
 </script>
 
 <template>
-  <section class="uc-narrative-settings" data-story-api-settings aria-label="独立叙事引擎">
-    <div class="uc-narrative-heading"><h2>独立叙事引擎</h2><small>仅作用于《未读之城》，不更改酒馆主预设</small></div>
-    <label>请求来源
+  <section class="uc-narrative-settings" data-story-api-settings aria-label="辅助模型">
+    <div class="uc-narrative-heading"><h2>辅助模型</h2><small>小说正文始终使用酒馆当前模型</small></div>
+    <p class="uc-narrative-note">用于 Xitter、短视频、短信、手账、七日回顾等生成。选择自定义 API 后，这些功能所需的上下文会发给你填写的服务。</p>
+    <label>辅助功能使用
       <select v-model="settings.mode" data-story-api-mode>
-        <option value="tavern">使用酒馆当前模型（兼容模式）</option>
-        <option value="custom">独立 API / 独立预设</option>
+        <option value="tavern">跟随酒馆当前模型</option>
+        <option value="custom">使用自定义 API</option>
       </select>
     </label>
     <template v-if="settings.mode === 'custom'">
@@ -75,10 +78,6 @@ onBeforeUnmount(() => pendingTest?.abort());
       <label>API Key（仅在当前标签页会话中保存）
         <input v-model="secret" data-story-api-key type="password" autocomplete="off" spellcheck="false" placeholder="可留空（无需认证的接口）" />
       </label>
-      <label>独立叙事预设（可选）
-        <textarea v-model="settings.preset" data-story-api-preset rows="4" maxlength="4000" placeholder="角色性格、写作节奏、叙述风格等。格式与世界状态规则依然优先。" />
-      </label>
-      <p class="uc-narrative-note">自定义预设只加入角色卡自己的系统提示；场景、行动和手机消息仍由本地规则严格校验。</p>
     </template>
     <div class="uc-narrative-buttons">
       <button type="button" data-story-api-save @click="save">保存设置</button>
@@ -86,6 +85,6 @@ onBeforeUnmount(() => pendingTest?.abort());
       <button type="button" data-story-api-reset :disabled="testing" @click="reset">恢复酒馆模型</button>
     </div>
     <p v-if="notice" class="uc-narrative-notice" role="status">{{ notice }}</p>
-    <LongTermMemorySettings :scope="memoryScope || ''" />
+    <LongTermMemorySettings :scope="memoryScope || ''" :auxiliary-route="savedRoute" />
   </section>
 </template>

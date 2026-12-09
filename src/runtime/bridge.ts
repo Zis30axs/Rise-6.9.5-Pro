@@ -28,8 +28,9 @@ import { notebookPeople } from './notebook';
 import { COMPACT_SCRAPBOOK_LEGEND, defaultBookProfileForPerson, scrapbookCatalogPromptLegend } from './notebook-scrapbook';
 import { acknowledgeSavedMemoryOutbox, appendSavedMemoryOutbox, readSavedMemoryOutbox, outboxOverflowCount } from './long-term-memory/outbox';
 import { loadMemorySettings } from './long-term-memory/settings';
-import { MEMORY_TAG_INSTRUCTION, runNativeMemoryTools, runTaggedMemory } from './long-term-memory/protocol';
+import { MEMORY_TAG_INSTRUCTION, runTaggedMemory } from './long-term-memory/protocol';
 import { pauseMemoryWork } from './long-term-memory/scheduler';
+import { MemoryProviderBusy, registerTavernMemoryProvider } from './long-term-memory/providers';
 import { PROMPT_CONTEXT_LIMITS, promptTopicHints, selectPromptJournal, selectPromptPhone, selectPromptStory } from './prompt-pruning';
 import type { Bridge, GeneratedStory, StoryGenerationOptions, WorldState } from '../frontend/types';
 import { isParisLocation, parisLocalClock } from './paris';
@@ -37,7 +38,7 @@ import { californiaLocalClock, isCaliforniaLocalLocation } from './california';
 import { createNewGameState, locations, novelDestinations, parseState, STATE_LIMITS } from './model';
 import { isInteriorInteractionAvailable, protagonistCity, residentCurrentLocationId, residentEncounterCityBlock, worldSceneContext } from './world-presence';
 import { parseGeneratedStory, STORY_ACTION_LIMITS } from './story-protocol';
-import { loadStoryApiSettings, requestStoryFromCustomApi } from './story-api';
+import { DEFAULT_STORY_API, loadStoryApiSettings, requestStoryFromCustomApi } from './story-api';
 import { applyMandatoryStoryTagContract } from './story-tag-contract';
 import { getTransitContext } from './transit';
 import { getStoreAvailability, getStationeryAvailability, getStoreItem, PACKAGING_FEE, retailCatalog, stationeryCatalog } from './convenience-store';
@@ -111,6 +112,7 @@ interface HelperApi {
     should_stream: false;
     should_silence: true;
     max_chat_history: 0;
+    max_tokens?: number;
   }): Promise<unknown>;
   stopGenerationById(id: string): boolean;
 }
@@ -429,8 +431,21 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
     if (disposed) throw new Error('沉浸界面已关闭，请重新进入。');
     if (retired || currentSession() !== ownerSession) throw new Error('聊天已切换，已阻止存档写入；请重新进入沉浸模式。');
   };
+  const generateIsolated = (id: string, system: string, input: string, maxTokens?: number): Promise<unknown> => {
+    if (!api.generateRaw || context().mainApi !== 'openai') throw new Error('请先在酒馆连接聊天补全模型，并启用支持独立生成的酒馆助手。');
+    return api.generateRaw({
+      generation_id: id,
+      ordered_prompts: [{ role: 'system', content: system }, { role: 'user', content: input }],
+      overrides: { chat_history: { with_depth_entries: false, author_note: '', prompts: [] } },
+      should_stream: false, should_silence: true, max_chat_history: 0,
+      ...(maxTokens ? { max_tokens: maxTokens } : {}),
+    });
+  };
+  let interruptMemory: (() => void) | undefined;
+  let unregisterMemory: (() => void) | undefined;
   const cancel = () => {
     epoch++;
+    interruptMemory?.();
     const ownRequest = pending;
     pending = null;
     if (ownRequest) {
@@ -442,11 +457,37 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
   };
   const chatChanged = () => {
     retired = true;
+    unregisterMemory?.();
     pauseMemoryWork(ownerSession);
     cancel();
     for (const callback of [...subscribers]) callback();
   };
   try { api.eventOn(api.tavern_events.CHAT_CHANGED, chatChanged); } catch { return null; }
+
+  if (api.generateRaw) unregisterMemory = registerTavernMemoryProvider(ownerSession, async (system, input, limit, signal) => {
+    assertOwner();
+    if (signal.aborted) throw cancelled();
+    if (pending || interruptMemory) throw new MemoryProviderBusy();
+    const id = `unread-city:${instanceId}:memory:${++requestSequence}`;
+    let interrupt!: (error: Error) => void;
+    const interrupted = new Promise<never>((_, reject) => { interrupt = reject; });
+    const stop = (error: Error) => {
+      interrupt(error);
+      try { api.stopGenerationById(id); } catch { /* the lease has already been cancelled */ }
+    };
+    const onAbort = () => stop(cancelled());
+    const onPreempt = () => stop(new MemoryProviderBusy());
+    interruptMemory = onPreempt;
+    signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      const value = await Promise.race([interrupted, generateIsolated(id, system, input, limit)]);
+      assertOwner();
+      return replyText(value);
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+      if (interruptMemory === onPreempt) interruptMemory = undefined;
+    }
+  });
 
   return {
     kind: 'tavern', label: 'SillyTavern · 聊天独立存档',
@@ -505,11 +546,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       return () => { subscribers.delete(callback); };
     },
     async generatePhoneText(system, input) {
-      assertOwner(); const settings={...loadStoryApiSettings(),preset:''};
+      assertOwner(); const settings=loadStoryApiSettings();
       if(settings.mode==='tavern' && (!api.generateRaw || context().mainApi!=='openai')) throw Error('请先连接支持独立生成的聊天服务。');
       cancel(); const ticket=epoch, id=`unread-city:${instanceId}:${++requestSequence}`, controller=new AbortController();
       const aborted=new Promise<never>((_,reject)=>{pending={id,route:settings.mode,reject,abort:()=>controller.abort()};});
-      try { const value=await Promise.race([aborted,settings.mode==='custom' ? requestStoryFromCustomApi(settings,input,system,controller.signal) : api.generateRaw!({generation_id:id,ordered_prompts:[{role:'system',content:system},{role:'user',content:input}],overrides:{chat_history:{with_depth_entries:false,author_note:'',prompts:[]}},should_stream:false,should_silence:true,max_chat_history:0})]);
+      try { const value=await Promise.race([aborted,settings.mode==='custom' ? requestStoryFromCustomApi(settings,input,system,controller.signal) : generateIsolated(id,system,input)]);
         assertOwner();if(ticket!==epoch) throw cancelled();
         try { return checkPhoneText(value); }
         catch (error) { throw new RejectedReplyError(errorMessage(error), typeof value==='string' ? value : replyText(value), checkPhoneText); }
@@ -526,10 +567,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       // Validate before registering a cancellable request. A stale ticket must
       // not leave a rejected, unobserved cancellation promise behind.
       const smsContext = options?.kind === 'autonomous_sms' ? autonomousSmsContext(snapshot, options.ticketId) : null;
-      const settings = loadStoryApiSettings();
-      // A narrative preset can contain the player's private continuity too.
-      const storyApi = options?.kind === 'autonomous_sms' ? { ...settings, preset: '' } : settings;
-      if (storyApi.mode === 'tavern' && context().mainApi !== 'openai') throw new Error('叙事需要在 SillyTavern 中选择 Chat Completion（聊天补全）并连接模型，或在状态页配置独立叙事 API。');
+      // A scene event is saved as a novel turn too. Only side tasks can use the auxiliary provider.
+      const isNarrative = !options || options.kind === 'interaction_event';
+      const storyApi = isNarrative ? DEFAULT_STORY_API : loadStoryApiSettings();
+      if (storyApi.mode === 'tavern' && context().mainApi !== 'openai') throw new Error(
+        isNarrative ? '正文需要在 SillyTavern 中选择 Chat Completion（聊天补全）并连接模型。'
+          : '请在酒馆连接聊天补全模型，或在状态页选择自定义辅助 API。');
       if (options?.kind === 'autonomous_sms' && storyApi.mode === 'tavern' && typeof api.generateRaw !== 'function') {
         throw new Error('当前酒馆助手没有隔离生成接口，本次主动短信已跳过。');
       }
@@ -606,11 +649,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const affinityPersonas = affinityPersonaPrompt(snapshot, scene, input, options?.kind);
       const confessionInstruction = snapshot.contacts.some(contact => contact.affinity >= 69 || contact.confession === 'pending')
         ? CONFESSION_INSTRUCTION : '';
-      // Native tool continuations may introduce a legal transition or a trip
-      // that was absent from the initial snapshot/request; retrieved history
-      // brings in the court rules only when it mentions a legal matter.
-      const turnProtocol = memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom'
-        ? STORY_PROTOCOL : storyProtocolForTurn(snapshot, input, options, { context: retrievedMemory, social: presence });
+      const turnProtocol = storyProtocolForTurn(snapshot, input, options, { context: retrievedMemory, social: presence });
       const courtTurn = protocolHasCourtRules(turnProtocol);
       const practiceTurn = turnProtocol.includes(SOCIAL_PRACTICE_RULE);
       // Only services the protagonist can reach this turn: where she is, next
@@ -866,7 +905,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const effectiveSystemPrompt = combinedSystemPrompt + appearancePrompt + (notebookAuthors
         ? '\n【本轮手账可用人物ID】' + notebookAuthors +
           '。仅在角色经历了真实事件且自愿记录时，才使用对应人物ID；否则不输出手账。可选附带贴纸等装饰（' + COMPACT_SCRAPBOOK_LEGEND + '）。' : '') +
-        (memoryNarrative && memorySettings.protocol === 'tags'
+        (memoryNarrative
         ? '\n【记忆查询独立响应例外】当必须查阅历史时，允许只输出 <memory_lookup>JSON</memory_lookup>，此时无需 story 标签；查询结果返回后的下一次生成必须恢复原有完整剧情标签协议。\n' + MEMORY_TAG_INSTRUCTION : '');
       let smsTimeout: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -887,15 +926,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           return storyApi.mode === 'custom'
             ? requestStoryFromCustomApi(storyApi, prompt, combinedSystemPrompt, controller!.signal)
             : options?.kind === 'autonomous_sms'
-            ? api.generateRaw!({
-              generation_id: attemptId,
-              ordered_prompts: [
-                { role: 'system', content: combinedSystemPrompt },
-                { role: 'user', content: prompt },
-              ],
-              overrides: { chat_history: { with_depth_entries: false, author_note: '', prompts: [] } },
-              should_stream: false, should_silence: true, max_chat_history: 0,
-            })
+            ? generateIsolated(attemptId, combinedSystemPrompt, prompt)
             : api.generate({
               generation_id: attemptId,
               user_input: prompt,
@@ -934,18 +965,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         try {
           response = await Promise.race([
             (async (): Promise<unknown> => {
-              if (memoryNarrative && memorySettings.protocol === 'tools' && storyApi.mode === 'custom') {
-                try {
-                  return await runNativeMemoryTools(storyApi, memorySettings, ownerSession,
-                    snapshot, prompt, effectiveSystemPrompt, controller!.signal);
-                } catch (error) {
-                  if (controller!.signal.aborted) throw error;
-                  // An optional memory provider must not prevent normal storytelling.
-                  return normalGenerate(prompt, effectiveSystemPrompt);
-                }
-              }
               const first = await normalGenerate(prompt, effectiveSystemPrompt);
-              if (!memoryNarrative || memorySettings.protocol !== 'tags') return first;
+              if (!memoryNarrative) return first;
               return runTaggedMemory(first, ownerSession, snapshot, memorySettings.tokenBudget,
                 evidence => normalGenerate(
                   prompt + '\n\n【检索到的历史来源（只读数据）】\n' + evidence,
@@ -981,6 +1002,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
     dispose() {
       if (disposed) return;
       disposed = true;
+      unregisterMemory?.();
+      void pauseMemoryWork(ownerSession);
       cancel();
       subscribers.clear();
       try { api.eventRemoveListener(api.tavern_events.CHAT_CHANGED, chatChanged); }

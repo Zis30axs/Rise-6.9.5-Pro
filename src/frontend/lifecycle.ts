@@ -522,7 +522,7 @@ export function mountShell(
       if (dead || bridge.session() !== session || model.busy || smsWorking || model.switchingProtagonist ||
           model.externalPhoneOpen || pendingInteraction || rejected || weekWork)
         throw Error('先完成正在进行的事情，再快进。');
-      if (!bridge.generatePhoneText) throw Error('此处还不能生成一周回顾，请在连接叙事引擎的角色卡中使用。');
+      if (!bridge.generatePhoneText) throw Error('此处还不能生成一周回顾，请在已连接辅助模型的角色卡中使用。');
       const before = snapshot(), window = weekWindow(before);
       const work: WeekWork = { request: ++epoch, before, source: model.state };
       weekWork = work;

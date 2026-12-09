@@ -1,7 +1,6 @@
+import { auxiliaryRouteIdentity, loadStoryApiSettings, requestCustomModel } from '../story-api';
 import { assertMemoryEndpoint, memoryApiKey } from './settings';
 import type { MemorySettings } from './settings';
-
-type RequestKind = 'assistant' | 'embedding';
 
 export interface PaidResponse {
   text: string;
@@ -15,43 +14,34 @@ function record(value: unknown): Record<string, unknown> | null {
 function bounded(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
-function responseText(raw: unknown, format: 'chat' | 'responses'): string {
-  const data = record(raw);
-  if (!data) throw new Error('记忆接口回复无效');
-  if (format === 'chat') {
-    const choices = data.choices;
-    const first = Array.isArray(choices) ? record(choices[0]) : null;
-    const message = record(first?.message);
-    return typeof message?.content === 'string' ? message.content
-      : Array.isArray(message?.content) ? message.content.map(v => record(v)?.text ?? '').join('') : '';
-  }
-  if (typeof data.output_text === 'string') return data.output_text;
-  if (!Array.isArray(data.output)) return '';
-  return data.output.flatMap(v => {
-    const items = record(v)?.content;
-    return Array.isArray(items) ? items.map(p => record(p)?.text ?? '') : [];
-  }).join('');
-}
+type TavernMemoryProvider = (system: string, input: string, limit: number, signal: AbortSignal) => Promise<string>;
+const tavernProviders = new Map<string, TavernMemoryProvider>();
 
-export async function requestMemoryJson(settings: MemorySettings, system: string, input: string,
+export class MemoryProviderBusy extends Error {
+  constructor() { super('酒馆正在生成，稍后继续整理'); }
+}
+export function registerTavernMemoryProvider(scope: string, provider: TavernMemoryProvider): () => void {
+  tavernProviders.set(scope, provider);
+  return () => { if (tavernProviders.get(scope) === provider) tavernProviders.delete(scope); };
+}
+export function memoryProviderReady(scope: string, settings: MemorySettings): boolean {
+  const api = loadStoryApiSettings();
+  return !!(settings.archiveRoute && settings.archiveRoute === auxiliaryRouteIdentity(api)
+    && (api.mode === 'custom' ? api.endpoint && api.model : tavernProviders.has(scope)));
+}
+export async function requestMemoryJson(scope: string, settings: MemorySettings, system: string, input: string,
   signal: AbortSignal): Promise<PaidResponse> {
-  const url = assertMemoryEndpoint(settings.assistantEndpoint, settings.assistantFormat);
-  const secret = memoryApiKey('assistant');
-  const instructions = { role: 'system', content: system };
-  const user = { role: 'user', content: input };
-  const body = settings.assistantFormat === 'chat'
-    ? { model: settings.assistantModel, stream: false, max_tokens: settings.outputBudget, messages: [instructions, user] }
-    : { model: settings.assistantModel, store: false, max_output_tokens: settings.outputBudget,
-      input: [instructions, user] };
-  const response = await safeFetch(url, body, secret, signal);
-  const text = responseText(response, settings.assistantFormat).trim();
+  const api = loadStoryApiSettings();
+  if (settings.archiveRoute !== auxiliaryRouteIdentity(api)) throw new Error('辅助模型已变更，请重新启用记忆整理');
+  const tavern = tavernProviders.get(scope);
+  if (api.mode === 'tavern' && !tavern) throw new Error('酒馆整理模型不可用');
+  const response = api.mode === 'custom'
+    ? await requestCustomModel(api, input, system, signal, settings.outputBudget)
+    : { text: await tavern!(system, input, settings.outputBudget, signal), inputTokens: undefined, outputTokens: undefined };
+  const text = response.text.trim();
   if (!text || text.length > 64000) throw new Error('记忆整理输出为空或过长');
-  const usage = record(record(response)?.usage);
-  const inputTokens = bounded(usage?.prompt_tokens) ?? bounded(usage?.input_tokens);
-  const outputTokens = bounded(usage?.completion_tokens) ?? bounded(usage?.output_tokens);
-  return { text,
-    usage: { input: inputTokens ?? approximateTokens(system + input), output: outputTokens ?? approximateTokens(text) },
-    estimated: inputTokens === null || outputTokens === null };
+  return { text, usage: { input: response.inputTokens ?? approximateTokens(system + input),
+    output: response.outputTokens ?? approximateTokens(text) }, estimated: response.inputTokens === undefined || response.outputTokens === undefined };
 }
 
 export async function requestEmbedding(settings: MemorySettings, input: string,

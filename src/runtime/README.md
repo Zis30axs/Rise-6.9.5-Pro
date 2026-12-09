@@ -1,8 +1,8 @@
-# 2026-10-19：剧情标签解析与独立叙事 API
+# 剧情标签解析与模型路由
 
 本分支修复生成器回复格式依赖严格整体 JSON 的问题。推荐模型返回 `<story>可换行的叙事正文</story>`、`<phone_messages>[]</phone_messages>`，按需增加 `<world_actions>[...合法行动...]</world_actions>` 和 `<world_events>[...合法事件...]</world_events>`。正文内沿用 `|角色名|情绪|台词|` 对话标记；旧版纯 JSON（含代码围栏）仍然兼容。标签之外的说明不入游戏；重复标签、残缺标签、非法联系人/行动/事件仍然整轮拒绝，原有原子结算、动作白名单、会话隔离与存档不变。
 
-在游戏「状态」面板底部的「独立叙事引擎」里，可切换酒馆当前模型或自定义模型；自定义接口支持 OpenAI Chat Completions / Responses 风格，单独设置 HTTPS 接口、模型 ID 与角色卡叙事预设。采用独立浏览器请求，与酒馆主预设和主生成队列分开；取消/切换聊天会中止该请求，失败不自动转交主模型。接口必须支持当前运行环境的跨域 CORS；本机 `localhost` 可以走 HTTP，其他接口必须为 HTTPS。API 密钥仅写当前标签页的 `sessionStorage`，不会写进仓库或导出的角色卡，但**同源脚本仍可能读取它**，请勿向不受信任的脚本或代理提供敏感密钥。
+在游戏「状态」面板底部的「辅助模型」里，可为 Xitter、短视频、手机相关生成、人物简介、手账代写和七日回顾选择跟随酒馆或自定义 API。自定义接口支持 OpenAI Chat Completions / Responses。正文及写入正文的场景事件始终通过酒馆预设生成；正文记忆检索走酒馆的标签协议。长期记忆整理需要单独确认后才向当前辅助模型提交历史；Embedding 仍走独立向量接口。旧叙事接口的地址和模型保留，但自定义辅助路由需重新启用。
 
 回归覆盖新增至 `tests/story-api.test.ts`、`tests/story-output-compat.test.ts`、`tests/runtime.test.ts` 和 `tests/story-actions.test.ts`。此处是开发分支代码，尚未重新构建并在手机端验收 PNG。
 

@@ -86,7 +86,7 @@ describe('autonomous SMS transport privacy', () => {
   it.each(['chat', 'responses'] as const)('sends custom %s API tasks without the narrative preset and does not change saved settings', async format => {
     const state = reservedState(), id = state.autonomousSms!.pending!.id, h = helper(false);
     const settings = { mode: 'custom', format, endpoint: 'https://model.example/v1', model: 'test', preset: 'PRIVATE_NARRATIVE_PRESET' };
-    localStorage.setItem('unread-city:story-api:v1', JSON.stringify(settings));
+    localStorage.setItem('unread-city:story-api:v2', JSON.stringify(settings));
     const responseText = `<autonomous_sms>${JSON.stringify({ id, text: null })}</autonomous_sms>`;
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify(format === 'chat'
       ? { choices: [{ message: { content: responseText } }] }
@@ -98,7 +98,7 @@ describe('autonomous SMS transport privacy', () => {
     const request = fetchMock.mock.calls[0]![1] as unknown as RequestInit;
     expect(fetchMock.mock.calls[0]![0]).toBe(`https://model.example/v1/${format === 'chat' ? 'chat/completions' : 'responses'}`);
     expect(request.body).not.toContain(settings.preset);
-    expect(JSON.parse(localStorage.getItem('unread-city:story-api:v1')!)).toEqual(settings);
+    expect(JSON.parse(localStorage.getItem('unread-city:story-api:v2')!)).toEqual(settings);
     h.bridge.dispose();
   });
 

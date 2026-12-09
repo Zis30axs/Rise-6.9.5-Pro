@@ -1,5 +1,5 @@
 /**
- * Optional user-owned narrative transport. Preferences live on this device;
+ * Optional user-owned auxiliary generation transport. Preferences live on this device;
  * API keys stay in the current tab session. No credentials enter a character
  * save, PNG, Tavern-Helper variables, prompts or repository source.
  */
@@ -11,7 +11,8 @@ export interface StoryApiSettings {
   model: string;
   preset: string;
 }
-const SETTINGS_KEY = 'unread-city:story-api:v1';
+const SETTINGS_KEY = 'unread-city:story-api:v2';
+const LEGACY_SETTINGS_KEY = 'unread-city:story-api:v1';
 const SECRET_KEY = 'unread-city:story-api-key:v1';
 export const DEFAULT_STORY_API: StoryApiSettings = {
   mode: 'tavern', format: 'chat', endpoint: '', model: '', preset: '',
@@ -23,16 +24,18 @@ function object(value: unknown): Record<string, unknown> | null {
 
 export function loadStoryApiSettings(): StoryApiSettings {
   try {
-    const saved = globalThis.localStorage?.getItem(SETTINGS_KEY);
+    const current = globalThis.localStorage?.getItem(SETTINGS_KEY);
+    const saved = current ?? globalThis.localStorage?.getItem(LEGACY_SETTINGS_KEY);
     if (!saved) return { ...DEFAULT_STORY_API };
     const value = object(JSON.parse(saved));
     if (!value) return { ...DEFAULT_STORY_API };
     return {
-      mode: value.mode === 'custom' ? 'custom' : 'tavern',
+      // An old story-model selection is not consent to send app data there.
+      mode: current && value.mode === 'custom' ? 'custom' : 'tavern',
       format: value.format === 'responses' ? 'responses' : 'chat',
       endpoint: typeof value.endpoint === 'string' ? value.endpoint.slice(0, 2048) : '',
       model: typeof value.model === 'string' ? value.model.slice(0, 200) : '',
-      preset: typeof value.preset === 'string' ? value.preset.slice(0, 4000) : '',
+      preset: '',
     };
   } catch { return { ...DEFAULT_STORY_API }; }
 }
@@ -63,13 +66,11 @@ export function saveStoryApiSettings(settings: StoryApiSettings): void {
   const mode = settings.mode === 'custom' ? 'custom' : 'tavern';
   const format = settings.format === 'responses' ? 'responses' : 'chat';
   const model = settings.model.trim();
-  const preset = settings.preset.trim();
-  if (preset.length > 4000) throw new Error('独立叙事预设最多 4000 字。');
   if (mode === 'custom' && (!model || model.length > 200)) throw new Error('请填写有效的独立模型 ID。');
   const endpoint = settings.endpoint.trim().slice(0, 2048);
   if (mode === 'custom') normalizeStoryEndpoint(endpoint, format); // validate without rewriting the editable base URL
   try {
-    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode, format, endpoint, model, preset }));
+    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode, format, endpoint, model }));
   } catch { throw new Error('本机无法保存接口设置，请检查浏览器存储权限。'); }
 }
 
@@ -108,19 +109,27 @@ function readResponseText(value: unknown, format: StoryApiFormat): string {
   return outputs.map(entry => readTextParts(object(entry)?.content)).join('');
 }
 
+export function auxiliaryRouteIdentity(settings = loadStoryApiSettings()): string {
+  return settings.mode === 'tavern' ? 'tavern'
+    : JSON.stringify([settings.format, settings.endpoint.trim(), settings.model.trim()]);
+}
+
 /** Direct browser request; failure never silently falls through to the Tavern model. */
 export async function requestStoryFromCustomApi(settings: StoryApiSettings, userPrompt: string, systemPrompt: string, signal: AbortSignal): Promise<string> {
-  if (settings.mode !== 'custom' || !settings.model.trim()) throw new Error('请先在状态 → 叙事引擎中配置独立模型。');
+  return (await requestCustomModel(settings, userPrompt, systemPrompt, signal)).text;
+}
+
+export async function requestCustomModel(settings: StoryApiSettings, userPrompt: string, systemPrompt: string,
+  signal: AbortSignal, maxTokens?: number): Promise<{ text: string; inputTokens?: number; outputTokens?: number }> {
+  if (settings.mode !== 'custom' || !settings.model.trim()) throw new Error('请先在状态 → 辅助模型中配置独立模型。');
   const endpoint = normalizeStoryEndpoint(settings.endpoint, settings.format);
-  const instructions = settings.preset.trim()
-    ? '自定义叙事风格要求（结构化协议与世界状态优先）：\n' + settings.preset.trim() + '\n\n' + systemPrompt
-    : systemPrompt;
+  const instructions = systemPrompt;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const key = loadStoryApiKey();
   if (key) headers.Authorization = 'Bearer ' + key;
   const body = settings.format === 'chat'
-    ? { model: settings.model.trim(), stream: false, messages: [{ role: 'system', content: instructions }, { role: 'user', content: userPrompt }] }
-    : { model: settings.model.trim(), store: false, input: [
+    ? { model: settings.model.trim(), stream: false, ...(maxTokens ? { max_tokens: maxTokens } : {}), messages: [{ role: 'system', content: instructions }, { role: 'user', content: userPrompt }] }
+    : { model: settings.model.trim(), store: false, ...(maxTokens ? { max_output_tokens: maxTokens } : {}), input: [
       { role: 'system', content: [{ type: 'input_text', text: instructions }] },
       { role: 'user', content: [{ type: 'input_text', text: userPrompt }] },
     ] };
@@ -131,7 +140,7 @@ export async function requestStoryFromCustomApi(settings: StoryApiSettings, user
     if (signal.aborted) throw new Error('本次模型请求已取消。');
     throw new Error('独立 API 连接失败：检查接口、跨域 CORS 和 TauriTavern 网络权限。');
   }
-  if (!response.ok) throw new Error('独立 API 返回 HTTP ' + response.status + '；未修改剧情或世界状态。');
+  if (!response.ok) throw new Error('独立 API 返回 HTTP ' + response.status + '；请求未生效。');
   const length = Number(response.headers.get('content-length') || 0);
   if (length > 1_000_000) throw new Error('独立 API 回复体积超过限制。');
   let data: unknown;
@@ -144,6 +153,9 @@ export async function requestStoryFromCustomApi(settings: StoryApiSettings, user
     throw new Error('独立 API 没有返回有效 JSON 响应。');
   }
   const output = readResponseText(data, settings.format);
-  if (!output.trim() || output.length > 160000) throw new Error('独立 API 未返回可识别的模型正文。');
-  return output;
+  if (!output.trim() || output.length > 160000) throw new Error('独立 API 未返回可读取的文本。');
+  const usage = object(object(data)?.usage);
+  const count = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+  return { text: output, inputTokens: count(usage?.prompt_tokens ?? usage?.input_tokens),
+    outputTokens: count(usage?.completion_tokens ?? usage?.output_tokens) };
 }

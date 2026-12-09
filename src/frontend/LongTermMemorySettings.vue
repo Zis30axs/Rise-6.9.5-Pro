@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { DEFAULT_MEMORY_SETTINGS, loadMemorySettings, memoryApiKey, saveMemoryApiKey, saveMemorySettings } from '../runtime/long-term-memory/settings';
 import type { MemorySettings } from '../runtime/long-term-memory/settings';
 import { exportMemory, importMemory, rebuildMemoryEntityIndex, rows } from '../runtime/long-term-memory/storage';
 import type { MemoryEvent } from '../runtime/long-term-memory/types';
-import { memoryStatus, pauseMemoryWork, runMemoryNow } from '../runtime/long-term-memory/scheduler';
+import { memoryStatus, pauseMemoryWork, resumeMemoryWork, runMemoryNow } from '../runtime/long-term-memory/scheduler';
 import { memoryArchiveSafe, memoryOutboxWarning } from '../runtime/long-term-memory';
 
-const props = defineProps<{ scope: string }>();
+const props = defineProps<{ scope: string; auxiliaryRoute: string }>();
 const settings = ref<MemorySettings>(loadMemorySettings());
-const assistantKey = ref(memoryApiKey('assistant'));
+const archive = ref(settings.value.archiveRoute === props.auxiliaryRoute);
+watch(() => props.auxiliaryRoute, route => {
+  archive.value = settings.value.archiveRoute === route;
+  if (!archive.value && props.scope) void pauseMemoryWork(props.scope);
+});
 const embeddingKey = ref(memoryApiKey('embedding'));
 const notice = ref('');
 const working = ref(false);
@@ -27,14 +31,19 @@ async function refresh() {
   }
   catch { status.value = null; }
 }
-function save() {
+function save(): boolean {
   try {
-    saveMemorySettings(settings.value);
-    if (!settings.value.enabled && props.scope) pauseMemoryWork(props.scope);
-    saveMemoryApiKey('assistant', assistantKey.value.trim());
+    const next = { ...settings.value, archiveRoute: settings.value.enabled && archive.value ? props.auxiliaryRoute : '' };
     saveMemoryApiKey('embedding', embeddingKey.value.trim());
+    saveMemorySettings(next);
+    settings.value = next;
+    if (props.scope) {
+      if (!next.enabled) void pauseMemoryWork(props.scope);
+      else if (next.archiveRoute && memoryArchiveSafe(props.scope)) resumeMemoryWork(props.scope);
+    }
     notice.value = '长期记忆设置已保存。';
-  } catch (error) { notice.value = error instanceof Error ? error.message : '设置保存失败'; }
+    return true;
+  } catch (error) { notice.value = error instanceof Error ? error.message : '设置保存失败'; return false; }
 }
 async function runNow() {
   if (working.value || !props.scope) return;
@@ -42,7 +51,7 @@ async function runNow() {
     notice.value = '长期记忆正在核对存档，暂时不能整理，请重新进入聊天后再试。';
     return;
   }
-  save();
+  if (!save()) return;
   working.value = true;
   try {
     await runMemoryNow(props.scope);
@@ -101,7 +110,7 @@ async function repairIndex() {
   } catch (error) { notice.value = error instanceof Error ? error.message : '索引重建失败'; }
   finally { working.value = false; }
 }
-function reset() { settings.value = { ...DEFAULT_MEMORY_SETTINGS }; assistantKey.value = ''; embeddingKey.value = ''; save(); }
+function reset() { settings.value = { ...DEFAULT_MEMORY_SETTINGS }; archive.value = false; embeddingKey.value = ''; save(); }
 onMounted(() => { void refresh(); });
 </script>
 
@@ -118,21 +127,10 @@ onMounted(() => { void refresh(); });
         <button v-for="preset in [20, 30, 40]" :key="preset" type="button" @click="settings.interval = preset">每 {{ preset }} 楼</button>
       </div>
       <p class="uc-narrative-note">默认每 20 楼（第 20、40、60 楼）整理此前尚未归档的全部历史来源；若修改间隔，则改按所选楼数的固定倍数整理。即使未整理日志超过 75 条，也不会在纯按钮操作期间主动调用模型；只会在下一次正常剧情生成并成功保存后检查是否需要提前归档。未达到条件时不要求总结，重大剧情不再单独触发。原始证据仍会持续安全保存。</p>
-      <label>主模型检索方式
-        <select v-model="settings.protocol" data-memory-protocol>
-          <option value="tools">原生 Tools</option><option value="tags">兼容标签</option>
-        </select>
-      </label>
-      <p class="uc-narrative-note">原生 Tools 需要独立叙事 API 支持工具调用；酒馆模型请选兼容标签。记忆故障不影响游戏。</p>
+      <p class="uc-narrative-note">正文通过酒馆检索并引用档案，读取已有记忆无需开启整理。</p>
       <label>回忆返回上限（近似 Token）<input v-model.number="settings.tokenBudget" type="number" min="200" max="4000" step="100" /></label>
-      <label>单轮检索次数上限<input v-model.number="settings.maxLookups" type="number" min="1" max="2" /></label>
-      <h3>整理模型</h3>
-      <label>接口格式
-        <select v-model="settings.assistantFormat"><option value="chat">Chat Completions</option><option value="responses">Responses</option></select>
-      </label>
-      <label>API 地址<input v-model="settings.assistantEndpoint" type="url" placeholder="https://example.com/v1" autocomplete="off" /></label>
-      <label>模型 ID<input v-model="settings.assistantModel" placeholder="低价整理模型" autocomplete="off" /></label>
-      <label>API Key（当前标签页会话）<input v-model="assistantKey" type="password" autocomplete="off" /></label>
+      <label class="uc-memory-row"><input v-model="archive" type="checkbox" :disabled="!settings.enabled" /> 用当前辅助模型整理历史</label>
+      <p class="uc-narrative-note">开启后，待归档的剧情和聊天记录会提交给当前辅助模型。更换自定义接口或模型后需重新启用，并核对下方的计费单价。</p>
       <h3>向量检索（可选）</h3>
       <label>Embedding API 地址<input v-model="settings.embeddingEndpoint" type="url" autocomplete="off" /></label>
       <label>Embedding 模型<input v-model="settings.embeddingModel" autocomplete="off" /></label>

@@ -1,6 +1,6 @@
 import type { MemorySettings } from './settings';
 import { loadMemorySettings } from './settings';
-import { approximateTokens, requestEmbedding, requestMemoryJson } from './providers';
+import { approximateTokens, MemoryProviderBusy, memoryProviderReady, requestEmbedding, requestMemoryJson } from './providers';
 import { memoryExtractionInput, memoryExtractionPrompt, parseExtraction } from './extractor';
 import { acquireJob, finalizeJob, ingestSources, memoryStats, one, put, recordPaidJobResponse, resetFailedJobs, rows, saveEmbeddingWithCharge } from './storage';
 import { memoryArchiveBoundary } from './thresholds';
@@ -26,7 +26,7 @@ function wakeup(scope: string, delay: number): void {
   wakeups.set(scope, setTimeout(() => {
     wakeups.delete(scope);
     const settings = loadMemorySettings();
-    if (ready(settings) && !pausedScopes.has(scope)) void work(scope, settings).catch(() => {});
+    if (ready(scope, settings) && !pausedScopes.has(scope)) void work(scope, settings).catch(() => {});
   }, Math.max(100, Math.min(600_000, delay))));
 }
 export function memoryPauseVersion(scope: string): number { return pauseVersions.get(scope) ?? 0; }
@@ -51,8 +51,8 @@ async function setMeta(scope: string, id: string, value: number): Promise<void> 
 function price(usage: { input: number; output: number }, settings: MemorySettings): number {
   return usage.input * settings.inputPrice / 1e6 + usage.output * settings.outputPrice / 1e6;
 }
-function ready(settings: MemorySettings): boolean {
-  return !!(settings.enabled && settings.assistantEndpoint && settings.assistantModel);
+function ready(scope: string, settings: MemorySettings): boolean {
+  return !!(settings.enabled && memoryProviderReady(scope, settings));
 }
 export function chunk(sources: MemorySource[], maxTokens: number): MemorySource[] {
   const selected: MemorySource[] = [];
@@ -70,7 +70,7 @@ export function chunk(sources: MemorySource[], maxTokens: number): MemorySource[
   return selected;
 }
 async function schedule(scope: string, settings: MemorySettings, forced = false): Promise<void> {
-  if (!ready(settings)) return;
+  if (!ready(scope, settings)) return;
   const jobs = await rows<MemoryJob>('jobs', scope);
   if (jobs.some(j => j.state === 'pending' || j.state === 'working')) return;
   // A failed job must not hold unrelated future story sources hostage.
@@ -115,7 +115,7 @@ async function remainingBudget(scope: string, settings: MemorySettings, extra: n
   return current + extra <= settings.budgetUsd;
 }
 async function runOne(scope: string, settings: MemorySettings): Promise<boolean> {
-  if (pausedScopes.has(scope) || !loadMemorySettings().enabled) return false;
+  if (pausedScopes.has(scope) || !ready(scope, settings)) return false;
   const job = await acquireJob(scope);
   if (!job) return false;
   const controller = new AbortController();
@@ -132,7 +132,9 @@ async function runOne(scope: string, settings: MemorySettings): Promise<boolean>
         price({ input: approximateTokens(system + input), output: settings.outputBudget }, settings))) {
         throw new Error('长期记忆费用预算已满或价格未配置');
       }
-      const response = await requestMemoryJson(settings, system, input, controller.signal);
+      const latest = loadMemorySettings();
+      if (!latest.enabled || latest.archiveRoute !== settings.archiveRoute || !memoryProviderReady(scope, settings)) throw new MemoryProviderBusy();
+      const response = await requestMemoryJson(scope, settings, system, input, controller.signal);
       if (controller.signal.aborted || pausedScopes.has(scope)) throw new Error('整理已暂停');
       // Persist the paid response before validating or constructing embeddings.
       // If a subsequent step fails, the next attempt reuses these paid tokens.
@@ -172,15 +174,16 @@ async function runOne(scope: string, settings: MemorySettings): Promise<boolean>
     const reason = error instanceof Error ? error.message : '整理失败';
     // Preserve any already-paid response stored by recordPaidJobResponse.
     const existing = await one<MemoryJob>('jobs', scope, job.id);
+    const deferred = error instanceof MemoryProviderBusy;
     const deliberatelyPaused = pausedScopes.has(scope);
     await put('jobs', { ...existing, ...job,
       responseText: existing?.responseText,
       responseCostUsd: existing?.responseCostUsd,
       usageEstimated: existing?.usageEstimated,
-      attempts: deliberatelyPaused ? Math.max(0, job.attempts - 1) : job.attempts,
-      state: !deliberatelyPaused && job.attempts >= 2 ? 'failed' : 'pending',
-      leaseUntil: deliberatelyPaused || job.attempts >= 2 ? 0 : Date.now() + 30_000 * (2 ** (job.attempts - 1)),
-      error: deliberatelyPaused ? '' : reason.slice(0, 220) });
+      attempts: deliberatelyPaused || deferred ? Math.max(0, job.attempts - 1) : job.attempts,
+      state: !deliberatelyPaused && !deferred && job.attempts >= 2 ? 'failed' : 'pending',
+      leaseUntil: deliberatelyPaused ? 0 : deferred ? Date.now() + 3000 : job.attempts >= 2 ? 0 : Date.now() + 30_000 * (2 ** (job.attempts - 1)),
+      error: deliberatelyPaused || deferred ? '' : reason.slice(0, 220) });
     return false;
   } finally {
     clearTimeout(timeout);
@@ -188,7 +191,7 @@ async function runOne(scope: string, settings: MemorySettings): Promise<boolean>
   }
 }
 async function runWork(scope: string, settings: MemorySettings): Promise<void> {
-  if (!ready(settings) || workingScopes.has(scope) || pausedScopes.has(scope)) return;
+  if (!ready(scope, settings) || workingScopes.has(scope) || pausedScopes.has(scope)) return;
   workingScopes.add(scope);
   try {
     await schedule(scope, settings);
@@ -255,14 +258,15 @@ export function scheduleMemoryWork(scope: string, sources: MemorySource[],
 /** Resume a persisted batch even when the visible recent story was pruned. */
 export function resumeMemoryWork(scope: string): void {
   const settings = loadMemorySettings();
-  if (!ready(settings)) return;
+  if (!settings.enabled) return;
   pausedScopes.delete(scope);
   clearWakeup(scope);
+  if (!ready(scope, settings)) return;
   void work(scope, settings).catch(() => {});
 }
 export async function runMemoryNow(scope: string): Promise<void> {
   const settings = loadMemorySettings();
-  if (!ready(settings)) throw new Error('请先配置长期记忆整理模型 API');
+  if (!ready(scope, settings)) throw new Error('请先保存并启用跟随辅助模型的记忆整理');
   pausedScopes.delete(scope);
   clearWakeup(scope);
   await resetFailedJobs(scope);
