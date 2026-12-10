@@ -11,6 +11,8 @@ import { PACKAGING_FEE } from '../runtime/convenience-store';
 import { getCounterServices, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
 import { atMargoCafe, getCafeMenu, type CafeMenuEntry } from '../runtime/margo-cafe-menu';
 import { locations } from '../runtime/model';
+import { marketSnackKinds } from '../runtime/market-snacks';
+import { marketStreet } from '../runtime/market-street';
 import type { ShellActions, ShellModel } from './types';
 
 /** One counter per venue: eat in now, pack a portion, or buy a cup for the backpack. */
@@ -18,6 +20,7 @@ const props = defineProps<{ model: ShellModel; actions: ShellActions; receipt: R
 const emit = defineEmits<{ receipt: [receipt: ReceiptContent | null]; dismiss: [] }>();
 
 const status = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
+const market = computed(() => props.model.state.locationId === marketStreet.id);
 const margo = computed(() => atMargoCafe(props.model.state));
 const venue = computed(() => margo.value ? '玛格咖啡馆'
   : status.value?.label ?? locations.find(place => place.id === props.model.state.locationId)?.name ?? '点单');
@@ -95,18 +98,18 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     </section>
 
     <section v-if="dishes.length" class="food-counter-section" data-counter-menu aria-labelledby="food-counter-dishes">
-      <header><h3 id="food-counter-dishes">{{ cups.length ? '店内现点' : '菜单' }}</h3><p>坐下享用会当场结算。能打包的品项可另付包装费，带走后再用。</p></header>
+      <header><h3 id="food-counter-dishes">{{ cups.length ? '店内现点' : '菜单' }}</h3><p>{{ market ? '摊位供应小份咸食、甜点和饮品，都是现点现吃。' : '坐下享用会当场结算。能打包的品项可另付包装费，带走后再用。' }}</p></header>
       <ul class="food-counter-list">
         <li v-for="{ service, quote, takeaway, effects, name } in dishes" :key="service.id" class="food-counter-item" :data-counter-item="service.id">
           <div class="food-counter-item-head"><h4>{{ name }}</h4><strong>¥{{ formatGameNumber(service.price) }}</strong></div>
-          <p class="food-counter-desc">{{ service.description }}</p>
+          <p class="food-counter-desc"><template v-if="marketSnackKinds.has(service.id)">{{ marketSnackKinds.get(service.id) }} · </template>{{ service.description }}</p>
           <p v-if="!quote.blockedReason" class="food-counter-effects" data-counter-preview>
             <template v-for="(effect, index) in effects" :key="effect.key"><span :class="{ harmful: effect.harmful }">{{ effect.key === 'foodEnergy' ? '热量' : effect.label }} {{ signedServiceEffect(effect.value) }}{{ effect.unit }}</span><template v-if="index < effects.length - 1"> · </template></template>
           </p>
           <p v-else class="food-counter-blocked">{{ quote.blockedReason }}</p>
           <div class="food-counter-actions">
             <button type="button" class="food-counter-dine" :data-counter-dine="service.id" :disabled="model.busy || !!quote.blockedReason" @click="dine(service.id)">
-              <span>坐下享用</span><small>¥{{ formatGameNumber(quote.price) }} · {{ quote.minutes }} 分钟</small>
+              <span>{{ market ? '现场享用' : '坐下享用' }}</span><small>¥{{ formatGameNumber(quote.price) }} · {{ quote.minutes }} 分钟</small>
             </button>
             <button v-if="takeaway.item" type="button" class="food-counter-pack" :data-counter-pack="service.id" :disabled="model.busy || !!takeaway.blockedReason" :title="takeaway.blockedReason ?? undefined" @click="pack(service.id)">
               <span>打包带走</span><small>¥{{ formatGameNumber(takeaway.totalPrice) }} · 含包装 ¥{{ PACKAGING_FEE }}</small>

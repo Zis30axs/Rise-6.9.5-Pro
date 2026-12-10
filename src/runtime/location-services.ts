@@ -2,6 +2,7 @@ import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { asukayamaPark } from './asukayama';
 import { marketStreet } from './market-street';
+import { marketSnackKinds, marketSnacks } from './market-snacks';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { advancePlayerNutrition, getServiceTakeawayItem, INVENTORY_ITEM_LIMIT, MAX_PURCHASE_QUANTITY, PACKAGING_FEE } from './convenience-store';
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
@@ -201,6 +202,10 @@ const effects = (changes: Partial<LocationServiceEffects>): Readonly<LocationSer
 
 /** One action pays, spends time, and consumes the service; no inventory is created. */
 const authoredLocationServices: readonly LocationService[] = Object.freeze([
+  ...marketSnacks.map(dish => ({
+    id: dish.id, locationIds: [marketStreet.id], label: `${dish.kind === '饮品' ? '喝' : '吃'}${dish.name}`,
+    description: dish.description, price: dish.price, minutes: dish.minutes, effects: effects(dish.effects),
+  })),
   { id: PRO200_CLAIM_SERVICE_ID, locationIds: ['california-openai'], label: '领取 Pro200 凭证', description: '在访客登记台领取一张 Pro200 收藏券。每人每七日限领一张。', minutes: 15, price: 0, effects: effects({ energy: -1, morale: 3 }) },
   { id: PRO200_RESELL_SERVICE_ID, locationIds: ['california-market'], label: '出售 Pro200 凭证', description: '将背包中的一张 Pro200 收藏券出售给收藏品商人。', minutes: 20, price: 0, payout: PRO200_RESALE_YEN, effects: effects({ energy: -2, morale: 5 }) },
   { id: 'apple-park-ar-model', locationIds: ['apple-park'], label: '用平板探索园区模型',
@@ -389,9 +394,9 @@ export function getLocationServices(state: Pick<WorldState, 'locationId' | 'inte
     && (!service.majorId || state.academics?.majorId === service.majorId));
 }
 
-/** Packable counter dishes replace the duplicate standalone shortcut. Dine-only dishes keep it. */
+/** Market snacks and packable dishes use the counter only; some other dine-only dishes keep their shortcut. */
 export function isCounterService(serviceId: string): boolean {
-  return getServiceTakeawayItem(serviceId) !== null;
+  return marketSnackKinds.has(serviceId) || getServiceTakeawayItem(serviceId) !== null;
 }
 export function getCounterServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   return getLocationServices(state).filter(service => service.counterDineOnly || isCounterService(service.id));
