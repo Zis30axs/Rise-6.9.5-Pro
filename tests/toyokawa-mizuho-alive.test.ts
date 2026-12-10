@@ -8,12 +8,12 @@ import { createInitialState, parseState, reduceState } from '../src/runtime/mode
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { stageAutonomousSms, autonomousSmsContext } from '../src/runtime/autonomous-sms';
 
-describe('丰川瑞穗存活世界线', () => {
+describe('丰川瑞穗家庭与日常设定', () => {
   it('preserves the canonical identity and rewrites each Toyokawa history', () => {
     const mother = background.entries.find(e => e.name === '丰川瑞穗')!;
     expect(mother.extensions.personId).toBe('toyokawa-mizuho');
     expect(mother.extensions.networkAccount).toBe(false);
-    expect(mother.extensions.publicProfile).toContain('始终在世');
+    expect(mother.extensions.publicProfile).toContain('丰川文化财团理事');
     expect(mother.content).toContain('住在目白台的瑞穗公寓');
     expect(mother.content).not.toMatch(/(?:住址|住所|住处).{0,4}(?:暂定|未定)/);
     for (const name of ['丰川清告', '丰川定治', '丰川瑞穗']) {
@@ -21,7 +21,7 @@ describe('丰川瑞穗存活世界线', () => {
       expect(text).toContain('瑞穗');
       expect(text).not.toMatch(/瑞穗病逝|瑞穗已故/);
     }
-    expect(canon.entries.find(e => e.name === '丰川祥子')!.content).toContain('母亲瑞穗始终在世');
+    expect(canon.entries.find(e => e.name === '丰川祥子')!.content).toContain('母亲瑞穗因定治施压未能随父女同行');
     expect(arcs.entries.find(e => e.name.includes('CRYCHIC 的盛夏'))!.content).toContain('没有跟随');
   });
 
