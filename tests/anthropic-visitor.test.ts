@@ -101,7 +101,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
       expect(getPurchaseQuote(state, itemId).blockedReason).toBeTruthy();
       expect(getUseItemQuote({ ...state, inventory: [{ itemId, quantity: 1 }] }, itemId).blockedReason).toBe('这件珍藏可以留作纪念。');
     }
-    expect(anthropicWorldbook.entries).toHaveLength(2);
+    expect(anthropicWorldbook.entries.map(row => row.name)).toEqual(['第二神秘人物与三张凭证']);
     for (const row of anthropicWorldbook.entries) {
       expect(row.constant).toBe(false);
       expect(row.enabled).toBe(true);
