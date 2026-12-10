@@ -505,7 +505,7 @@ export function selectSceneRoster<T extends ScenePerson>(
   );
 }
 
-export const SCENE_POPULATION_INSTRUCTIONS = '【现场人物】scene.nearbyPeople 与当前地点的沙盘及地点人物列表共用实际在场名册，按已登记人物在前、随机行人在后的次序提供。此处列出的角色与路人均处于同一地点或同一房间（canTalk=true），可直接当面交谈与互动；优先承接这些人物和 scene.encounter，随机路人只作补充，不得替换、重命名或重复生成已有身份。knownToPlayer=false 表示主角尚不认识对方，不得凭空写出其姓名、私人经历或秘密，也不能未经当面交换就默认已加好友。跨区地图上显示的其他地点熟人或另一主角、其他房间、已离开或仍在路上的人，不得凭地图查看、联系人列表或历史正文判定此刻在场；地图浏览、筛选或标签收起不改变实际位置与知情。';
+export const SCENE_POPULATION_INSTRUCTIONS = '【现场人物】scene.nearbyPeople 是按当前日常位置生成的默认现场名单，scene.encounter 记录实际遭遇。正文可安排同城人物合理临时到场，并通过 talk 记录。knownToPlayer=false 表示尚未认识；人物知识来自亲历和交流，地图浏览不改变位置。';
 
 function relationshipOf(person: { id: string; contactId: string | null }, contacts: readonly CharacterContact[]) {
   const contact = contacts.find(row => row.id === person.contactId || row.id === person.id || row.sourcePersonId === person.id);

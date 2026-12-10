@@ -108,12 +108,12 @@ export function affinityPersonaPrompt(
   const sections = [];
   if (selected.size) sections.push(
     '\n【本轮好感分阶段人设】',
-    `以下条目用于面对${protagonistNames[viewpoint]}时的称呼、语气和相处。人物身份、家庭关系、已存关系与真实经历优先。恋人称呼、亲密行为和共同经历只在世界书或存档已有相应前提、本轮场景与双方意愿也允许时采用。从知心档起可以主动追求、告白，无需玩家先开口；告白例句只供角色确实动心并选择开口时参考，平日仍按原有关系相处。告白后留给玩家接受、拒绝或暂缓，等候期间不催问，遭拒后依其性格相处。已交往者延续既有约定。学籍、现职和住址逐人参照当前档案。地点举例不能替代当前存档位置或确定现职，风堇在东京任职于街区全科诊所。举例不代表已经发生、在场或知情。正文省略分数与机制。`,
+    `以下条目描述面对${protagonistNames[viewpoint]}时的称呼、语气和相处倾向。人物情感与关系随性格、双方意愿及实际剧情发展，沿用已存关系与真实经历。正文自然呈现人物，不显示分数或机制。`,
     ...selected.values(),
   );
   if (locationNotes.size) sections.push(
     '\n【当前地点的互动】',
-    '以下只供本轮在场人物参考。按实际进行的活动、当下意愿和已发生的细节选择反应。日历中的活动仍须本轮实际参加。按这个人物当前的学籍、班次和到访缘由写校园、工作与私宅。提到、回忆、拒绝出游或仅到场时不结算好感。真实互动发生后，按文字所示方向和幅度使用既有 relationship 行动，同一件事只结算一次，主角送出已有物品用 gift。收到地点礼物按本轮 sceneGiftOffers 使用 receive_scene_gift，睦的小黄瓜单独按 npcGiftOpportunity 处理。天色、物品、班次、家人或恋人身份仍以当前场景和存档为准。',
+    '按本轮实际互动、人物性格及意愿参考以下地点反应，使用 relationship 记录好感变化，gift 记录主动赠礼，receive_scene_gift 记录实际收到的地点礼物。',
     ...locationNotes.values(),
   );
   if (offers.length) sections.push(
@@ -124,4 +124,4 @@ export function affinityPersonaPrompt(
   return sections.join('\n\n');
 }
 
-export const CONFESSION_INSTRUCTION = '好感和交往各自记录。从知心档起，NPC 可以按自身意愿主动追求、告白。若本轮当面、通话或真实来信向玩家表明心意，用 {"type":"confession","npcId":"联系人ID","outcome":"pending","quote":"该角色对白或来信中的完整告白原话"} 记录。若玩家明确回答已收到的告白，outcome 用 dating 或 declined，quote 原样复制玩家本轮完整输入，依整段语义判断答复，不能截取否定句中的肯定字眼；推迟或沉默保留 pending。本轮文字若只续写、犹豫、提问、假设或转述，一律保留待答复。模拟或回忆中的告白不登记。家人、孩子及师生医患按实际关系演绎，工作上的关怀不能算告白；不能替玩家答应，也不能把其他主角的关系套到本视角。';
+export const CONFESSION_INSTRUCTION = '好感和交往分别记录。知心档及以上，本轮真实表明心意时提交 {"type":"confession","npcId":"联系人ID","outcome":"pending","quote":"该角色告白原话"}。玩家明确答复待回应的告白时 outcome 为 dating 或 declined，quote 使用玩家本轮完整输入；犹豫、推迟或未答复保持 pending。按人物实际关系与双方意愿发展。';

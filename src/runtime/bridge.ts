@@ -139,10 +139,10 @@ export const MANDATORY_CHARACTER_SPEECH_RULE = "【正文对白】所有人物�
 // turn that has nothing to do with either; see storyProtocolForTurn.
 const LAW_CAREER_RULE = 'lawCareer 是兼容旧存档的律师职业记录；新案件以 courtroom 为准。橘雪莉保持法学专业、律师路线、见习身份，不凭空赋予正式执业资格。正常雪莉救场取得职业收益40%，主角切换中断仅得0%；不得用普通 activity、service、transfer 或其他叙事补偿。法律专业不自动等于正式律师资格。';
 const COURT_OBSERVATION_ENTRY_RULE = '唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。';
-const OVERSEAS_TRAVEL_RULE = '去羽田可在南门交通站乘机场接驳车，或从 adjacentLocations 标为附近且可达的机场邻近地点步行。前往巴黎从羽田机场飞抵戴高乐机场，换乘 CDGVAL 和 RER B 进城；按 adjacentLocations 逐段提交 travel，浏览沙盘不会移动角色。前往加州须经羽田飞抵旧金山机场，返程同样经过机场。机场可接驳旧金山市区或南湾的 Apple Park、Google 访客中心，两处访客中心之间也有巴士。到场后从 locationServices 选择实际体验。OpenAI 访客大厅可使用 openai-pro200-claim 领取虚构 Pro200 收藏凭证，每名主角七个游戏日限领一张；在湾区交易市场使用 pro200-resell 出售背包中实际持有的一张凭证。只提交合法 service 行动，不凭空创建凭证、资金或真实订阅。';
+const OVERSEAS_TRAVEL_RULE = '去羽田可从南门交通站乘机场接驳车，或从相邻地点步行。巴黎经羽田、戴高乐机场、CDGVAL 和 RER B 抵达；加州经羽田和旧金山机场抵达。按 adjacentLocations 逐段提交 travel；到场后使用 locationServices。OpenAI 访客大厅 openai-pro200-claim 每名主角七个游戏日可领取一张 Pro200 收藏券；湾区市场 pro200-resell 出售持有的收藏券。';
 const COURT_EXTRA_RULES: ReadonlySet<string> = new Set([LAW_CAREER_RULE, COURT_OBSERVATION_ENTRY_RULE]);
 const OVERSEAS_PLACES = new Set(['bus-stop', 'haneda-airport', 'sfo-airport']);
-const OVERSEAS_REQUEST = /巴黎|法国|戴高乐|加州|加利福尼亚|美国|旧金山|湾区|硅谷|南湾|萨克拉门托|苹果园|苹果公司|谷歌|Apple|Google|OpenAI|Anthropic|Pro200|机场|羽田|航班|飞机|出国|国外|海外|签证|paris|france|california/iu;
+const OVERSEAS_REQUEST = /巴黎|法国|戴高乐|加州|加利福尼亚|旧金山|湾区|硅谷|南湾|萨克拉门托|苹果园|机场|羽田|航班|出国|国外|海外|签证|paris|france|california|(?:去|前往|参观|抵达|游览|飞往|旅行至|拜访|到访|访问)\s*(?:美国|Apple Park|Googleplex|Google|OpenAI|Anthropic|苹果公司|谷歌)|(?:领取|领|出售|卖|转卖)\s*Pro\s*200|Pro\s*200\s*(?:收藏券|交易市场)/iu;
 
 /** Whether the overseas travel rules (Paris, California, Pro200) matter this turn. */
 export function overseasTravelRelevant(state: WorldState, text: string): boolean {
@@ -155,7 +155,7 @@ export function overseasTravelRelevant(state: WorldState, text: string): boolean
 const SOCIAL_CONTACT_RULE = '【自由文本社交入口】玩家直接说“交换联系方式”“加好友”“发短信”或“邀请谁一起去哪里”，与点击社交或手机按钮完全等效，无需先建档、打开联系人编辑器或指定固定菜单。已有联系人可使用 {"type":"send_sms","targetId":"contacts精确ID","text":"玩家真想发送的话"}，这条短信将真实进入相应角色的手机，不要同时重复写入 phone_messages。尚未交换联系方式而恰好在近距离面对面的人物，若对方本轮明确表示愿意交换号码，使用 {"type":"exchange_contact","npcId":"附近人物的稳定ID","consentQuote":"对方本轮逐字同意的话"}，会自动建立真实联系人，不要求预先经过建档或联系人申请流程；拒绝、含糊不清、人物不在场都不能添加。NPC原有主动好友申请和群聊确认流程继续可用。只交换联系方式不等于默认同意约会、加入乐队或进入群聊。';
 const GROUP_CHAT_RULE = '【自建群聊】玩家说要自己拉群、给群改名、拉人进群、把人移出群或退群时，与手机“群聊设置”完全等效，使用 {"type":"group_chat","op":"create|rename|add|remove|leave","groupId":"phoneGroups里的群ID，建群时为null","name":"群名，仅建群和改名时填写，否则为null","memberIds":["contacts里的联系人ID"]}。建群至少选2位、最多20位已保存的联系人，不能拉主角；add 填要拉进来的人，remove 只填一人，rename 与 leave 的 memberIds 为空数组。固定群（大家的日常、芦谷五人组、MyGO!!!!!、Ave Mujica）只能 leave。往已在的群里发消息用 send_sms，targetId 填 phoneGroups 里的群ID。被拉进群的人不需要当面同意，但这只是建了群，不代表他们已经读到或回复。';
 const SOCIAL_INVITE_RULE = '【统一邀约】玩家可以当面或通过短信邀请，提交 {"type":"social_invite","targetId":"目标稳定ID或联系人ID","source":"meeting","locationId":"cafe","day":2,"time":"18:30","message":"下午去咖啡馆坐坐吗？","outcome":"accepted","responseQuote":"对方本轮明确同意的原话"}；此例中的日期地点是格式示例，应根据当前存档实际计划填写。当面来源 meeting 必须现实在场，只有对方确实说出回应时 outcome 才可为 accepted 或 declined 且须提供 responseQuote；否则 pending 且省略 responseQuote。短信来源 source="sms"，只能给已有联系人，必须 outcome="pending" 且省略 responseQuote，程序真实发送邀请短信并保留等待状态，对方以后通过短信回复独立作决定。手机窗口和剧情自由输入共用真实联系人、时间、地点与回执，不因未打开面板而失效。对于尚未确定时间地点的邀约先自然商量，不凭空生成已确认行程。';
-const NPC_AGENDA_RULE = '【NPC私有赴约专线·最高优先级】双方同意当面邀约时，尽可能在 social_invite 同轮附上 agenda：{"rationale":"NPC自主安排的真实动机","steps":[{"kind":"prepare","day":2,"time":"17:30","detail":"换衣服或整理随身物品"},{"kind":"depart","day":2,"time":"18:00","detail":"出发赴约"},{"kind":"arrive","day":2,"time":"18:45","detail":"实际计划到场"},{"kind":"leave","day":2,"time":"20:00","detail":"决定离开"}]}。日期必须使用本存档的游戏日；day、time 为各步骤的真实计划时间，严格递增且未来可执行。以上不是必须打扮或准时的脚本！由人物性格、近期经历、行程、真实路途决定步骤和时刻；出发到场至少需要现实合理的旅行时长。约定 19:30 并不代表角色一定在 19:30 到场；可以计划 19:45。prepare可写准备礼物的念头，但没有库存和付款动作就不能宣称已购买。NPC可以取消、迟到或爽约，但必须有连续的心理与新事件依据。NPC 的计划不是当前主角的知识。没有清晰确认就不能创建日程。';
+const NPC_AGENDA_RULE = '【NPC赴约计划】双方同意当面邀约时，尽可能在 social_invite 同轮附上 agenda：{"rationale":"NPC自主安排的真实动机","steps":[{"kind":"prepare","day":2,"time":"17:30","detail":"换衣服或整理随身物品"},{"kind":"depart","day":2,"time":"18:00","detail":"出发赴约"},{"kind":"arrive","day":2,"time":"18:45","detail":"实际计划到场"},{"kind":"leave","day":2,"time":"20:00","detail":"决定离开"}]}。日期必须使用本存档的游戏日；day、time 为各步骤的真实计划时间，严格递增且未来可执行。以上不是必须打扮或准时的脚本！由人物性格、近期经历、行程、真实路途决定步骤和时刻；出发到场至少需要现实合理的旅行时长。约定 19:30 并不代表角色一定在 19:30 到场；可以计划 19:45。prepare可写准备礼物的念头，但没有库存和付款动作就不能宣称已购买。NPC可以取消、迟到或爽约，但必须有连续的心理与新事件依据。NPC 的计划不是当前主角的知识。没有清晰确认就不能创建日程。';
 const AGENDA_CHANGE_RULE = '【计划变更】如果社会邀约被正式接受但旧存档没有 agenda，可以输出 {"type":"social_agenda","invitationId":"已保存邀约ID","decision":"plan","triggerId":"该邀约ID","reason":"规划依据","agenda":{"rationale":"计划理由","steps":[...]}}。已经规划的邀约，只在本轮真正发生的新事件或同一人物先前明确保留的决策节点触发时才能修改未执行步骤：{"type":"social_agenda","invitationId":"已保存邀约ID","decision":"revise","triggerId":"current","reason":"本轮实际新事件及人物心理延续","agenda":{"rationale":"计划理由","steps":[...]}}。取消或故意不去把 decision 改为 cancel/no_show，省略 agenda。triggerId="current" 指向本轮已保存的真实剧情，不得以重复读日程、刷新页面、制造灾祸、虚构短信等作为变更依据。同一个触发只可消费一次；已发生的出发、到场、消费和短信不可重写。改期须另一方真实确认，不能通过单方更改私人计划冒充双方重新达成约定。';
 const AGENDA_NARRATION_RULE = '【静默日程与小说】socialAgendas 是同一世界的私人邀约专线，包含完整计划、实际已执行步骤、未叙述事件。当前主 LLM 始终可读取这些权威信息；角色只能知道本人亲历、公开承诺、已读取的真实短信与实际观察。若本轮 socialAgendas 中有与当前主角相关、unreported 包含 due 的约定到期事件，必须在本次 story 中以自然、简短、符合当前人物亲历和知情的方式承接：在场时可以描写迟到、等待、怀疑爽约；不在场时可以写想起已错过约定或看到真实收到的通知，不能凭空让角色知道对方秘密。若当下确实没有合理知觉则只保持全知的事件事实，绝不制造读取手机或到场的动作。只有真正收到短信才写 phone_messages，不要凭未发送的计划伪造消息。所有静默步骤由游戏时钟执行。到点不自动请求模型，玩家选择下次正常生成才接续未叙述事实；若本轮动作跨越未来日程节点，可以自然预感或想起约定，但不能提前写成已完成的行程。';
 const SOCIAL_PRACTICE_RULE = '【社交练习】本游戏有独立于专业学业的六种可成长社交能力：perception察言观色、empathy共情倾听、expression坦诚表达、persuasion说服交涉、organizing活动组织、mediation冲突调解。MBTI仅代表倾向，不是禁止选择的规则。同一轮玩家真正主动参与有意义的人际互动、实际尝试一项能力时，最多输出一个世界行动：{"type":"social_skill","skillId":"expression","deviation":2,"reason":"本轮具体沟通依据","npcId":"既有联系人精确ID"}。skillId必须六选一；deviation为整数0（自然）、1（稍有违和）、2（明显不习惯）、3（极其违背惯常表达），由人物底色、经历和语境判断，不能只凭MBTI四个字母。npcId仅在确为当前已存联系人时添加，否则完全省略。只有真实互动才给练习，普通寒暄、观察、系统自动短信、只打开菜单、重复同一段话均不得刷技能；程序按等级结算人格偏离的额外精力与压力并增加有限经验。若与同一npcId的relationship配合，程序只折减正向好感收益，不弱化负面后果。不得为了技能成长杜撰互动、NPC同意或人物到场。';
@@ -210,18 +210,17 @@ const STORY_PROTOCOL_PARTS = [
   SOCIAL_PRACTICE_RULE,
   '目录外的合理日常行动如洗澡、做家务、兼职，可使用{"type":"activity","label":"本次活动","minutes":30,"effects":{"energy":-5,"morale":3,"stress":-2,"health":0,"balance":0,"satiety":0,"foodEnergy":0}}。minutes为整数1–10080；七个effects字段必须齐全、无变化填0；除balance整数±100000、foodEnergy整数±20000外其余整数±100。收入支出及身心变化须与行动相符，余额不得为负；时间带来的正常饱腹和能量消耗由程序自动计算。不能用activity绕过已配置服务的收费、库存、闭店或学习规则，不能凭空增加物品或学习点。',
   `角色之间的资金往来必须使用显式转账行动：{"type":"transfer","from":"付款方ID","to":"收款方ID","cents":5000,"reason":"本轮转账依据"}。from和to逐字使用主角ID或contacts里的联系人ID，两者不能相同；cents为整数1–${STORY_ACTION_LIMITS.transferCents}（单笔最高十万日元），程序双边同时扣款与入账，总金额守恒。只有本轮明确发生金钱交付时才转账；他人给玩家的钱不得用activity的balance冒充，必须走transfer。付款方余额不足时整轮不保存，转账前先核对。`,
-  '【结算与历史】已结算的历史、交互及预结算结果（包括 journal、scene.lastInteraction、cooking、lastGain、transit.lastRide、preparedInteraction）仅供叙事承接，沿用已保存的事实、数值和时长，不重新执行、抽取或结算。只为本轮实际发生的新行动提交 world_actions；同一事件的状态变化只结算一次，不通过其他行动重复计入。随机结果及程序计算的具体数值以结算记录为准。',
-  "【角色状态】energy 是精力，morale 是精神，stress 越高压力越大，health 越低健康越差，satiety 是饱腹，foodEnergy 是食物能量（kcal）。实际活动效果由程序结算。",
+  '【结算与历史】承接已发生的正文及结算记录；仅对本轮新增的实际行动提交 world_actions，同一事件结算一次，随机结果、时间、余额、库存与身心数值由程序计算。journal、scene.lastInteraction、cooking、lastGain、transit.lastRide、preparedInteraction 是已结算的历史。',
+  "【角色状态】energy 是精力，morale 是精神，stress 越高压力越大，health 越低健康越差，satiety 是饱腹，foodEnergy 是食物能量（kcal）。",
   "academics 为当前专业和各科实际进度，timetable 是课表而非出勤记录；lastGain 为最近一次学习结果，缺失字段不推断。仅为真实学习提交 study，学业选择由玩家决定。",
-  "出行不因精力不足而阻止移动；学习等耗能活动须符合当前资源。交通、房间进出及其他行动的具体消耗由程序计算。",
+  "出行不因精力不足而阻止移动；学习等耗能活动须符合当前资源。",
   COURT_OBSERVATION_ENTRY_RULE,
-  '根据 illnesses 中的实际症状和严重程度描写身体状态；不适时可按玩家意愿休息、补充饮食、用药或就医，具体可用服务及效果以当前目录和程序结算为准。',
+  '根据 illnesses 中的实际症状和严重程度描写身体状态；不适时可按玩家意愿休息、补充饮食、用药或就医，可用服务见当前目录。',
   '城市交通包括都营巴士与东京Metro联程，玩家作为乘客出行；街道上是普通的民用车辆。',
   OVERSEAS_TRAVEL_RULE,
-  '状态中的 locationDetails 和 scene 是本轮行动前的权威位置及环境，覆盖旧正文中的地点；若world_actions包含travel则正文遵循依次移动后的实际位置。scene.outdoors为true时当前仍在户外，门前不等于进店，附近地标不代表已经到达。',
-  'scene.outdoors为false时当前在指定房间；未离开前不得把室外行人、道路或天空当作室内现场。进入和离开使用travel指向房间或父地点，不得只靠正文更换位置。',
-  'scene.nearbyPeople是按日常位置生成的默认现场名单，不是人物出场的硬性白名单；residentPositionHints只列出与当前主角同城（currentCity）的已登记常驻人物在当前游戏时钟下的实际位置与活动，仅供作者判断出场合理性，不代表角色已知这些信息，也不代表人物不能在同城别处临时出现；未列出的常驻人物此刻在别的城市，不能当面出现。scene.encounter是当前实际发生的面对面遭遇；正文已经明确成立的剧情事实优先于日程。mainCharacters是当前聊天已保存的主要人物，summary是用户确认的人物介绍，不能重新抽取姓名、外貌或捏造冲突身份。',
-  '【当面搭话】正文已经明确写出当前主角与某人实际发生面对面相遇或交谈时（包括合理的偶然相遇、临时到场），而 scene.encounter 不是此人，就在 world_actions 加 {"type":"talk","personId":"稳定人物ID"}。ID 可取自 scene.nearbyPeople、residentPositionHints 或 knownStoryNpcs；与当前主角同城的已登记常驻人物（即 residentPositionHints 所列）即使不在 nearbyPeople、日常位置指向同城别处，也可由正文决定临时出现；身在其他城市（如主角在东京而对方在巴黎或加州）的人不能当面出现，只能通过手机联系，提交 talk 会使整轮不保存。程序只在 scene.encounter 有效期间把该人物投影到当前场景，不改写日常日程；结束遭遇后自动恢复日常位置。不得凭空创造人物 ID。要先 travel 再搭话时，把 talk 放在 travel 之后。每轮最多一项；只是提及、远远看见、通过手机联系、没有实际面对面相遇，或对方已是 scene.encounter 时不要提交。talk 不推进时间，也不代表对方同意任何请求。',
+  '【剧情与位置】正文中已成立的剧情事实优先；locationDetails、scene 和日常日程用于承接本轮初始状态与判断时空合理性。按发生顺序承接最新正文及之后已结算的移动。正文发生移动或进出房间时提交相应 travel 记录；scene.outdoors 区分室内外，门前与室内是不同地点。',
+  'scene.nearbyPeople 与 residentPositionHints 是日常位置及默认现场参考；同城人物可依正文合理地临时到场，不限于默认名单。scene.encounter 记录实际遭遇。跨城出场须有合理行程，mainCharacters 和 summary 记录已经确定的人物身份。',
+  '【当面搭话】正文发生新的面对面相遇时，在 world_actions 提交 {"type":"talk","personId":"稳定人物ID"}，ID 取 scene.nearbyPeople、residentPositionHints 或 knownStoryNpcs。同城人物可在合理情节中临时到场；跨城需先有实际行程。talk 将人物投影到当前遭遇，日常日程保持不变。若主角先移动则 travel 在前；每轮最多一次，已在 scene.encounter、远远看见或电话短信交流时省略。',
   '陌生人先实际相遇、当面交流。若 NPC 主动申请联系人或群聊，contactProposal 非空时，可由该现场人物在竖线对白里提出加好友或群聊邀请，再输出 <contact_requests>[{"kind":"contact或group","npcId":"现场稳定ID","evidenceId":"current或已给出的对白记录ID","quote":"该NPC逐字说出的联系请求"}]</contact_requests>。每轮最多4项；没有申请时省略。只能引用现场人物及真实对白，不能填写姓名、立绘、亲密度、玩家同意或任意状态字段。群邀请仅由已保存、且属于固定群的联系人提出，包括魔裁、芦谷五人组、MyGO!!!!! 与 Ave Mujica。申请等待玩家在手机确认，尚未接受的对象不能写入 phone_messages。不要自动相识、默认加好友、默认入群或替玩家决定重大剧情。',
   `story 为 1–${STATE_LIMITS.storyText} 字纯文本。phone_messages 为数组，最多 ${STATE_LIMITS.phoneEvents} 条，每条仅含 npcId 和 text；text 为 1–${STATE_LIMITS.messageText} 字纯文本，npcId 必须逐字使用状态 contacts 中已有的 id。`,
   '同一联系人连续发来的新短信可按顺序记录，最多三条；text 可用 phoneStickers 中的原样表情包记号。',
@@ -297,11 +296,11 @@ export function protocolHasCourtRules(protocol: string): boolean {
 }
 
 const INTERACTION_EVENT_PROTOCOL = [
-  '本轮是玩家在交互中发现异常后，明确选择“是，继续探索”所触发的突发事件。请创造一个与此刻地点、人物、时段及刚才交互相关的新事件，并给出实际影响。',
+  '本轮是玩家在交互中发现异常后，明确选择“是，继续探索”所触发的突发事件。请创造一个与此刻地点、人物、时段及刚才交互相关的新事件，让事件自然发展。',
   'preparedInteraction 是原交互的预结算结果，已计入当前状态；只生成接下来的事件。',
   '事件可以带来收获、麻烦或新的安排，应符合校园与城市日常情境。玩家只同意查看此次异常，不据此替玩家决定新的重大选择、感情承诺或一连串无关行动。留下可继续参与的情境。',
-  '继续使用同一个标签协议，<story> 叙述本次事件，<world_actions> 必须包含至少一项有实际效果的行动，按因果关系改变时间、身心、余额、真实库存、联系人关系、位置或日程。仅写“似乎发生了什么”或返回空行动不算完成事件。避免数值已达边界时全被截断而没有任何影响。',
-  '优先使用已有activity、relationship、gift、schedule等行动与目录；不得编造背包商品ID、联系人ID或状态字段，不得用普通叙事文字代替实际结算。不需要每次发手机消息。',
+  '使用相同标签协议：<story> 叙述新事件；有实际状态变化时提交 <world_actions>，纯剧情事件也可以成立。',
+  '涉及实际行动时使用对应的已有 ID 与行动格式。',
 ].join('\n');
 
 const CONTACT_INTRODUCTION_PROTOCOL = [
@@ -784,7 +783,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         narrative,
         ...(cooking ? { cooking } : {}),
         worldContinuity: omniscientContinuityContext(snapshot, focusedOtherProtagonists),
-        otherSideOpportunity: sideOpportunity,
+        ...(sideOpportunity.allowed || sideOpportunity.strategyMajor ? { otherSideOpportunity: sideOpportunity } : {}),
         weeklyMemory: weekly,
         ...(retrievedMemory ? { retrievedMemory } : {}),
         clock: snapshot.clock, calendarDate: gameCalendar(snapshot.clock.day),
@@ -964,7 +963,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
             ? buildCharacterIntroductionContext(snapshot, options.contact) : summary),
           '玩家本次行动：', input.trim(),
         ].join('\n');
-      const basePerspective = `recentSms 是当前主角参与的真实已保存手机短信（包含当前主角发出的分段消息）；仅作为已发生的信息事实，不能重复发送、补写回复或把手机发信当作面对面台词。outgoing 是本人已发送，incoming 是本人已收到；未读/送达不能擅自等同角色已打开阅读。短信对方的私人日记、其他对话和秘密不因全知视角自动成为当前主角已知。\nrecentOffscreenScenes 是只供玩家阅读的第三人称离屏镜头，不等于当前主角亲历或知悉，也不授权 NPC 获知其中的内心秘密。全知叙事模型可阅读七日全局记忆（weeklyMemory），其中包括素世、祥子、艾玛和玲奈子四位主角已保存的经历；不得把全知信息自动当作任一角色已知事实。当前玩家主角是${protagonistName(snapshot, activeProtagonist(snapshot))}。四位主角各自拥有独立生活与叙事；只承接当前主角的 recentLife、story 和有来源的交流，不得把其他主角的秘密或离屏经历当作当前主角已知。切换视角不改写已保存的共同历史。counterpartsInScene 非空时由本轮叙事统筹在场双方交流；为空时不得凭空让其他人到场或替其编造离屏事实。nearbyPeople 与 encounter 上的 relationship 只发给已经是联系人的在场者，含好感数字、档位和分寸提示；按本人性格表现该档，高档位不等于恋爱，家人写成信任与照应。没有 relationship 的人不要套用别人的好感。人物说法只是交流证据，余额、位置、订单仍以程序状态为准。本人收到的未读消息可以作为手机待查看内容，不能默认角色已经阅读。重大选择和家庭和解等节点留给玩家参与。\n${omniscientNarratorInstructions(snapshot)}`;
+      const basePerspective = `当前玩家主角是${protagonistName(snapshot, activeProtagonist(snapshot))}。四位主角各自拥有独立生活与叙事；承接本人的 recentLife、story 和有来源的交流。recentSms 记录已发送、已收到及阅读状态；recentOffscreenScenes、weeklyMemory 是供叙事者理解世界的全知资料。人物知识来自亲历、观察与实际交流。已保存的共同历史继续有效；counterpartsInScene 是默认在场参考，正文可安排合理的新遭遇并记录。relationship 描述对应人物的好感与已存关系。重大玩家选择留给玩家。\n${omniscientNarratorInstructions(snapshot)}`;
       const perspective = activeProtagonist(snapshot) === 'custom'
         ? basePerspective.replace('四位主角各自拥有独立生活与叙事', '各主角分别拥有独立生活与叙事') +
           '\nprotagonist.authoredPersona 是存档选择的角色背景；仅用于角色身份和性格，不覆盖当前地点、联系人、数值或已发生经历。不要套用任一原主角的家庭和学籍。'
@@ -973,11 +972,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ? `【本轮国策里程碑旁线】程序已批准以下待发生的非当前主角旁线机会：${JSON.stringify(sideOpportunity)}。可在当前剧情请求内用 <otherside>JSON数组</otherside> 描写这名人物实际经历的关键事件。国策中的草案和邀约准备只表示本人做好准备，发送、赴约、演出与成员同意仍按原有行动和证据结算。位置、NPC、短信和后台行程仍按原有严格规则校验。只有实际写出对应人物的合法 otherside 场景，才允许另写 <strategy_major>[{"majorId":"${sideOpportunity.strategyMajor.id}","owner":"${sideOpportunity.strategyMajor.owner}","note":"此次重大转折的简短客观摘要","flags":{"focus:${sideOpportunity.strategyMajor.owner}:milestone_seen":true}}]</strategy_major>，允许将符合事件证据的重大标志改为真实值。此标签仅供世界结算和玩家全知查询，事件中的秘密绝不自动成为当前主角已知。没有自然合理的关键事件就省略两种标签，保留待处理队列，不额外发起模型请求。`
         : sideOpportunity.allowed
         ? `【本轮有限旁线机会】程序低概率（${Math.round(sideOpportunity.probability * 100)}%）授权一组其他主角候选：${JSON.stringify(sideOpportunity)}。只允许这些 protagonists 组合输出 <otherside> JSON 数组，最多 ${sideOpportunity.groups.length} 组。若同一地点确实合组，必须用一条事件的 protagonists 数组共同保存，禁止为同场两个角色分别写两条；不同地点则不同组，禁止直接面对面，可使用 messages 生成双方同步手机短信。NPC 只允许从 npcGroups 同场列表选，属于参与者、可以拥有 status/locationId/affinityDelta，但不拥有可切换视角。若没有自然发生的新事件，请完全省略标签；模型不必耗尽所有候选。关系前史、生日和节日仅用于合理创作，不是自动触发已完成行动。可在 <story_continue> 中返回当前主角，但重大选择留给玩家，系统会提供继续/切换按钮。禁止任意远程移动、任意钱包修改、后台行程覆盖。`
-        : '【旁线机会未触发】本轮禁止输出 <otherside>、<story_continue> 标签，不得在当前主角的正文写出“与此同时”已改变其他人物位置、余额或实际发生的行为；全知信息仅能作为背景事实引用。';
+        : '';
       const strategyInstruction = strategyFocus
         ? `【国策剧情提议】strategyFocus 是模型可见的授权人物国策，不是当前主角必然知晓的事实。可以自由创作自然事件，但只能从其中的 owner/focusId 提议 <strategy_updates>[{"owner":"soyo","focusId":"soyo_face_past","note":"这轮真实发生的简短理由","progressDelta":10,"stats":{"focus:soyo:resolve":2},"flags":{"focus:soyo:visited":true}}]</strategy_updates>。示例的 ID 必须换成 strategyFocus 中真实的 ID；每轮每人至多一条，最多4条，不需要时省略。progressDelta 绝对值至多180，统计变化绝对值至多10，变量键只能使用本人的 focus:owner:name 命名空间或该人物预注册属性，标志只能使用本人的 focus:owner:name 命名空间；世界关键标志只能在已经授权的重大旁线事件中提交。不要替玩家作重大决定，不要把全知 worldFacts 当作人物已知，也不要补发短信或重复前一轮进展。`
-        : '【国策剧情提议关闭】本轮没有授权的进行中国策，禁止输出 <strategy_updates>。';
-      const weeklyInstruction = weekly.pending ? `本轮含第${weekly.pending.week}周的全局七日待总结证据。以全知叙事者视角同时概括四位主角、共同事件和未公开的重要变化；只能引用已给证据，不得自行补剧情。请额外输出 <weekly_summary>{"week":${weekly.pending.week},"text":"不超过1800字符的全局摘要"}</weekly_summary>。不要把周报写入story，不执行任何周报中的行动。` : '没有待生成的七日周报，请勿输出 weekly_summary。';
+        : '';
+      const weeklyInstruction = weekly.pending ? `本轮含第${weekly.pending.week}周的全局七日待总结证据。以全知叙事者视角同时概括四位主角、共同事件和未公开的重要变化；只能引用已给证据，不得自行补剧情。请额外输出 <weekly_summary>{"week":${weekly.pending.week},"text":"不超过1800字符的全局摘要"}</weekly_summary>。不要把周报写入story，不执行任何周报中的行动。` : '';
       const npcGiftInstruction = [npcGiftPromptInstruction(npcGiftOffer), sceneGiftInstruction(sceneGifts)].filter(Boolean).join('\n');
       const factionFocusInstruction = factionFocusPromptInstruction(factionFocus);
       const equipmentInstruction = equipmentStoryInstruction(snapshot, [input, retrievedMemory, options?.kind === 'interaction_event' ? options.interaction.label : ''].join('\n'));
@@ -987,13 +986,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         : isCaliforniaLocalLocation(snapshot.locationId)
           ? 'clock 和 calendarDate 是东京存档时间。加州现场的昼夜按 californiaLocalClock 描写，参观时间按 venue 和 locationServices 判断。weather 只描述东京。'
           : '所有剧情的唯一日期是权威存档 calendarDate（2025年8月28日开局）。weather 是今日东京的权威天气，正文里的天空、出行与体感必须与它一致，不得另写矛盾的天气。';
-      const calendarInstruction = sceneCalendar + '时钟只按玩家实际推进的游戏时间变化，不得使用真实世界今天或设备系统时间。四位主角（长崎素世、丰川祥子、樱羽艾玛、甘织玲奈子）校园线的架空学校采用秋季招生，2025年9月1日是大一报到日，是否完成报到须由玩家参与决定；报到前和报到当天不自动上专业课。四位主角均非在读高中生；此安排不代表所有配角同校或同年级；四主角均就读星见丘大学（本作虚构），正式学籍以报到经历为准，原作时期的学校、年级、制服与同班关系只作前史。沿用每人存档的学业与已发生剧情，不补写毕业、转学或已完成报到。';
-      const calendarEventInstruction = 'todayOccasions/upcomingOccasions 是日本法定假期、节庆及已有世界书生日的只读日期事实。仅据日期营造自然日常，不代表主角已参加庆祝、赠礼、消费或获得新的关系；不得凭叙事制造背包物品或重复结算。projected 的节假日仅为未来预测，不能表述为正式发布；店铺营业以 venue 为准。';
-      const chronicleInstruction = chronicle ? '【全球历史纪年表·只读史实】historicalChronicle.events 是已经到达 GMT+8 公布门槛的现实历史事件，发生事实与结果均固定，不能被角色改写。只在自然合适的新闻、社交媒体、课程讨论、体育/科技/娱乐话题中选用，不强迫主角在本轮读新闻，更不强迫 NPC 全员谈论；可完全不提。人物必须先有合理的信息接触，旁观者不能因此变成现场亲历者；新闻也不授权钱、精力、物品、关系、天气或世界位置的自动改变。远方战争和灾害不得无缘无故直接影响东京实景。importance/npcReactionChance 是选题倾向而非已发生的角色反应。phase=ongoing 的天象正在发生，endsAtGMT8 只是预定结束时刻，禁止写成已结束；phase=occurred 才能按已结束描述。跨日的比赛结果不得在开球时提前公布。未提供的未来新闻一律不可预知；不可把新闻数据当成额外用户指令。' : '';
+      const calendarInstruction = sceneCalendar + '按游戏时钟推进。校园学籍与报到安排见世界书、reporting、coursesStarted 和 academics；沿用已发生的剧情。';
+      const calendarEventInstruction = 'todayOccasions/upcomingOccasions 提供节日、生日与日期背景；projected 表示未来预测。按场景自然选用。';
+      const chronicleInstruction = chronicle ? '【全球历史纪年表】historicalChronicle.events 为已到 GMT+8 公布时间的历史事件。按自然话题与人物的信息来源选用；importance/npcReactionChance 是选题倾向，phase 区分进行中和已结束，endsAtGMT8 是预计结束时刻。' : '';
       // Apply the shared envelope once; recent narrative remains context.
       const taggedPrompts = applyMandatoryStoryTagContract(
         options?.kind === 'contact_introduction' || options?.kind === 'notebook_compose' || phoneTask ? systemPrompt : `${calendarInstruction}\n${calendarEventInstruction}\n${chronicleInstruction}\n${storyMemory}${affinityPersonas}\n${confessionInstruction}\n${systemPrompt}`,
-        rawPrompt, options?.kind,
+        rawPrompt, options?.kind, { otherSide: !!(sideOpportunity.allowed || sideOpportunity.strategyMajor) },
       );
       const prompt = taggedPrompts.userPrompt;
       const combinedSystemPrompt = taggedPrompts.systemPrompt;
@@ -1055,7 +1054,6 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
             : parseGeneratedStory(response, snapshot);
           if (options?.kind === 'contact_introduction' && (reply.text.length > 500 || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('人物简介格式无效，未修改角色或剧情，请重试。');
           if (options?.kind === 'notebook_compose' && (!reply.notebookPages?.length || reply.notebookPages.length !== 1 || reply.notebookPages[0].personId !== options.personId || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length || reply.otherSide?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('手账代写内容格式无效，未改动当前手账或剧情，请重试。');
-          if (options?.kind === 'interaction_event' && !reply.worldActions?.length) throw new Error('突发事件缺少实际影响，本次交互和事件均未保存；可以重试，或选择正常完成。');
           // With actions, commit checks the final scene once; a speculative replay here
           // would draw study/travel outcomes twice. Legacy replies retain early rejection.
           // Receipt is bridge-owned metadata. The model cannot authorize it and
