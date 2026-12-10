@@ -15,6 +15,12 @@ describe('filled affinity personas', () => {
     }
   });
 
+  it('describes affinity without predetermining romantic relationship outcomes', () => {
+    for (const entry of book.entries) {
+      expect(entry.content, entry.name).not.toMatch(/不涉恋爱越界|绝不越界变质/);
+    }
+  });
+
   it('selects the authored entry at every tier boundary for all four viewpoints', () => {
     for (const viewpoint of PROTAGONISTS) {
       const initial = enableProtagonists(createInitialState());
