@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import WorldPanels from '../src/frontend/WorldPanels.vue';
 import type { ConfessionStatus, ShellActions, ShellModel, StoryAction, WorldState } from '../src/frontend/types';
-import { affinityPersonaPrompt } from '../src/runtime/affinity-personas';
+import { AFFINITY_CHANGE_INSTRUCTION, affinityPersonaPrompt } from '../src/runtime/affinity-personas';
+import { storyProtocolForTurn } from '../src/runtime/bridge';
 import { AFFINITY_TIERS, contactRelationNote } from '../src/runtime/affinity-tiers';
 import { storeCatalog } from '../src/runtime/convenience-store';
 import { applyStoryActions, commitStoryTurn, createInitialState, parseState, reduceState } from '../src/runtime/model';
@@ -25,6 +26,37 @@ function turn(state: WorldState, id: string, input: string, actions: StoryAction
   const raw = `<story>窗外响起雨声。</story><phone_messages>${JSON.stringify(messages)}</phone_messages><world_actions>${JSON.stringify(actions)}</world_actions>`;
   return commitStoryTurn(state, input, parseGeneratedStory(raw, state), { userId: id + '-u', assistantId: id + '-a' });
 }
+
+describe('affinity guidance in the story request', () => {
+  it('allows meaningful conversation to affect affinity, independently of physical actions', () => {
+    const protocol = storyProtocolForTurn(at(75), '跟爱音聊天。');
+    expect(protocol).toContain(AFFINITY_CHANGE_INSTRUCTION);
+    expect(protocol).toContain('实际交谈可以按关系变化规则记录好感');
+    expect(protocol).toContain('有意义的日常交谈也可以增加或降低好感');
+    expect(protocol).toContain('愉快聊天、默契玩笑、真诚问候 +1～2');
+    expect(protocol).toContain('同一份心意不再用 relationship 重复加分');
+    expect(protocol.split(AFFINITY_CHANGE_INSTRUCTION)).toHaveLength(2);
+  });
+
+  it('offers concrete next-tier context only at the opening ceiling', () => {
+    expect(offers(at(78))).not.toContain('千早爱音（bang-anon） 知心 → 挚友');
+    const prompt = offers(at(79));
+    expect(prompt).toContain('千早爱音（bang-anon） 知心 → 挚友（79→80）');
+    expect(prompt).toContain('主动托付重要心事');
+    expect(prompt).toContain('晋级不要求告白、恋爱或固定仪式');
+    expect(offers(at(80))).not.toContain('千早爱音（bang-anon） 知心 → 挚友');
+  });
+
+  it('records everyday positive and negative changes while retaining the ceiling', () => {
+    const pleasant = turn(at(75), 'pleasant-chat', '跟爱音聊得很开心。', [change(2)]);
+    expect(contact(pleasant).affinity).toBe(77);
+    const capped = turn(pleasant, 'helpful', '认真帮她解决烦恼。', [change(5)]);
+    expect(contact(capped).affinity).toBe(79);
+    const advanced = turn(capped, 'deeper-trust', '听她说出一直藏在心里的事。', [promote]);
+    expect(contact(advanced).affinity).toBe(80);
+    expect(contact(turn(advanced, 'argument', '我们吵了一架。', [change(-3)])).affinity).toBe(77);
+  });
+});
 
 describe('affinity progression through saved story actions', () => {
   it.each(AFFINITY_TIERS.slice(0, -1))('holds and offers $label in successive turns until the model promotes it', tier => {

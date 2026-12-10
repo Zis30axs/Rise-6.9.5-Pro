@@ -11,7 +11,7 @@ import { protagonistName, activeProtagonist, otherProtagonists, protagonistNames
 import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
 import { narrativeContext, omniscientContinuityContext, omniscientNarratorInstructions } from './protagonist-narrative';
 import { storyMemoryPrompt } from './story-memory';
-import { affinityPersonaPrompt, CONFESSION_INSTRUCTION } from './affinity-personas';
+import { AFFINITY_CHANGE_INSTRUCTION, affinityPersonaPrompt, CONFESSION_INSTRUCTION } from './affinity-personas';
 import { otherSidePromptContext } from './other-side';
 import { strategyPromptContext } from './strategy-narrative';
 import { gameCalendar, registrationNotice, hasStartedAcademicWeek } from './game-calendar';
@@ -183,7 +183,7 @@ const STORY_PROTOCOL_PARTS = [
   '【衣着记录】characterWardrobe 列出可写入的在场人物 ID 和已存衣着。当人物尚无衣着记录且没有给出初始 Live2D 衣着，可结合人物性格、场景和天气自然写出第一次可见的穿搭。之后沿用已有记录，只更新本轮确实变化的字段。首次建立或实际变化时可附加 <wardrobe_updates>[{"person":"emma","details":{"top":"浅色针织衫","bottom":"深色长裤"}}]</wardrobe_updates>，最多四人，每人一次。details 支持 hair/top/bottom/layer/bra/underwear/accessories/appearance，避免推测未观察到的贴身衣物；个人记录不代表人物相互知情。只有本轮提供可切换 Live2D 大类且实际换装时才建议提交可选 category。穿搭文字可自由创作，禁止填写资源 ID 和文件路径，省略未改变的字段。',
   INNER_THOUGHT_INSTRUCTION,
   TURN_SUMMARY_INSTRUCTION,
-  "【世界行动】根据玩家明确表达的行动意图提交 world_actions，按顺序结算；询问、假设、否定、回顾和普通交谈、观察不执行行动。尊重玩家指定的时长，不替玩家决定未表达的选择；缺少关键选择时自然询问。",
+  "【世界行动】根据玩家明确表达的行动意图提交 world_actions，按顺序结算；询问、假设、否定、回顾和单纯观察不触发实体行动；实际交谈可以按关系变化规则记录好感。尊重玩家指定的时长，不替玩家决定未表达的选择；缺少关键选择时自然询问。",
   `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略。使用下列行动格式及目录中的真实 ID；create_item 和 create_npc 可首次定义原创 ID。目录文本每行 ID=名称，@ 后为归属地点或专业（逗号分隔），| 后为附加属性：商品价格|类别|每包件数，文具价格，人物活动，职业的专业ID|职业ID|资格|经验。rooms 是相关房间，destinations 另列其他可见地点，roomInteractions 是可用室内互动。按前序行动后的状态选择后续行动。`,
   "【出行】{\"type\":\"travel\",\"locationId\":\"地点ID\"}；按可达路线移动，mode 可省略或选 walk（东京市内步行）、tram（东京轻轨）、bike（已装备自行车时骑行至东京室外地点）。高尾山登山道、飞鸟山园内及月之森正门过桥段仅可步行，跨区须经过步道入口；跨城不得全程步行。",
   '限时地点按 timedDestinations 所列时段与预计抵达时间判断；到达时未开放就不写成已经到达。',
@@ -206,7 +206,8 @@ const STORY_PROTOCOL_PARTS = [
   NPC_BAG_INSTRUCTION,
   '玩家赠送背包物品时使用{"type":"gift","itemId":"持有物品ID","quantity":1,"npcId":"联系人ID","affinityDelta":3,"reason":"本轮赠送依据"}；quantity为整数1–20，按实际使用单位扣库存，affinityDelta为整数0–20。结合物品和对方反应决定收益，不必每次固定加分；赠送不增加玩家饱腹或精力，不向不存在的联系人转移物品。',
   "【室内与学习】{\"type\":\"interact\",\"interactionId\":\"互动ID\"} 执行所在房间的可用互动；贝斯练习支持 practiceMode 为 fingering（默认）或 score（照谱）。{\"type\":\"study\",\"subjectId\":\"学科ID\",\"minutes\":45} 学习15–240分钟，整数。先到可学习地点，教室限本专业，图书馆及可阅读书店可跨专业；未选专业须由玩家确认。素世、祥子以外的主角须选音乐专业才能预约开办 Livehouse 或创建乐队。",
-  "【日程与关系】{\"type\":\"schedule\",\"title\":\"事项\",\"locationId\":\"地点ID\",\"time\":\"18:30\"} 新增日程；{\"type\":\"complete_schedule\",\"id\":\"日程ID\"} 标记真实完成的日程；{\"type\":\"relationship\",\"npcId\":\"联系人ID\",\"delta\":3,\"reason\":\"本轮互动依据\"} 按实际交流调整好感，整数-20至20。",
+  "【日程】{\"type\":\"schedule\",\"title\":\"事项\",\"locationId\":\"地点ID\",\"time\":\"18:30\"} 新增日程；{\"type\":\"complete_schedule\",\"id\":\"日程ID\"} 标记真实完成的日程。",
+  AFFINITY_CHANGE_INSTRUCTION,
   SOCIAL_PRACTICE_RULE,
   '目录外的合理日常行动如洗澡、做家务、兼职，可使用{"type":"activity","label":"本次活动","minutes":30,"effects":{"energy":-5,"morale":3,"stress":-2,"health":0,"balance":0,"satiety":0,"foodEnergy":0}}。minutes为整数1–10080；七个effects字段必须齐全、无变化填0；除balance整数±100000、foodEnergy整数±20000外其余整数±100。收入支出及身心变化须与行动相符，余额不得为负；时间带来的正常饱腹和能量消耗由程序自动计算。不能用activity绕过已配置服务的收费、库存、闭店或学习规则，不能凭空增加物品或学习点。',
   `角色之间的资金往来必须使用显式转账行动：{"type":"transfer","from":"付款方ID","to":"收款方ID","cents":5000,"reason":"本轮转账依据"}。from和to逐字使用主角ID或contacts里的联系人ID，两者不能相同；cents为整数1–${STORY_ACTION_LIMITS.transferCents}（单笔最高十万日元），程序双边同时扣款与入账，总金额守恒。只有本轮明确发生金钱交付时才转账；他人给玩家的钱不得用activity的balance冒充，必须走transfer。付款方余额不足时整轮不保存，转账前先核对。`,

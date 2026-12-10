@@ -56,6 +56,31 @@ function outingActivity(state: WorldState, characterId: string) {
   if (recentWork) return 'sakiko-office-work';
 }
 
+/** Shared narrative settlement guidance, independent of individual persona entries. */
+export const AFFINITY_CHANGE_INSTRUCTION = [
+  '【关系变化】好感记录该联系人对当前主角的信任、亲近或反感。每轮生成正文后，主动判断参与本轮交流的已有联系人是否产生关系变化；有变化就提交 {"type":"relationship","npcId":"联系人ID","delta":2,"reason":"本轮具体互动及对方反应"}。有意义的日常交谈也可以增加或降低好感，不要求玩家明确提出加分。仅评价已发生的交流，不为历史事件重复计分。',
+  '幅度参考（整数 -20 至 20，结合人物性格、当前关系与互动质量灵活判断）：普通寒暄、单纯同处或例行事务且感受未变为 0；愉快聊天、默契玩笑、真诚问候 +1～2；共同学习、排练、游玩或贴心的小举动 +1～3；被理解、得到切实帮助、认真道歉并修复矛盾 +3～6；重要的信任、支持或情感交流 +5～10；罕见的深刻转折可达 +11～20。轻微冒犯或失望 -1～3；明显失信、争执或伤害 -4～8；严重背叛、羞辱或信任破裂 -9～20。具体反应比行为名称、耗时或价格更重要。',
+  '同一联系人本轮的普通关系变化以一项净值为宜。送礼通过 gift.affinityDelta 记录该礼物的正向收益，结合投其所好与对方感受判断（通常 0～5，特别有意义时更高）；同一份心意不再用 relationship 重复加分。没有变化则省略行动。关系变化不是任务奖励，正文保持自然。',
+  '普通正向变化最多到达当前档上限，负向变化可跨档。到达上限后，下一轮起可通过独立的剧情晋级行动突破；无需为了增加数值而制造额外事件。'
+].join('\n');
+
+/** Per-transition narrative examples; actual breakthrough depends on the scene and character. */
+const PROMOTION_GUIDANCE: Readonly<Record<string, string>> = {
+  dislike: '敌意缓和，开始愿意在不敌对的情况下接触。',
+  guarded: '明确的误解得到澄清，或一次可信的行动减轻敌意。',
+  distant: '戒心减弱，能够平静相处或重新建立基本礼貌。',
+  acquainted: '双方实际认识彼此，并形成可以再次交流的印象。',
+  regular: '建立稳定的往来，对方愿意再次联系或接续共同话题。',
+  familiar: '在反复接触中形成熟悉感，开始自然分享近况或互相帮忙。',
+  in_sync: '共同兴趣、合作或理解令双方找到相处节奏。',
+  casual_friend: '对方开始主动将主角纳入日常安排，愿意在事务之外相处。',
+  friend: '出现明确的朋友式关心、主动帮助或持续的相互信任。',
+  confidant: '一次坦诚的交流、认真倾听或共同经历，使对方愿意谈及真实顾虑。',
+  close: '出现超出一般知心交流的深度信任，如关键时刻可靠地支持彼此、主动托付重要心事、共同化解关系中的困难。',
+  bond: '多次重要经历形成难以替代的信赖，或实际承担重要责任、修复深刻矛盾。',
+  lasting: '经过长期相处或重要考验，双方体现出稳定、可持续的信任与陪伴。'
+};
+
 export function affinityPersonaPrompt(
   state: WorldState,
   scene: ReturnType<typeof worldSceneContext>,
@@ -80,7 +105,7 @@ export function affinityPersonaPrompt(
     if (protagonist === viewpoint) continue;
     const characterId = protagonist ? protagonistSceneId(protagonist) : personId;
     const nextTier = availablePromotion(contact.affinity);
-    if (nextTier) offers.push(`${contact.name}（${contact.id}） ${affinityTier(contact.affinity).label} → ${nextTier.label}`);
+    if (nextTier) offers.push(`${contact.name}（${contact.id}） ${affinityTier(contact.affinity).label} → ${nextTier.label}（${contact.affinity}→${nextTier.min}）：${PROMOTION_GUIDANCE[nextTier.id]}`);
     const entries = entriesByCharacter.get(characterId);
     if (!entries) continue;
 
@@ -119,7 +144,7 @@ export function affinityPersonaPrompt(
   if (offers.length) sections.push(
     '\n【当前主角可突破的关系】',
     ...offers,
-    '以上联系人已在当前档上限。本轮若有符合人物性格、足以改变关系的具体进展，可在 world_actions 用 {"type":"promote_relationship","npcId":"上列联系人ID","reason":"具体进展"} 晋升一档；也可省略，留待以后。名单不表示在场，不必编造会面或告白。普通加分止于本档上限，扣分直接生效。',
+    '以上是本轮开始时已达档位上限的晋级候选。继续自然承接关系发展，人物可以主动谈心、邀请、关心或解决矛盾，为关系创造合适的机会。若本轮实际发生符合下一档含义的具体进展，应提交 {"type":"promote_relationship","npcId":"上列联系人ID","reason":"本轮发生的具体事件及信任如何变化"}，进入下一档起点；晋级不要求告白、恋爱或固定仪式，家人、朋友、队友均可按各自关系突破。日常小互动尚不足以晋级时保持原档。候选不代表在场；只评价实际交流。每名联系人每轮最多晋级一次，本轮才达到上限的联系人从下一轮开始判断晋级；本轮发生实际降分时不晋级。',
   );
   return sections.join('\n\n');
 }
