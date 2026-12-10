@@ -1,4 +1,4 @@
-import { isSmsPhoneNotice } from '../../runtime/phone-notifications';
+import { phoneNoticeInbox, type PhoneNoticeInbox } from '../../runtime/phone-notifications';
 import type { PhoneNotification } from '../../runtime/protagonist-world';
 
 const noticeSources = {
@@ -20,11 +20,11 @@ export function phoneNoticeSource(id: string) {
 }
 
 /** Personal device metadata only: no inbox, model output or history reconstruction. */
-export function phoneNoticeRows(notices: readonly PhoneNotification[] = []) {
+export function phoneNoticeRows(notices: readonly PhoneNotification[] = [], inbox: PhoneNoticeInbox = 'notifications') {
   // Reverse before a stable sort so the latest arrival wins when timestamps coincide.
-  return notices.filter(n => !isSmsPhoneNotice(n.id)).reverse().sort((a, b) => b.at - a.at);
+  return notices.filter(n => phoneNoticeInbox(n.id) === inbox).reverse().sort((a, b) => b.at - a.at);
 }
 
-export function phoneNoticeUnread(notices: readonly PhoneNotification[] = []) {
-  return notices.reduce((count, n) => count + Number(!n.read && !isSmsPhoneNotice(n.id)), 0);
+export function phoneNoticeUnread(notices: readonly PhoneNotification[] = [], inbox: PhoneNoticeInbox = 'notifications') {
+  return notices.reduce((count, n) => count + Number(!n.read && phoneNoticeInbox(n.id) === inbox), 0);
 }

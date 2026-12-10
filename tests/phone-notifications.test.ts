@@ -18,9 +18,12 @@ describe('handset notification center', () => {
     const settled = reduceState(paid, { type: 'wait', minutes: 2 });
     const soyo = settled.protagonists!.devices.soyo.notifications;
     const sakiko = settled.protagonists!.devices.sakiko.notifications;
-    expect(phoneNoticeRows(soyo).map(n => n.id)).toEqual(['calendar:club:' + start, 'transfer:payment']);
-    expect(phoneNoticeRows(sakiko).map(n => n.id)).toEqual(['transfer:payment:in']);
-    expect(phoneNoticeUnread(soyo)).toBe(2);
+    expect(phoneNoticeRows(soyo).map(n => n.id)).toEqual(['calendar:club:' + start]);
+    expect(phoneNoticeRows(soyo, 'mail').map(n => n.id)).toEqual(['transfer:payment']);
+    expect(phoneNoticeRows(sakiko)).toEqual([]);
+    expect(phoneNoticeRows(sakiko, 'mail').map(n => n.id)).toEqual(['transfer:payment:in']);
+    expect(phoneNoticeUnread(soyo)).toBe(1);
+    expect(phoneNoticeUnread(soyo, 'mail')).toBe(1);
     expect(phoneNoticeSource(soyo[0]!.id).label).toBe('Appie Pay');
     expect(phoneNoticeSource('book-reading:copy').label).toBe('阅读');
   });
@@ -32,15 +35,20 @@ describe('handset notification center', () => {
     switched.protagonists!.devices.sakiko.notifications.push(
       { id: 'access:notice', text: '这部手机有新的操作记录。', at: minute - 1, read: false },
       { id: 'order:test:arrived', text: '外卖已送达。', at: minute, read: false },
+      { id: 'stock-div:test', text: '股息到账。', at: minute + 1, read: false },
     );
-    const first = command(switched, 'read-one', { type: 'read_notifications', id: 'order:test:arrived' });
-    expect(phoneNoticeRows(first.protagonists!.devices.sakiko.notifications).map(n => [n.id, n.read])).toEqual([
-      ['order:test:arrived', true], ['access:notice', false],
+    const first = command(switched, 'read-one', { type: 'read_notifications', inbox: 'mail', id: 'order:test:arrived' });
+    const notices = first.protagonists!.devices.sakiko.notifications;
+    expect(phoneNoticeRows(notices, 'mail').map(n => [n.id, n.read])).toEqual([
+      ['stock-div:test', false], ['order:test:arrived', true],
     ]);
-    expect(phoneNoticeUnread(first.protagonists!.devices.sakiko.notifications)).toBe(1);
-    const all = parseState(command(first, 'read-all', { type: 'read_notifications' }));
-    expect(phoneNoticeRows(all.protagonists!.devices.sakiko.notifications)).toHaveLength(2);
-    expect(phoneNoticeUnread(all.protagonists!.devices.sakiko.notifications)).toBe(0);
+    expect(phoneNoticeRows(notices).map(n => [n.id, n.read])).toEqual([['access:notice', false]]);
+    const readAlerts = command(first, 'read-all-alerts', { type: 'read_notifications' });
+    expect(phoneNoticeUnread(readAlerts.protagonists!.devices.sakiko.notifications)).toBe(0);
+    expect(phoneNoticeUnread(readAlerts.protagonists!.devices.sakiko.notifications, 'mail')).toBe(1);
+    const all = parseState(command(readAlerts, 'read-all-mail', { type: 'read_notifications', inbox: 'mail' }));
+    expect(phoneNoticeRows(all.protagonists!.devices.sakiko.notifications, 'mail')).toHaveLength(2);
+    expect(phoneNoticeUnread(all.protagonists!.devices.sakiko.notifications, 'mail')).toBe(0);
     expect(all.phone.find(message => message.id === 'dual:sms')?.read).toBe(false);
     expect(all.protagonists!.devices.soyo.notifications).toEqual(state.protagonists!.devices.soyo.notifications);
     expect(all.protagonists!.operations).toEqual(first.protagonists!.operations);

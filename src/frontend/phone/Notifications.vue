@@ -34,7 +34,7 @@ function markRead(id?: string) {
     <div v-if="!visible.length" class="hs-card nc-empty">
       <i class="nc-icon"><Glyph name="bell"/></i>
       <strong>{{ unreadOnly ? '都读完了' : '暂无通知' }}</strong>
-      <p v-if="!unreadOnly">日程、付款和订单更新会显示在这里。</p>
+      <p v-if="!unreadOnly">日程、读书进度和系统提醒会显示在这里。</p>
     </div>
     <ul v-else class="nc-list" aria-label="通知记录">
       <li v-for="notice in visible" :key="notice.id" class="hs-card nc-row">

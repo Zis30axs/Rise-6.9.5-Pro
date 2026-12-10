@@ -1,4 +1,4 @@
-import { isSmsPhoneNotice } from './phone-notifications';
+import { isSmsPhoneNotice, phoneNoticeInbox, type PhoneNoticeInbox } from './phone-notifications';
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
 import { adjustEnergy } from './energy';
@@ -131,7 +131,7 @@ export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
   | { type: 'calendar_delete'; id: string }
   | { type: 'send_message'; to?: ProtagonistId; text: string }
   | { type: 'peek_chat_append'; npcId: string; lines: { speaker: 'protagonist' | 'npc'; text: string }[] }
-  | { type: 'read_notifications'; id?: string };
+  | { type: 'read_notifications'; id?: string; inbox?: PhoneNoticeInbox };
 
 export const activeProtagonist = (s: WorldState): ProtagonistId => s.protagonists?.accounts.active ?? 'soyo';
 /** Canonical order of the protagonists that are not currently controlled. */
@@ -856,8 +856,12 @@ function parseCommand(raw: unknown): PhoneCommand {
   }
   if (type === 'read_notifications') {
     const withId = Object.hasOwn(raw as object, 'id');
-    const c = exact(raw, ['type', ...(withId ? ['id'] : [])]);
-    return withId ? { type, id: string(c.id, 128) } : { type };
+    const withInbox = Object.hasOwn(raw as object, 'inbox');
+    const c = exact(raw, ['type', ...(withId ? ['id'] : []), ...(withInbox ? ['inbox'] : [])]);
+    const inbox = c.inbox;
+    if (withInbox && inbox !== 'mail' && inbox !== 'notifications') return invalid('收件箱无效');
+    return { type, ...(withId ? { id: string(c.id, 128) } : {}),
+      ...(inbox === 'mail' || inbox === 'notifications' ? { inbox } : {}) };
   }
   const fields: Record<Exclude<PhoneCommand['type'], ChatGptCommand['type'] | NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like' | 'read_notifications'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id']};
   if(type==='peek_chat_append'){
@@ -933,7 +937,8 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   // consume payment/order receipt slots or change SMS read receipts.
   if (command.type === 'read_notifications') {
     if (owner !== who) fail('请使用当前主角自己的手机');
-    const unread = p.devices[owner].notifications.filter(n => !n.read && (command.id === undefined || n.id === command.id));
+    const unread = p.devices[owner].notifications.filter(n => !n.read && phoneNoticeInbox(n.id) === (command.inbox ?? 'notifications')
+      && (command.id === undefined || n.id === command.id));
     unread.forEach(n => { n.read = true; });
     if (unread.length) { flushBookReadingCompletions(s, owner); p.revision++; }
     return s;

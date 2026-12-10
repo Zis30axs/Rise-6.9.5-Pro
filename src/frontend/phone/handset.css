@@ -139,3 +139,5 @@
 .hs-bell-tile .hs-glyph{width:54%;height:54%}
 .handset .hs-lock-bell{display:flex;align-items:center;gap:8px;align-self:stretch;justify-content:center;margin-top:auto;border-radius:20px;background:var(--hs-glass);color:var(--hs-fg);font-size:13px}
 .hs-notices+.hs-lock-bell,.hs-lock-bell+.hs-unlock{margin-top:0}
+
+.hs-apps .hs-mail-tile { background: linear-gradient(150deg,#167888,#076070); color: #fff; }
