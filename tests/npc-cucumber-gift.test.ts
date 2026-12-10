@@ -182,7 +182,8 @@ describe('若叶睦高好感每日首次见面小黄瓜特质', () => {
         await h.bridge.generate('和周围人打声招呼', blocked);
         const config = h.generate.mock.calls[0]![0];
         expect(config.user_input).not.toContain('"npcGiftOpportunity"');
-        expect(config.injects[0]!.content).toContain('人物特质每日赠礼未触发');
+        expect(config.injects[0]!.content).not.toContain('人物特质每日赠礼未触发');
+        expect(config.injects[0]!.content).not.toContain('npc_trait_gift');
         expect(config.injects[0]!.content).not.toContain('人物特质每日赠礼已触发');
       } finally {
         h.bridge.dispose();
