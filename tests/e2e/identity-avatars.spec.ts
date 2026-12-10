@@ -17,6 +17,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await roster.getByRole('button', { name: '长崎素世 当前视角', exact: true }).click();
     await expect(birthLabel).toHaveText('2007年5月27日生（平成19年）');
     await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
+    await page.getByRole('button', { name: '搜索或切换人物' }).click();
     await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
     const dossier = page.locator('[data-omniscient-dossier]');
     expect(await dossier.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false);
@@ -40,6 +41,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
       if (/^https?:/.test(request.url()) && new URL(request.url()).hostname !== '127.0.0.1') externalRequests.push(request.url());
     });
     await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
+    await page.getByRole('button', { name: '搜索或切换人物' }).click();
     const roster = page.getByRole('navigation', { name: '切换人物' });
     await roster.getByRole('button', { name: '若叶睦', exact: true }).click();
     const sources = new Set<string>();
@@ -58,6 +60,22 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
       expect(await page.locator('.idcard-inspector-avatar img').getAttribute('src') === src).toBe(true);
     }
     expect(sources.size).toBe(3);
+    await page.getByRole('button', { name: /^全网 [0-9]+$/ }).click();
+    await expect(page.locator('[data-mesh-node="poppin-tae"]')).toHaveCount(1);
+    await page.getByRole('button', { name: '关系图设置' }).click();
+    await page.getByRole('button', { name: '切换为列表' }).click();
+    await page.locator('.rel-list').getByRole('button', { name: /花园多惠/ }).click();
+    await page.getByRole('button', { name: '以花园多惠为中心 ›', exact: true }).click();
+    await expect(page.locator('.rel-caption strong')).toHaveText('花园多惠');
+    await page.locator('.rel-list').getByRole('button', { name: /千早爱音/ }).click();
+    await expect(page.locator('.rel-inspector')).toContainText('在琴行相识');
+    await expect(page.locator('.rel-score')).toHaveCount(0);
+    await page.getByRole('button', { name: '搜索或切换人物' }).click();
+    await roster.getByRole('button', { name: '若叶睦', exact: true }).click();
+    await page.getByRole('button', { name: '关系图设置' }).click();
+    await page.getByRole('button', { name: '切换为关系图' }).click();
+    await page.getByRole('button', { name: '关系图设置' }).click();
+    await page.getByRole('button', { name: '中心直连' }).click();
     await page.locator('.avatar-samples').screenshot({ path: testInfo.outputPath('crops.png') });
     await page.locator('.idcard-mesh-svg').screenshot({ path: testInfo.outputPath('mesh.png') });
     await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });

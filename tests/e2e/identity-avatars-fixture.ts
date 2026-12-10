@@ -3,6 +3,7 @@ import IdentityCardPanel from '../../src/frontend/IdentityCardPanel.vue';
 import PersonRelationsPanel from '../../src/frontend/PersonRelationsPanel.vue';
 import MapCharacterAvatar from '../../src/frontend/MapCharacterAvatar.vue';
 import '../../src/frontend/identity-card.css';
+import '../../src/frontend/relationship-map.css';
 import '../../src/frontend/credential-cards.css';
 import '../../src/frontend/campus-map.css';
 import { createInitialState } from '../../src/runtime/model';

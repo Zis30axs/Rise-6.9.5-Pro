@@ -1,3 +1,5 @@
+import { affinityColor, meshForPerson, relationshipNetwork } from '../src/frontend/relationship-network';
+import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createInitialState } from '../src/runtime/model';
@@ -302,5 +304,35 @@ describe('常驻人物身份证不再回落到占位模板', () => {
     expect(honoka.schoolOrAffiliation).toBe('大学毕业 · 社会人');
     const sadaharu = buildContactIdentityCard({ id: 'toyokawa-sadaharu', name: '丰川定治' });
     expect(sadaharu.gender).toBe('男');
+  });
+});
+
+describe('人物关系名册与交叉关系', () => {
+  it('includes residents outside the phone book without assigning player affinities to NPC pairs', () => {
+    const state = createInitialState();
+    const registry = relationshipNetwork(state, 'soyo');
+    for (const id of ['toyokawa-kiyoaki', 'poppin-tae', 'majo-honoka', 'fengjin']) {
+      expect(registry.people.has(id)).toBe(true);
+    }
+    const tea = meshForPerson(registry, 'poppin-tae');
+    expect(tea.nodes.find(n => n.id === 'bang-anon')).toMatchObject({ affinity: null });
+    expect(tea.nodes.some(n => n.id === 'nagasaki-mother')).toBe(false);
+    const all = meshForPerson(registry, 'soyo', 'all', true);
+    expect(all.nodes).toHaveLength(registry.people.size);
+    expect(all.nodes.some(n => n.id === 'protagonist' || n.id === 'wata-mai')).toBe(false);
+    expect(all.edges.some(e => [e.sourceId,e.targetId].sort().join('|') === 'majo-hanna|majo-sherry' && e.kind === 'cross')).toBe(true);
+    const ave = meshForPerson(registry, 'soyo', 'mujica');
+    expect(ave.nodes.map(n => n.id)).toContain('bang-mutsumi');
+    expect(ave.nodes.map(n => n.id)).not.toContain('bang-anon');
+  });
+
+  it('keeps independent saved viewpoints on the same pair and handles negative and zero scores', () => {
+    const state = enableProtagonists(createInitialState());
+    state.contacts.find(c => c.id === 'protagonist-sakiko')!.affinity = -40;
+    personState(state, 'sakiko').contacts.find(c => c.id === 'protagonist-soyo')!.affinity = 0;
+    const registry = relationshipNetwork(state, 'soyo');
+    expect(meshForPerson(registry, 'soyo').nodes.find(n => n.id === 'sakiko')?.affinity).toBe(-40);
+    expect(meshForPerson(registry, 'sakiko').nodes.find(n => n.id === 'soyo')?.affinity).toBe(0);
+    expect(new Set([-100,-40,0,50,62,80,100,null].map(affinityColor)).size).toBe(8);
   });
 });

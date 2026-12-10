@@ -7,7 +7,7 @@ import type { CharacterContact, WorldState } from './types';
 export type IdentityCardMode = 'student' | 'pass' | 'civil';
 export type IdentityCardSide = 'front' | 'back';
 export type IdentityPhotoPose = 'standard' | 'smile' | 'shy' | 'stage';
-export type IdentityMeshGroup = 'all' | 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
+export type { IdentityMeshGroup } from './relationship-facts';
 
 export interface IdentityBondEntry {
   personId: string;
@@ -17,33 +17,6 @@ export interface IdentityBondEntry {
   statusTag: string;
   note: string;
   group?: 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
-}
-
-export interface IdentityMeshNode {
-  id: string;
-  name: string;
-  roleLabel: string;
-  affinity: number;
-  statusTag: string;
-  note: string;
-  group: 'center' | 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
-  groupLabel: string;
-  isCenter?: boolean;
-  isCurrentProtagonist?: boolean;
-  isRegisteredContact?: boolean;
-  hasCard?: boolean;
-  x: number;
-  y: number;
-}
-
-export interface IdentityMeshEdge {
-  id: string;
-  sourceId: string;
-  targetId: string;
-  label: string;
-  affinity: number;
-  kind: 'primary' | 'cross';
-  group: 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
 }
 
 export interface IdentityEndorsementEntry {
@@ -1925,7 +1898,7 @@ export function buildContactIdentityCard(
   };
 }
 
-function playableIdentityCard(state: WorldState, id: ProtagonistId): ResidentIdentityCard {
+export function playableIdentityCard(state: WorldState, id: ProtagonistId): ResidentIdentityCard {
   if (id !== 'custom') return PROTAGONIST_CARDS[id];
   const profile = state.protagonists?.customProfile;
   const name = profile?.name ?? '自定义主角';
@@ -2054,17 +2027,7 @@ export function getProtagonistBondForCard(
   const existingContact = isCharacterInContacts(card, contacts);
   const presetBond = card.bonds.find((b) => b.personId === activeProtagonist);
 
-  const defaultRoleByProtagonist: Record<ProtagonistId, string> = {
-    custom: '未结识',
-    soyo: '月之森旧同窗 · CRYCHIC 旧友',
-    sakiko: '幼时青梅竹马 · Ave Mujica 同伴',
-    emma: '学区在册学生 · 暂无深入交往',
-    renako: '学区常驻同学 · 暂无深入交往'
-  };
-  const roleLabel =
-    existingContact?.tag ||
-    presetBond?.roleLabel ||
-    defaultRoleByProtagonist[activeProtagonist];
+  const roleLabel = existingContact?.tag || presetBond?.roleLabel || '未结识';
 
   const hasEstablishedBond = Boolean(presetBond || existingContact);
   const affinity = existingContact?.affinity ?? presetBond?.affinity ?? (hasEstablishedBond ? 50 : 0);
@@ -2088,189 +2051,4 @@ export function getProtagonistBondForCard(
   };
 }
 
-/** Canon cross-links between surrounding characters to form a true interconnected mesh */
-const CANON_CROSS_EDGES: Array<{
-  a: string;
-  b: string;
-  label: string;
-  affinity: number;
-  group: 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
-}> = [
-  { a: 'sakiko', b: 'soyo', label: '旧乐队心结', affinity: 68, group: 'crychic' },
-  { a: 'sakiko', b: 'bang-uika', label: '星光与共犯', affinity: 82, group: 'mujica' },
-  { a: 'sakiko', b: 'bang-umiri', label: '剧场低音统合', affinity: 64, group: 'mujica' },
-  { a: 'sakiko', b: 'bang-nyamu', label: '舞台博弈', affinity: 52, group: 'mujica' },
-  { a: 'sakiko', b: 'bang-tomori', label: '春日影旧约', affinity: 75, group: 'crychic' },
-  { a: 'soyo', b: 'bang-tomori', label: 'MyGO!!!!! 守护', affinity: 80, group: 'crychic' },
-  { a: 'soyo', b: 'bang-taki', label: '节奏组同伴', affinity: 72, group: 'crychic' },
-  { a: 'soyo', b: 'bang-anon', label: 'MyGO!!!!! 搭档', affinity: 74, group: 'crychic' },
-  { a: 'bang-tomori', b: 'bang-taki', label: '词曲与鼓点', affinity: 84, group: 'crychic' },
-  { a: 'bang-tomori', b: 'bang-anon', label: '迷途同行', affinity: 82, group: 'crychic' },
-  { a: 'bang-umiri', b: 'bang-taki', label: '同班知己', affinity: 74, group: 'mujica' },
-  { a: 'bang-umiri', b: 'bang-nyamu', label: 'Ave Mujica 节奏组', affinity: 58, group: 'mujica' },
-  { a: 'bang-uika', b: 'bang-tomori', label: '星空与诗句', affinity: 66, group: 'crychic' },
-  { a: 'emma', b: 'renako', label: '咖啡馆挚友', affinity: 64, group: 'campus' },
-  { a: 'emma', b: 'soyo', label: '社科与法学交流', affinity: 58, group: 'campus' },
-  { a: 'emma', b: 'majo-sherry', label: '事务所黄金搭档', affinity: 88, group: 'legal' },
-  { a: 'emma', b: 'majo-yuki', label: '合租伙伴 · 牢屋敷旧友', affinity: 84, group: 'campus' },
-  { a: 'renako', b: 'watanare-haruna', label: '甘织家亲姐妹', affinity: 90, group: 'family' },
-  { a: 'renako', b: 'wata-mai', label: '芦谷闪耀羁绊', affinity: 86, group: 'campus' },
-  { a: 'renako', b: 'wata-ajisai', label: '温柔治愈同伴', affinity: 84, group: 'campus' },
-  { a: 'watanare-haruna', b: 'watanare-seira', label: '月之森高一同窗', affinity: 78, group: 'campus' }
-];
-
-const GROUP_LABELS: Record<'center' | 'family' | 'campus' | 'mujica' | 'crychic' | 'legal', string> = {
-  center: '档案中心',
-  family: '至亲家庭',
-  campus: '学园同窗',
-  mujica: 'Ave Mujica',
-  crychic: 'CRYCHIC · MyGO',
-  legal: '事务搭档'
-};
-
-export function buildIdentityRelationshipMesh(
-  card: ResidentIdentityCard,
-  state: WorldState,
-  activeProtagonist: ProtagonistId = 'soyo',
-  filterGroup: IdentityMeshGroup = 'all'
-): {
-  nodes: IdentityMeshNode[];
-  edges: IdentityMeshEdge[];
-} {
-  const catalogIds = new Set(getIdentityCardCatalog(state, activeProtagonist).map((c) => c.id));
-  const centerX = 340;
-  const centerY = 190;
-
-  const centerNode: IdentityMeshNode = {
-    id: card.id,
-    name: card.name,
-    roleLabel: card.gradeOrTitle,
-    affinity: 100,
-    statusTag: '持证人',
-    note: card.quote,
-    group: 'center',
-    groupLabel: GROUP_LABELS.center,
-    isCenter: true,
-    isCurrentProtagonist: card.id === activeProtagonist,
-    isRegisteredContact: Boolean(isCharacterInContacts(card, state.contacts)),
-    hasCard: true,
-    x: centerX,
-    y: centerY
-  };
-
-  // Merge card preset bonds with any live contacts from state.contacts
-  const rawBonds: IdentityBondEntry[] = [...card.bonds];
-  const seenIds = new Set<string>([card.id, ...rawBonds.map((b) => b.personId)]);
-  const seenNames = new Set<string>([card.name, ...rawBonds.map((b) => b.name)]);
-
-  // Ensure current protagonist is always represented in the mesh if not the center
-  if (card.id !== activeProtagonist) {
-    const pBond = getProtagonistBondForCard(card, activeProtagonist, state.contacts);
-    const existingIndex = rawBonds.findIndex(bond => bond.personId === activeProtagonist);
-    const viewpointBond: IdentityBondEntry = {
-      personId: activeProtagonist,
-      name: pBond.protagonistName,
-      roleLabel: pBond.roleLabel,
-      affinity: pBond.affinity,
-      statusTag: pBond.statusTag,
-      note: pBond.note,
-      group: rawBonds[existingIndex]?.group ?? (activeProtagonist === 'sakiko' ? 'mujica' : activeProtagonist === 'soyo' ? 'crychic' : 'campus')
-    };
-    if (existingIndex < 0) rawBonds.unshift(viewpointBond);
-    else if (pBond.isRegisteredContact) rawBonds[existingIndex] = viewpointBond;
-    seenIds.add(activeProtagonist);
-    seenNames.add(pBond.protagonistName);
-  }
-
-  for (const contact of state.contacts) {
-    if (seenIds.has(contact.id) || seenNames.has(contact.name)) continue;
-    seenIds.add(contact.id);
-    seenNames.add(contact.name);
-    rawBonds.push({
-      personId: contact.id,
-      name: contact.name,
-      roleLabel: contact.tag || '在册联系人',
-      affinity: contact.affinity,
-      statusTag: `好感 · ${contact.affinity}`,
-      note: contact.summary || '已在通讯录中建立联系。',
-      group: 'campus'
-    });
-  }
-
-  const filteredBonds = rawBonds.filter((bond) => {
-    const grp = bond.group ?? 'campus';
-    return filterGroup === 'all' || grp === filterGroup;
-  });
-
-  const count = Math.max(1, filteredBonds.length);
-  const satelliteNodes: IdentityMeshNode[] = filteredBonds.map((bond, index) => {
-    const liveContact = state.contacts.find(
-      (c) => c.id === bond.personId || c.sourcePersonId === bond.personId || c.name === bond.name
-    );
-    const affinity = liveContact?.affinity ?? bond.affinity;
-    const liveLabel = card.id === activeProtagonist ? affinityTier(affinity).label : '好感';
-    const statusTag = liveContact ? `${liveLabel} · ${affinity}` : bond.statusTag;
-    const grp = bond.group ?? 'campus';
-
-    // Elliptical layout with alternating inner/outer rings for clean legibility
-    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
-    const ringFactor = count > 6 ? (index % 2 === 0 ? 1 : 0.78) : 0.92;
-    const radiusX = 242 * ringFactor;
-    const radiusY = 136 * ringFactor;
-    const x = Math.round(centerX + Math.cos(angle) * radiusX);
-    const y = Math.round(centerY + Math.sin(angle) * radiusY);
-
-    return {
-      id: bond.personId,
-      name: bond.name,
-      roleLabel: liveContact?.tag || bond.roleLabel,
-      affinity,
-      statusTag,
-      note: liveContact?.summary || bond.note,
-      group: grp,
-      groupLabel: GROUP_LABELS[grp],
-      isCenter: false,
-      isCurrentProtagonist: bond.personId === activeProtagonist,
-      isRegisteredContact: Boolean(liveContact),
-      hasCard: catalogIds.has(bond.personId) || Boolean(BUILTIN_CARDS[bond.personId]),
-      x,
-      y
-    };
-  });
-
-  const nodes = [centerNode, ...satelliteNodes];
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
-
-  const edges: IdentityMeshEdge[] = [];
-
-  // Primary spoke edges from center character to all visible nodes
-  for (const sat of satelliteNodes) {
-    edges.push({
-      id: `primary:${centerNode.id}->${sat.id}`,
-      sourceId: centerNode.id,
-      targetId: sat.id,
-      label: sat.statusTag,
-      affinity: sat.affinity,
-      kind: 'primary',
-      group: sat.group === 'center' ? 'campus' : sat.group
-    });
-  }
-
-  // Inter-character mesh cross-edges
-  for (const cross of CANON_CROSS_EDGES) {
-    if (cross.a === centerNode.id || cross.b === centerNode.id) continue;
-    if (nodeMap.has(cross.a) && nodeMap.has(cross.b)) {
-      edges.push({
-        id: `cross:${cross.a}<->${cross.b}`,
-        sourceId: cross.a,
-        targetId: cross.b,
-        label: `${cross.label} · ${cross.affinity}`,
-        affinity: cross.affinity,
-        kind: 'cross',
-        group: cross.group
-      });
-    }
-  }
-
-  return { nodes, edges };
-}
+export { buildIdentityRelationshipMesh } from './relationship-network';

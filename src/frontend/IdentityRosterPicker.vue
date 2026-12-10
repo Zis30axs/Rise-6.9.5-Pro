@@ -11,6 +11,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [cardId: string] }>();
 
+const cardOwner = (id: string): ProtagonistId | undefined =>
+  id === 'protagonist-custom' ? 'custom' : isProtagonistId(id) ? id : undefined;
+const viewerCardId = computed(() => props.activeProtagonist === 'custom' ? 'protagonist-custom' : props.activeProtagonist);
 const rosterSearchQuery = ref<string>('');
 const rosterCategoryFilter = ref<'all' | 'protagonist' | 'family' | 'watanare' | 'band' | 'town'>('all');
 const showRosterDrawer = ref<boolean>(false);
@@ -28,7 +31,7 @@ const filteredCardCatalog = computed<ResidentIdentityCard[]>(() => {
       if (!match) return false;
     }
     if (rosterCategoryFilter.value === 'all') return true;
-    if (rosterCategoryFilter.value === 'protagonist') return isProtagonistId(item.id);
+    if (rosterCategoryFilter.value === 'protagonist') return Boolean(cardOwner(item.id));
     if (rosterCategoryFilter.value === 'family') {
       return /母|父|妹|弟|家/.test(item.familySummary) || /遥奈|美代子|长崎夫人|真琴/.test(item.name);
     }
@@ -36,9 +39,9 @@ const filteredCardCatalog = computed<ResidentIdentityCard[]>(() => {
       return item.id.startsWith('watanare-') || item.id.startsWith('wata-') || /真唯|紫阳花|纱月|香穗|玲奈子|星来/.test(item.name);
     }
     if (rosterCategoryFilter.value === 'band') {
-      return item.id.startsWith('bang-') || Boolean(item.stageProfile) || /素世|祥子|睦|初华|海铃|喵梦|若麦|灯|立希|爱音|乐奈/.test(item.name);
+      return item.id.startsWith('bang-') || item.id === 'poppin-tae' || Boolean(item.stageProfile) || /素世|祥子|睦|初华|海铃|喵梦|若麦|灯|立希|爱音|乐奈/.test(item.name);
     }
-    return !isProtagonistId(item.id) && !item.id.startsWith('watanare-') && !item.id.startsWith('bang-');
+    return !cardOwner(item.id) && !item.id.startsWith('watanare-') && !item.id.startsWith('bang-');
   });
 });
 
@@ -197,7 +200,7 @@ function onRosterWheel(event: WheelEvent) {
       >
         <span class="idcard-roster-dot" :class="{ mutsumi: item.id === 'bang-mutsumi' }"></span>
         <span class="idcard-roster-name">{{ item.name }}</span>
-        <span v-if="item.id === activeProtagonist" class="idcard-roster-badge self">当前视角</span>
+        <span v-if="item.id === viewerCardId" class="idcard-roster-badge self">当前视角</span>
       </button>
       <span v-if="!filteredCardCatalog.length" class="idcard-roster-empty">
         没有符合条件的人物
@@ -220,16 +223,16 @@ function onRosterWheel(event: WheelEvent) {
             v-for="item in filteredCardCatalog"
             :key="item.id"
             class="idcard-drawer-card"
-            :class="{ active: item.id === activeId, self: item.id === activeProtagonist }"
+            :class="{ active: item.id === activeId, self: item.id === viewerCardId }"
             @click="chooseCardFromDrawer(item.id)"
           >
             <div class="idcard-drawer-avatar-wrap">
-              <MapCharacterAvatar class="idcard-avatar" :person-id="item.id" :protagonist-id="isProtagonistId(item.id) ? item.id : undefined" :name="item.name" />
+              <MapCharacterAvatar class="idcard-avatar" :person-id="item.id" :protagonist-id="cardOwner(item.id)" :name="item.name" />
             </div>
             <div class="idcard-drawer-info">
               <div class="idcard-drawer-card-top">
                 <span class="idcard-drawer-name">{{ item.name }}</span>
-                <span v-if="item.id === activeProtagonist" class="idcard-drawer-badge self">当前视角</span>
+                <span v-if="item.id === viewerCardId" class="idcard-drawer-badge self">当前视角</span>
                 <span v-else class="idcard-drawer-badge">{{ item.categoryBadge.split('·')[0].trim() }}</span>
               </div>
               <div class="idcard-drawer-native">{{ item.nativeName }}</div>
