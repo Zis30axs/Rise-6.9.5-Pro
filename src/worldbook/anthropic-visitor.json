@@ -1,26 +1,24 @@
 {
-  "name": "第二神秘人物",
-  "description": "第二位神秘人物与独立的珍藏奖品。",
+  "name": "达里奥·阿莫迪",
+  "description": "达里奥·阿莫迪的稀有相遇事件。",
   "entries": [
     {
-      "name": "第二神秘人物与三张凭证",
+      "name": "达里奥·阿莫迪",
       "keys": [
-        "神秘研究者",
-        "Max20x",
-        "Max 20x",
-        "KYC",
-        "Last Decision",
+        "达里奥·阿莫迪",
+        "达里奥阿莫迪",
+        "Dario Amodei",
         "rare-bay-area-researcher"
       ],
       "constant": false,
       "enabled": true,
-      "content": "第二神秘人物：\nDario Amodei（达里奥·阿莫迪）是一位佩戴黑框眼镜、穿深蓝色西装外套、浅蓝色衬衫及深色长裤的神秘研究者，举止略带学者气质。他可能在加州或其他地方极低概率出现，也可能在 Anthropic 访客中心周边被碰见。是否实际遇见，必须以程序提供的“附近的人”列表为准，绝不可由语言模型随意生成。\n在玩家与他主动交流并按下收礼确认后，程序会一次性赠予 Max 20x ×1、KYC ×1、Last Decision ×1，独立记录该主角是否领取过。不能与第一神秘访客的 Full Reset 和 Pro 500 奖励混淆，也不能重复领取。",
+      "content": "达里奥·阿莫迪（Dario Amodei），Anthropic 首席执行官。戴黑框眼镜，常穿深蓝西装外套，举止带有学者气质。偶尔在湾区或其他城市出现，与他相遇并确认收礼后，可获得 Max 20x、KYC、Last Decision 各一张。",
       "extensions": {
         "shortVideoPeople": {
-          "第二神秘人物": "Dario Amodei（达里奥·阿莫迪），偶尔在加州出现的神秘研究者。"
+          "达里奥·阿莫迪": "Anthropic 首席执行官，偶尔在湾区或其他城市出现。"
         }
       },
-      "comment": "第二神秘人物与三张凭证"
+      "comment": "达里奥·阿莫迪"
     }
   ]
 }

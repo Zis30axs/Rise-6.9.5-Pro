@@ -6,7 +6,7 @@ import { getAdjacentLocations } from '../src/runtime/location-links';
 import { getLocationStatus } from '../src/runtime/location-services';
 import { internationalConnections } from '../src/runtime/california';
 import {
-  SECOND_MYSTERY_VISITOR_ID, MYSTERY_VISITOR_ONE_IN,
+  SECOND_MYSTERY_VISITOR_ID, SECOND_MYSTERY_VISITOR_NAME, MYSTERY_VISITOR_ONE_IN,
   MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID,
   FULL_RESET_ITEM_ID, PRO500_ITEM_ID, secondMysteryVisitorPresent,
 } from '../src/runtime/mystery-visitor';
@@ -24,6 +24,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
   it('is a separate rare visitor with a stable independent roll', () => {
     const state = rareSecondVisitor();
     expect(SECOND_MYSTERY_VISITOR_ID).not.toBe('rare-mysterious-visitor');
+    expect(SECOND_MYSTERY_VISITOR_NAME).toBe('达里奥·阿莫迪');
     expect(MYSTERY_VISITOR_ONE_IN).toBe(20_000);
     expect(secondMysteryVisitorPresent(state)).toBe(true);
     expect(secondMysteryVisitorPresent(parseState(JSON.parse(JSON.stringify(state))))).toBe(true);
@@ -101,7 +102,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
       expect(getPurchaseQuote(state, itemId).blockedReason).toBeTruthy();
       expect(getUseItemQuote({ ...state, inventory: [{ itemId, quantity: 1 }] }, itemId).blockedReason).toBe('这件珍藏可以留作纪念。');
     }
-    expect(anthropicWorldbook.entries.map(row => row.name)).toEqual(['第二神秘人物与三张凭证']);
+    expect(anthropicWorldbook.entries.map(row => row.name)).toEqual(['达里奥·阿莫迪']);
     for (const row of anthropicWorldbook.entries) {
       expect(row.constant).toBe(false);
       expect(row.enabled).toBe(true);

@@ -1794,8 +1794,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (isSecond) next.anthropicVisitor = { claimedBy: { ...next.anthropicVisitor?.claimedBy, [owner]: true } };
       else next.mysteryVisitor = { claimedBy: { ...next.mysteryVisitor?.claimedBy, [owner]: true } };
       const giftText = isSecond
-        ? '神秘研究者微笑着递来三张不同的收藏凭证：Max 20x ×1、KYC ×1、Last Decision ×1。奖励已存入背包。'
-        : '神秘访客把一份罕见的礼物交到你手中：Full Reset ×10，以及 Pro 500 ×1。物品已存入背包。';
+        ? '达里奥·阿莫迪微笑着递来三张不同的收藏凭证：Max 20x ×1、KYC ×1、Last Decision ×1。奖励已存入背包。'
+        : '山姆奥特曼把一份罕见的礼物交到你手中：Full Reset ×10，以及 Pro 500 ×1。物品已存入背包。';
       note(next, giftText);
       next.story.push({ id: `${isSecond ? 'bay-visitor-gift' : 'mystery-gift'}-${owner}-${next.clock.day}-${next.clock.hour}-${next.clock.minute}`, role: 'assistant', text: giftText });
       next.story = next.story.slice(-STATE_LIMITS.story);

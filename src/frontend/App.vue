@@ -581,7 +581,7 @@ const nearbyPeople = computed<{ person: WorldScenePerson; distance: number }[]>(
   if (mysteryVisitorPresent(props.model.state)) {
     rare.push({ person: {
       id: MYSTERY_VISITOR_ID, name: MYSTERY_VISITOR_NAME, candidateName: MYSTERY_VISITOR_NAME,
-      identity: '身份不明', tags: ['奇遇', '稀有'], description: '一位穿深色针织衫的陌生访客，似乎有话想说。',
+      identity: 'OpenAI 首席执行官', tags: ['奇遇', '稀有'], description: '穿深色针织衫的山姆奥特曼，似乎有话想说。',
       x: position?.x ?? 0, z: position?.z ?? 0, color: 0x363d50,
       portraitId: 'claude', contactId: null, isMain: false,
     }, distance: 2.5 });
@@ -589,7 +589,7 @@ const nearbyPeople = computed<{ person: WorldScenePerson; distance: number }[]>(
   if (secondMysteryVisitorPresent(props.model.state)) {
     rare.push({ person: {
       id: SECOND_MYSTERY_VISITOR_ID, name: SECOND_MYSTERY_VISITOR_NAME, candidateName: SECOND_MYSTERY_VISITOR_NAME,
-      identity: '身份不明', tags: ['奇遇', '稀有'], description: '一位戴着眼镜、穿深蓝外套的神秘研究者，似乎正思考什么。',
+      identity: 'Anthropic 首席执行官', tags: ['奇遇', '稀有'], description: '戴着眼镜、穿深蓝外套的达里奥·阿莫迪，似乎正思考什么。',
       x: position?.x ?? 0, z: position?.z ?? 0, color: 0x42516a,
       portraitId: 'claude', contactId: null, isMain: false,
     }, distance: 3.0 });
@@ -1963,7 +1963,7 @@ onBeforeUnmount(() => {
     <ProtagonistSwitchOverlay v-if="switchingLease" ref="switchOverlay" :lease="switchingLease" :hour="model.state.clock.hour" @finished="switchingLease = null; nextTick(() => shell?.querySelector<HTMLElement>('[data-protagonist-select]')?.focus({ preventScroll: true }))" @exit="actions.exit()" />
     <div v-if="mysteryDialog" class="mystery-visitor-mask" data-mystery-visitor-dialog role="dialog" aria-modal="true" :aria-label="mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME">
       <section class="mystery-visitor-panel">
-        <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" alt="神秘访客的全身形象" draggable="false" />
+        <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" :alt="mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME" draggable="false" />
         <div class="mystery-visitor-copy">
           <small>极其罕见的相遇</small>
           <h2>{{ mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME }}</h2>
