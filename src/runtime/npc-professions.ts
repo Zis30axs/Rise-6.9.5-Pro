@@ -1,5 +1,6 @@
 import type { WorldState } from '../frontend/types';
 import { getAcademicMajor } from './academics';
+import { TAE } from './edogawa';
 import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
 import { allResidentCast } from './npc-cast';
 
@@ -58,7 +59,9 @@ export function parseNpcProfessions(value: unknown): NpcProfessions {
     if (typeof careerExperience !== 'number' || !Number.isSafeInteger(careerExperience) ||
       careerExperience < 0 || careerExperience > 10_000_000) throw new Error('NPC职业存档无效：经验');
     defaults.people[id] = {
-      majorId: majorId as string | null, careerId: careerId as string | null,
+      // Early workshop saves included Tae before her university major was set.
+      majorId: id === TAE && majorId === null ? defaults.people[id].majorId : majorId as string | null,
+      careerId: careerId as string | null,
       qualification: qualification as NpcProfessionRecord['qualification'],
       careerExperience,
     };
