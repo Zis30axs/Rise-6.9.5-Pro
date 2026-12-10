@@ -3,6 +3,7 @@ import { wakabaEntrance } from '../../runtime/highland';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { sandboxReady, setMapMode } from './preference';
+import { positionOfMapPresence } from './presence';
 import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
@@ -31,7 +32,8 @@ const props = defineProps<{
 const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
 
 const here = computed(() => props.model.state.interior?.roomId || hereResidentialDoor(props.model.state)?.id || props.model.state.locationId);
-const actual = computed(() => positionOf(here.value) || positionOf(props.model.state.locationId));
+const actual = computed(() => positionOfMapPresence(props.model.state));
+const herePin = computed(() => actual.value?.pin.id ?? here.value);
 const choices = computed(() => props.tokyoOnly ? (['tokyo'] as Region[]) : regions);
 const region = ref<Region>(props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo');
 const sheet = computed(() => sheets[region.value]);
@@ -114,9 +116,9 @@ const available = computed(() => sheet.value.pins.filter(p =>
 const dots = computed(() => {
   const { w, h } = size.value, c = center.value, s = scale.value, seen = new Set<string>(), out = [];
   const pins = available.value.filter(p => region.value !== 'tokyo' ||
-    showCampusPin(p.id, s, !!(query.value || group.value || cat.value), selected.value, here.value)).sort((a, b) =>
-    Number(b.id === selected.value) * 4 + Number(b.id === here.value) * 2 -
-    (Number(a.id === selected.value) * 4 + Number(a.id === here.value) * 2)
+    showCampusPin(p.id, s, !!(query.value || group.value || cat.value), selected.value, herePin.value)).sort((a, b) =>
+    Number(b.id === selected.value) * 4 + Number(b.id === herePin.value) * 2 -
+    (Number(a.id === selected.value) * 4 + Number(a.id === herePin.value) * 2)
   );
   for (const pin of pins) {
     const x = (pin.x - c.x) * s + w / 2, y = (pin.y - c.y) * s + h / 2, key = pin.x + ',' + pin.y;
@@ -127,7 +129,7 @@ const dots = computed(() => {
   return out;
 });
 
-const captions = computed(() => labels(dots.value, size.value.w, size.value.h, selected.value, here.value, zoom.value));
+const captions = computed(() => labels(dots.value, size.value.w, size.value.h, selected.value, herePin.value, zoom.value));
 const captionedIds = computed(() => new Set(captions.value.map(c => c.pin.id)));
 
 type Rect = [left: number, top: number, right: number, bottom: number];
@@ -382,7 +384,7 @@ onMounted(() => {
   if (R) { observer = new R(measure); observer.observe(el); }
 });
 onBeforeUnmount(() => { observer?.disconnect(); fingers.clear(); });
-watch(here, locate);
+watch(herePin, locate);
 
 const catChips = [
   { id: '', label: '全部' },
@@ -482,11 +484,11 @@ const catChips = [
 
           <!-- POI Category Badges & Secondary Golden Dots -->
           <g v-for="p in dots" :key="p.pin.id" :data-pin="p.pin.id" :transform="'translate(' + p.x + ' ' + p.y + ')'"
-             :class="['fm-mark', { 'is-here': p.pin.id === here, 'is-chosen': p.pin.id === selected, 'is-sight': p.pin.kind === 'sight' }]"
+             :class="['fm-mark', { 'is-here': p.pin.id === herePin, 'is-chosen': p.pin.id === selected, 'is-sight': p.pin.kind === 'sight' }]"
              :data-timed-highlight="timedHighlights.has(p.pin.id) ? 'true' : undefined">
             <circle r="13" fill="transparent"/>
             <circle v-if="timedHighlights.has(p.pin.id)" r="13" class="fm-timed-halo"/>
-            <template v-if="p.pin.id === here">
+            <template v-if="p.pin.id === herePin">
               <circle r="12" fill="rgba(124,192,174,0.28)"/>
               <circle r="6.8" fill="#7cc0ae" stroke="#ffffff" stroke-width="2.2"/>
             </template>
@@ -498,7 +500,7 @@ const catChips = [
           </g>
 
           <g v-for="p in captions" :key="'cap-' + p.pin.id" :data-pin="p.pin.id">
-            <text :x="p.tx" :y="p.y + 4" :text-anchor="p.anchor" :class="['fm-label', p.pin.cat || '', { 'is-here': p.pin.id === here, 'is-timed-open': timedHighlights.has(p.pin.id) }]">{{ p.pin.name }}</text>
+            <text :x="p.tx" :y="p.y + 4" :text-anchor="p.anchor" :class="['fm-label', p.pin.cat || '', { 'is-here': p.pin.id === herePin, 'is-timed-open': timedHighlights.has(p.pin.id) }]">{{ p.pin.name }}</text>
           </g>
         </svg>
 

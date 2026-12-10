@@ -2,12 +2,20 @@ import { createApp, h, nextTick, reactive } from 'vue';
 import { expect, it } from 'vitest';
 import SwitchFlatMap from '../src/frontend/flat-map/SwitchFlatMap.vue';
 import { positionOf, sheets } from '../src/frontend/flat-map/maps';
-import type { ProtagonistSwitchPhase, SwitchEndpoint } from '../src/frontend/protagonist-switch';
+import { switchEndpoint, type ProtagonistSwitchPhase, type SwitchEndpoint } from '../src/frontend/protagonist-switch';
+import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME } from '../src/runtime/home-floor-plan';
+import { createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { enableProtagonists } from '../src/runtime/protagonist-world';
+import { positionOfMapPresence } from '../src/frontend/flat-map/presence';
 
 function mountSwitch(destination: string, roomId?: string) {
   const source: SwitchEndpoint = { protagonist: 'soyo', locationId: 'gate', scene: null, interior: null, mapAnchor: { x: 0, z: 0 } };
   const target: SwitchEndpoint = { ...source, protagonist: 'sakiko', locationId: destination,
     interior: roomId ? { roomId, x: 1, z: 2, yaw: 0, activityId: null, lastStudy: null, lastRest: null } : null };
+  return mountEndpoints(source, target);
+}
+
+function mountEndpoints(source: SwitchEndpoint, target: SwitchEndpoint) {
   const clock = reactive({ phase: 'ascent' as ProtagonistSwitchPhase, progress: 0, committed: false });
   const el = document.createElement('div');
   const app = createApp({ render: () => h(SwitchFlatMap, { source, target, ...clock }) });
@@ -54,5 +62,48 @@ it('uses world pins between different local sheets and descends onto the airport
     const landed = await frame('descent', 1, true);
     expect(landed.region).toBe('paris');
     expect(landed.x).toBeCloseTo(positionOf('cdg-airport')!.pin.x);
+  } finally { app.unmount(); }
+});
+
+it('stays in Tokyo when switching out of and back into Soyo’s saved bedroom', async () => {
+  const walk = (state: ReturnType<typeof createInitialState>, locationId: string) =>
+    reduceState(state, { type: 'novel_travel', locationId });
+  const street = walk(enableProtagonists(createInitialState()), SOYO_HOME);
+  const foyer = reduceState(street, { type: 'enter_interior', roomId: SOYO_HOME });
+  expect(foyer.interior?.roomId).toBe(SOYO_FOYER);
+  const bedroom = walk(walk(foyer, SOYO_HOME), SOYO_BEDROOM);
+  const pin = positionOf(SOYO_HOME)!.pin;
+  expect(bedroom.locationId).toBe(SOYO_BEDROOM);
+  expect(positionOf(SOYO_BEDROOM)).toBeUndefined();
+  for (const place of [street, foyer, bedroom]) expect(positionOfMapPresence(place)?.pin.id).toBe(SOYO_HOME);
+
+  const emma = reduceState(bedroom, { type: 'switch_protagonist', target: 'emma' });
+  for (const [state, from, to] of [[bedroom, 'soyo', 'emma'], [emma, 'emma', 'soyo']] as const) {
+    const { app, frame, el } = mountEndpoints(switchEndpoint(state, from), switchEndpoint(state, to));
+    try {
+      const ascent = await frame('ascent', 0);
+      expect(ascent.region).toBe('tokyo');
+      if (from === 'soyo') expect(ascent.x).toBeCloseTo(pin.x);
+      expect((await frame('traverse', .5)).region).toBe('tokyo');
+      expect(el.querySelector('[data-switch-region="world"]')).toBeNull();
+      const descent = await frame('descent', 1, true);
+      expect(descent.region).toBe('tokyo');
+      if (to === 'soyo') expect(descent.x).toBeCloseTo(pin.x);
+    } finally { app.unmount(); }
+  }
+  const back = parseState(reduceState(emma, { type: 'switch_protagonist', target: 'soyo' }));
+  expect(back.interior).toEqual(bedroom.interior);
+  expect(back.scene).toEqual(bedroom.scene);
+  expect(back.clock).toEqual(bedroom.clock);
+});
+
+it('does not draw a global flight when the other endpoint has no map pin', async () => {
+  const { app, frame } = mountSwitch('city-roads');
+  const gate = positionOf('gate')!.pin;
+  try {
+    const mid = await frame('traverse', .5);
+    expect(mid.region).toBe('tokyo');
+    expect(mid.x).toBeCloseTo(gate.x);
+    expect((await frame('descent', 1, true)).x).toBeCloseTo(gate.x);
   } finally { app.unmount(); }
 });

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { switchEase, type ProtagonistSwitchPhase, type SwitchEndpoint } from '../protagonist-switch';
-import { positionOf, sheets, type Region } from './maps';
+import { sheets, type Region } from './maps';
+import { positionOfMapPresence } from './presence';
 import MapLayers from './MapLayers.vue';
 
 const props = defineProps<{
@@ -12,13 +13,10 @@ const props = defineProps<{
   committed: boolean;
 }>();
 
-// The flat map uses its own authored pins, not the 3D camera's scene coordinates.
-function locate(endpoint: SwitchEndpoint) {
-  return positionOf(endpoint.interior?.roomId ?? '') ?? positionOf(endpoint.locationId);
-}
-const from = computed(() => locate(props.source));
-const to = computed(() => locate(props.target));
-const crossRegion = computed(() => from.value?.region !== to.value?.region);
+// Only two positive, distinct map matches justify a globe transition.
+const from = computed(() => positionOfMapPresence(props.source));
+const to = computed(() => positionOfMapPresence(props.target));
+const crossRegion = computed(() => !!from.value && !!to.value && from.value.region !== to.value.region);
 function atlasPin(region?: Region) {
   return sheets.world.pins.find(p => p.kind === 'region' && p.id === region);
 }
@@ -45,10 +43,10 @@ function frame(region: Region, start: Point | undefined, end: Point | undefined,
 
 const local = computed(() => {
   const here = props.committed ? to.value : from.value;
-  const region = here?.region ?? 'world';
+  const region = here?.region ?? from.value?.region ?? to.value?.region ?? 'tokyo';
   const span = mix(.15, .55, altitude.value);
   return crossRegion.value ? frame(region, here?.pin, here?.pin, 0, span)
-    : frame(region, from.value?.pin, to.value?.pin, travel.value, span);
+    : frame(region, (from.value ?? to.value)?.pin, (to.value ?? from.value)?.pin, travel.value, span);
 });
 // Cross-sheet coordinates aren't comparable. Travel on the atlas, then blend
 // back into the destination's street map as the existing overlay descends.
