@@ -128,3 +128,13 @@ export function appendPhoneReplyScene(state: WorldState, messageId: string, rawS
   next.story = next.story.slice(-STATE_LIMITS.story);
   return parseState(next);
 }
+
+/** Attach this extra only when it can be linked and saved. The committed
+ * reply or decision is authoritative even when an optional scene is unusable. */
+export function withOptionalPhoneReplyScene(
+  answered: WorldState, messageId: string | undefined, sceneText: string | undefined, silentActor?: string,
+): WorldState {
+  if (!messageId || !sceneText) return answered;
+  try { return appendPhoneReplyScene(answered, messageId, sceneText, silentActor); }
+  catch { return answered; }
+}

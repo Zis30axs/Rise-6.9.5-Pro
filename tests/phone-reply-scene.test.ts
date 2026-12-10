@@ -3,7 +3,7 @@ import { createInitialState, parseState, reduceState } from '../src/runtime/mode
 import { applyPhoneReply, enableProtagonists } from '../src/runtime/protagonist-world';
 import { applyNpcPhoneReply } from '../src/runtime/npc-phone';
 import { parsePhoneReply, parseNpcPhoneReply, parsePhoneReplyWithScene, phoneReplyProtocol } from '../src/runtime/phone-reply';
-import { appendPhoneReplyScene, mainStoryEntries, phoneSceneId } from '../src/runtime/phone-scene';
+import { appendPhoneReplyScene, mainStoryEntries, phoneSceneId, withOptionalPhoneReplyScene } from '../src/runtime/phone-scene';
 import { phoneThreads, threadBubbles } from '../src/frontend/phone/inbox';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
 
@@ -47,16 +47,16 @@ describe('optional manual SMS off-screen narrative', () => {
     expect(parsePhoneReplyWithScene(raw, id, true)).toEqual({ text: '正式回复', sceneText: narrated });
   });
 
-  it('still rejects missing tags and extra action tags, ignoring obsolete echoed IDs', () => {
+  it('rejects missing SMS tags, but discards invalid side scenes and obsolete echoed IDs', () => {
     expect(() => parsePhoneReplyWithScene('只有普通正文。', id)).toThrow('phone_reply');
     expect(parsePhoneReplyWithScene('前言\n<phone_reply>{"messageId":"wrong","text":"好的"}</phone_reply>', id)).toEqual({text:'好的'});
-    expect(() => parsePhoneReplyWithScene('前言\n' + combined + '<world_actions>[]</world_actions>', id))
-      .toThrow('不允许的标签');
+    expect(parsePhoneReplyWithScene('前言\n' + combined + '<world_actions>[]</world_actions>', id))
+      .toEqual({ text: '十点见！' });
   });
 
-  it('ignores old IDs and rejects invalid fields and extra actions', () => {
+  it('rejects invalid SMS fields and ignores extra action tags outside the SMS', () => {
     expect(parsePhoneReplyWithScene(combined,'npc:other',true)).toEqual({text:'十点见！',sceneText:narrated});
-    expect(() => parsePhoneReplyWithScene(combined+'<world_actions>[]</world_actions>',id,true)).toThrow('不允许的标签');
+    expect(parsePhoneReplyWithScene(combined+'<world_actions>[]</world_actions>',id,true)).toEqual({text:'十点见！'});
     expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":null}</phone_reply>',id)).toThrow('字段');
     expect(() => parsePhoneReplyWithScene('<phone_reply>{"messageId":"' + id + '","text":"A","extra":true}</phone_reply>',id,true)).toThrow('字段');
   });
@@ -71,7 +71,21 @@ describe('optional manual SMS off-screen narrative', () => {
     expect(parsePhoneReply('<phone_reply>{"text":"明天见。"}</phone_reply>', originalId)).toBe('明天见。');
     expect(parseNpcPhoneReply('<phone_reply>{"text":null}</phone_reply>', originalId)).toBeNull();
     expect(() => parsePhoneReplyWithScene('<phone_reply>{"text":null,"inviteDecision":"accepted"}</phone_reply>', originalId, true)).toThrow('邀约');
-    expect(() => parsePhoneReplyWithScene('<phone_reply>{"text":null}</phone_reply><world_actions>[]</world_actions>', originalId, true)).toThrow('标签');
+    expect(parsePhoneReplyWithScene('<phone_reply>{"text":null}</phone_reply><world_actions>[]</world_actions>', originalId, true)).toEqual({text:null});
+  });
+
+  it('keeps a valid SMS when optional side prose is wrapped in planning tags, cut off, or too long', () => {
+    const sms = '<phone_reply>{"messages":["好。","回头见。"]}</phone_reply>';
+    for (const tail of ['<konatan_planning~>不要展示</konatan_planning~>', '[reasoning] 不要展示', '<story>未完', '字'.repeat(22_000)]) {
+      expect(parsePhoneReplyWithScene(sms + '\n' + tail, id)).toEqual({text:'好。\n\n回头见。'});
+    }
+    expect(parsePhoneReplyWithScene(sms + '<story>她把手机放到桌上。</story>', id).sceneText).toBe('她把手机放到桌上。');
+  });
+
+  it('keeps an applied reply even if the optional scene cannot be linked or validated', () => {
+    const answered = createInitialState();
+    expect(withOptionalPhoneReplyScene(answered, undefined, narrated)).toBe(answered);
+    expect(withOptionalPhoneReplyScene(answered, 'npc:missing:reply', narrated)).toBe(answered);
   });
 
   it('reopens a silent perspective from the outgoing SMS after reload without creating incoming mail', () => {

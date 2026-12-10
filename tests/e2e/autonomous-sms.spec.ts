@@ -69,3 +69,43 @@ test('four viewports: unsolicited delivery, reload and manual replies', async ({
     writeFileSync(`${out}/${size.width}x${size.height}.json`,JSON.stringify({viewport:size,automaticRawCalls:1,reloadNoDuplicate:true,manualReplyCalls:1,overflow,errors,blockedExternalOrigins:[...new Set(blocked)],verification:'controlled local source runtime; no real model or mobile hardware'},null,2));
   }
 });
+
+test('SMS perspective stays optional and opens above the phone in the same shell', async ({page}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/scripts/personas.js', route => route.fulfill({contentType:'text/javascript',body:'export let user_avatar = "";'}));
+  await page.route('**/scripts/extensions/regex/engine.js', route => route.fulfill({
+    contentType:'text/javascript',body:'export const regex_placement = {}; export const getRegexedString = value => value;',
+  }));
+  await page.goto('/tests/e2e/autonomous-sms-fixture.html?fresh=1', {waitUntil:'domcontentloaded'});
+  await expect(page.locator('[data-phone-unread]')).toHaveAttribute('data-phone-unread','1',{timeout:60000});
+  await page.getByRole('button',{name:'手机',exact:true}).click();
+  const phone = page.locator('[data-handset-screen]');
+  await page.evaluate(async () => {
+    const f = (window as any).fixtureSms;
+    await f.handle.actions.openPhoneContact(f.read().state.phone[0].npcId);
+  });
+  await phone.getByRole('button',{name:'解锁',exact:true}).click();
+  const view = phone.getByRole('button',{name:'查看对方视角',exact:true});
+  const reader = page.locator('[data-phone-perspective]');
+  for (const [i, content] of ['只有短信', '带坏侧写', '带好侧写'].entries()) {
+    await phone.locator('textarea').fill(content);
+    await phone.getByRole('button',{name:'发送',exact:true}).click();
+    await phone.getByRole('button',{name:'让对方回复',exact:true}).click();
+    await expect(phone.getByText('好呀，等你忙完再说。',{exact:true})).toHaveCount(i+1);
+    await expect(reader).toHaveCount(0);
+    await expect(view).toHaveCount(i === 2 ? 1 : 0);
+  }
+  await view.click();
+  await expect(reader).toContainText('她读完短信，把手机轻轻搁在桌上。');
+  expect(await reader.evaluate(el => ({
+    inShell: el.getRootNode() instanceof ShadowRoot,
+    fixed: getComputedStyle(el).position,
+    coversViewport: el.getBoundingClientRect().width === innerWidth,
+  }))).toEqual({inShell:true,fixed:'fixed',coversViewport:true});
+  await reader.getByRole('button',{name:'返回短信',exact:true}).click();
+  await expect(reader).toHaveCount(0);
+  await expect(phone).toBeVisible();
+  await expect(view).toBeVisible();
+  expect(await page.evaluate(() => (window as any).fixtureSms.read().manualCalls)).toBe(3);
+});

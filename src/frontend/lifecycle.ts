@@ -13,7 +13,7 @@ import { createWorldPhoneApi } from './world-phone';
 import { applyNpcPhoneReply, groupUnread, npcReplySource } from '../runtime/npc-phone';
 import { applyPhoneReply } from '../runtime/protagonist-world';
 import { applySocialInvitationReply } from '../runtime/natural-interactions';
-import { appendPhoneReplyScene } from '../runtime/phone-scene';
+import { withOptionalPhoneReplyScene } from '../runtime/phone-scene';
 import { createApp, reactive, watch, toRaw, type App as VueApp } from 'vue';
 import App from './App.vue';
 import css from './shell.css?inline';
@@ -441,20 +441,15 @@ export function mountShell(
             if (reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length) throw new Error('短信回复包含了额外行动');
             const replied=invitation ? applyBandReply(snapshot(),messageId,reply.text,reply.bandDecision!) : npc ? applyNpcPhoneReply(snapshot(),messageId,reply.phoneDecision === 'silence' ? null : reply.text,actorId) : applyPhoneReply(snapshot(),messageId,reply.text);
             const answered=applySocialInvitationReply(replied,messageId,reply.inviteDecision,reply.phoneDecision === 'silence' ? null : reply.text,reply.inviteAgenda);
-            // The reply decision and its optional scene share a single persisted
-            // snapshot. A failed scene validation never publishes a partial reply.
             let next = answered;
-            if (reply.phoneSceneText) {
-              if (invitation) throw new Error('乐队邀请回复不能附加视角。');
+            if (reply.phoneSceneText && !invitation) {
               if (reply.phoneDecision === 'silence') {
-                if (!actorId) throw new Error('这段视角没有对应的收信人。');
-                next = appendPhoneReplyScene(answered, messageId, reply.phoneSceneText, actorId);
+                if (actorId) next = withOptionalPhoneReplyScene(answered, messageId, reply.phoneSceneText, actorId);
               } else {
                 const received = npc
                   ? answered.protagonists?.npcPhone?.messages.find(row => row.replyTo === messageId && row.speakerId === actorId)
                   : answered.protagonists?.conversations?.find(row => row.replyTo === messageId);
-                if (!received) throw new Error('这段视角没有对应的短信。');
-                next = appendPhoneReplyScene(answered, received.id, reply.phoneSceneText);
+                next = withOptionalPhoneReplyScene(answered, received?.id, reply.phoneSceneText);
               }
             }
             bridge.save(next);
