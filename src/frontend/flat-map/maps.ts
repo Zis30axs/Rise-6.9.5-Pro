@@ -1,3 +1,4 @@
+import { shopPin } from '../../runtime/edogawa';
 import data from './data.json';
 import { budokanPins } from '../../runtime/budokan';
 import { marketStreetPin } from '../../runtime/market-street';
@@ -44,7 +45,7 @@ export const sheets: Record<Region, MapSheet> = {
         const anchor = tokyoPinAnchors[pin.id];
         return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
       }),
-      ...budokanPins,
+      ...budokanPins, shopPin,
     ],
   },
 };

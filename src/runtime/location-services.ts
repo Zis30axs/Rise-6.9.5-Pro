@@ -1,3 +1,4 @@
+import { EDOGAWA, shopHours, shopDescription } from './edogawa';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { asukayamaPark } from './asukayama';
@@ -111,6 +112,7 @@ export const venues: readonly Venue[] = [
   { locationId: 'onigawara-laundry', label: '鬼瓦洗衣店', hoursLabel: '09:00–19:00', opens: 9 * 60, closes: 19 * 60, outdoor: false, description: '街边的洗衣店，可以送洗衣物，也可以请店里熨好衬衫。' },
   { locationId: 'residential-supermarket', label: '杂司谷二丁目超市', hoursLabel: '09:00–23:00', opens: 9 * 60, closes: 23 * 60, outdoor: false, description: '住宅区里的超市，货架上有生鲜食材、便当和饮料。' },
   { locationId: 'jinbocho-books', label: '神保町旧书店街', hoursLabel: '10:00–19:00', opens: 10 * 60, closes: 19 * 60, outdoor: true, description: '旧书店一家接一家，营业时可以在店里挑书读一会儿。' },
+  { locationId: EDOGAWA, label: '江户川乐器店', hoursLabel: shopHours.label, opens: shopHours.opens, closes: shopHours.closes, timedEntry: true, outdoor: false, description: shopDescription },
   { locationId: 'ochanomizu-music', label: '御茶水乐器街', hoursLabel: '10:30–19:30', opens: 10 * 60 + 30, closes: 19 * 60 + 30, outdoor: true, description: '沿街的琴行可以试奏乐器，也能请店员换琴弦。' },
   { locationId: 'akihabara-games', label: '秋叶原电器街', hoursLabel: '10:00–21:00', opens: 10 * 60, closes: 21 * 60, outdoor: true, description: '中古游戏店和配件店沿街排开，门口还有一排扭蛋机。' },
   { locationId: 'otome-road', label: '池袋乙女路', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: true, description: '周边店和同人书店沿街排开，可以挑立牌、徽章和同人志。' },

@@ -1,3 +1,4 @@
+import { EDOGAWA, benchInstruments, setupKey, slots } from './edogawa';
 import { isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { equipmentContext, getEquipmentItem } from './equipment';
 import { INNER_THOUGHT_INSTRUCTION } from './inner-thoughts';
@@ -891,6 +892,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           subjects: topics.study ? catalogLines(academicMajors.flatMap(major => major.subjects.map(subject => [subject.id, `${subject.name}@${major.id}`]))) : '',
         },
         schedule: snapshot.schedule,
+        ...(snapshot.interior?.roomId === EDOGAWA ? { instrumentWorkshop: {
+          instruments: benchInstruments(snapshot, activeProtagonist(snapshot)).map(i => ({ target: i.id, name: i.name, before: setupKey(i) })),
+          slots: slots.map(s => ({ slot: s.name, labor: s.labor, voices: s.voices.map(v => [v.name,v.cost,v.gains]) })),
+          pricing: '更换方案按新部件全价，同方案保留部件；新升每级1800，换方案从标准算起。每项改动另加工费，保养1300。已是最佳状态不收保养费。',
+          order: '仅在确认施工时用 instrument_work {target,before,build,care,price}，price 为客人确认的合计日元。build 四位对应拾音器、琴桥、弦钮、琴弦；每位=方案序号(0–2)×3+等级(0–2)。单纯保养沿用原装配，care=true。问价只报价。'
+        } } : {}),
         store: storeAvailability.available ? { ...storeAvailability, items: minimalStore } : storeAvailability,
         stationeryCounter: { ...getStationeryAvailability(snapshot), items: getStationeryAvailability(snapshot).available ? catalogLines(stationeryCatalog.map(({ id, name, price }) => [id, `${name}|${price}`])) : '' },
         venue: getLocationStatus(snapshot.locationId, snapshot.clock),

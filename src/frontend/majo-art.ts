@@ -1,3 +1,6 @@
+import taeNeutral from '../../assets/characters/tae/neutral.webp?inline';
+import taeHappy from '../../assets/characters/tae/happy.webp?inline';
+import taeThinking from '../../assets/characters/tae/thinking.webp?inline';
 /**
  * PR #16 visual handoff, registered as runtime art.
  *
@@ -152,6 +155,8 @@ export const majoExpressionSets: Readonly<Record<string, MajoExpressionSet>> = O
       surprised: meruruSurprised, angry: meruruAngry, sad: meruruSad,
     }),
   }),
+  'poppin-tae': { personId: 'poppin-tae', tier: 'semi-main', targetExpressions: 3, complete: true, completedExpressions: 3,
+    width: 551, height: 1400, expressions: { neutral: taeNeutral, happy: taeHappy, relieved: taeHappy, thinking: taeThinking, surprised: taeThinking } },
   'majo-margo': Object.freeze({
     personId: 'majo-margo', tier: 'semi-main' as const, targetExpressions: 3, complete: true, completedExpressions: 5,
     width: 768, height: 1024,
@@ -171,6 +176,7 @@ const speakerAliases: Readonly<Record<string, string>> = Object.freeze({
   '夏目安安': 'majo-anan', '安安': 'majo-anan',
   '橘雪莉': 'majo-sherry', '橘雪梨': 'majo-sherry', '雪莉': 'majo-sherry', '雪梨': 'majo-sherry',
   '远野汉娜': 'majo-hanna', '汉娜': 'majo-hanna',
+  '花园多惠': 'poppin-tae', '多惠': 'poppin-tae', '花园学姐': 'poppin-tae', 'poppin-tae': 'poppin-tae',
   '宝生玛格': 'majo-margo', '玛格': 'majo-margo',
   '黑部穗奈香': 'majo-honoka', '穗奈香': 'majo-honoka', '黑部穗乃香': 'majo-honoka', '穗乃香': 'majo-honoka',
   '月代雪': 'majo-yuki',

@@ -2,6 +2,7 @@ import majo from '../worldbook/majo-residents.json';
 import watanare from '../worldbook/watanare-residents.json';
 import bang from '../worldbook/bang-dream-canon.json';
 import background from '../worldbook/background-characters.json';
+import edogawa from '../worldbook/edogawa-music.json';
 import circle from '../worldbook/circle-livehouse.json';
 import clinic from '../worldbook/fengjin-clinic.json';
 import type { ProtagonistId } from './dual-protagonists';
@@ -24,6 +25,7 @@ export interface InternetState { follows: [string, string][]; guests: {nickname:
 const authored: Record<string, [string, string, string]> = {
   soyo: ['aroma', 'soyo', '茶与香气，偶尔记下一点日常。'],
   sakiko: ['夜曲', 'sakiko', '把没有说完的话留给音乐。'],
+  'poppin-tae': ['花园电气吉他', 'otae', '今天也想听听不同的声音。'],
   'bang-tomori': ['流星收集箱', 'tomori', '收集石头，也收集一闪而过的句子。'],
   'bang-anon': ['AnON', 'anon', '今天也想试一点新东西。'],
   'bang-taki': ['一拍之后', 'taki', '鼓、练习，还有忙完后的片刻。'],
@@ -47,7 +49,7 @@ type Entry = { name: string; keys?: string[]; extensions?: { personId?: string; 
 const entries: Entry[] = [
   {name: '长崎素世', keys: ['素世'], extensions: {personId: 'soyo'}},
   {name: '丰川祥子', keys: ['祥子'], extensions: {personId: 'sakiko'}},
-  ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...clinic.entries, ...background.entries,
+  ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...edogawa.entries, ...clinic.entries, ...background.entries,
 ];
 const people = [...new Map(entries.flatMap(entry => {
   const {personId, networkAccount} = entry.extensions ?? {};

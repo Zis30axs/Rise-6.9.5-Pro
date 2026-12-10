@@ -1,3 +1,4 @@
+import edogawaBackground from '../../assets/backgrounds/edogawa-music.webp?inline';
 import { homeRoom, type HomeRoom } from '../runtime/home-floor-plan';
 import { housingForInterior, type MajoHousingType } from '../runtime/majo-housing';
 import { dayPhase as novelBackgroundPhase } from '../runtime/day-phase';
@@ -107,6 +108,7 @@ const backgrounds: Record<BackgroundFamily, Partial<Record<NovelBackgroundPhase,
 };
 
 const cityBackgrounds: Readonly<Record<string, string>> = {
+  'edogawa-music': edogawaBackground,
   'sfo-airport': sfoAirportBg,
   'california-openai': californiaOpenAiBg,
   'california-anthropic': californiaAnthropicBg,

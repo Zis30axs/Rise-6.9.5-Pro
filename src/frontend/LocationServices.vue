@@ -23,7 +23,7 @@ import { isParisLocation } from '../runtime/paris';
 import { PRO200_RESELL_SERVICE_ID, isCaliforniaLocalLocation, travelLocalClock } from '../runtime/california';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
-const emit = defineEmits<{ map: []; store: []; counter: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string]; homeDoor: [] }>();
+const emit = defineEmits<{ map: []; instruments: []; store: []; counter: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string]; homeDoor: [] }>();
 const status = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 const place = computed(() => locations.find(item => item.id === props.model.state.locationId));
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
@@ -102,6 +102,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     <p v-if="attempted && model.notice" class="location-service-error" data-location-service-error role="alert">{{ model.notice }}<span>本次活动尚未保存，可以重试。</span></p>
     <div v-if="counterAvailable || storeAvailable" class="location-shop-entries">
       <button v-if="counterAvailable" type="button" class="location-shop-entry" data-location-counter :disabled="model.busy" @click="emit('counter')"><span><strong>看菜单点单</strong><small>{{ margo ? '堂食、打包，或买一杯装进背包' : '坐下享用或打包带走' }}</small></span><span aria-hidden="true">↗</span></button>
+      <button v-if="room?.id === 'edogawa-music'" type="button" class="location-shop-entry" @click="emit('instruments')">乐器保养与改装 ↗</button>
       <button v-if="store.shop" type="button" class="location-shop-entry" data-location-store :disabled="model.busy || !store.available" @click="emit('store')"><span><strong>打开{{ store.shop.label }}货架</strong><small>{{ store.blockedReason ?? (store.shop.categories.includes('book') ? '选一本带走' : store.shop.categories.includes('collectible') ? '买入背包，可以留着或送人' : '买入背包，使用时才结算效果') }}</small></span><span aria-hidden="true">↗</span></button>
     </div>
     <div v-if="services.length" class="location-service-list">

@@ -1,3 +1,4 @@
+import { validBuild } from './edogawa';
 import { isConfessionStatus } from './affinity-tiers';
 import { MAX_STORY_ITEM_TYPES, parseStoryItemDetails, storyItemId } from './story-items';
 import { MAX_STORY_NPCS, parseStoryNpcDetails, storyNpcId, type StoryNpcDetails } from './npc-world';
@@ -230,6 +231,12 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const item = record(raw, ['type', 'minutes', 'kind'], path);
         if (item.kind !== 'sleep' && item.kind !== 'rest' && item.kind !== 'wait') return invalid(`${path} 休息类型`);
         return { type: 'rest', kind: item.kind, minutes: number(item.minutes, 1, STORY_ACTION_LIMITS.minutes, `${path} 分钟`) };
+      }
+      case 'instrument_work': {
+        const item = record(raw, ['type', 'target', 'before', 'build', 'care', 'price'], path);
+        if (typeof item.target !== 'string' || typeof item.before !== 'string' || !validBuild(item.build) || typeof item.care !== 'boolean')
+          return invalid('乐器工单格式无效');
+        return { type: 'instrument_work', target: item.target, before: item.before, build: item.build, care: item.care, price: number(item.price, 0, 1_000_000, '工单金额') };
       }
       case 'service': {
         const hasDuration = Object.hasOwn(raw, 'minutes');

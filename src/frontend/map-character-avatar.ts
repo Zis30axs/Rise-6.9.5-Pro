@@ -145,6 +145,10 @@ export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHe
       if (src) return { kind: 'sprite', src };
     }
   }
+  if (person.personId === 'poppin-tae' || resolveMajoSpeaker(person.name) === 'poppin-tae') {
+    const src = majoExpressionFor('poppin-tae', 'neutral');
+    if (src) return { kind: 'sprite', src };
+  }
   if (person.personId?.startsWith('watanare-')) {
     const src = watanareExpressionFor(person.personId, 'neutral');
     return src ? { kind: 'sprite', src } : null;

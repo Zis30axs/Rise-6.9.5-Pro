@@ -8,6 +8,8 @@ import { bookReadingProgress, bookRewardText } from '../runtime/book-reading';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { getUseItemQuote, getInventoryCatalog } from '../runtime/convenience-store';
+import { isGiftInstrument } from '../runtime/edogawa';
+import { worldSceneRoster } from '../runtime/world-presence';
 import { BICYCLE_ITEM_ID } from '../runtime/online-shop';
 import type { ShellActions, ShellModel } from './types';
 
@@ -18,6 +20,17 @@ const entries = computed(() => {
   return getInventoryCatalog(state).filter(item => held.has(item.id))
     .map(item => ({ item, reading: bookReadingProgress(state, item.id), quote: getUseItemQuote(state, item.id) }));
 });
+const giftItem = ref('');
+const recipients = computed(() => giftItem.value ? worldSceneRoster(props.model.state).flatMap(({person,canTalk}) => {
+  const contact = props.model.state.contacts.find(row => row.id === person.contactId || row.id === person.id ||
+    row.sourcePersonId === person.id || (person.protagonistId && row.id === 'protagonist-' + person.protagonistId));
+  return canTalk && contact ? [contact] : [];
+}) : []);
+async function give(itemId: string, npcId: string, name: string) {
+  if (await runInteraction(props.model, props.actions, {type:'gift_item', itemId, quantity:1, npcId, affinityDelta:0, reason:'亲手把乐器递给了' + name + '。'})) {
+    giftItem.value = ''; receipt.value = '乐器已交给' + name + '。';
+  }
+}
 const owner = computed(() => props.model.state.protagonists?.accounts.active ?? 'soyo');
 const equipmentEntries = computed(() => equipmentCatalog.flatMap(item => {
   const quote = equipmentQuote(props.model.state, owner.value, item.id);
@@ -105,6 +118,10 @@ async function useItem(itemId: string) {
         <p v-else-if="item.id === 'pro200-game-voucher'" class="inventory-serving">收藏券 · 可前往湾区二手交易市场出售</p>
         <p v-else class="inventory-serving">随身珍藏</p>
         <p v-if="!quote.blockedReason && actualChanges(quote).length" class="inventory-actual-effects" data-use-preview>此次实际变化：<template v-for="(effect, index) in actualChanges(quote)" :key="effect.key"><span :class="{ harmful: effect.harmful }">{{ effect.label }} {{ signed(effect.value) }}{{ effect.unit }}</span><template v-if="index < actualChanges(quote).length - 1"> · </template></template></p>
+        <div v-if="isGiftInstrument(item.id)" class="inventory-use-row equipment-actions">
+          <button class="inventory-use" :aria-expanded="giftItem===item.id" @click="giftItem=giftItem===item.id?'':item.id">送给…</button>
+          <template v-if="giftItem===item.id"><button class="inventory-use" v-for="person in recipients" :key="person.id" :disabled="model.busy" @click="give(item.id,person.id,person.name)">送给{{ person.name }}</button><small v-if="!recipients.length">见到认识的人时可以亲手交给对方。</small></template>
+        </div>
         <div v-if="item.equipmentKind" class="inventory-use-row equipment-actions">
           <button v-for="slotId in EQUIPMENT_SLOTS.filter(slot => item.equipmentKind === (slot === 'special' ? 'special' : 'permanent'))"
             :key="slotId" type="button" class="inventory-use" :data-equip-slot="slotId"

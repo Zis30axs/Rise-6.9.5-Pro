@@ -1,3 +1,4 @@
+import { EDOGAWA, isGiftInstrument, changeInstrument, inventoryInstrument, parseBass, shopIsOpen, workshopQuote } from './edogawa';
 import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
@@ -1051,6 +1052,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasCalifornia = version === '1.11.0' && Object.hasOwn(value, 'california');
   const hasMysteryVisitor = version === '1.11.0' && Object.hasOwn(value, 'mysteryVisitor');
   const hasAnthropicVisitor = version === '1.11.0' && Object.hasOwn(value, 'anthropicVisitor');
+  const hasBass = version === '1.11.0' && Object.hasOwn(value, 'soyoBass');
   const hasBookReading = version === '1.11.0' && Object.hasOwn(value, 'bookReading');
   const hasStoryItems = version === '1.11.0' && Object.hasOwn(value, 'storyItems');
   const hasNpcWorld = version === '1.11.0' && Object.hasOwn(value, 'npcWorld');
@@ -1059,14 +1061,14 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
   const storyItems = hasStoryItems ? parseStoryItemCatalog(state.storyItems) : [];
   const inventory: WorldState['inventory'] = [];
   if (hasInventory) {
-    if (!Array.isArray(state.inventory) || state.inventory.length > getInventoryCatalog().length + storyItems.length + equipmentCatalog.length) return invalid('inventory');
+    if (!Array.isArray(state.inventory) || state.inventory.length > getInventoryCatalog().length + storyItems.length + equipmentCatalog.length + state.inventory.filter(row => typeof row?.itemId === 'string' && row.itemId.startsWith('fitted-')).length) return invalid('inventory');
     for (const [index, value] of state.inventory.entries()) {
       const path = `inventory[${index}]`;
       const hasEquipped = !!value && typeof value === 'object' && Object.hasOwn(value, 'equipped');
@@ -1126,6 +1128,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       ...(hasInventory ? { health: number(player.health, 'player.health', 0, 100), stress: number(player.stress, 'player.stress', 0, 100), satiety: number(player.satiety, 'player.satiety', 0, 100), foodEnergy: number(player.foodEnergy, 'player.foodEnergy', 0, 3000) } : initialPlayerNeeds),
       morale: hasMorale ? number(player.morale, 'player.morale', 0, 100) : 70 },
     inventory, storyItems,
+    ...(hasBass ? { soyoBass: parseBass(state.soyoBass) } : {}),
     ...(hasBookReading ? { bookReading: parseBookReading(state.bookReading) } : {}),
     academics: (version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? parseAcademics(state.academics, parsedClock, version === '1.9.0') : null,
     phone: list(state.phone, 'phone', STATE_LIMITS.phone, (value, path) => {
@@ -1378,10 +1381,11 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         }, worldAuthority);
         break;
       }
+      case 'instrument_work': next = reduceLegacyState(next, action, worldAuthority, ownerOverride); break;
       case 'buy': next = reduceLegacyState(next, { type: 'buy_item', itemId: action.itemId, quantity: action.quantity }, worldAuthority); break;
       case 'pack': next = reduceLegacyState(next, { type: 'pack_item', itemId: action.itemId, quantity: action.quantity }); break;
       case 'takeaway': next = reduceLegacyState(next, { type: 'pack_service', serviceId: action.serviceId, quantity: action.quantity }); break;
-      case 'gift': next = reduceLegacyState(next, { ...action, type: 'gift_item' }); break;
+      case 'gift': next = reduceLegacyState(next, { ...action, type: 'gift_item' }, worldAuthority, ownerOverride); break;
       case 'create_item': {
         const catalog = next.storyItems ??= [];
         if (action.definition && !catalog.some(row => row.itemId === action.itemId))
@@ -1918,7 +1922,13 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       next.inventory = next.inventory.flatMap(entry => entry.itemId !== action.itemId ? [entry] : entry.quantity > action.quantity ? [{ ...entry, quantity: entry.quantity - action.quantity }] : []);
       // The gift now belongs to the recipient; a playable protagonist keeps her own inventory instead.
       const holder = npcBagOwner(contact);
-      if (holder) addToNpcBag(next, holder, action.itemId, action.quantity);
+      const view = worldAuthority?.protagonists ? { ...next, protagonists: worldAuthority.protagonists } : next;
+      const receiver = isGiftInstrument(action.itemId) ? instrumentGiftRecipient(view, contact.id) : undefined;
+      if (isGiftInstrument(action.itemId) && !worldSceneRoster(view).some(row => row.canTalk &&
+        (row.person.contactId === contact.id || row.person.id === (contact.sourcePersonId ?? contact.id) ||
+          (!!receiver && row.person.protagonistId === receiver))))
+        throw new Error('请见到收礼人后再交付乐器。');
+      if (holder && !receiver) addToNpcBag(next, holder, action.itemId, action.quantity);
       const before = contact.affinity;
       contact.affinity = adjustedAffinity(before, action.affinityDelta);
       note(next, `将${item.name} ${action.quantity} ${item.useUnit}送给${contact.name}，关系 +${contact.affinity - before}。${action.reason.trim()}`);
@@ -1932,6 +1942,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       advance(next, quote.minutes);
       next.player = applyWeatherForElapsedDays(quote.playerAfter, startDay, next.clock.day);
       if (quote.item.category !== 'tool') next.inventory = next.inventory.flatMap(entry => entry.itemId !== action.itemId ? [entry] : entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : []);
+      const played = inventoryInstrument(action.itemId);
+      if (played && (played.id !== played.base || played.base.startsWith('edogawa-')) && played.condition > 0) changeInstrument(next, played, played.build, played.condition - 1);
       const labels = { energy: '精力', health: '健康', morale: '精神', stress: '压力', satiety: '饱腹', foodEnergy: '食物能量' } as const;
       const changes = (Object.keys(labels) as (keyof typeof labels)[]).filter(key => (quote.changes[key] ?? 0) !== 0).map(key => `${labels[key]}${(quote.changes[key] ?? 0) > 0 ? '+' : ''}${quote.changes[key]}${key === 'foodEnergy' ? ' kcal' : ''}`).join('，');
       const transition = detectIllnessTransition(before, next.player);
@@ -1967,6 +1979,16 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         : quote.correct === false ? '举证未成功，可继续尝试。' : quote.feedback;
       const transition = detectIllnessTransition(before, next.player);
       note(next, `律师事务所：${details}耗时 ${quote.minutes} 分钟。${activityChangeNote(before, next.player)}${transition.transitionNote ? ' ' + transition.transitionNote : ''}`);
+      break;
+    }
+    case 'instrument_work': {
+      const quote = workshopQuote(next, equipmentOwner, action);
+      if (!quote.inst || quote.blocked) throw new Error(quote.blocked || '乐器工单无效。');
+      if (action.price !== quote.total) throw new Error('工单金额与当前报价不符，请重新确认。');
+      changeInstrument(next, quote.inst, action.build, quote.condition);
+      next.player.balance -= quote.total;
+      advance(next, quote.minutes);
+      note(next, quote.inst.name + '完成整备：' + quote.lines.map(row => row.name).join('、') + '。共 ' + quote.total + ' 日元，耗时 ' + quote.minutes + ' 分钟。');
       break;
     }
     case 'location_service': {
@@ -2142,6 +2164,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         const closed = getCourtClosureReason(next.clock);
         if (closed) throw new Error(closed);
       }
+      if (room.id === EDOGAWA && !shopIsOpen(next.clock)) throw new Error('江户川乐器店已打烊，营业时间 10:30–19:30。');
       if (room.id === MARGO_CAFE_ROOM_ID && !getLocationStatus(MARGO_CAFE_LOCATION_ID, next.clock)?.isOpen) throw new Error('玛格的咖啡馆已打烊，营业时间 10:00–次日 02:00。');
       if (isCircleVenueRoom(room.id)) {
         const status = getLocationStatus(room.id, next.clock);
@@ -2637,7 +2660,7 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   const startsReadingWorld = !ownerOverride && ((action?.type === 'buy_item' && !!getBook(action.itemId))
     || parsed.inventory.some(row => !!getBook(row.itemId)));
   const before = (action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId))
-    || (!parsed.protagonists && startsReadingWorld) ? enableProtagonists(parsed) : parsed;
+    || (!parsed.protagonists && (startsReadingWorld || giftNeedsPersonalInventory(parsed, [action]))) ? enableProtagonists(parsed) : parsed;
   if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','debug_update'].includes(action.type))
     throw new Error('当前正在庭审，结案前不能离开法庭或进行其他活动。');
   if (action?.type === 'handset_store') {
@@ -2756,6 +2779,7 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   }
   const next = reduceLegacyState(legacyView(before), action, before, ownerOverride);
   const candidate = clearDepartedProtagonistEncounters(finishPersonalChange(before, next, `世界行动：${action.type}`, undefined, ownerOverride));
+  if (action.type === 'gift_item') deliverInstruments(candidate, [action]);
   if (action.type === 'interior_interact' && action.booking) syncPerformanceCalendars(candidate, action.booking.id);
   return parseState(action.type === 'encounter' && !(candidate.protagonists && isProtagonistEncounter(action.personId))
     ? recordNpcEncounter(candidate, action.personId) : candidate, ownerOverride);
@@ -2855,11 +2879,37 @@ function storyUsesBooks(state: WorldState, actions: readonly StoryAction[]): boo
     actions.some(action => 'itemId' in action && (action.type === 'buy' || action.type === 'npc_give') && !!getBook(action.itemId));
 }
 
+function instrumentGiftRecipient(state: WorldState, contactId: string) {
+  const contact = state.contacts.find(row => row.id === contactId);
+  return enabledProtagonists(state).find(owner => contact && (contact.id === 'protagonist-' + owner ||
+    contact.id === protagonistSceneId(owner) || contact.sourcePersonId === protagonistSceneId(owner)));
+}
+
+function giftNeedsPersonalInventory(state: WorldState, actions: readonly (WorldAction | StoryAction)[]) {
+  return actions.some(action => (action.type === 'gift' || action.type === 'gift_item') &&
+    isGiftInstrument(action.itemId) && !!instrumentGiftRecipient(state, action.npcId));
+}
+
+function deliverInstruments(state: WorldState, actions: readonly (WorldAction | StoryAction)[]) {
+  for (const action of actions) {
+    if ((action.type !== 'gift' && action.type !== 'gift_item') || !isGiftInstrument(action.itemId)) continue;
+    const recipient = instrumentGiftRecipient(state, action.npcId);
+    if (!recipient) continue;
+    if (recipient === activeProtagonist(state)) throw new Error('请选择另一位收礼人。');
+    const bag = personState(state, recipient).inventory;
+    const held = bag.find(row => row.itemId === action.itemId);
+    if ((held?.quantity ?? 0) + action.quantity > INVENTORY_ITEM_LIMIT) throw new Error('收礼人的背包中同款乐器已满。');
+    if (held) held.quantity += action.quantity;
+    else bag.push({ itemId: action.itemId, quantity: action.quantity });
+  }
+}
+
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = (!ownerOverride && !parsed.protagonists && storyUsesBooks(parsed, actions)) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
+  const needsWorld = (!parsed.protagonists && ((!ownerOverride && storyUsesBooks(parsed, actions)) || giftNeedsPersonalInventory(parsed, actions))) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
+  deliverInstruments(after, actions);
   const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
   const sent = commitNarrativeMessaging(withSkills, actions, turnId);
   const invited = recordSocialInvitations(sent, actions, turnId,
@@ -2871,7 +2921,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
 }
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
   const parsed = parseState(state);
-  const needsWorld = (!parsed.protagonists && storyUsesBooks(parsed, result.worldActions ?? [])) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
+  const needsWorld = (!parsed.protagonists && (storyUsesBooks(parsed, result.worldActions ?? []) || giftNeedsPersonalInventory(parsed, result.worldActions ?? []))) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
     result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly
@@ -2907,6 +2957,7 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   // the turn so this turn's dialogue is already face to face; replays keep the saved state.
   const turnStart = alreadyCommitted ? before : openStoryTalk(before, narrativeActions);
   const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, now, turnStart), '剧情结算', reservedOtherSide));
+  if (!alreadyCommitted) deliverInstruments(committed, narrativeActions);
   const finished = alreadyCommitted ? committed : recordLateStoryTalk(committed, narrativeActions);
   const withSkills = applySocialSkillTurn(finished, narrativeActions, ids.assistantId, turnStart);
   // The player's own texts this turn come first; texts the story delivers follow them in the thread.

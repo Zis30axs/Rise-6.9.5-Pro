@@ -1,3 +1,4 @@
+import { EDOGAWA, TAE } from './edogawa';
 import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence } from '../frontend/types';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { allResidentCast, residentPresence } from './npc-cast';
@@ -240,6 +241,12 @@ export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
       description:'在一侧核对卷宗并记录发言。',x:4.8,z:-1.4,locationId:roomId,color:0x7f6a5b,
       portraitId:characterForPerson('court-clerk'),contactId:null,isMain:false},
   ];
+  if (roomId === EDOGAWA) {
+    const tae = allResidentCast.find(row => row.id === TAE)!;
+    return [{ id: TAE, name: tae.name, candidateName: tae.name, locationId: EDOGAWA, identity: '乐器店店员',
+      tags: ['常驻人物', '吉他手'], description: tae.publicProfile, x: 1, z: 0, color: 0x84b49a,
+      portraitId: characterForPerson(TAE), contactId: null, isMain: false }];
+  }
   if (roomId === 'legal-office') {
     const sherry = allResidentCast.find(row => row.id === 'majo-sherry');
     return sherry ? [{

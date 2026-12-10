@@ -38,6 +38,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
     case 'law_case': return action.phase === 'accept'
       ? '承接' + (lawCases.find(item => item.id === action.caseId)?.title ?? '法律委托')
       : action.phase === 'investigate' ? '调查案件' : action.phase === 'present' ? '提交证据' : '请雪莉协助推理';
+    case 'instrument_work': return '乐器整备';
     case 'location_service': return locationServiceCatalog.find(item => item.id === action.serviceId)?.label ?? '地点服务';
     case 'pack_service': return `打包${locationServiceCatalog.find(item => item.id === action.serviceId)?.label ?? '餐点'}`;
     case 'pack_item':

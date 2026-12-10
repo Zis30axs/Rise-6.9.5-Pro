@@ -198,6 +198,7 @@ export interface WorldState {
   storyItems?: import('../runtime/story-items').RegisteredStoryItem[];
   inventory: { itemId: string; quantity: number; equipped?: boolean | import('../runtime/equipment').EquipmentSlot }[];
   /** Accumulated equipped reading and completion receipts for this protagonist. */
+  soyoBass?: import('../runtime/edogawa').BassState;
   bookReading?: import('../runtime/book-reading').BookReadingState;
   academics: AcademicState | null;
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
@@ -239,6 +240,7 @@ export type WorldAction =
   | { type: 'cook_begin'; recipeId: string }
   | { type: 'cook_cancel'; sessionId: string }
   | { type: 'cook_settle'; sessionId: string; position: number }
+  | import('../runtime/edogawa').WorkshopOrder
   | { type: 'location_service'; serviceId: string; minutes?: number; knowledgeGain?: number }
   | { type: 'law_case'; phase: 'accept' | 'investigate' | 'present' | 'sherry'; caseId?: string; evidenceId?: string }
   | { type: 'courtroom'; phase: 'filter' | 'accept-preset' | 'confirm-filing' | 'migrate-legacy' | 'sherry' | 'enroll-law' | 'accept-settlement' | 'reject-settlement' | 'withdraw' | 'pay-term' | 'collect-term' | 'fulfill-term' | 'return-office'; offerId?: string; termId?: string; categories?: import('../runtime/courtroom').CourtCategory[] }
@@ -297,6 +299,7 @@ export type StoryAction =
   | { type: 'travel'; locationId: string; mode?: 'walk' | 'bike' | 'tram' }
   | { type: 'rest'; minutes: number; kind: 'sleep' | 'rest' | 'wait' }
   // Court observation can use any integer duration; the narrator chooses its knowledge grant.
+  | import('../runtime/edogawa').WorkshopOrder
   | { type: 'service'; serviceId: string; minutes?: number; knowledgeGain?: number }
   | { type: 'buy'; itemId: string; quantity: number }
   | { type: 'pack'; itemId: string; quantity: number }

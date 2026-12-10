@@ -1,3 +1,4 @@
+import { EDOGAWA, fittedStoreItem, musicShelf } from './edogawa';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { bookCatalog } from './book-reading';
 import { cookingDishItems, cookingIngredientItems } from './cooking-catalog';
@@ -77,6 +78,7 @@ export const PACKAGING_FEE = 40;
 export const initialPlayerNeeds = Object.freeze({ health: 90, stress: 25, satiety: 70, foodEnergy: 1200, morale: 70 });
 
 export function getStoreItem(itemId: string, owner?: Pick<WorldState, 'storyItems'>): StoreItem | null {
+  if (itemId.startsWith('fitted-')) return fittedStoreItem(itemId);
   if (itemId.startsWith('story-')) {
     const registered = owner?.storyItems?.find(row => row.itemId === itemId);
     return registered ? storyInventoryItem(registered) : null;
@@ -153,8 +155,8 @@ export const sceneGiftItems = [
   sceneGift('hiro-poured-tea', '希罗斟的茶', '二阶堂希罗', 'drink', '杯', 0, 3),
 ] as const;
 
-export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'>): readonly StoreItem[] {
-  return [...storeCatalog, ...goodsCatalog, ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog,
+export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'> & Partial<Pick<WorldState, 'inventory'>>): readonly StoreItem[] {
+  return [...storeCatalog, ...goodsCatalog, ...musicShelf.filter(item => !GUITAR_ITEM_IDS.includes(item.id)), ...(owner?.inventory ?? []).flatMap(row => fittedStoreItem(row.itemId) ?? []), ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog,
     ...takeawayProducts.filter(product => !product.stockedItemId).map(product => getServiceTakeawayItem(product.serviceId)!),
     ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
 }
@@ -202,6 +204,7 @@ export const shopFronts: readonly ShopFront[] = Object.freeze([
     categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('乙女路')) },
   { locationId: 'harajuku-pop-up', label: '原宿·表参道', tagline: '街边小店与拍贴机', entry: '逛街边小店',
     categories: ['collectible'], items: goodsCatalog.filter(item => item.brand.includes('原宿') || item.brand.includes('表参道')) },
+  { locationId: EDOGAWA, label: '江户川乐器店', tagline: '挑一件乐器送给想听的人', entry: '选购乐器', categories: ['tool'], items: musicShelf },
   { locationId: 'ochanomizu-music', label: '御茶水乐器街', tagline: '沿街琴行与吉他专卖', entry: '逛琴行',
     categories: ['tool'], items: onlineShopGoods.filter(item => GUITAR_ITEM_IDS.includes(item.id)) },
 ]);
@@ -210,7 +213,7 @@ export const shopFronts: readonly ShopFront[] = Object.freeze([
 export function getShopFront(state: Pick<WorldState, 'locationId' | 'interior'>): ShopFront | null {
   const shop = shopFronts.find(entry => entry.locationId === state.locationId) ?? null;
   if (!shop) return null;
-  if (shop.locationId === 'jinbocho-books' && state.interior?.roomId !== shop.locationId) return null;
+  if ((shop.locationId === EDOGAWA || shop.locationId === 'jinbocho-books') && state.interior?.roomId !== shop.locationId) return null;
   return state.interior ? (state.interior.roomId === shop.locationId ? shop : null) : shop;
 }
 
@@ -223,7 +226,7 @@ export function getStoreAvailability(state: Pick<WorldState, 'locationId' | 'int
 }
 
 /** Every item a shop shelf can sell, across all shops. */
-export const retailCatalog: readonly StoreItem[] = Object.freeze([...storeCatalog, ...goodsCatalog, ...bookCatalog]);
+export const retailCatalog: readonly StoreItem[] = Object.freeze([...storeCatalog, ...goodsCatalog, ...bookCatalog, ...musicShelf]);
 
 export function getConvenienceShelfItem(itemId: string) {
   return retailCatalog.find(item => item.id === itemId);

@@ -1,0 +1,172 @@
+.instrument-bench {
+  box-sizing: border-box;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #192728;
+  color: #eef4ed;
+  border-radius: 12px;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+.instrument-bench h2,
+.instrument-bench h3,
+.instrument-bench p {
+  margin: 0;
+}
+.instrument-bench h2 {
+  font-size: 21px;
+}
+.instrument-bench h3 {
+  font-size: 15px;
+}
+.bench-target {
+  display: grid;
+  gap: 4px;
+  color: #bdcfc8;
+}
+.bench-target select {
+  width: 100%;
+  border-radius: 5px;
+  background: #2a3939;
+  color: #fff;
+  border: 1px solid #60726c;
+  padding: 7px;
+}
+.instrument-viewport {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(128px, 22vh, 225px);
+  overflow: hidden;
+  border: 1px solid #50645b;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 40% 40%, #45584f, #263631 72%);
+  touch-action: none;
+}
+.instrument-viewport canvas,
+.instrument-viewport svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.instrument-viewtools,
+.bench-tabs,
+.bench-options,
+.bench-grade,
+.instrument-bench footer,
+.bench-care {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.instrument-viewtools small,
+.bench-grade span {
+  margin-right: auto;
+}
+.instrument-bench button {
+  background: #2d4140;
+  border: 1px solid #58706a;
+  color: #f4f6ef;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.instrument-bench button[aria-pressed='true'] {
+  background: #c1ddc6;
+  border-color: #c1ddc6;
+  color: #15251d;
+}
+.instrument-bench button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.instrument-bench button:focus-visible {
+  outline: 2px solid #ffd494;
+  outline-offset: 2px;
+}
+.bench-tabs button {
+  flex: 1;
+}
+.bench-options button {
+  flex: 1;
+  min-width: 80px;
+}
+.bench-stats {
+  display: grid;
+  gap: 3px;
+}
+.bench-stats > div {
+  display: grid;
+  grid-template-columns: 1fr auto 3em;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid #354941;
+}
+.bench-stats strong {
+  text-align: right;
+  color: #98a89e;
+}
+.bench-stats .up {
+  color: #9ce5b6;
+}
+.bench-stats .down {
+  color: #ffb7a2;
+}
+.bench-care small {
+  margin-left: auto;
+}
+.bench-quote {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: #f0e8d6;
+  color: #35332a;
+  border-radius: 6px;
+}
+.bench-quote > div {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.bench-total {
+  border-top: 1px dashed #aca58d;
+  padding-top: 7px;
+}
+.instrument-bench footer {
+  justify-content: flex-end;
+}
+.instrument-bench footer button:last-child {
+  background: #bad9c5;
+  color: #172c24;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .instrument-bench {
+    padding: 10px;
+    gap: 9px;
+  }
+  .instrument-bench button {
+    padding: 7px;
+  }
+  .bench-quote small {
+    font-size: 11px;
+  }
+}
+
+.bench-spec {
+  color: #c0d0c3;
+  font-size: 12px;
+}
+.bench-audio {
+  display: flex;
+  gap: 8px;
+}
+.bench-audio button {
+  flex: 1;
+}

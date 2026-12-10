@@ -1,3 +1,5 @@
+import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
+import { EDOGAWA, TAE } from './edogawa';
 import lore from '../worldbook/majo-residents.json' with { type: 'json' };
 import watanareLore from '../worldbook/watanare-residents.json' with { type: 'json' };
 import bandLore from '../worldbook/bang-dream-canon.json' with { type: 'json' };
@@ -38,7 +40,7 @@ export const circleStaffCast = mapWorldbookResidents(circleLore.entries.filter(e
 const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries.filter(entry => entry.extensions.home) as typeof lore.entries);
 export const toyokawaMizuhoCast = toyokawaResidents.filter(person => person.id === 'toyokawa-mizuho');
 const clinicResidents = mapWorldbookResidents(clinicLore.entries as typeof lore.entries);
-export const allResidentCast = Object.freeze([...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...clinicResidents]);
+export const allResidentCast = Object.freeze([...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries.filter(e => e.extensions.personId) as typeof lore.entries), ...clinicResidents]);
 
 export const MAJO_GROUP_ID = 'majo-circle';
 export const MAJO_GROUP_NAME = '大家的日常';
@@ -218,6 +220,11 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   // Sherry's legal track is fixed. During office hours she is available to
   // investigate cases with Emma, rather than disappearing into a generic NPC shift.
   // Canon places Taki's job at the live house. The existing interior is that workplace.
+  if (id === TAE) {
+    const working = minute >= 15 * 60 && minute < 19 * 60 + 30;
+    return { anchorId: null, locationId: working ? EDOGAWA : person.home, activity: working ? '在柜台试音、接待顾客' : '处理自己的课业与排练',
+      available: working, housing: null, district: 'downtown', outfit: working ? '薄荷绿工作围裙' : '日常便装' };
+  }
   if (id === 'fengjin' || id === 'toyokawa-sadaharu') {
     const doctor = id === 'fengjin';
     const onDuty = doctor ? minute >= 8 * 60 && minute < 22 * 60 : minute >= 9 * 60 && minute < 18 * 60;

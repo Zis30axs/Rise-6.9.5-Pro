@@ -1,3 +1,4 @@
+import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
 import { allHousings } from './majo-housing';
 import { wakabaEntrance } from './highland';
@@ -113,6 +114,10 @@ const residentialRooms: CampusInterior[] = allHousings.flatMap(home => {
 
 /** Prototype campus rooms, shared by movement, deterministic state and rendering. */
 const campusInteriorRooms: readonly CampusInterior[] = [
+  { id: EDOGAWA, label: '江户川乐器店', parentLocationId: 'downtown', description: shopDescription,
+    entrance: { x: 78, z: 160, yaw: 0 }, bounds, spawn,
+    obstacles: [{ id: 'edogawa-workbench', kind: 'desk', minX: 2.8, maxX: 5, minZ: -4, maxZ: -2 },
+      { id: 'edogawa-counter', kind: 'desk', minX: -4.5, maxX: -.8, minZ: -3, maxZ: -1.8 }], interactions: [] },
   ...residentialRooms,
   {
     id: 'clinic', label: '街区全科诊所', parentLocationId: 'commercial',

@@ -1,3 +1,4 @@
+import { initialBass, toneStats } from './edogawa';
 import type { PlayerState, WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
 import { MAX_ACADEMIC_POINTS } from './academics';
@@ -9,7 +10,11 @@ import { advisorModifierMultiplier } from './npc-traits';
 export function settleBassPractice(state: WorldState, authority: WorldState, owner: ProtagonistId, mode: BassPracticeMode, before: PlayerState): string {
   const skillBefore = state.livehouseVisit?.skill[owner] ?? 0;
   const rate = advisorModifierMultiplier(authority, owner, 'practice_skill_rate');
-  const gain = instrumentPracticeGain(skillBefore, soyoBassPractice.minutes, false, rate);
+  const bass = state.soyoBass ?? initialBass;
+  const stats = toneStats(bass.build, bass.condition);
+  const response = mode === 'score' ? (stats.clarity + stats.tuning) / 120 : (stats.feel + stats.sustain) / 122;
+  const gain = instrumentPracticeGain(skillBefore, soyoBassPractice.minutes, false, owner === 'soyo' ? rate * response : rate);
+  if (owner === 'soyo') state.soyoBass = { ...bass, condition: Math.max(0, bass.condition - 1) };
   applyLivehouseVisit(state, { type: 'practice', owner, skillBefore, gain, partners: [] });
   const technique = mode === 'score' ? '对着谱子校准了节奏和音高' : '反复练习了换弦和指法';
   const result = `在长崎家的音乐角${technique}。乐器熟练度 +${gain}，累计 ${skillBefore + gain}。`;
