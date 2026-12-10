@@ -6,7 +6,7 @@ import { getAdjacentLocations } from '../src/runtime/location-links';
 import type { WorldState } from '../src/frontend/types';
 
 const response = '<story>她望向窗外。</story><phone_messages>[]</phone_messages>';
-const OVERSEAS = '前往巴黎可从南门交通站';
+const OVERSEAS = '去羽田可从南门交通站';
 function ordinary() { return enableProtagonists(createInitialState()); }
 function transport() {
   const generate = vi.fn(async (_config: { user_input: string; injects: { content: string }[] }) => response);
@@ -39,6 +39,9 @@ describe('overseas travel rule', () => {
   it('stays out of an ordinary Tokyo turn', () => {
     expect(storyProtocolForTurn(ordinary(), '去食堂吃饭')).not.toContain(OVERSEAS);
     expect(STORY_PROTOCOL).toContain(OVERSEAS);
+  });
+  it.each(['聊聊 Anthropic 的模型', 'OpenAI 的新模型不错', '用 Google 搜一下'])('does not mount travel rules for technology talk: %s', input => {
+    expect(storyProtocolForTurn(ordinary(), input)).not.toContain(OVERSEAS);
   });
   it.each(['我想去巴黎玩', '飞去旧金山', '去 OpenAI 领 Pro200', '去羽田机场'])('is sent when the request heads abroad: %s', input => {
     expect(storyProtocolForTurn(ordinary(), input)).toContain(OVERSEAS);

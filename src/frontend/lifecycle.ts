@@ -26,7 +26,7 @@ import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
-import { hasInteractionEffect, interactionJourney, newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
+import { interactionJourney, newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
 import { stageAutonomousSms, applyAutonomousSms } from '../runtime/autonomous-sms';
 import { dismissMargoCafeOffer, getMargoCafeOffer, stageMargoCafeOffer, type MargoCafeOffer } from '../runtime/margo-cafe';
@@ -329,7 +329,7 @@ export function mountShell(
         if (model.interaction?.phase === 'generating') model.interaction.progress = Math.min(95, model.interaction.progress + .7);
       }, 100);
       if (!pending.eventState) {
-        const eventInput = `在“${pending.label}”的过程中，我决定继续查看那件不寻常的事。请生成这次突发事件及其实际影响。`;
+        const eventInput = `在“${pending.label}”的过程中，我决定继续查看那件不寻常的事。请继续描写这次突发事件。`;
         const prepared = mergeInteractionReceipts(pending.prepared, pending.original, snapshot());
         // Keep a valid result through save retries so random event actions and
         // paid generation are not performed again after a failed write.
@@ -337,11 +337,9 @@ export function mountShell(
           () => bridge.generate(eventInput, prepared, { kind: 'interaction_event', interaction: { label: pending.label, action: pending.action } }),
           reply => {
             if (!currentInteraction(pending)) throw new StaleReply();
-            if (!reply.worldActions?.length) throw new Error('突发事件尚未产生实际影响，请重试或正常完成原互动。');
             const currentPrepared = mergeInteractionReceipts(pending.prepared, pending.original, snapshot());
             pending.eventIds ??= { userId: storyId(), assistantId: storyId() };
             const candidate = commitStoryTurn(currentPrepared, eventInput, reply, pending.eventIds);
-            if (!hasInteractionEffect(currentPrepared, candidate)) throw new Error('突发事件尚未产生实际影响，请重试或正常完成原互动。');
             return candidate;
           });
       }

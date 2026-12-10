@@ -14,6 +14,10 @@ describe('compact language-neutral story envelope', () => {
     expect(prompts.systemPrompt + STORY_PROTOCOL).not.toMatch(/强制简体中文|必须使用简体中文|旧版 JSON|输出前必须自检/);
     expect(prompts.userPrompt).toBe(user);
   });
+  it('mounts the other-side schema only for an available opportunity', () => {
+    expect(applyMandatoryStoryTagContract('SYSTEM', 'USER').systemPrompt).not.toContain('<otherside>');
+    expect(applyMandatoryStoryTagContract('SYSTEM', 'USER', undefined, { otherSide: true }).systemPrompt).toContain('<otherside>');
+  });
   it.each(['phone_reply','npc_phone_reply','band_invitation_reply','autonomous_sms'])('preserves %s format', kind => {
     expect(applyMandatoryStoryTagContract('SYSTEM','USER',kind)).toEqual({ systemPrompt:'SYSTEM', userPrompt:'USER' });
   });

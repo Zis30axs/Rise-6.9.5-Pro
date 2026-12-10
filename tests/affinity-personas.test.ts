@@ -112,7 +112,7 @@ describe('affinity persona worldbook', () => {
       const content = generate.mock.calls[0]![0].injects[0]!.content;
       expect(content).toContain('千早爱音（bang-anon） 朋友 → 知心');
       expect(content.split('sample-anon-soyo-friend')).toHaveLength(2);
-      expect(content).toContain('只在世界书或存档已有相应前提、本轮场景与双方意愿也允许时采用');
+      expect(content).toContain('人物情感与关系随性格、双方意愿及实际剧情发展');
       expect(content).not.toContain('【待补】');
     } finally {
       bridge.dispose();
