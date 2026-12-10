@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import background from '../src/worldbook/background-characters.json';
+import core from '../src/worldbook/core.json';
 import canon from '../src/worldbook/bang-dream-canon.json';
 import arcs from '../src/worldbook/story-arcs-relationships.json';
 import { residentById, residentPresence } from '../src/runtime/npc-cast';
@@ -22,6 +23,15 @@ describe('丰川瑞穗存活世界线', () => {
     }
     expect(canon.entries.find(e => e.name === '丰川祥子')!.content).toContain('母亲瑞穗始终在世');
     expect(arcs.entries.find(e => e.name.includes('CRYCHIC 的盛夏'))!.content).toContain('没有跟随');
+  });
+
+  it('distinguishes Kiyotsugu’s expulsion from Sakiko’s choice to leave', () => {
+    const globalHistory = core.entries.find(e => e.name === '世界基调与时间线坐标')!.content;
+    expect(globalHistory).toContain('清告因地面师诈骗事件被定治逐出家族');
+    expect(globalHistory).toContain('祥子拒绝定治要求，主动随父离家');
+    expect(globalHistory).toContain('丰川集团由丰川定治执掌，经营稳定');
+    const relevant = [...core.entries, ...background.entries, ...canon.entries, ...arcs.entries].map(e => e.content).join('\n');
+    expect(relevant).not.toMatch(/父女遭(?:本家)?(?:放逐|逐)|随父亲遭本家放逐|遭逐出家族并陷入经济困境的仅限清告与祥子父女/);
   });
 
   it('registers a real NPC at her own apartment and preserves her public visits', () => {
