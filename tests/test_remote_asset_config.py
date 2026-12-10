@@ -16,6 +16,13 @@ class RemoteAssetConfigTest(unittest.TestCase):
             self.assertFalse(any('mirrorUrl' in row for row in offers.values()))
             self.assertTrue(offers['core']['releaseUrl'].endswith('/lite-v0.4.0-rc7/unread-city-lite-v0.4.0-rc7-assets.zip'))
 
+    def test_stable_release_uses_its_exact_tag(self):
+        with patch.dict('os.environ', {'UNREAD_CITY_ASSET_RELEASE_TAG': 'lite-v0.4.0'}, clear=True):
+            self.assertEqual(
+                remote_offers(30, 40, 50)['core']['releaseUrl'],
+                'https://github.com/Zis30axs/Rise-6.9.5-Pro/releases/download/lite-v0.4.0/unread-city-lite-v0.4.0-assets.zip',
+            )
+
     def test_separate_exact_archives_and_sizes_with_mirror(self):
         with patch.dict('os.environ', {'UNREAD_CITY_ASSET_RELEASE_TAG': 'lite-v0.4.0-rc7',
                                       'UNREAD_CITY_ASSET_MIRROR_ROOT': 'https://assets.example.test/cards/'}, clear=True):

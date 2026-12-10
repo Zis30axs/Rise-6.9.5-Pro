@@ -6,7 +6,7 @@ import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { inPrivateHome } from '../src/runtime/social-prompt';
 import { STORY_ITEM_INSTRUCTION } from '../src/runtime/story-items';
 import { NPC_BAG_INSTRUCTION, STORY_NPC_INSTRUCTION } from '../src/runtime/npc-world';
-import { MANDATORY_STORY_TAG_CONTRACT, STORY_TAG_FINAL_CHECK } from '../src/runtime/story-tag-contract';
+import { MANDATORY_STORY_TAG_CONTRACT } from '../src/runtime/story-tag-contract';
 import type { WorldState } from '../src/frontend/types';
 
 const CONTACT = '【自由文本社交入口】', GROUP = '【自建群聊】', INVITE = '【统一邀约】', AGENDA = '【NPC私有赴约专线',
@@ -179,12 +179,14 @@ describe('story tag contract', () => {
     const { system } = await sent('看看周围', atGate());
     expect(system.split('【人物手账】')).toHaveLength(2);
     expect(system).not.toContain('人物手账是少量真实事件驱动');
-    expect(MANDATORY_STORY_TAG_CONTRACT).toContain('最多两页，每位人物一页');
-    expect(MANDATORY_STORY_TAG_CONTRACT).toContain('其他主角不知道的事实');
+    expect(MANDATORY_STORY_TAG_CONTRACT).toContain('最多两页、每人一页');
+    expect(MANDATORY_STORY_TAG_CONTRACT).toContain('内容限本人所知与真实经历');
   });
 
-  it('checks language once, at the end, including the side story and continuation', () => {
-    expect(MANDATORY_STORY_TAG_CONTRACT).not.toContain('【提交前自检语言】');
-    expect(STORY_TAG_FINAL_CHECK).toContain('<story_continue> 与 <otherside> 的正文同样检查');
+  it('keeps narrative language flexible without reinserting the removed final check', async () => {
+    const { system, user } = await sent('用日语描写窗外', atGate());
+    expect(system).toContain('按玩家要求、叙事预设及人物语境选择语言');
+    expect(system).toContain('标签名、JSON 字段、ID 和枚举值保持原样');
+    expect(system + user).not.toContain('【提交前自检语言】');
   });
 });

@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlsplit, urlunsplit
 
 
-_TAG = re.compile(r'lite-v\d+\.\d+\.\d+-rc\d+(?:\.\d+)?\Z')
+_TAG = re.compile(r'lite-v\d+\.\d+\.\d+(?:-rc\d+(?:\.\d+)?)?\Z')
 _REPO = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z')
 
 
