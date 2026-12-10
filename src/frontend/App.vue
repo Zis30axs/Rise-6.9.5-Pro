@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import HomeFloorPlan from './HomeFloorPlan.vue';
-import { homeRoom, sameHome } from '../runtime/home-floor-plan';
+import { homeRoom, homeFloorRoute, sameHome } from '../runtime/home-floor-plan';
 import WeekSkipDialog from './WeekSkipDialog.vue';
 import type { WeekSkipPreview } from '../runtime/week-skip';
 import ReceiptClose from './ReceiptClose.vue';
@@ -957,13 +957,19 @@ async function travelAdjacent(locationId: string) {
 async function moveOnFloorPlan(locationId: string) {
   if (props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
   const from = props.model.state.interior?.roomId;
-  const exit = homeRoom(from)?.room.key === 'entry' && currentRoom.value?.parentLocationId === locationId;
+  const home = homeRoom(from);
+  if (!home || !from) return;
+  const exit = currentRoom.value?.parentLocationId === locationId;
+  if (exit) {
+    const entry = home.plan.floors.flatMap(floor => floor.rooms).find(room => room.key === 'entry');
+    if (!entry || !homeFloorRoute(from, entry.id, currentProtagonist.value)) return;
+  }
   if (!exit && !sameHome(from, locationId)) return;
   if (getNovelTravelQuote(props.model.state, locationId).blockedReason) return;
   await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId });
 }
 function exitFloorPlan() {
-  if (currentRoom.value && homeRoom(currentRoom.value.id)?.room.key === 'entry') void moveOnFloorPlan(currentRoom.value.parentLocationId);
+  if (currentRoom.value) void moveOnFloorPlan(currentRoom.value.parentLocationId);
 }
 function openCooking() {
   if (props.model.busy || props.model.interaction || !kitchenAt(props.model.state)) return;
@@ -1867,6 +1873,7 @@ onBeforeUnmount(() => {
 
         <HomeFloorPlan v-else-if="activeWindow === 'map' && currentRoom && homeRoom(currentRoom.id) && !showStreetMap"
           :room-id="currentRoom.id" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
+          :people="sceneRoster.map(({ person }) => ({ id: person.id, name: personLabel(person) }))"
           :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" />
 
         <template v-else-if="activeWindow === 'map'">

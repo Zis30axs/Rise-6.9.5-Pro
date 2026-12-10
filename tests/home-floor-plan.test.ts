@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createApp, nextTick, reactive, toRaw } from 'vue';
+import { createApp, h, nextTick, reactive, toRaw } from 'vue';
 import HomeFloorPlan from '../src/frontend/HomeFloorPlan.vue';
 import { districtMapPlaces } from '../src/frontend/map-districts';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeFloorRoute } from '../src/runtime/home-floor-plan';
@@ -69,18 +69,37 @@ describe('长崎家室内平面', () => {
     const previousWidth = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     const root = document.body.appendChild(document.createElement('div'));
-    const data = reactive({ state: enter() });
+    const data = reactive({ state: enter(), street: false });
+    const people = [{ id: 'guest', name: '同行者' }];
     const app = createApp({
-      components: { HomeFloorPlan }, setup: () => ({ data, move: (id: string) => { data.state = travel(toRaw(data.state), id); } }),
-      template: '<HomeFloorPlan :room-id="data.state.interior.roomId" :busy="false" protagonist="soyo" @move="move" />',
+      setup: () => () => {
+        if (data.street) return h('button', { class: 'floor-return', onClick: () => { data.street = false; } }, '返回室内地图');
+        const interior = data.state.interior;
+        return interior && h(HomeFloorPlan, {
+          roomId: interior.roomId, busy: false, protagonist: 'soyo', people,
+          onMove: (id: string) => { data.state = travel(toRaw(data.state), id); },
+          onStreet: () => { data.street = true; },
+          onExit: () => { data.state = travel(toRaw(data.state), 'downtown'); },
+        });
+      },
     });
     try {
       app.mount(root);
-      expect(root.querySelector('[data-floor-exit]')).not.toBeNull();
+      expect(root.querySelector('.floor-art svg')?.getAttribute('viewBox')).toBe('-15 -14 398 335');
+      expect(root.querySelectorAll('[data-floor-room]')).toHaveLength(8);
+      root.querySelector<HTMLButtonElement>('.floor-person-pin')!.click();
+      await nextTick();
+      expect(root.querySelector('.floor-people')?.textContent).toContain('同行者');
+      root.querySelector<HTMLButtonElement>('.floor-out')!.click();
+      await nextTick();
+      expect(root.querySelector('.floor-plan')).toBeNull();
+      expect(data.state.interior?.roomId).toBe(SOYO_FOYER);
+      root.querySelector<HTMLButtonElement>('.floor-return')!.click();
+      await nextTick();
       root.querySelector<HTMLButtonElement>(`[data-floor-room="${SOYO_HOME}"]`)!.click();
       await nextTick();
       expect(data.state.interior?.roomId).toBe(SOYO_HOME);
-      expect(root.querySelector('[data-floor-exit]')).toBeNull();
+      expect(root.querySelector('.floor-people')).toBeNull();
       const upper = Array.from(root.querySelectorAll<HTMLButtonElement>('nav button')).find(b => b.textContent?.includes('2F'))!;
       upper.click();
       await nextTick();
@@ -89,6 +108,12 @@ describe('长崎家室内平面', () => {
       bedroom.click();
       await nextTick();
       expect(data.state.interior?.roomId).toBe(SOYO_BEDROOM);
+      root.querySelector<HTMLButtonElement>('[data-floor-room="soyo-house-st2"]')!.click();
+      await nextTick();
+      expect(data.state.interior?.roomId).toBe('soyo-house-st1');
+      root.querySelector<HTMLButtonElement>('[data-floor-exit]')!.click();
+      expect(data.state.interior).toBeNull();
+      expect(hereResidentialDoor(data.state)?.id).toBe(SOYO_HOME);
     } finally {
       app.unmount(); root.remove();
       Object.defineProperty(window, 'innerWidth', { value: previousWidth, configurable: true });
