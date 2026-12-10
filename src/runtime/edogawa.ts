@@ -28,8 +28,8 @@ export const statLabels = {
   clarity: '清晰度',
   warmth: '温暖度',
   sustain: '延音',
-  tuning: '稳音',
-  feel: '易弹性',
+  tuning: '音准稳定性',
+  feel: '弹奏手感',
 };
 export type Stat = keyof typeof statLabels;
 export const statKeys = Object.keys(statLabels) as Stat[];
@@ -150,8 +150,10 @@ export function isGiftInstrument(id: string) {
 export function isStringed(id: string) {
   return id === SOYO_BASS || id === 'edogawa-bass' || GUITAR_ITEM_IDS.includes(id);
 }
+export const gradeNames = ['标准', '精调', '演出级'] as const;
 export function partLabel(index: number, digit: number) {
-  return slots[index].voices[Math.floor(digit / 3)].name + ' · ' + ['标准', '精调', '演出级'][digit % 3];
+  const name = slots[index].voices[Math.floor(digit / 3)].name;
+  return digit % 3 ? name + '（' + gradeNames[digit % 3] + '）' : name;
 }
 export function toneStats(build: string, condition: number) {
   const stats = { clarity: 57, warmth: 61, sustain: 60, tuning: 63, feel: 62 };

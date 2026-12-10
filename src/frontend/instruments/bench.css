@@ -1,172 +1,941 @@
+@font-face {
+  font-family: EdogawaLora;
+  src: url(./art/lora.woff) format('woff');
+  font-weight: 400;
+  font-display: swap;
+}
 .instrument-bench {
-  box-sizing: border-box;
-  min-width: 0;
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  background: #192728;
-  color: #eef4ed;
-  border-radius: 12px;
+  color-scheme: dark;
+  --base: #252222;
+  --ink: #f1ece6;
+  --dim: #bcb0a8;
+  --line: #504744;
+  --accent: #dcc0a8;
+  --green: #b9ceb1;
+  --red: #dfa99c;
+  --pad: clamp(20px, 3.6cqw, 86px);
   font:
-    14px/1.45 system-ui,
+    16px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
+    Arial,
     sans-serif;
 }
+.instrument-bench * {
+  box-sizing: border-box;
+}
+.instrument-bench {
+  margin: 0;
+  color: var(--ink);
+  background: var(--base);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.instrument-bench button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.instrument-bench button:focus-visible,
+.instrument-bench [tabindex]:focus-visible {
+  outline: 2px solid #edccb1;
+  outline-offset: 3px;
+}
+.instrument-bench button:hover {
+  filter: brightness(1.13);
+}
+.instrument-bench button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.instrument-bench .stage-title h2,
 .instrument-bench h2,
-.instrument-bench h3,
 .instrument-bench p {
   margin: 0;
 }
-.instrument-bench h2 {
-  font-size: 21px;
-}
-.instrument-bench h3 {
-  font-size: 15px;
-}
-.bench-target {
-  display: grid;
-  gap: 4px;
-  color: #bdcfc8;
-}
-.bench-target select {
-  width: 100%;
-  border-radius: 5px;
-  background: #2a3939;
-  color: #fff;
-  border: 1px solid #60726c;
-  padding: 7px;
-}
-.instrument-viewport {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  height: clamp(128px, 22vh, 225px);
-  overflow: hidden;
-  border: 1px solid #50645b;
-  border-radius: 8px;
-  background: radial-gradient(ellipse at 40% 40%, #45584f, #263631 72%);
-  touch-action: none;
-}
-.instrument-viewport canvas,
-.instrument-viewport svg {
+.instrument-bench button svg {
+  width: 20px;
+  height: 20px;
   display: block;
+  flex-shrink: 0;
+}
+.instrument-bench .topbar {
+  height: 60px;
+  background: #231f20;
+  border-bottom: 1px solid #463c3c;
+  padding: 0 var(--pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 5;
+}
+.instrument-bench .brand,
+.instrument-bench .topbar nav,
+.instrument-bench .section-title,
+.instrument-bench .rack-heading,
+.instrument-bench .guide,
+.instrument-bench .tools,
+.instrument-bench .secondary,
+.instrument-bench .primary,
+.instrument-bench .checkout-inner,
+.instrument-bench .dialog-head,
+.instrument-bench .icon-btn,
+.instrument-bench .audbtn {
+  display: flex;
+  align-items: center;
+}
+.instrument-bench .brand {
+  gap: 15px;
+  white-space: nowrap;
+}
+.instrument-bench .brand b {
+  font-size: 17px;
+  letter-spacing: 0.045em;
+  font-weight: 720;
+}
+.instrument-bench .mark {
+  width: 26px;
+  height: 30px;
+  color: var(--accent);
+}
+.instrument-bench .topbar nav {
+  height: 100%;
+  gap: 16px;
+}
+.instrument-bench .topbar nav button {
+  position: relative;
+  padding: 0 12px;
+  height: 100%;
+  font-size: 14px;
+  color: var(--dim);
+  letter-spacing: 0.06em;
+}
+.instrument-bench .topbar nav button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.instrument-bench .topbar nav button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--accent);
+}
+.instrument-bench .stage {
+  height: clamp(310px, 43dvh, 490px);
+  min-height: 0;
+  flex: 1 0 auto;
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+  background: radial-gradient(ellipse at 60% 39%, #60504d 0%, #493c3b 35%, #3a3030 68%, #2e2729 100%);
+  border-bottom: 1px solid #594c47;
+}
+.instrument-bench .noise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.27;
+  mix-blend-mode: soft-light;
+  background-image: url(./art/grain.png);
+}
+.instrument-bench .stage-title {
+  position: absolute;
+  left: var(--pad);
+  top: clamp(21px, 3.8vh, 48px);
+  pointer-events: none;
+}
+.instrument-bench .owner,
+.instrument-bench .stage-title p,
+.instrument-bench .condition {
+  font-size: 14px;
+  color: #dbcec4;
+}
+.instrument-bench .stage-title h2 {
+  font:
+    400 clamp(48px, 5cqw, 85px) / 1.1 EdogawaLora,
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  margin: 4px 0 6px;
+}
+.instrument-bench .stage-title p {
+  color: #c9bbb3;
+}
+.instrument-bench .condition {
+  position: absolute;
+  right: var(--pad);
+  top: clamp(22px, 4vh, 50px);
+  color: #decfc3;
+}
+.instrument-bench .rig {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -3px !important;
+}
+.instrument-bench .rig canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
 }
-.instrument-viewtools,
-.bench-tabs,
-.bench-options,
-.bench-grade,
-.instrument-bench footer,
-.bench-care {
+.instrument-bench .rig img {
+  position: absolute;
+  left: 52%;
+  top: 59%;
+  width: 81%;
+  height: auto;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  filter: drop-shadow(3px 16px 9px #0e100f8c);
+  pointer-events: none;
+  user-select: none;
+}
+.instrument-bench .leaders {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.instrument-bench .pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  min-width: 65px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #8b7c72;
+  border-radius: 20px;
+  padding: 4px 13px;
+  background: #312929f2;
+  color: #e9dfd5;
+  box-shadow: 0 2px 6px #1b101025;
+  z-index: 2;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+.instrument-bench .pin[aria-pressed='true'] {
+  background: #ead8c4;
+  border-color: #ead8c4;
+  color: #382a26;
+  font-weight: 650;
+}
+.instrument-bench .stage-bottom {
+  position: absolute;
+  bottom: 15px;
+  left: var(--pad);
+  right: var(--pad);
   display: flex;
-  gap: 6px;
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  pointer-events: none;
 }
-.instrument-viewtools small,
-.bench-grade span {
-  margin-right: auto;
+.instrument-bench .guide,
+.instrument-bench .tools {
+  color: #d9ccc2;
+  font-size: 13px;
+  gap: 7px;
 }
-.instrument-bench button {
-  background: #2d4140;
-  border: 1px solid #58706a;
-  color: #f4f6ef;
-  padding: 7px 10px;
-  border-radius: 5px;
-  cursor: pointer;
+.instrument-bench .tools {
+  pointer-events: auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #302829df;
+  border: 1px solid #7d7068;
+  gap: 0;
+}
+.instrument-bench .tools button {
+  width: 37px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font: 20px/1 monospace;
+}
+.instrument-bench .tools button + button {
+  border-left: 1px solid #655851;
+}
+.instrument-bench .tools svg {
+  width: 16px;
+  height: 16px;
+}
+.instrument-bench .rack {
+  display: grid;
+  grid-template-columns: minmax(0, 1.67fr) minmax(270px, 0.9fr);
+  column-gap: clamp(25px, 3.3vw, 60px);
+  padding: 23px var(--pad) 22px;
+  background: var(--base);
+}
+.instrument-bench .rack-heading {
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 14px;
+  gap: 8px;
+}
+.instrument-bench .section-title {
+  gap: 10px;
+}
+.instrument-bench .section-title h2,
+.instrument-bench .dialog-head h2 {
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
+}
+.instrument-bench .grade > span {
+  font-size: 13px;
+  color: var(--dim);
+}
+.instrument-bench .options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.instrument-bench .option {
+  min-width: 0;
+  position: relative;
+  text-align: left;
+  background: linear-gradient(145deg, #393331, #322d2d 70%);
+  border: 1px solid #514946;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 11px 9px;
+  min-height: 124px;
+  isolation: isolate;
+}
+.instrument-bench .option.selected {
+  border-color: #c5a68c;
+  background: linear-gradient(145deg, #4b3e37, #3f3530);
+}
+.instrument-bench .option img {
+  width: 100%;
+  height: clamp(56px, 8.5vh, 102px);
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(1px 5px 3px #1117);
+  margin-bottom: 3px;
+}
+.instrument-bench .option strong {
+  font-size: 15px;
+  font-weight: 650;
   line-height: 1.35;
 }
-.instrument-bench button[aria-pressed='true'] {
-  background: #c1ddc6;
-  border-color: #c1ddc6;
-  color: #15251d;
+.instrument-bench .option .price {
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: #cec0b5;
+  margin-top: 3px;
 }
-.instrument-bench button:disabled {
-  opacity: 0.46;
-  cursor: default;
+.instrument-bench .option .selected-mark {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  font-size: 11px;
+  line-height: 15px;
+  color: #ead8c6;
+  background: #51443d;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-weight: 500;
 }
-.instrument-bench button:focus-visible {
-  outline: 2px solid #ffd494;
-  outline-offset: 2px;
+.instrument-bench .grade {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 13px;
 }
-.bench-tabs button {
-  flex: 1;
+.instrument-bench .grades {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid #5b504d;
+  border-radius: 8px;
 }
-.bench-options button {
-  flex: 1;
-  min-width: 80px;
+.instrument-bench .grades button {
+  font-size: 13px;
+  padding: 4px 14px;
+  color: #ccc0b7;
+  min-height: 29px;
 }
-.bench-stats {
+.instrument-bench .grades button + button {
+  border-left: 1px solid #5b504d;
+}
+.instrument-bench .grades button[aria-pressed='true'] {
+  background: #574942;
+  color: #f6ede1;
+  font-weight: 650;
+}
+.instrument-bench .specs {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(20px, 2.8vw, 52px);
+}
+.instrument-bench .comparison {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.instrument-bench .comparison th,
+.instrument-bench .comparison td {
+  text-align: right;
+  padding: 4px 0;
+  line-height: 1.25;
+  font-weight: 400;
+}
+.instrument-bench .comparison th:first-child {
+  text-align: left;
+}
+.instrument-bench .comparison thead th {
+  padding-top: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+.instrument-bench .comparison tbody th {
+  color: #e8e0d8;
+}
+.instrument-bench .comparison tbody td:first-of-type {
+  color: var(--dim);
+}
+.instrument-bench .comparison tbody td:last-child {
+  color: #9a8e87;
+  width: 18%;
+  font-weight: 600;
+}
+.instrument-bench .comparison tbody td.pos {
+  color: var(--green);
+}
+.instrument-bench .comparison tbody td.neg {
+  color: var(--red);
+}
+.instrument-bench .checkout {
+  background: #221f1e;
+  border-top: 1px solid var(--line);
+  padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+}
+.instrument-bench .checkout-inner {
+  gap: 20px;
+}
+.instrument-bench .secondary,
+.instrument-bench .primary,
+.instrument-bench .audbtn {
+  border-radius: 9px;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 17px;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.instrument-bench .secondary {
+  border: 1px solid #75655b;
+  color: #eadecf;
+}
+.instrument-bench .total {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 12px;
+}
+.instrument-bench .total small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.instrument-bench .total strong,
+.instrument-bench .sumline strong {
+  font-family: inherit;
+  font-weight: 550;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.instrument-bench .primary {
+  background: var(--accent);
+  color: #281d13;
+  padding: 0 20px;
+  border: 1px solid #e5cbb3;
+}
+.instrument-bench .primary svg,
+.instrument-bench .secondary svg {
+  height: 18px;
+  width: 18px;
+}
+.instrument-bench.inspection .stage {
+  height: clamp(340px, 65dvh, 680px);
+  min-height: 390px;
+}
+.instrument-bench.inspection .rack,
+.instrument-bench.inspection .leaders,
+.instrument-bench.inspection .pin {
+  display: none;
+}
+.instrument-bench dialog {
+  background: transparent;
+  padding: 0;
+  color: var(--ink);
+  border: none;
+  overflow: visible;
+  width: min(470px, calc(100% - 24px));
+  max-height: 90svh;
+}
+.instrument-bench dialog::backdrop {
+  background: #050807b8;
+  backdrop-filter: blur(4px);
+}
+.instrument-bench .dialog-shell {
+  background: #2e2928;
+  border: 1px solid #6a5a53;
+  border-radius: 14px;
+  box-shadow: 0 20px 85px #0008;
+  padding: 21px;
+  max-height: 88svh;
+  overflow: auto;
+}
+.instrument-bench .dialog-head {
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+.instrument-bench .dialog-head h2 {
+  font-weight: 650;
+}
+.instrument-bench .icon-btn {
+  border-radius: 50%;
+  justify-content: center;
+  background: #443a36;
+  width: 32px;
+  height: 32px;
+}
+.instrument-bench .icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.instrument-bench .lineitem,
+.instrument-bench .fees,
+.instrument-bench .sumline,
+.instrument-bench .audrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.instrument-bench .lineitem,
+.instrument-bench .audrow {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.instrument-bench .lineitem div {
   display: grid;
   gap: 3px;
 }
-.bench-stats > div {
-  display: grid;
-  grid-template-columns: 1fr auto 3em;
-  align-items: center;
-  padding: 3px 0;
-  border-bottom: 1px solid #354941;
+.instrument-bench .lineitem strong,
+.instrument-bench .audrow strong {
+  font-size: 15px;
 }
-.bench-stats strong {
-  text-align: right;
-  color: #98a89e;
+.instrument-bench .lineitem small,
+.instrument-bench .fees,
+.instrument-bench .audrow small,
+.instrument-bench .empty {
+  color: var(--dim);
+  font-size: 13px;
 }
-.bench-stats .up {
-  color: #9ce5b6;
+.instrument-bench .lineitem b,
+.instrument-bench .fees b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.bench-stats .down {
-  color: #ffb7a2;
-}
-.bench-care small {
-  margin-left: auto;
-}
-.bench-quote {
-  display: grid;
-  gap: 6px;
-  padding: 12px;
-  background: #f0e8d6;
-  color: #35332a;
-  border-radius: 6px;
-}
-.bench-quote > div {
+.instrument-bench .care {
   display: flex;
+  align-items: center;
   gap: 8px;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 12px 0;
 }
-.bench-total {
-  border-top: 1px dashed #aca58d;
-  padding-top: 7px;
+.instrument-bench .care input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
 }
-.instrument-bench footer {
-  justify-content: flex-end;
+.instrument-bench .care small {
+  margin-left: auto;
+  color: var(--dim);
 }
-.instrument-bench footer button:last-child {
-  background: #bad9c5;
-  color: #172c24;
-  font-weight: 700;
+.instrument-bench .fees {
+  margin: 7px 0;
 }
-@media (max-width: 480px) {
+.instrument-bench .fees b {
+  font-weight: 500;
+  color: #e7dbcd;
+}
+.instrument-bench .sumline {
+  border-top: 1px solid var(--line);
+  margin: 13px 0 15px;
+  padding-top: 12px;
+}
+.instrument-bench .dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+.instrument-bench .dialog-actions .primary {
+  flex: 1;
+}
+.instrument-bench .empty {
+  padding: 14px 0;
+}
+.instrument-bench .audrow > div {
+  display: grid;
+  gap: 4px;
+}
+.instrument-bench .audbtn {
+  border: 1px solid #71625c;
+  font-size: 14px;
+  padding: 0 14px;
+  min-height: 38px;
+}
+.instrument-bench .audbtn.playing {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@container edogawa (max-width:720px) {
   .instrument-bench {
-    padding: 10px;
-    gap: 9px;
+    --pad: 16px;
   }
-  .instrument-bench button {
-    padding: 7px;
+  .instrument-bench .topbar {
+    height: 48px;
   }
-  .bench-quote small {
+  .instrument-bench .brand {
+    gap: 8px;
+  }
+  .instrument-bench .brand b {
+    font-size: 15px;
+  }
+  .instrument-bench .mark {
+    width: 21px;
+    height: 26px;
+  }
+  .instrument-bench .topbar nav {
+    gap: 1px;
+  }
+  .instrument-bench .topbar nav button {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .instrument-bench .stage {
+    height: clamp(290px, 38dvh, 390px);
+    flex-grow: 1;
+  }
+  .instrument-bench .stage-title {
+    top: 18px;
+  }
+  .instrument-bench .owner {
+    font-size: 13px;
+  }
+  .instrument-bench .stage-title h2 {
+    font-size: 42px;
+    margin: 3px 0 2px;
+  }
+  .instrument-bench .stage-title p,
+  .instrument-bench .condition {
+    font-size: 12px;
+  }
+  .instrument-bench .condition {
+    top: 20px;
+    gap: 5px;
+  }
+  .instrument-bench .rig img {
+    width: 94%;
+    top: 58%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-20deg);
+  }
+  .instrument-bench .pin {
+    min-width: 52px;
+    min-height: 32px;
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+  .instrument-bench .stage-bottom {
+    bottom: 9px;
+  }
+  .instrument-bench .tools button {
+    width: 34px;
+    height: 29px;
+  }
+  .instrument-bench .guide {
+    font-size: 12px;
+  }
+  .instrument-bench .rack {
+    display: block;
+    padding: 14px var(--pad) 15px;
+  }
+  .instrument-bench .rack-heading {
+    min-height: 22px;
+    margin-bottom: 9px;
+  }
+  .instrument-bench .section-title {
+    gap: 7px;
+  }
+  .instrument-bench .section-title h2 {
+    font-size: 17px;
+  }
+  .instrument-bench .options {
+    gap: 6px;
+  }
+  .instrument-bench .option {
+    padding: 5px 7px 6px;
+    min-height: 96px;
+  }
+  .instrument-bench .option img {
+    height: 47px;
+    margin: 2px 0 4px;
+  }
+  .instrument-bench .option strong {
+    font-size: 13px;
+    letter-spacing: -0.03em;
+  }
+  .instrument-bench .option .price {
     font-size: 11px;
   }
+  .instrument-bench .option .selected-mark {
+    top: 3px;
+    right: 3px;
+    font-size: 10px;
+    line-height: 12px;
+  }
+  .instrument-bench .grade {
+    margin: 9px 0 0;
+    gap: 10px;
+  }
+  .instrument-bench .grade > span,
+  .instrument-bench .grades button {
+    font-size: 12px;
+  }
+  .instrument-bench .grades button {
+    min-height: 27px;
+    padding: 3px 13px;
+  }
+  .instrument-bench .specs {
+    margin-top: 13px;
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .instrument-bench .specs h2 {
+    font-size: 16px;
+  }
+  .instrument-bench .specs .rack-heading {
+    margin-bottom: 5px;
+  }
+  .instrument-bench .comparison {
+    font-size: 13px;
+  }
+  .instrument-bench .comparison th,
+  .instrument-bench .comparison td {
+    padding: 2px 0;
+  }
+  .instrument-bench .comparison thead th {
+    padding-bottom: 4px;
+  }
+  .instrument-bench .checkout {
+    padding-top: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .instrument-bench .checkout-inner {
+    gap: 10px;
+  }
+  .instrument-bench .secondary,
+  .instrument-bench .primary {
+    min-height: 39px;
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .instrument-bench .total {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+  .instrument-bench .total strong {
+    font-size: 23px;
+  }
+  .instrument-bench .total small {
+    font-size: 10px;
+  }
+  .instrument-bench.inspection .stage {
+    height: clamp(340px, 65dvh, 680px);
+  }
 }
-
-.bench-spec {
-  color: #c0d0c3;
-  font-size: 12px;
+@media (min-width: 721px) and (max-height: 680px) {
+  .instrument-bench .stage {
+    height: 355px;
+  }
+  .instrument-bench .rack {
+    padding-top: 15px;
+    padding-bottom: 15px;
+  }
+  .instrument-bench .option {
+    min-height: 105px;
+  }
+  .instrument-bench .option img {
+    height: 48px;
+  }
 }
-.bench-audio {
-  display: flex;
-  gap: 8px;
+@container edogawa (max-width:360px) {
+  .instrument-bench {
+    --pad: 10px;
+  }
+  .instrument-bench .stage {
+    height: 330px;
+  }
+  .instrument-bench .option strong {
+    font-size: 12px;
+  }
+  .instrument-bench .checkout-inner {
+    gap: 6px;
+  }
 }
-.bench-audio button {
-  flex: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .instrument-bench button {
+    transition:
+      background 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .instrument-bench dialog[open] {
+    animation: edogawa-appear 0.14s ease-out;
+  }
+  @keyframes edogawa-appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.instrument-bench .poster-group {
+  position: absolute;
+  aspect-ratio: 1880/504;
+  pointer-events: none;
+  filter: drop-shadow(3px 14px 8px #0e100f75);
+  transform-origin: center;
+}
+.instrument-bench .rig .poster-group img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  filter: none;
+}
+.instrument-bench .whole {
+  pointer-events: auto;
+  font-size: 13px;
+  border: 1px solid #8c7c70;
+  background: #342b29ed;
+  color: #f1e8dc;
+  border-radius: 9px;
+  padding: 6px 12px;
+}
+.instrument-bench .stage-bottom [hidden] {
+  display: none;
+}
+.instrument-bench .part-focus .stage-title {
+  z-index: 1;
+}
+.instrument-bench .part-focus .stage-title h2 {
+  font-size: clamp(32px, 3.4cqw, 56px);
+}
+.instrument-bench .part-focus .stage-title p {
+  display: none;
+}
+@container edogawa (min-width:721px) {
+  .instrument-bench .part-focus .pin {
+    min-width: 80px;
+    justify-content: center;
+  }
+}
+@container edogawa (max-width:720px) {
+  .instrument-bench .part-focus .stage-title h2 {
+    font-size: 30px;
+  }
+  .instrument-bench .part-focus .pin {
+    min-width: 66px;
+    justify-content: center;
+  }
+  .instrument-bench .part-focus .stage-title {
+    top: 13px;
+  }
+}
+.floating-window[data-window='instruments'] .window-content {
+  container: edogawa / inline-size;
+  padding: 0;
+  background: #252222;
+}
+.floating-window[data-window='instruments'] .window-heading {
+  background: #231f20;
+  color: #f1ece6;
+  border-color: #463c3c;
+}
+.instrument-bench .brand {
+  min-width: 0;
+}
+.instrument-bench .brand .mark,
+.instrument-bench .topbar nav {
+  flex-shrink: 0;
+}
+.instrument-bench .brand select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  background: #302a29;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 5px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.instrument-bench .care-only,
+.instrument-bench > .empty,
+.instrument-bench .receipt {
+  padding: 16px var(--pad);
+}
+.instrument-bench .blocked {
+  margin: 10px 0;
+  color: #ffcfb3;
+}
+.instrument-bench .stage-title h2 {
+  color: var(--ink);
+}
+.instrument-bench .rig [hidden] {
+  display: none;
+}
+.instrument-bench .care-only p {
+  margin-top: 6px;
+  color: var(--dim);
+}
+.instrument-bench .tools button {
+  padding: 0;
 }

@@ -684,7 +684,7 @@ const hasHereActions = computed(() =>
 );
 const windowTitle = computed(() => {
   switch (activeWindow.value) {
-    case 'instruments': return '江户川 · 乐器工作台';
+    case 'instruments': return '江户川琴行';
     case 'store': return hereStore.value.shop?.label ?? '商店';
     case 'counter': return `${counterVenue.value} · 点单`;
     case 'stationery': return '文具店';

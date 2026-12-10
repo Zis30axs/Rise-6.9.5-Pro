@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createSSRApp } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import InstrumentBench from '../src/frontend/instruments/InstrumentBench.vue';
 import {
   EDOGAWA,
   SOYO_BASS,
@@ -14,7 +17,7 @@ import { applyStoryActions, createInitialState, parseState, reduceState } from '
 import { getStoreItem } from '../src/runtime/convenience-store';
 import { residentPresence } from '../src/runtime/npc-cast';
 import { worldSceneRoster } from '../src/runtime/world-presence';
-import type { WorldState } from '../src/frontend/types';
+import type { ShellActions, ShellModel, WorldState } from '../src/frontend/types';
 
 function visit() {
   const state = createInitialState();
@@ -32,9 +35,34 @@ describe('江户川乐器店', () => {
     const state = visit();
     expect(state.interior?.roomId).toBe(EDOGAWA);
     expect(worldSceneRoster(state).some((row) => row.person.id === TAE && row.canTalk)).toBe(true);
-    expect(residentPresence(TAE, { hour: 11, minute: 30 })?.available).toBe(false);
     expect(musicShelf.find((row) => row.id === 'edogawa-cornet')?.price).toBe(630000);
     expect(parseState(state).locationId).toBe(EDOGAWA);
+  });
+  it.each([
+    [10, 29, false],
+    [10, 30, true],
+    [11, 30, true],
+    [14, 59, true],
+    [19, 29, true],
+    [19, 30, false],
+  ] as const)('keeps Tae at the counter during shop hours (%i:%i)', (hour, minute, working) => {
+    const at = visit();
+    at.clock = { ...at.clock, hour, minute };
+    const schedule = residentPresence(TAE, at.clock);
+    expect(schedule?.available).toBe(working);
+    expect(schedule?.locationId === EDOGAWA).toBe(working);
+    expect(worldSceneRoster(at).filter(row => row.person.id === TAE && row.canTalk)).toHaveLength(working ? 1 : 0);
+  });
+  it('shows the saved bass and the shop controls in player-facing language', async () => {
+    const model = { state: visit(), busy: false, notice: '' } as ShellModel;
+    model.state.soyoBass = { build: '6000', condition: 2 };
+    const markup = await renderToString(createSSRApp(InstrumentBench, { model, actions: {} as ShellActions }));
+    const bench = document.createElement('div');
+    bench.innerHTML = markup;
+    expect(bench.querySelector('.stage-title h2')?.textContent).toBe('ESP GB Soyo');
+    expect(bench.querySelector('.option[aria-pressed="true"]')?.textContent).toContain('厚声双线圈');
+    expect(bench.querySelector('.checkout')?.textContent).toContain('查看报价');
+    expect(bench.textContent).not.toMatch(/COD|GUNSMITH|LOADOUT|改枪台|工作台协议|\d+\s*\/\s*\d+/i);
   });
   it('previews tone tradeoffs and charges for the approved installation exactly once', () => {
     const at = visit();

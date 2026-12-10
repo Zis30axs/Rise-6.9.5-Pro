@@ -1,5 +1,5 @@
 import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
-import { EDOGAWA, TAE } from './edogawa';
+import { EDOGAWA, TAE, shopIsOpen } from './edogawa';
 import lore from '../worldbook/majo-residents.json' with { type: 'json' };
 import watanareLore from '../worldbook/watanare-residents.json' with { type: 'json' };
 import bandLore from '../worldbook/bang-dream-canon.json' with { type: 'json' };
@@ -221,7 +221,7 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   // investigate cases with Emma, rather than disappearing into a generic NPC shift.
   // Canon places Taki's job at the live house. The existing interior is that workplace.
   if (id === TAE) {
-    const working = minute >= 15 * 60 && minute < 19 * 60 + 30;
+    const working = shopIsOpen(clock);
     return { anchorId: null, locationId: working ? EDOGAWA : person.home, activity: working ? '在柜台试音、接待顾客' : '处理自己的课业与排练',
       available: working, housing: null, district: 'downtown', outfit: working ? '薄荷绿工作围裙' : '日常便装' };
   }
