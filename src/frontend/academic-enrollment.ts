@@ -1,33 +1,33 @@
-import { academicMajors, getAcademicSubjectById } from '../runtime/academics';
+import { getAcademicMajor, getAcademicSubjectById } from '../runtime/academics';
+import { getLocationStatus, locationServiceCatalog } from '../runtime/location-services';
 import { universityBuildings } from '../runtime/university-campus';
-import { locationServiceCatalog } from '../runtime/location-services';
-import { majorApps } from './phone/major-tools';
+import { majorApps, majorAppFor } from './phone/major-tools';
+import type { WorldState } from './types';
 
-export interface EnrollmentStyle {
-  english: string; accent: string; tagline: string; tools: string; icon: string;
-}
-export const enrollmentStyles: Record<string, EnrollmentStyle> = {
-  'computer-science': {"english":"COMPUTER SCIENCE","accent":"#82b6d8","tagline":"从一段程序出发，构建能够解决实际问题的系统。","tools":"代码终端、程序调试与课程实践","icon":"M5 6h14v11H5z M8 20h8 M12 17v3 M8 9l-2 2 2 2 M16 9l2 2-2 2 M13 8l-2 6"},
-  'mathematics': {"english":"MATHEMATICS","accent":"#8ebcb1","tagline":"在公式、证明和反例之间寻找世界的规律。","tools":"科学计算器、证明推演与概率模拟","icon":"M3 19h18 M5 19V4 M6 16c4-1 6-8 13-10 M11 9l3 3 M14 9l-3 3"},
-  'biology': {"english":"BIOLOGY","accent":"#a4c58b","tagline":"从细胞到生态系统，观察生命如何生长与变化。","tools":"生物观察工具、校园样方与生态实践","icon":"M6 18c0-8 3-12 13-14 0 10-4 13-11 13 M5 20l10-10 M10 14V9 M13 11h5"},
-  'psychology': {"english":"PSYCHOLOGY","accent":"#bcabd9","tagline":"理解人的认知、情绪与行为，在交流中认识自己和他人。","tools":"状态自检、呼吸练习与注意力实验","icon":"M12 5c-3-4-9 0-9 5 0 4 4 6 6 9h6c2-3 6-5 6-9 0-5-6-9-9-5z M12 7v9 M7 10l5 3 5-3"},
-  'economics': {"english":"ECONOMICS","accent":"#d1b779","tagline":"从日常消费与市场变化中理解资源如何分配。","tools":"个人账本、复利计算与经济统计","icon":"M4 19V5 M4 19h16 M7 16v-4 M11 16V9 M15 16v-6 M19 16V5"},
-  'law': {"english":"LAW","accent":"#d1a18b","tagline":"从证据和法律规则出发，练习严谨的论证。","tools":"律所实务、案件与模拟法庭","icon":"M12 3v17 M7 20h10 M4 7h16 M6 7l-4 8h8L6 7 M18 7l-4 8h8l-4-8"},
-  'chinese-literature': {"english":"CHINESE LITERATURE","accent":"#c5b59a","tagline":"读懂作品中的语言、人物和时代，发展自己的表达。","tools":"写作稿纸、文本统计与文学细读","icon":"M3 5c4-1 7 0 9 3 2-3 5-4 9-3v14c-4-1-7 0-9 2-2-2-5-3-9-2z M12 8v13 M6 9l3 1 M15 10l3-1"},
-  'design': {"english":"DESIGN","accent":"#e1a9bc","tagline":"让想法在色彩、版面和交互中形成清晰的作品。","tools":"配色助手、纸面原型与作品讲评","icon":"M4 5h16v14H4z M4 11h16 M11 11v8 M7 8h7 M15 15h2"},
-  'music': {"english":"MUSIC","accent":"#d7c18c","tagline":"在旋律、和声与创作之间寻找自己的音乐表达。","tools":"乐队管理、速度换算与专业排练","icon":"M9 17V5l11-2v12 M9 8l11-2 M9 17c0 3-6 4-6 1s6-4 6-1z M20 15c0 3-6 4-6 1s6-4 6-1z"},
+type FacultyPresentation = { en: string; accent: string; icon: string; line: string; tools: string };
+export const facultyPresentation: Readonly<Record<keyof typeof majorApps, FacultyPresentation>> = {
+  'computer-science': { en:'Computer Science', accent:'#78b6df', icon:'M8 6 2 12l6 6M16 6l6 6-6 6M14 3l-4 18', line:'从一行代码开始，把想法变成可以运行的作品。', tools:'代码终端、课程与接单信息' },
+  mathematics: { en:'Mathematics', accent:'#a9b9ec', icon:'M5 3h14L10 12l9 9H5M4 3v3M4 18v3', line:'在看似无关的数字之间，找到真正的规律。', tools:'科学计算器' },
+  biology: { en:'Biology', accent:'#8cc6a1', icon:'M6 3c0 9 12 9 12 18M18 3c0 9-12 9-12 18M8 6h8M9 12h6M8 18h8', line:'从细胞到森林，观察生命如何相互联系。', tools:'今日观察、生态观察地点' },
+  psychology: { en:'Psychology', accent:'#d3a3c7', icon:'M12 4a4 4 0 0 0-7 3 4 4 0 0 0-2 7 4 4 0 0 0 3 6c2 2 6 0 6-3V4Zm0 0a4 4 0 0 1 7 3 4 4 0 0 1 2 7 4 4 0 0 1-3 6c-2 2-6 0-6-3M6 9l3 2M18 9l-3 2', line:'理解情绪、行为，以及人与人相遇时发生的变化。', tools:'状态自检、呼吸练习' },
+  economics: { en:'Economics', accent:'#d6be7d', icon:'M3 3v18h18M6 17l5-6 4 3 6-9M17 5h4v4', line:'在选择、价格与资源之间，理解城市的运转。', tools:'个人账本、复利计算' },
+  law: { en:'Law', accent:'#d5a17f', icon:'M12 3v18M5 21h14M3 7h18M5 7l-3 7h6L5 7ZM19 7l-3 7h6l-3-7Z', line:'以事实与证据为起点，为不同的立场寻找论证。', tools:'律所实务、案件相关信息' },
+  'chinese-literature': { en:'Chinese Literature', accent:'#dbb0a0', icon:'M12 5v16M3 4c4-1 6 0 9 2 3-2 5-3 9-2v16c-4-1-6 0-9 2-3-2-5-3-9-2V4Z', line:'阅读、理解与写作，让文字成为观察世界的方式。', tools:'写作稿纸、文字统计' },
+  design: { en:'Design', accent:'#b5a1e2', icon:'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4c-1-1 0-2 2-2h2a3 3 0 0 0 3-3 9 9 0 0 0-9-9ZM7 11h.01M10 7h.01M15 7h.01M18 11h.01', line:'让色彩、空间与界面服务于真正的使用体验。', tools:'配色助手' },
+  music: { en:'Music', accent:'#ddc18b', icon:'M9 18V5l12-2v13M9 18a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0ZM21 16a3 2.5 0 1 1-6 0 3 2.5 0 0 1 6 0ZM9 9l12-2', line:'在旋律、和声与创作之间，找到属于自己的声音。', tools:'速度换算、乐队管理' },
 };
-export function enrollmentMajor(id: string) {
-  const major = academicMajors.find(row => row.id === id);
-  const building = universityBuildings.find(row => row.major === id);
-  const style = enrollmentStyles[id];
-  if (!major || !building || !style) return null;
-  return {
-    major, building, style,
-    app: majorApps[id as keyof typeof majorApps],
-    jobs: locationServiceCatalog.filter(service => service.majorId === id && (service.payout ?? 0) > 0).map(service => ({
-      id: service.id, label: service.label, payout: service.payout, minutes: service.minutes,
-      requirement: service.requiredSubject ? `${getAcademicSubjectById(service.requiredSubject.id)?.name ?? service.requiredSubject.id} · ${service.requiredSubject.points} 学习点` : null,
-    })),
-  };
+export function presentationFor(id: string): FacultyPresentation {
+  return facultyPresentation[id as keyof typeof facultyPresentation];
+}
+export function enrollmentPreview(majorId: string, clock: WorldState['clock']) {
+  const major = getAcademicMajor(majorId);
+  const faculty = universityBuildings.find(row => row.major === majorId);
+  const app = majorAppFor(majorId);
+  if (!major || !faculty || !app) return null;
+  const jobs = locationServiceCatalog.filter(row => row.majorId === majorId && row.payout).map(row => ({
+    id: row.id, label: row.label, minutes: row.minutes, payout: row.payout!,
+    place: getLocationStatus(row.locationIds[0]!, clock)?.label ?? '',
+    requirement: row.requiredSubject ? (getAcademicSubjectById(row.requiredSubject.id)?.name ?? row.requiredSubject.id) + ' ' + row.requiredSubject.points + ' 点' : '',
+  }));
+  return { faculty, major, app, jobs, presentation: presentationFor(majorId) };
 }
