@@ -26,11 +26,40 @@ const shown = computed(() => {
 const history = computed<readonly Entry[]>(() => shown.value?.turns ?? props.preview ?? []);
 const disabled = computed(() => saving.value || !!props.busy);
 const starters = ['我的卡里还有多少钱？', '今天有什么安排？', '出门要带伞吗？'];
+const client = ref<HTMLElement>();
+const streamedText = ref<string>();
+let submitted: { question: string; threadId: string | null } | undefined;
 function latest() {
   void nextTick(() => { if (log.value) log.value.scrollTop = log.value.scrollHeight; });
 }
 onMounted(latest);
 watch([() => shown.value?.id, () => history.value.length, listOpen], latest);
+watch([history, listOpen], ([entries, browsing], _, onCleanup) => {
+  const request = submitted;
+  submitted = undefined;
+  const reply = entries.at(-1);
+  if (browsing || !request || !reply || reply.question !== request.question) return;
+  if (request.threadId !== null && shown.value?.id !== request.threadId) return;
+  const win = client.value?.ownerDocument.defaultView;
+  if (!win?.requestAnimationFrame || win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+  const characters = Array.from(reply.answer);
+  const started = win.performance.now();
+  streamedText.value = '';
+  const reveal = (now: number) => {
+    const length = Math.min(characters.length, 1 + Math.floor(Math.max(0, now - started) / 22));
+    const pane = log.value;
+    const atBottom = pane && pane.scrollHeight - pane.clientHeight - pane.scrollTop < 24;
+    streamedText.value = length < characters.length ? characters.slice(0, length).join('') : undefined;
+    if (atBottom) latest();
+    if (length < characters.length) frame = win.requestAnimationFrame(reveal);
+  };
+  let frame = win.requestAnimationFrame(reveal);
+  onCleanup(() => {
+    win.cancelAnimationFrame(frame);
+    streamedText.value = undefined;
+  });
+});
 async function commit(command: ChatGptCommand, revision = props.revision ?? 0) {
   if (disabled.value || !props.manage) return false;
   saving.value = true;
@@ -47,11 +76,13 @@ async function commit(command: ChatGptCommand, revision = props.revision ?? 0) {
 }
 async function send(input: string) {
   const question = input.trim();
-  if (!question) return;
-  if (await commit({type:'chatgpt_ask', question, threadId:activeId.value})) {
+  if (!question || disabled.value || !props.manage) return;
+  const threadId = activeId.value;
+  submitted = { question, threadId };
+  if (await commit({type:'chatgpt_ask', question, threadId})) {
     draft.value = '';
     latest();
-  }
+  } else submitted = undefined;
 }
 async function select(id: string | null) {
   if (props.manage) {
@@ -90,7 +121,7 @@ function enter(event: KeyboardEvent) {
 }
 </script>
 <template>
-  <section class="gpt-client" aria-label="ChatGPT">
+  <section ref="client" class="gpt-client" aria-label="ChatGPT">
     <div v-if="pending" class="gpt-confirm" role="alertdialog" :aria-label="pending.id === null ? '清空全部对话' : '删除对话'">
       <h2>{{ pending.id === null ? '清空全部对话？' : '删除这段对话？' }}</h2>
       <p>{{ pending.id === null ? '这部手机保存的全部 ChatGPT 对话都会被删除。' : '「' + pending.title + '」里的全部消息都会被删除。' }}</p>
@@ -120,12 +151,15 @@ function enter(event: KeyboardEvent) {
             <button v-for="q in starters" :key="q" :disabled="disabled" @click="send(q)">{{ q }}<Glyph name="next"/></button>
           </div>
         </div>
-        <div v-else ref="log" class="gpt-log" role="log" aria-label="ChatGPT 对话">
+        <div v-else ref="log" class="gpt-log" role="log" aria-label="ChatGPT 对话" :aria-busy="streamedText !== undefined">
           <article v-for="(entry, index) in history" :key="index">
             <p class="gpt-question">{{ entry.question }}</p>
             <div class="gpt-answer"><span class="gpt-by"><img :src="openAiMark" alt="">ChatGPT</span>
-              <p>{{ entry.answer }}</p>
-              <button v-if="manage && entry.link" class="gpt-link" @click="emit('open',entry.link)">{{ entry.link === 'appie' ? '打开 Appie Pay' : '打开日历' }}<Glyph name="next"/></button>
+              <p v-if="index === history.length - 1 && streamedText !== undefined" class="gpt-streaming">{{ streamedText }}</p>
+              <template v-else>
+                <p>{{ entry.answer }}</p>
+                <button v-if="manage && entry.link" class="gpt-link" @click="emit('open',entry.link)">{{ entry.link === 'appie' ? '打开 Appie Pay' : '打开日历' }}<Glyph name="next"/></button>
+              </template>
             </div>
           </article>
         </div>

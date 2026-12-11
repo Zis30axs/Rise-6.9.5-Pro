@@ -85,7 +85,10 @@ for(const viewport of viewports)test(`ordinary phone peek ${viewport.width}x${vi
   await screen.getByRole('button',{name:'问问 ChatGPT'}).click();
   const generationCount=(await counts(helper)).generations;
   await screen.getByRole('button',{name:'我的卡里还有多少钱？'}).click();
-  await expect(screen.getByRole('log')).toContainText('GPT 储蓄卡里有');
+  const chatLog = screen.getByRole('log');
+  await expect(chatLog.locator('.gpt-streaming')).toContainText('你');
+  await expect(chatLog.getByRole('button',{name:'打开 Appie Pay'})).toBeVisible();
+  await expect(chatLog).toContainText('GPT 储蓄卡里有');
   await screen.getByRole('textbox',{name:'给 ChatGPT 发消息'}).fill('12×8');
   await screen.getByRole('button',{name:'发送',exact:true}).click();
   await expect(screen.getByRole('log')).toContainText('96');
@@ -93,6 +96,7 @@ for(const viewport of viewports)test(`ordinary phone peek ${viewport.width}x${vi
   expect(await screen.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await screen.getByRole('button',{name:'回到手机桌面'}).click();
   await screen.locator('[data-open-app="chatgpt"]').click();
+  await expect(chatLog).toHaveAttribute('aria-busy','false');
   await expect(screen.getByRole('log')).toContainText('96');
   await screen.getByRole('button',{name:'新对话',exact:true}).click();
   await expect(screen.getByRole('log')).toHaveCount(0);
