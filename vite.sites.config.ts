@@ -1,4 +1,4 @@
-import { defineConfig, mergeConfig } from 'vite';
+import { defineConfig, mergeConfig, type Plugin } from 'vite';
 import base from './vite.config';
 import { loadNetworkArt } from './scripts/network_visual_assets.mjs';
 const transparent='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -21,8 +21,8 @@ export default defineConfig(mergeConfig({
       for (const item of Object.values(bundle)) {
         if(item.type!=='chunk') continue;
         item.code=item.code.replace(/data:((?:image|audio|video)\/[\w.+-]+|application\/(?:octet-stream|zip));base64,[A-Za-z0-9+/=]+/g,
-          (data,mime:string) => mime==='image/svg+xml' && data.length<12000 ? data : mime.startsWith('image/') ? transparent : '');
+          (data:string,mime:string) => mime==='image/svg+xml' && data.length<12000 ? data : mime.startsWith('image/') ? transparent : '');
       }
     },
-  }],
+  }] satisfies Plugin[],
 },base));

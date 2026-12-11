@@ -93,7 +93,7 @@ export const highSchoolBuildings = highSchools.flatMap(school => school.building
 export const schoolRoomById = new Map(highSchoolBuildings.flatMap(building =>
   building.rooms.map(room => [room.id, { ...room, building }] as const)));
 export const schoolActivityById = new Map([...schoolRoomById.values()].map(room => [room.id + '-activity', room]));
-export const schoolCorridors = new Map(highSchoolBuildings.flatMap(building =>
+export const schoolCorridors = new Map<string, {building: typeof highSchoolBuildings[number]; level: number}>(highSchoolBuildings.flatMap(building =>
   [0,...(building.rooms.length > 2 ? [1] : [])].map(level =>
     [`${building.address}-hall-${level+1}`, {building, level}] as const)));
 const schoolsByPlace = new Map(highSchools.flatMap(school => [[school.anchor,school], [school.id+'-gate',school]] as const));
