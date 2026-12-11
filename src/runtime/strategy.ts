@@ -4,6 +4,7 @@
  * through a catalog without changing the condition/modifier/state machinery.
  */
 import { REGULAR_TRAINING_ID, REGULAR_TRAINING_TITLE, TRAINING_DAILY_ENERGY, TRAINING_DAILY_HEALTH, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER } from './neighborhood-gym.ts';
+import { CLEANLINESS_GUARD_ID, CLEANLINESS_GUARD_TITLE } from './hygiene';
 import { AFTER_RAIN_SPIRIT_ID, AFTER_RAIN_SPIRIT_TITLE, AFTER_RAIN_WALK_MULTIPLIER } from './book-reading';
 import { NPC_CIRCLE_STATS, NPC_FOCUS_CATALOG } from './npc-focuses.ts';
 
@@ -230,6 +231,7 @@ export const TRAIT_CATALOG: readonly TraitDefinition[] = [
   ] },
 ];
 export const SPIRIT_CATALOG: readonly SpiritDefinition[] = [
+  { id: CLEANLINESS_GUARD_ID, title: CLEANLINESS_GUARD_TITLE, modifiers: [] },
   { id: REGULAR_TRAINING_ID, title: REGULAR_TRAINING_TITLE, modifiers: [
     { target: 'training_daily_health', operation: 'add', amount: TRAINING_DAILY_HEALTH },
     { target: 'training_daily_energy', operation: 'add', amount: TRAINING_DAILY_ENERGY },

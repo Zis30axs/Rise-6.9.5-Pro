@@ -2,7 +2,7 @@ import { EDOGAWA, SOYO_BASS, isGiftInstrument, changeInstrument, inventoryInstru
 import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
-import { furnishingRooms, relocatedHomeActivities, studioPracticeId } from './home-room-activities';
+import { furnishingRooms, relocatedHomeActivities, studioPracticeId, isHygieneInteraction } from './home-room-activities';
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
@@ -23,7 +23,8 @@ import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, isProtagonistId } 
 import { initializeBackgroundLife } from './background-life';
 import { createWeeklyMemory } from './weekly-memory';
 import { settleStockWorld } from './stock-world';
-import { commitStrategyCommand, projectReadingSpirits, projectTrainingSpirits } from './strategy-world';
+import { hygieneProgress, parseHygiene, recordHygiene } from './hygiene';
+import { commitStrategyCommand, projectReadingSpirits, projectTrainingSpirits, projectHygieneSpirits } from './strategy-world';
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
@@ -986,6 +987,7 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
   const state = parseStateCore(value, true);
   projectTrainingSpirits(state);
   projectReadingSpirits(state);
+  projectHygieneSpirits(state);
   validateLivehouseLinks(state);
   reconcileEstablishedBands(state);
   validateLivehouseLinks(state);
@@ -1058,6 +1060,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasLawCareer = version === '1.11.0' && Object.hasOwn(value, 'lawCareer');
   const hasCourtroom = version === '1.11.0' && Object.hasOwn(value, 'courtroom');
   const hasNpcProfessions = version === '1.11.0' && Object.hasOwn(value, 'npcProfessions');
+  const hasHygiene = version === '1.11.0' && Object.hasOwn(value, 'hygiene');
   const hasGymTraining = version === '1.11.0' && Object.hasOwn(value, 'gymTraining');
   const hasFengjinClinic = version === '1.11.0' && Object.hasOwn(value, 'fengjinClinic');
   const hasWeather = version === '1.11.0' && Object.hasOwn(value, 'weather');
@@ -1078,7 +1081,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -1135,6 +1138,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     courtroom: hasCourtroom ? parseCourtroom(state.courtroom) : initialCourtroom(),
     npcProfessions: hasNpcProfessions ? parseNpcProfessions(state.npcProfessions) : initialNpcProfessions(),
     ...(hasGymTraining ? { gymTraining: parseGymTraining(state.gymTraining, parsedClock) } : {}),
+    ...(hasHygiene ? { hygiene: parseHygiene(state.hygiene, parsedClock) } : {}),
     ...(hasFengjinClinic ? { fengjinClinic: parseFengjinClinicState(state.fengjinClinic) } : {}),
     ...(hasCooking ? { cooking: parseCookingState(state.cooking) } : {}),
     ...(hasCalifornia ? { california: parseCaliforniaState(state.california) } : {}),
@@ -2264,6 +2268,11 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (interaction.id === 'dorm-desk') applyActivityEffects(next, 'desk', interaction.minutes);
       if (interaction.id === 'study-shelf') applyActivityEffects(next, 'bookshelf', interaction.minutes);
       if (interaction.id === 'nikaido-kendo-practice') applyActivityEffects(next, 'practice', interaction.minutes);
+      if (isHygieneInteraction(room.id, interaction.id)) {
+        const before = hygieneProgress(next, equipmentOwner).grantedAt;
+        next.hygiene = recordHygiene(next, equipmentOwner);
+        if (before === null && hygieneProgress(next, equipmentOwner).grantedAt !== null) note(next, '获得民族精神：清洁卫士。');
+      }
       next.interior.activityId = interaction.id;
       next.interior.lastRest = null;
       next.interior.lastStudy = null;
@@ -2439,6 +2448,7 @@ function syncDebugLocation(next: WorldState, locationId: string): void {
 
 function rewindDebugClockState(next: WorldState, targetMin: number): void {
   if (next.gymTraining) next.gymTraining.receipts = next.gymTraining.receipts.filter(row => row.at <= targetMin);
+  if (next.hygiene) next.hygiene.receipts = next.hygiene.receipts.filter(row => row.at <= targetMin);
   if (next.interactionEventRate) {
     next.interactionEventRate.checks = next.interactionEventRate.checks.filter(item => item.at <= targetMin);
   }

@@ -14,6 +14,9 @@ const routines = {
   bed: { label: '换枕套、铺床', minutes: 8, energyDelta: -1, moraleDelta: 2, result: '把床单四角抻平，给枕头换上干净的枕套。' },
   bath: { label: '泡个热水澡', minutes: 20, energyDelta: 4, stressDelta: -7, result: '放了热水，泡到肩膀松下来才起身擦干。' },
   wash: { label: '洗脸梳头', minutes: 5, energyDelta: 0, moraleDelta: 2, result: '掬水洗过脸，在镜子前把头发梳顺。' },
+  toilet: { label: '上厕所', minutes: 3, energyDelta: 0, result: '上了趟厕所。' },
+  shower: { label: '冲个澡', minutes: 10, energyDelta: 0, stressDelta: -3, result: '冲了个热水澡，擦干身上的水。' },
+  brush: { label: '刷牙', minutes: 3, energyDelta: 0, result: '刷完牙，漱了口。' },
   hands: { label: '用洗手液洗手', minutes: 2, energyDelta: 0, result: '打出泡沫，搓过指缝，把手冲净擦干。' },
   shoes: { label: '擦鞋收伞', minutes: 5, energyDelta: -1, stressDelta: -1, result: '擦净鞋边的灰，把鞋和伞放回玄关。' },
   table: { label: '摆碗筷', minutes: 6, energyDelta: -1, moraleDelta: 2, result: '擦过桌面，把碗和筷子依次摆好。' },
@@ -32,7 +35,7 @@ const routines = {
 } satisfies Record<string, Routine>;
 
 const activitiesByRoom: Record<string, (keyof typeof routines)[]> = {
-  wc: ['hands'], bath: ['bath'], wash: ['wash'], parents: ['bed'], mother: ['bed'],
+  wc: ['toilet', 'hands'], bath: ['bath', 'shower', 'wash', 'brush', 'hands'], wash: ['wash', 'brush', 'hands'], parents: ['bed'], mother: ['bed'],
   anon: ['outfit', 'nap'], mutsumi: ['nap'], soyo: ['nap'], renako: ['puzzle', 'nap'], haruna: ['stretch', 'nap'],
   equipment: ['cables'], soundlock: ['soundcheck'], karaoke: ['sing'], studio: ['strings'], dine: ['table'], study: ['books'],
   store: ['boxes'], linen: ['linen'],
@@ -40,6 +43,11 @@ const activitiesByRoom: Record<string, (keyof typeof routines)[]> = {
   'soyo-house-foyer': ['shoes'], 'residential-mutsumi-entry': ['shoes'], 'residential-anon-entry': ['shoes'],
   'residential-anon-kitchen': ['table'],
 };
+
+const hygieneRoutines = ['toilet', 'hands', 'bath', 'shower', 'wash', 'brush'] as const;
+export function isHygieneInteraction(roomId: string, interactionId: string): boolean {
+  return hygieneRoutines.some(key => interactionId === roomId + '-' + key);
+}
 
 export const studioPracticeId = 'residential-mutsumi-studio-strings';
 
