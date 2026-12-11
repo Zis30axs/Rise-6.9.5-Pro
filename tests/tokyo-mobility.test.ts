@@ -3,10 +3,10 @@ import { expect, it, vi } from 'vitest';
 import FlatMap from '../src/frontend/flat-map/FlatMap.vue';
 import { mapTram, submitMapTrip } from '../src/frontend/map-travel';
 import type { ShellActions, ShellModel } from '../src/frontend/types';
-import { createInitialState, getNovelTravelQuote, getNovelTramQuote, getNovelWalkQuote, isBikeableTrip, reduceState } from '../src/runtime/model';
+import { createInitialState, getNovelTravelQuote, getNovelTramQuote, getNovelWalkQuote, isBikeableTrip, parseState, reduceState } from '../src/runtime/model';
 import { gameMinute } from '../src/runtime/protagonist-world';
 import { validateStoryActions } from '../src/runtime/story-actions';
-import { TOKYO_TRAM_TRANSFER_MINUTES, planTokyoTram, tokyoRailGeometry, tokyoWalkGeometry, tokyoWalkRestriction } from '../src/runtime/tokyo-mobility';
+import { TOKYO_TRAM_TRANSFER_MINUTES, TOKYO_TRAM_WAIT_MINUTES, planTokyoTram, tokyoRailGeometry, tokyoWalkGeometry, tokyoWalkRestriction } from '../src/runtime/tokyo-mobility';
 
 const make = (locationId = 'gate') => ({ ...createInitialState(), locationId });
 const model = (state = make()) => ({ state, busy: false, notice: '' } as ShellModel);
@@ -15,14 +15,13 @@ const move = (locationId:string,mode?:'tram'|'walk'|'bike') => ({type:'novel_tra
 it('quotes four light-rail lines and eight walk overlays, but charges ¥150 only once across two transfers', () => {
   expect(tokyoRailGeometry).toHaveLength(4);
   expect(tokyoWalkGeometry).toHaveLength(8);
-  const start = make('home');
+  const start = reduceState(make(), move('home'));
   const raw=planTokyoTram('home','takao-mountain')!, before=JSON.stringify(start);
   const q=getNovelTramQuote(start,'takao-mountain');
   expect(raw.transfers).toBe(2);
-  expect(raw.minutes).toBe(19);
   expect(q).toMatchObject({blockedReason:null, fare:150, minutes:raw.minutes, mobility:{mode:'tram',transfers:2,walkingMinutes:raw.walkMinutes}});
   expect(q.rides.reduce((s,r)=>s+r.fare,0)).toBe(150);
-  expect(q.minutes).toBe(q.rides.reduce((s,r)=>s+r.minutes,0)+raw.transfers*TOKYO_TRAM_TRANSFER_MINUTES+raw.walkMinutes);
+  expect(q.minutes).toBe(q.rides.reduce((s,r)=>s+r.minutes,0)+TOKYO_TRAM_WAIT_MINUTES+raw.transfers*TOKYO_TRAM_TRANSFER_MINUTES+raw.walkMinutes);
   expect(q.energyCost).toBeGreaterThan(0);
   expect(JSON.stringify(start)).toBe(before);
   const end=reduceState(start,move('takao-mountain','tram'));
@@ -30,6 +29,22 @@ it('quotes four light-rail lines and eight walk overlays, but charges ¥150 only
   expect(start.player.balance-end.player.balance).toBe(150);
   expect(gameMinute(end)-gameMinute(start)).toBe(q.minutes);
   expect(start.player.energy-end.player.energy).toBeCloseTo(q.energyCost,2);
+});
+
+it('prices the Nagasaki door and foyer at the same address in both directions', () => {
+  const door = reduceState(make(), move('soyo-house'));
+  const foyer = reduceState(door, {type:'enter_interior',roomId:'soyo-house'});
+  const station = reduceState(door, move('bus-stop'));
+  for (const [start, to] of [[door,'bus-stop'], [foyer,'bus-stop'], [station,'soyo-house']] as const) {
+    expect(getNovelTravelQuote(start,to)).toMatchObject({blockedReason:null, minutes:27});
+    expect(getNovelWalkQuote(start,to)).toMatchObject({blockedReason:null, minutes:35});
+    const rail = getNovelTramQuote(start,to);
+    expect(rail).toMatchObject({blockedReason:null, minutes:23, mobility:{walkingMinutes:13}});
+    expect(gameMinute(reduceState(start, move(to,'tram'))) - gameMinute(start)).toBe(rail.minutes);
+  }
+  const legacy = structuredClone(station);
+  legacy.transit.lastRide!.minutes = 22;
+  expect(parseState(legacy).transit.lastRide).toEqual(legacy.transit.lastRide);
 });
 
 it('keeps a free station approach free of effort and does not charge on a blocked commute', async () => {

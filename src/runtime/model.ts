@@ -5,7 +5,7 @@ import { normalizeTurnSummary } from './turn-summary';
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
-import { planTokyoTram, tokyoWalkRestriction } from './tokyo-mobility';
+import { planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
 import { savedOutingLocation } from './legacy-outing-places';
@@ -162,6 +162,11 @@ function travelVehicle(locationId: string, destinationId: string, requested?: st
   return selectTravelVehicle(origin, destination, requested);
 }
 
+function streetOrigin(state: WorldState): string {
+  const id = state.interior?.roomId ?? hereResidentialDoor(state)?.id ?? state.locationId;
+  return homeRoom(id)?.plan.address ?? id;
+}
+
 /** Settle local rail and marked footpaths with the same quote used by the map. */
 function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 'trail', authority?: WorldState,
   owner = activeProtagonistId(state, authority)) {
@@ -174,7 +179,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     alreadyThere: false, blockedReason: null };
   try {
     if (isHiddenHomeRoom(locationId) || sameHome(state.interior?.roomId, locationId)) throw new Error('室内房间之间请步行。');
-    const from = state.interior?.roomId ?? state.locationId;
+    const from = streetOrigin(state);
     if (from === locationId || atTravelDoor(state, locationId)) { quote.alreadyThere = true; return { next, quote }; }
     if (locationId === 'court-hearing' || !novelDestinations.some(dest => dest.id === locationId))
       throw new Error('不存在可直接到达的地图目的地。');
@@ -294,7 +299,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     if(locationId==='court-hearing') throw new Error('请从审判法庭的公开入口进入旁听席。');
     if (!novelDestinations.some(destination => destination.id === locationId)) throw new Error('不存在的地图目的地。');
     if (!transitVehicles.some(vehicle => vehicle.id === vehicleId)) throw new Error('请选择都营巴士或东京Metro接驳线路。');
-    if (next.locationId === locationId || atTravelDoor(next, locationId)) { quote.alreadyThere = true; return { next, quote }; }
+    const origin = streetOrigin(state);
+    if (origin === locationId || atTravelDoor(next, locationId)) { quote.alreadyThere = true; return { next, quote }; }
     if (isInternationalLocation(next.locationId) || isInternationalLocation(locationId) || isBeijingLocation(next.locationId) || isBeijingLocation(locationId)) {
       const airportWalk = airportWalkFrom(next, locationId);
       const leg = airportWalk ?? beijingTravelLeg(next.locationId, locationId) ?? internationalLeg(next.locationId, locationId);
@@ -339,16 +345,16 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       next.scene = { ...coordinates, seed, encounterId: null };
       next.locationId = id;
     };
-    const walk = (id: string, access = false) => {
-      if (next.locationId !== id) {
+    const walk = (id: string, fromPin: string, toPin = id) => {
+      if (fromPin !== toPin) {
         const outlook = getRouteOutlook(next, id);
-        const distance = busMapDistance(next.locationId,id);
-        const base = access && Number.isFinite(distance) ? Math.min(15,Math.max(3,Math.ceil(distance / 7))) : 15;
-        const minutes = base + outlook.extraMinutes;
-        advance(next, minutes); next.player.energy -= access ? Math.ceil(base / 3) : 5;
+        const base = tokyoStreetWalkMinutes(fromPin, toPin) ?? 15;
+        const delay = Math.min(outlook.extraMinutes, Math.floor(base / 3));
+        const minutes = base + delay;
+        advance(next, minutes); next.player.energy -= Math.ceil(base / 3);
         next.locationId = id;
-        if (outlook.event) quote.events.push(outlook.event);
-        const eventNote = outlook.event ? `途中遇到${outlook.event.title}，额外停留 ${outlook.extraMinutes} 分钟。${outlook.event.description}` : '';
+        if (outlook.event && delay) quote.events.push(outlook.event);
+        const eventNote = outlook.event && delay ? `途中遇到${outlook.event.title}，额外停留 ${delay} 分钟。${outlook.event.description}` : '';
         note(next, `前往${locations.find(item => item.id === id)!.name}，步行耗时 ${minutes} 分钟。${eventNote}`);
       }
       position(id);
@@ -362,25 +368,28 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     const room = getCampusInterior(locationId);
     const target = room?.parentLocationId ?? locationId;
     const from = next.locationId;
-    const originStop = nearbyTokyoBusStop(from), targetStop = nearbyTokyoBusStop(target);
+    const originStop = nearbyTokyoBusStop(origin) ?? nearbyTokyoBusStop(from);
+    const targetStop = nearbyTokyoBusStop(locationId) ?? nearbyTokyoBusStop(target);
     // Stop-to-stop service stays on corridors. Start/end away from a stop on foot.
     const circleOnFoot = (from === 'grand-commercial' && target === 'circle')
       || (from === 'circle' && target === 'grand-commercial');
-    const shortWalk = busMapDistance(from,target) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
+    const shortWalk = busMapDistance(origin,locationId) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
     const vehicle = transitVehicles.find(item => item.id === vehicleId)!;
+    let lastWalkOrigin = origin;
     if (!circleOnFoot && !shortWalk && originStop && targetStop) {
       const route = planTokyoBus(originStop, targetStop, vehicle.id);
       if (route.length) {
-        walk(originStop.locationId, true);
+        walk(originStop.locationId, origin);
         for (const leg of route) ride(leg.stop.id);
+        lastWalkOrigin = targetStop.locationId;
       }
     }
-    walk(target, shortWalk);
+    walk(target, lastWalkOrigin, locationId);
     // A far-city residence is still an indoor destination after its transit leg.
     if (room) {
       next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
-      if (!room.privateHome) next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
-      else note(next, `抵达${residentialDoorLabel(room)}。`);
+      if (room.privateHome) note(next, `抵达${residentialDoorLabel(room)}。`);
+      else if (checkOpening) next = reduceLegacyState(next, { type: 'enter_interior', roomId: room.id }, authority);
     }
     const absoluteMinutes = (value: WorldState) => value.clock.day * 1440 + value.clock.hour * 60 + value.clock.minute;
     quote.minutes = absoluteMinutes(next) - absoluteMinutes(state);
@@ -419,9 +428,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
   return { next, quote };
 }
 
-/** Walking costs three times the ride's energy and twice its time, and no fare. */
+/** Walking costs three times the ride's energy and no fare. */
 export const WALK_ENERGY_MULTIPLIER = 3;
-export const WALK_TIME_MULTIPLIER = 2;
 /** Districts outside the walkable Tokyo sheet; far cities are excluded separately. */
 const walkFarAreaIds: ReadonlySet<string> = new Set(['takao-mountain']);
 const walkArea = (id: string) => getCampusInterior(id)?.parentLocationId ?? id;
@@ -473,14 +481,16 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
   if (base.alreadyThere || (!cycling && state.interior && getCampusInterior(state.interior.roomId)?.parentLocationId === locationId)) return ride;
   let next = parseStateCore(state, true);
   const departure = { ...next.player };
-  const quote: NovelTravelQuote = { ...base, rides: [], events: [], fare: 0, minutes: base.minutes * WALK_TIME_MULTIPLIER, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, blockedReason: null };
+  const walkingMinutes = tokyoStreetWalkMinutes(streetOrigin(state), locationId) ?? base.minutes;
+  const alreadyWalking = !cycling && base.rides.length === 0 && base.fare === 0;
+  const quote: NovelTravelQuote = { ...base, rides: [], events: alreadyWalking ? base.events : [], fare: 0,
+    minutes: alreadyWalking ? base.minutes : walkingMinutes, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, blockedReason: null };
   try {
     if (cycling) {
       if (!bicycleEquipped(state)) throw new Error('请先在背包装备自行车。');
       if (!isBikeableTrip(state.locationId, locationId)) throw new Error('此段不能骑行，请选择其他出行方式。');
       const outskirts = walkArea(state.locationId) === 'takao-mountain' || locationId === 'takao-mountain';
-      quote.minutes = outskirts ? Math.max(90, Math.ceil(base.minutes * 1.3))
-        : Math.max(1, Math.ceil(base.minutes * (base.fare > 0 ? 1.2 : 0.6)));
+      quote.minutes = Math.max(outskirts ? 90 : 1, Math.ceil(walkingMinutes / 2.6));
     } else if (!isWalkableTrip(state.locationId, locationId)) throw new Error('路程太远，只能乘车前往。');
     if (base.blockedReason && !base.blockedReason.startsWith('余额不足')) throw new Error(base.blockedReason);
     // A ride with no energy cost still takes time; price that time like a far-city leg.
@@ -774,8 +784,9 @@ function parseTransitState(value: unknown, clock: WorldState['clock']): TransitS
   const oldDestination = fromStopId === 'campus' ? toStopId : toStopId === 'campus' ? fromStopId : '';
   const old = oldRoutes[oldDestination];
   const currentTicket = !!route && minutes === route.minutes && fare === route.fare;
+  const formerMejiroTicket = oldDestination === 'downtown' && minutes === 22 && fare === route?.fare;
   const historicalTicket = !!route && !!old && minutes === old.minutes && (fare === old.fare || fare === old.fare * TOKYO_MONEY_FACTOR);
-  if (!vehicle || rideId !== `transit-ride-${sequence}` || !route || (!currentTicket && !historicalTicket)) return invalid('transit.lastRide 车辆、路线或结算不一致');
+  if (!vehicle || rideId !== `transit-ride-${sequence}` || !route || (!currentTicket && !historicalTicket && !formerMejiroTicket)) return invalid('transit.lastRide 车辆、路线或结算不一致');
   const at = text(ride.at, 'transit.lastRide.at', 40);
   const stamp = /^第 ([1-9]\d{0,5}) 天 ([01]\d|2[0-3]):([0-5]\d)$/.exec(at);
   const day = stamp ? Number(stamp[1]) : 0;

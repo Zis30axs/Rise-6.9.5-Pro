@@ -43,8 +43,7 @@ const cityRoutes = [
   { stopId: 'home', minutes: 12, fare: 180 },
   { stopId: 'commercial', minutes: 18, fare: 210 },
   { stopId: 'city-park', minutes: 16, fare: 180 },
-  // Retain settled fares and durations for existing campus routes.
-  { stopId: 'downtown', minutes: 22, fare: 240 },
+  { stopId: 'downtown', minutes: 12, fare: 240 },
   { stopId: 'grand-commercial', minutes: 20, fare: 220 },
   { stopId: highland.id, minutes: 24, fare: 220 },
   { stopId: asukayamaPark.id, minutes: 28, fare: 220 },

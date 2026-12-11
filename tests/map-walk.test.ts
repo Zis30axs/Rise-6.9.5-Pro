@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { createInitialState, getNovelTravelQuote, getNovelWalkQuote, isWalkableTrip, reduceState, WALK_ENERGY_MULTIPLIER, WALK_TIME_MULTIPLIER } from '../src/runtime/model';
+import { createInitialState, getNovelTravelQuote, getNovelWalkQuote, isWalkableTrip, reduceState, WALK_ENERGY_MULTIPLIER } from '../src/runtime/model';
+import { tokyoStreetWalkMinutes } from '../src/runtime/tokyo-mobility';
 import { validateStoryActions } from '../src/runtime/story-actions';
 import { mapTrip, mapWalk, submitMapTrip } from '../src/frontend/map-travel';
 import type { ShellActions, ShellModel, WorldState } from '../src/frontend/types';
@@ -9,13 +10,13 @@ import FlatMap from '../src/frontend/flat-map/FlatMap.vue';
 const minuteOf = (s: WorldState) => s.clock.day * 1440 + s.clock.hour * 60 + s.clock.minute;
 const model = (state = createInitialState()) => ({ state, busy: false, notice: '' } as ShellModel);
 
-it('walks to an Ikebukuro stop for free, at three times the energy and twice the time of the ride', () => {
+it('walks to an Ikebukuro stop for free using the street distance', () => {
   const start = createInitialState();
   const ride = getNovelTravelQuote(start, 'commercial');
   expect(ride.fare).toBeGreaterThan(0);
   const walk = getNovelWalkQuote(start, 'commercial');
   expect(walk).toMatchObject({ blockedReason: null, fare: 0, rides: [] });
-  expect(walk.minutes).toBe(ride.minutes * WALK_TIME_MULTIPLIER);
+  expect(walk.minutes).toBe(tokyoStreetWalkMinutes(start.locationId, 'commercial'));
   expect(walk.energyCost).toBeCloseTo(ride.calculatedEnergyCost * WALK_ENERGY_MULTIPLIER, 2);
 
   const arrived = reduceState(start, { type: 'novel_travel', locationId: 'commercial', mode: 'walk' });

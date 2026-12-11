@@ -36,7 +36,7 @@ export function mapTrip(m:ShellModel,id:string){
 /** Walking is offered only for trips inside Tokyo that would cost a fare; undefined hides the button. */
 export function mapWalk(m:ShellModel,id:string){
  const s=m.state;
- if(!known.has(id)||id===s.locationId||!isWalkableTrip(s.locationId,id))return undefined;
+ if(!known.has(id)||!isWalkableTrip(s.locationId,id))return undefined;
  if(getNovelTravelQuote(s,id).fare===0)return undefined;
  const q=getNovelWalkQuote(s,id);
  if(!q.blockedReason&&q.minutes===0)return undefined;
@@ -50,7 +50,7 @@ export function mapBike(m: ShellModel, id: string) {
 }
 export function mapTram(m:ShellModel,id:string) {
  const s=m.state;
- if(!known.has(id)||id===s.locationId)return undefined;
+ if(!known.has(id))return undefined;
  const q=getNovelTramQuote(s,id);
  if(q.mobility?.mode!=='tram')return undefined;
  return {blocked:q.blockedReason||'',fare:q.fare,minutes:q.minutes,energy:q.energyCost,...q.mobility};

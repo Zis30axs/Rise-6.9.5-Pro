@@ -37,6 +37,26 @@ function streetPath(start: number, goal: number, road: boolean) {
   return { points, distance: cost[goal] };
 }
 const pathBetween = (a: Point, b: Point, road: boolean) => streetPath(closest(a, road), closest(b, road), road);
+// The Tokyo sheet uses game-map units. Include the path from each pin to the street.
+const WALK_UNITS_PER_MINUTE = 5.5;
+const TRAM_UNITS_PER_MINUTE = 24;
+const streetMinutesCache = new Map<string, number>();
+export function tokyoStreetWalkMinutes(from: string, to: string): number | undefined {
+  const a = pinById.get(from), b = pinById.get(to);
+  if (!a || !b) return undefined;
+  if (from === to) return 0;
+  const key = from < to ? from + ':' + to : to + ':' + from;
+  const cached = streetMinutesCache.get(key);
+  if (cached !== undefined) return cached;
+  const path = pathBetween(a, b, false);
+  // A few outlying streets are separate pieces of the drawn network.
+  let distance = len(a, b);
+  if (!path) distance *= 1.25;
+  else if (path.points.length > 1) distance = len(a, path.points[0]) + path.distance + len(b, path.points[path.points.length - 1]);
+  const minutes = Math.max(1, Math.ceil(distance / WALK_UNITS_PER_MINUTE));
+  streetMinutesCache.set(key, minutes);
+  return minutes;
+}
 function pin(id: string): Point {
   const result = pinById.get(id);
   if (!result) throw new Error('Unknown Tokyo stop: ' + id);
@@ -44,7 +64,8 @@ function pin(id: string): Point {
 }
 
 export const TOKYO_TRAM_FARE = 150;
-export const TOKYO_TRAM_TRANSFER_MINUTES = 1;
+export const TOKYO_TRAM_WAIT_MINUTES = 4;
+export const TOKYO_TRAM_TRANSFER_MINUTES = 4;
 const stopCatalog = {
   campus: { name:'校园南门', point:[-4.7,46.2], at:'gate' },
   south: { name:'南门交通站', point:[62.1,52], at:'bus-stop' },
@@ -66,11 +87,11 @@ export const tokyoTramStops = Object.entries(stopCatalog).map(([id, s]) => ({
 }));
 const stopById = new Map(tokyoTramStops.map(s => [s.id, s]));
 export const tokyoTramLines = [
-  { id:'T1', name:'南门—神田川线', color:'#b03b72', dark:'#fa8fb9', stops:['campus','south','takada','kanda'], minutes:[2,3,3] },
-  { id:'T2', name:'目白台—杂司谷线', color:'#b76725', dark:'#f8bb75', stops:['south','mejiro','zoshigaya','grocery'], minutes:[2,3,2] },
-  { id:'T3', name:'池袋—千登世线', color:'#3468b0', dark:'#80baff', stops:['south','sunshine','ikebukuro','chitose'], minutes:[3,2,2] },
-  { id:'T4', name:'新宿—高尾山麓线', color:'#7053aa', dark:'#c4abef', stops:['takada','takao','shinjuku','omotesando'], minutes:[3,3,2] },
-] as const satisfies readonly { id:string; name:string; color:string; dark:string; stops:readonly TokyoTramStopId[]; minutes:readonly number[] }[];
+  { id:'T1', name:'南门—神田川线', color:'#b03b72', dark:'#fa8fb9', stops:['campus','south','takada','kanda'] },
+  { id:'T2', name:'目白台—杂司谷线', color:'#b76725', dark:'#f8bb75', stops:['south','mejiro','zoshigaya','grocery'] },
+  { id:'T3', name:'池袋—千登世线', color:'#3468b0', dark:'#80baff', stops:['south','sunshine','ikebukuro','chitose'] },
+  { id:'T4', name:'新宿—高尾山麓线', color:'#7053aa', dark:'#c4abef', stops:['takada','takao','shinjuku','omotesando'] },
+] as const satisfies readonly { id:string; name:string; color:string; dark:string; stops:readonly TokyoTramStopId[] }[];
 type RailLeg = { from:TokyoTramStopId; to:TokyoTramStopId; line:string; minutes:number; points:Point[] };
 const travelGraph = new Map<TokyoTramStopId, RailLeg[]>();
 export const tokyoRailGeometry = tokyoTramLines.map(r => {
@@ -78,7 +99,8 @@ export const tokyoRailGeometry = tokyoTramLines.map(r => {
     const from = r.stops[i];
     const street = pathBetween(stopById.get(from)!.point, stopById.get(to)!.point, true);
     if (!street || street.points.length < 2) throw new Error('Cannot draw rail segment ' + from + '–' + to);
-    const leg = {from, to, line:r.id, minutes:r.minutes[i], points:street.points};
+    const minutes = 1 + Math.ceil(street.distance / TRAM_UNITS_PER_MINUTE);
+    const leg = {from, to, line:r.id, minutes, points:street.points};
     const back = {...leg, from:to, to:from, points:[...leg.points].reverse()};
     for (const l of [leg, back]) {
       if (!travelGraph.has(l.from)) travelGraph.set(l.from, []);
@@ -139,18 +161,17 @@ function access(id:string){
   if (!p) return null;
   const exact=tokyoTramStops.find(s=>s.at===id);
   if (exact) {
-    // Only the traffic station itself is already on the platform. Other stops
-    // are named for nearby landmarks, which can have a short access leg.
-    const distance=len(p,exact.point);
-    if(id==='bus-stop'||distance<3)return {id:exact.id,minutes:0,points:[]};
-    return {id:exact.id,minutes:Math.ceil(distance/7),points:[p,exact.point]};
+    const distance = len(p, exact.point);
+    const minutes = id === 'bus-stop' || distance < 3 ? 0 : Math.ceil(distance / WALK_UNITS_PER_MINUTE);
+    return {id: exact.id, minutes, points: minutes ? [p, exact.point] : []};
   }
+  const maxAccess = 15 * WALK_UNITS_PER_MINUTE;
   const options=tokyoTramStops.flatMap(s=>{
-    if(len(s.point,p)>38) return [];
+    if(len(s.point,p)>maxAccess) return [];
     const route=pathBetween(p,s.point,false);
     if (!route) return [];
     const distance=route.distance+len(p,route.points[0]);
-    return distance<=55 ? [{id:s.id,distance,minutes:Math.max(2,Math.ceil(distance/7)),points:[p,...route.points]}] : [];
+    return distance<=maxAccess ? [{id:s.id,distance,minutes:Math.ceil(distance/WALK_UNITS_PER_MINUTE),points:[p,...route.points]}] : [];
   }).sort((a,b)=>a.distance-b.distance || a.id.localeCompare(b.id));
   const choice=options[0] ?? null; accessCache.set(id,choice); return choice;
 }
@@ -165,7 +186,7 @@ export function planTokyoTram(from:string,to:string) {
     if(next.id===b.id) {
       const transfers=next.legs.filter((l,i)=>i>0&&l.line!==next.legs[i-1].line).length;
       return {from:stopById.get(a.id)!,to:stopById.get(b.id)!,legs:next.legs,transfers,
-        walkMinutes:a.minutes+b.minutes,minutes:next.time+a.minutes+b.minutes,fare:TOKYO_TRAM_FARE,
+        walkMinutes:a.minutes+b.minutes,minutes:TOKYO_TRAM_WAIT_MINUTES+next.time+a.minutes+b.minutes,fare:TOKYO_TRAM_FARE,
         points:[...a.points,...next.legs.flatMap(l=>l.points),...b.points.slice().reverse()]};
     }
     for(const l of travelGraph.get(next.id)??[])queue.push({id:l.to,line:l.line,legs:[...next.legs,l],
