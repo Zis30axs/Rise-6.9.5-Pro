@@ -95,14 +95,25 @@ export interface ParsedPhoneReply {
 export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allowSilence = false): ParsedPhoneReply {
   if (typeof raw !== 'string' || raw.length > 256_000) throw new Error('短信回复格式无效。');
   // Model reasoning/presets may precede the payload, including quoted protocol examples.
-  // Use the final complete tag pair and discard everything before it.
+  // Use the final closing boundary, never falling back to an earlier complete example.
   const matches = [...raw.matchAll(/<phone_reply>([\s\S]*?)<\/phone_reply>/gi)];
   const matched = matches.at(-1);
   if (!matched) throw new Error('短信回复缺少正确的 phone_reply 标签。');
-  if (matched[1]!.length > 20_000) throw new Error('短信回复格式无效。');
-  let parsed: unknown;
-  try { parsed = JSON.parse(matched[1]!); }
-  catch { throw new Error('短信回复不是有效 JSON。'); }
+  let parsed: unknown = undefined;
+  let withinLimit = false;
+  const body = matched[1]!;
+  // Planning can quote an unclosed opening tag and get paired with the actual
+  // reply's close. Try the later openings within that pair if JSON fails.
+  // Try the outer body first so a literal opening tag in valid JSON stays text.
+  const starts = [0, ...Array.from(body.matchAll(/<phone_reply>/gi), m => m.index! + m[0].length)];
+  for (const start of starts) {
+    if (body.length - start > 20_000) continue;
+    withinLimit = true;
+    try { parsed = JSON.parse(body.slice(start)); break; }
+    catch { /* Try the next opening tag before the same closing boundary. */ }
+  }
+  if (!withinLimit) throw new Error('短信回复格式无效。');
+  if (parsed === undefined) throw new Error('短信回复不是有效 JSON。');
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('短信回复结构无效。');
   const value = parsed as Record<string, unknown>;
   const hasInviteDecision = Object.hasOwn(value, 'inviteDecision');

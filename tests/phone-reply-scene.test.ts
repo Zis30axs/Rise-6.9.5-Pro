@@ -47,6 +47,24 @@ describe('optional manual SMS off-screen narrative', () => {
     expect(parsePhoneReplyWithScene(raw, id, true)).toEqual({ text: '正式回复', sceneText: narrated });
   });
 
+  it('preserves group text and sticker after an unmatched opening tag in preset planning', () => {
+    const raw = [
+      '<konatan_planning~>群聊格式用 <escape><phone_reply></escape> 开头。</konatan_planning~>',
+      '<tucao>下一段才是短信。</tucao>',
+      '<phone_reply>{"messages":["明天记得练漏掉的两拍。","[椎名立希_汗颜吐槽]"]}</phone_reply>',
+    ].join('\n');
+    const text = '明天记得练漏掉的两拍。\n\n[椎名立希_汗颜吐槽]';
+    expect(parsePhoneReplyWithScene(raw, id, true)).toEqual({ text });
+    expect(parsePhoneReplyWithScene(raw + '\n' + narrated, id, true)).toEqual({ text, sceneText: narrated });
+  });
+
+  it('keeps literal opening tags inside valid SMS and rejects a malformed final reply', () => {
+    expect(parsePhoneReply('<phone_reply>{"text":"字面写作 <phone_reply>"}</phone_reply>', id))
+      .toBe('字面写作 <phone_reply>');
+    const raw = '<phone_reply>{"text":"示例"}</phone_reply>\n格式：<phone_reply>\n<phone_reply>{bad}</phone_reply>';
+    expect(() => parsePhoneReply(raw, id)).toThrow('不是有效 JSON');
+  });
+
   it('rejects missing SMS tags, but discards invalid side scenes and obsolete echoed IDs', () => {
     expect(() => parsePhoneReplyWithScene('只有普通正文。', id)).toThrow('phone_reply');
     expect(parsePhoneReplyWithScene('前言\n<phone_reply>{"messageId":"wrong","text":"好的"}</phone_reply>', id)).toEqual({text:'好的'});
