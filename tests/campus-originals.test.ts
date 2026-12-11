@@ -14,7 +14,7 @@ import { scenePersonAnchors } from '../src/runtime/scene-context';
 import { resolveNetworkAccount } from '../src/runtime/network-identities';
 import { characterForPerson, npcPortraitIds } from '../src/frontend/character-appearance';
 import { ownPhoneGroups } from '../src/runtime/npc-phone';
-import affinityBook from '../src/worldbook/affinity-personas.json';
+import affinityBook from '../src/worldbook/campus-affinity.json';
 import { AFFINITY_TIERS } from '../src/runtime/affinity-tiers';
 import { affinityPersonaPrompt } from '../src/runtime/affinity-personas';
 import book from '../src/worldbook/campus-originals.json';

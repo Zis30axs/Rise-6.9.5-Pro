@@ -1,3 +1,4 @@
+import campusAffinity from '../worldbook/campus-affinity.json' with { type: 'json' };
 import book from '../worldbook/affinity-personas.json' with { type: 'json' };
 import type { StoryGenerationOptions, WorldState } from '../frontend/types';
 import { affinityTier, availablePromotion, contactRelationNote } from './affinity-tiers';
@@ -14,7 +15,7 @@ interface PersonaEntry {
   extensions: { affinityPersona: { characterId: string; tier: string; viewpoint?: string } };
 }
 
-const personaEntries: readonly PersonaEntry[] = book.entries;
+const personaEntries: readonly PersonaEntry[] = [...book.entries, ...campusAffinity.entries];
 const entriesByCharacter = new Map<string, PersonaEntry[]>();
 for (const entry of personaEntries) {
   const content = entry.content.trim();

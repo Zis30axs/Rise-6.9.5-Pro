@@ -1,3 +1,4 @@
+import campusAffinity from '../src/worldbook/campus-affinity.json';
 import { describe, expect, it, vi } from 'vitest';
 import { affinityPersonaPrompt } from '../src/runtime/affinity-personas';
 import { AFFINITY_TIERS } from '../src/runtime/affinity-tiers';
@@ -40,7 +41,7 @@ describe('affinity persona worldbook', () => {
     ].filter((id): id is string => typeof id === 'string'));
     const tierIds = AFFINITY_TIERS.map(tier => tier.id);
     const defaultEntries: string[] = [];
-    for (const entry of book.entries) {
+    for (const entry of [...book.entries, ...campusAffinity.entries]) {
       const { characterId, tier } = entry.extensions.affinityPersona;
       expect(characterIds.has(characterId), entry.name).toBe(true);
       expect(tierIds, entry.name).toContain(tier);
