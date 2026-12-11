@@ -1,3 +1,4 @@
+import { phoneThreads } from '../src/frontend/phone/inbox';
 import { affinityColor, meshForPerson, relationshipNetwork } from '../src/frontend/relationship-network';
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { describe, expect, it } from 'vitest';
@@ -324,6 +325,20 @@ describe('人物关系名册与交叉关系', () => {
     const ave = meshForPerson(registry, 'soyo', 'mujica');
     expect(ave.nodes.map(n => n.id)).toContain('bang-mutsumi');
     expect(ave.nodes.map(n => n.id)).not.toContain('bang-anon');
+  });
+
+  it('does not seed cross-work friendships or phone threads for unacquainted protagonists', () => {
+    const state = enableProtagonists(createInitialState());
+    const registry = relationshipNetwork(state, 'soyo');
+    for (const pair of ['emma|soyo','emma|renako','renako|soyo','emma|sakiko','renako|sakiko']) {
+      expect(registry.pairs.has(pair)).toBe(false);
+    }
+    const emma = resolveIdentityCardById('emma', state, 'soyo');
+    expect(getProtagonistBondForCard(emma, 'soyo', state.contacts)).toMatchObject({ affinity: 0, isRegisteredContact: false, roleLabel: '未结识' });
+    expect(phoneThreads(state).filter(t => t.id.startsWith('pro:')).map(t => t.id)).toEqual(['pro:sakiko']);
+    state.contacts.push({ id:'protagonist-emma', name:'樱羽艾玛', tag:'当面结识', summary:'在校园交换了联系方式。', affinity:0, status:'已交换联系方式', portraitId:'deepseek', sourcePersonId:null, isMain:true });
+    expect(relationshipNetwork(state,'soyo').pairs.has('emma|soyo')).toBe(true);
+    expect(phoneThreads(state).some(t => t.id === 'pro:emma')).toBe(true);
   });
 
   it('keeps independent saved viewpoints on the same pair and handles negative and zero scores', () => {

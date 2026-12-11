@@ -322,15 +322,6 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
       statusTag: '同伴 · 72',
       note: '同为节奏组支点，虽然偶尔拌嘴但排练时配合极佳。',
       group: 'crychic'
-    },
-    {
-      personId: 'emma',
-      name: '樱羽艾玛',
-      roleLabel: '大学城学妹 · 茶席访客',
-      affinity: 58,
-      statusTag: '温和 · 58',
-      note: '常在商业街咖啡馆或校园偶遇，素世很欣赏艾玛率真努力的模样。',
-      group: 'campus'
     }
   ],
   endorsements: [
@@ -508,24 +499,6 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
       statusTag: '搭档 · 88',
       note: '无论在模拟法庭还是街区委托中都形影不离的黄金搭档。',
       group: 'legal'
-    },
-    {
-      personId: 'renako',
-      name: '甘织玲奈子',
-      roleLabel: '大学城友人 · 咖啡馆茶伴',
-      affinity: 64,
-      statusTag: '投缘 · 64',
-      note: '在商业街咖啡馆拼桌认识，常常一起分享甜点与校园趣事。',
-      group: 'campus'
-    },
-    {
-      personId: 'soyo',
-      name: '长崎素世',
-      roleLabel: '人文社科系学姐 · 温柔前辈',
-      affinity: 58,
-      statusTag: '敬重 · 58',
-      note: '遇到社团与学生会事务时常向素世请教。',
-      group: 'crychic'
     }
   ],
   endorsements: [
@@ -599,15 +572,6 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
       affinity: 84,
       statusTag: '治愈 · 84',
       note: '只要和温柔的紫阳花聊几句，紧绷的神经就会立刻舒缓下来。',
-      group: 'campus'
-    },
-    {
-      personId: 'emma',
-      name: '樱羽艾玛',
-      roleLabel: '大学城友人 · 甜点同好',
-      affinity: 64,
-      statusTag: '投缘 · 64',
-      note: '在商业街咖啡馆认识的活力伙伴，常一起吐槽课业与分享点心。',
       group: 'campus'
     }
   ],

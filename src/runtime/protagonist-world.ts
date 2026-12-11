@@ -613,6 +613,19 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   const elapsed=gameMinute(after)-gameMinute(before);
   if (elapsed < 0) invalid('世界时钟不能倒退');
   const next={...after,schema_version:'1.13.0' as const,protagonists:p};
+  // A newly exchanged number is stored on both phones. Existing relationships retain their scores.
+  for (const targetOwner of otherProtagonists(owner, next)) {
+    const id = 'protagonist-' + targetOwner;
+    const added = next.contacts.find(c => c.id === id && c.tag === '当面结识');
+    if (!added || before.contacts.some(c => c.id === id)) continue;
+    const receiver = personState(next, targetOwner);
+    const reciprocalId = 'protagonist-' + owner;
+    if (receiver.contacts.some(c => c.id === reciprocalId || c.name === protagonistName(next, owner))) continue;
+    if (receiver.contacts.length >= 50) fail('对方联系人已满');
+    receiver.contacts.push({ id: reciprocalId, name: protagonistName(next, owner), tag: '当面结识',
+      summary: '当面交换了联系方式。', affinity: 0, status: '已交换联系方式', portraitId: 'deepseek',
+      sourcePersonId: null, isMain: true });
+  }
   settleWeeklyAllowance(gameMinute(before),next);
   settleBackgroundLife(before,next,reservedOtherSide);
   applyTrainingRecovery(before, next, owner, next.player);

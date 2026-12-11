@@ -20,7 +20,8 @@ export interface HandsetBubble { id: string; text: string; outgoing: boolean; sp
 export function phoneThreads(s: WorldState): HandsetThread[] {
   const me = activeProtagonist(s), social = npcPhoneView(s, me);
   const threads: HandsetThread[] = [
-    ...otherProtagonists(me, s).map(to => ({ id:'pro:'+to, contactId:'protagonist-'+to, name:protagonistName(s, to), send:(text:string):PhoneCommand=>({type:'send_message',to,text}) })),
+    ...otherProtagonists(me, s).filter(to => s.contacts.some(c => c.id === 'protagonist-'+to)
+      || s.protagonists?.conversations?.some(m => (m.from === me && m.to === to) || (m.to === me && m.from === to))).map(to => ({ id:'pro:'+to, contactId:'protagonist-'+to, name:protagonistName(s, to), send:(text:string):PhoneCommand=>({type:'send_message',to,text}) })),
     ...social.contacts.map(c => ({id:'npc:'+c.id, contactId:c.contactId, name:c.name, send:(text:string):PhoneCommand=>({type:'send_npc_message',npcId:c.id,text})})),
     ...social.groups.map(g => ({id:'group:'+g.id, contactId:'group:'+g.id, name:g.name, send:(text:string):PhoneCommand=>({type:'send_group_message',groupId:g.id,text})})),
   ];

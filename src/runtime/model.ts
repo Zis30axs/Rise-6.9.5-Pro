@@ -1360,14 +1360,15 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       }
       case 'exchange_contact': {
         const person = worldSceneRoster({ ...next, protagonists: worldAuthority?.protagonists })
-          .find(({ person, canTalk }) => canTalk && person.id === action.npcId && !person.protagonistId)?.person;
+          .find(({ person, canTalk }) => canTalk && person.id === action.npcId)?.person;
         if (!person)
           throw new Error('必须与对方实际相遇并获得同意才能交换联系方式。');
-        if (next.contacts.some(contact => contact.id === person.id || contact.sourcePersonId === person.id))
+        const contactId = person.protagonistId ? 'protagonist-' + person.protagonistId : person.id;
+        if (next.contacts.some(contact => contact.id === contactId || contact.id === person.id || contact.sourcePersonId === person.id))
           throw new Error('双方已经交换联系方式。');
         if (next.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) throw new Error('联系人已满。');
         if (next.contacts.some(contact => contact.name.trim() === person.name.trim())) throw new Error('已有同名联系人。');
-        next.contacts.push({ id: person.id, sourcePersonId: person.id, name: person.name,
+        next.contacts.push({ id: contactId, sourcePersonId: person.id, name: person.name,
           portraitId: person.portraitId, summary: person.description.slice(0, 2000), isMain: true,
           tag: '当面结识', affinity: 0, status: '已交换联系方式' });
         note(next, `与${person.name}交换联系方式。`);
