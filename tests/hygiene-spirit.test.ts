@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { homeRooms } from '../src/runtime/home-floor-plan';
 import { applyStoryActions, createInitialState, parseState, reduceState } from '../src/runtime/model';
-import { CLEANLINESS_GUARD_ID, hygieneProgress, recordHygiene } from '../src/runtime/hygiene';
+import { CLEANLINESS_GUARD_ID, hygieneProgress, recordHygiene, applyHygieneRecovery } from '../src/runtime/hygiene';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 
 it('provides toilet, shower and brushing in the relevant rooms', () => {
@@ -40,4 +40,31 @@ it('does not record the same owner and game minute twice', () => {
   state.hygiene = recordHygiene(state, 'soyo');
   expect(hygieneProgress(state, 'soyo').count).toBe(1);
   expect(hygieneProgress(state, 'sakiko').count).toBe(0);
+});
+
+it('recovers two health per new day only after the spirit unlocks', () => {
+  const state = createInitialState();
+  for (let minute = 0; minute < 25; minute++) {
+    state.clock = { day: 5, hour: 10, minute };
+    state.hygiene = recordHygiene(state, 'soyo');
+  }
+  state.clock = { day: 5, hour: 23, minute: 59 };
+  state.player.health = 50;
+  const control = { ...state };
+  delete control.hygiene;
+  const action = { type: 'wait', minutes: 1 } as const;
+  const next = reduceState(state, action), base = reduceState(control, action);
+  expect(next.player.health - base.player.health).toBe(2);
+  expect(parseState(JSON.parse(JSON.stringify(next))).player).toEqual(next.player);
+  const sameDay = reduceState(next, action), sameDayBase = reduceState(base, action);
+  expect(sameDay.player.health - sameDayBase.player.health).toBe(2);
+  const player = { ...state.player, health: 50 };
+  const after = { ...state, clock: { day: 8, hour: 10, minute: 0 } };
+  applyHygieneRecovery(state, after, 'sakiko', player);
+  expect(player.health).toBe(50);
+  applyHygieneRecovery(state, after, 'soyo', player);
+  expect(player.health).toBe(56);
+  player.health = 99;
+  applyHygieneRecovery(state, after, 'soyo', player);
+  expect(player.health).toBe(100);
 });

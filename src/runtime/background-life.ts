@@ -1,3 +1,4 @@
+import { applyHygieneRecovery } from './hygiene';
 import { applyTrainingRecovery } from './neighborhood-gym';
 import { savedOutingLocation } from './legacy-outing-places';
 import type { PlayerState, WorldState } from '../frontend/types';
@@ -456,7 +457,7 @@ function advanceBackgroundPlayer(state: WorldState, owner: ProtagonistId, from: 
 }
 
 function backgroundBodyAfter(state: WorldState, owner: ProtagonistId, player: WorldState['player'], from: number, minutes: number) {
-  if (!state.gymTraining?.receipts.some(row => row.owner === owner))
+  if (!state.gymTraining?.receipts.some(row => row.owner === owner) && !state.hygiene?.receipts.some(row => row.owner === owner))
     return advancePlayerNutrition(player, clockAt(from), minutes);
   // Split at midnight on the same timeline as the live background simulation
   // and its route validator, even when a trip spans multiple foreground actions.
@@ -465,6 +466,7 @@ function backgroundBodyAfter(state: WorldState, owner: ProtagonistId, player: Wo
     const clock = clockAt(cursor);
     player = advancePlayerNutrition(player, clock, boundary - cursor);
     applyTrainingRecovery({ ...state, clock }, { ...state, clock: clockAt(boundary) }, owner, player);
+    applyHygieneRecovery({ ...state, clock }, { ...state, clock: clockAt(boundary) }, owner, player);
     cursor = boundary;
   }
   return player;

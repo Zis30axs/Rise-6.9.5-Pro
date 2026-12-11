@@ -4,6 +4,7 @@ import { isProtagonistId, type ProtagonistId } from './dual-protagonists';
 export const CLEANLINESS_GUARD_ID = 'cleanliness_guard';
 export const CLEANLINESS_GUARD_TITLE = '清洁卫士';
 export const HYGIENE_REQUIRED = 25;
+export const CLEANLINESS_DAILY_HEALTH = 2;
 type HygieneClock = Pick<WorldState, 'clock' | 'hygiene'>;
 interface HygieneReceipt { owner: ProtagonistId; at: number }
 export interface HygieneState { receipts: HygieneReceipt[] }
@@ -42,4 +43,13 @@ export function recordHygiene(state: HygieneClock, owner: ProtagonistId): Hygien
   if (hygieneProgress(state, owner).count < HYGIENE_REQUIRED && !receipts.some(row => row.owner === owner && row.at === at))
     receipts.push({ owner, at });
   return { receipts };
+}
+
+export function applyHygieneRecovery(before: HygieneClock, after: HygieneClock, owner: ProtagonistId, player: WorldState['player']): void {
+  if (after.clock.day <= before.clock.day) return;
+  const { grantedAt } = hygieneProgress(after, owner);
+  if (grantedAt === null) return;
+  const firstDay = Math.max(before.clock.day, Math.floor(grantedAt / 1440) + 1);
+  const days = Math.max(0, after.clock.day - firstDay);
+  if (days) player.health = Math.min(100, player.health + days * CLEANLINESS_DAILY_HEALTH);
 }

@@ -5,6 +5,7 @@ import { adjustEnergy } from './energy';
 import { AFTER_RAIN_SPIRIT_TITLE, advanceBookReading, getBook, MYGO_RAIN_BOOK_ID } from './book-reading';
 import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_THREAD_LIMIT, CHATGPT_TOPICS, historyFromChat, type ChatGptCommand, type ChatGptHistory, type ChatGptExchange } from './chatgpt-client';
 import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
+import { applyHygieneRecovery } from './hygiene';
 import { applyTrainingRecovery } from './neighborhood-gym';
 import { savedOutingLocation } from './legacy-outing-places';
 import { ensurePersonalBelongings } from './equipment';
@@ -594,6 +595,7 @@ function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
 export function finishPersonalChange(before: WorldState, after: WorldState, note: string, reservedOtherSide?: ReadonlySet<ProtagonistId>, legacyOwner: ProtagonistId = 'soyo'): WorldState {
   if (!before.protagonists) {
     applyTrainingRecovery(before, after, legacyOwner, after.player);
+    applyHygieneRecovery(before, after, legacyOwner, after.player);
     return after;
   }
   if (JSON.stringify(legacyView(before)) === JSON.stringify(legacyView(after))) return clone(before);
@@ -614,6 +616,7 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   settleWeeklyAllowance(gameMinute(before),next);
   settleBackgroundLife(before,next,reservedOtherSide);
   applyTrainingRecovery(before, next, owner, next.player);
+  applyHygieneRecovery(before, next, owner, next.player);
   settleStrategyWorld(before,next);
   settleSocietyWorld(before,next);
   settleFactionFocusWorld(before,next);
