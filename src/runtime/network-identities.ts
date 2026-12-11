@@ -1,3 +1,4 @@
+import originals from '../worldbook/campus-originals.json';
 import majo from '../worldbook/majo-residents.json';
 import watanare from '../worldbook/watanare-residents.json';
 import bang from '../worldbook/bang-dream-canon.json';
@@ -49,7 +50,7 @@ type Entry = { name: string; keys?: string[]; extensions?: { personId?: string; 
 const entries: Entry[] = [
   {name: '长崎素世', keys: ['素世'], extensions: {personId: 'soyo'}},
   {name: '丰川祥子', keys: ['祥子'], extensions: {personId: 'sakiko'}},
-  ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...edogawa.entries, ...clinic.entries, ...background.entries,
+  ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...edogawa.entries, ...originals.entries, ...clinic.entries, ...background.entries,
 ];
 const people = [...new Map(entries.flatMap(entry => {
   const {personId, networkAccount} = entry.extensions ?? {};

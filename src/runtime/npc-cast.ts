@@ -1,3 +1,5 @@
+import originalLore from '../worldbook/campus-originals.json' with { type: 'json' };
+import { campusIndividuals, campusPhoneGroups } from './campus-originals';
 import schoolLore from '../worldbook/hoshimigaoka-university.json' with { type: 'json' };
 import { campusRoutine } from './university-routines';
 import highSchoolLore from '../worldbook/high-schools.json' with { type: 'json' };
@@ -55,7 +57,7 @@ const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries);
 export const toyokawaMizuhoCast = toyokawaResidents.filter(person => person.id === 'toyokawa-mizuho');
 const clinicResidents = mapWorldbookResidents(clinicLore.entries);
 const highSchoolResidents = mapWorldbookResidents(highSchoolLore.entries);
-export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents]);
+export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents, ...mapWorldbookResidents(originalLore.entries)]);
 
 export const MAJO_GROUP_ID = 'majo-circle';
 export const MAJO_GROUP_NAME = '大家的日常';
@@ -70,6 +72,7 @@ export const AVE_MUJICA_GROUP_NAME = 'Ave Mujica';
 export const AVE_MUJICA_MEMBER_IDS = ['bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu'] as const;
 
 export const residentGroups = Object.freeze({
+  ...campusPhoneGroups,
   [MAJO_GROUP_ID]: { id: MAJO_GROUP_ID, name: MAJO_GROUP_NAME, memberIds: residentCast.map(r => r.id) },
   [WATANARE_GROUP_ID]: { id: WATANARE_GROUP_ID, name: WATANARE_GROUP_NAME, memberIds: [...WATANARE_QUINTET_IDS] },
   [MYGO_GROUP_ID]: { id: MYGO_GROUP_ID, name: MYGO_GROUP_NAME, memberIds: [...MYGO_MEMBER_IDS] },
@@ -80,6 +83,7 @@ export const residentGroupById = (id: string) =>
 export const residentGroupForNpc = (npcId: string) =>
   npcId.startsWith('majo-') ? residentGroups[MAJO_GROUP_ID]
     : npcId.startsWith('watanare-') ? residentGroups[WATANARE_GROUP_ID]
+      : campusIndividuals.has(npcId) ? campusIndividuals.get(npcId)?.extensions.affiliations?.map(id => campusPhoneGroups[id]).find(Boolean) ?? null
       : Object.values(residentGroups).find(group => (group.memberIds as readonly string[]).includes(npcId)) ?? null;
 
 export const residentById = (id: string) => allResidentCast.find(row => row.id === id);
@@ -325,9 +329,12 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
     housing: housing?.id ?? null, district: 'grand-commercial', outfit: residentOutfit(id),
   };
   const campus = campusRoutine(person,clock,savedMajor);
-  if (campus) return { ...campus, anchorId: null, available: true, housing: housing?.id ?? null, district: 'campus', outfit: residentOutfit(id) };
+  if (campus) return { anchorId: null, ...campus, available: true, housing: housing?.id ?? null, district: 'campus', outfit: residentOutfit(id) };
   const highSchool = !person.campusYear && !savedMajor ? highSchoolRoutine(id, clock) : null;
   if (highSchool) return { ...highSchool, available: true, housing: housing?.id ?? null, district: 'campus', outfit: highSchool.outfit ?? residentOutfit(id) };
+  if (campusIndividuals.has(id)) return { anchorId: null, locationId: person.home,
+    activity: minute < 420 || minute >= 1350 ? '在住处休息' : '处理自己的私人事务',
+    available: false, housing: null, district: null, outfit: residentOutfit(id) };
   if (id.startsWith('uni-') || id.startsWith('hs-') || id === TAE) return { anchorId: null, locationId: person.home,
     activity: '处理私人事务', available: false, housing: null, district: null, outfit: residentOutfit(id) };
   const cafeVisit = cafeVisitForPerson(id, clock);

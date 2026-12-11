@@ -320,6 +320,7 @@ export type StoryAction =
   | { type: 'takeaway'; serviceId: string; quantity: number }
   | { type: 'gift'; itemId: string; quantity: number; npcId: string; affinityDelta: number; reason: string }
   | { type: 'create_item'; itemId: string; quantity: number; reason: string; definition?: import('../runtime/story-items').StoryItemDetails }
+  | ({ type: 'campus_bond' } & import('../runtime/npc-world').CampusBondChange)
   | { type: 'create_npc'; npcId: string; reason: string; definition?: import('../runtime/npc-world').StoryNpcDetails }
   | { type: 'npc_give'; npcId: string; itemId: string; quantity: number; reason: string }
   | { type: 'receive_scene_gift'; npcId: string; itemId: string }

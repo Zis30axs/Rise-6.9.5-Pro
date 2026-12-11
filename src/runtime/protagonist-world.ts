@@ -1,3 +1,4 @@
+import { CONTACT_PROFILE_LIMITS } from './characters';
 import { isSmsPhoneNotice, phoneNoticeInbox, type PhoneNoticeInbox } from './phone-notifications';
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
@@ -621,7 +622,7 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
     const receiver = personState(next, targetOwner);
     const reciprocalId = 'protagonist-' + owner;
     if (receiver.contacts.some(c => c.id === reciprocalId || c.name === protagonistName(next, owner))) continue;
-    if (receiver.contacts.length >= 50) fail('对方联系人已满');
+    if (receiver.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) fail('对方联系人已满');
     receiver.contacts.push({ id: reciprocalId, name: protagonistName(next, owner), tag: '当面结识',
       summary: '当面交换了联系方式。', affinity: 0, status: '已交换联系方式', portraitId: 'deepseek',
       sourcePersonId: null, isMain: true });
@@ -1149,7 +1150,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       if(!receiver.contacts.some(c=>c.id===npcId)) receiver.contacts.push({id:npcId,name:protagonistName(s, owner),tag:'另一位主角',summary:'在同一世界中生活的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
       const senderContactId=`protagonist-${recipient}`;
       if(!target.contacts.some(c=>c.id===senderContactId)){
-        if(target.contacts.length>=50) fail('发送方联系人已满');
+        if(target.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) fail('发送方联系人已满');
         target.contacts.push({id:senderContactId,name:protagonistName(s, recipient),tag:'另一位主角',summary:'在同一世界中生活的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
       }
       receiver.phone.push({id:`dual:${requestId}`,npcId,text:command.text,read:false,at:`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`});
@@ -1197,7 +1198,7 @@ export function applyPhoneReply(state: WorldState, messageId: string, replyText:
   if(p.devices[source.from].notifications.length>=200 && p.devices[source.from].notifications.every(row=>!row.read)) fail('当前手机通知已满');
   const npcId=`protagonist-${source.to}`;
   if(!recipient.contacts.some(row=>row.id===npcId)){
-    if(recipient.contacts.length>=50) fail('联系人已满');
+    if(recipient.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) fail('联系人已满');
     recipient.contacts.push({id:npcId,name:protagonistName(s, source.to),tag:'另一位主角',summary:'与当前人物共享同一个世界的另一位主角。',affinity:0,status:'手机联系',portraitId:'deepseek',sourcePersonId:null,isMain:true});
   }
   const at=`第 ${s.clock.day} 天 ${String(s.clock.hour).padStart(2,'0')}:${String(s.clock.minute).padStart(2,'0')}`;

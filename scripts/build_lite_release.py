@@ -39,6 +39,8 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     if 'UNREAD_CITY_IMMERSIVE_BUNDLE' not in source[:512]:
         raise ValueError('Not a known production IIFE')
     assets: dict[str, tuple[str, bytes]] = {}
+    # Enrollment is the first screen, before the offline art pack is installed.
+    enrollment_art = {digest(path.read_bytes()) for path in (ROOT / 'assets/story-cg/academic-selection').glob('*.webp')}
     occurrences = 0
 
     def replace(match: re.Match[str]) -> str:
@@ -51,6 +53,8 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         if len(binary) < 30_000:
             return match.group(0)
         sha = digest(binary)
+        if sha in enrollment_art:
+            return match.group(0)
         original = assets.setdefault(sha, (mime, binary))
         if original != (mime, binary):
             raise ValueError('SHA collision / conflicting MIME: ' + sha)

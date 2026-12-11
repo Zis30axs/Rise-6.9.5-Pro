@@ -8,7 +8,7 @@ import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPerso
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { pendingSmsInvitationContext } from './natural-interactions';
 import { agendaTargetResident, appointmentForSms, residentSocialAgendaPresence } from './social-agenda';
-import { isCharacterPortraitId } from './characters';
+import { CONTACT_PROFILE_LIMITS, isCharacterPortraitId } from './characters';
 import { MAJO_GROUP_ID, MAJO_GROUP_NAME, residentById, residentCast, residentGroupById, residentGroups, residentGroupForNpc, residentPresence, WATANARE_GROUP_ID, WATANARE_GROUP_NAME, WATANARE_QUINTET_IDS } from './npc-cast';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { storyNpcPeople } from './npc-world';
@@ -195,11 +195,12 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     if (JSON.stringify(validateContactProposals(parsed)) !== proposals) return fail('申请回执字段无效');
     return {id:id(r.id),owner:owner(r.owner),proposals};
   }), r => r.owner + ':' + r.id);
-  const relationships = unique(list(root.relationships, 100, item => {
+  const phoneOwners = PROTAGONISTS.length + 1; // The imported custom viewpoint also owns a phone.
+  const relationships = unique(list(root.relationships, phoneOwners * CONTACT_PROFILE_LIMITS.contacts, item => {
     const r = object(item, ['owner', 'npcId', 'contactId', 'requestId']);
     return { owner: owner(r.owner), npcId: id(r.npcId), contactId: id(r.contactId), requestId: id(r.requestId) };
   }), r => r.owner + ':' + r.npcId);
-  const groups = unique(list(root.groups, 4 * (Object.keys(residentGroups).length + CUSTOM_GROUP_LIMITS.records), (item): PhoneGroup => {
+  const groups = unique(list(root.groups, phoneOwners * (Object.keys(residentGroups).length + CUSTOM_GROUP_LIMITS.records), (item): PhoneGroup => {
     const isCustom = !!item && typeof item === 'object' && Object.hasOwn(item, 'custom');
     const hasLeft = !!item && typeof item === 'object' && Object.hasOwn(item, 'leftAfter');
     const r = object(item, ['id', 'owner', 'name', 'memberIds', 'requestId', 'joinedAt', 'joinedAfter', ...(isCustom ? ['custom'] : []), ...(hasLeft ? ['leftAfter'] : [])]);
@@ -454,7 +455,7 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
         let contact = contactFor(s, who, request.npcId);
         const meeting = social.meetings.find(m => m.owner === who && m.npcId === request.npcId)!;
         if (!contact) {
-          if (s.contacts.length >= 50) return fail('联系人已满');
+          if (s.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) return fail('联系人已满');
           if (s.contacts.some(c => c.id === request.npcId || c.sourcePersonId === request.npcId)) return fail('人物 ID 冲突');
           if (s.contacts.some(c => c.name.trim() === meeting.name)) return fail('已有同名联系人，请先区分联系人姓名');
           contact = { id: request.npcId, sourcePersonId: request.npcId, name: meeting.name, summary: meeting.summary,
@@ -588,6 +589,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     const person = s.scene && getScenePeople(s.scene, s.contacts, s.clock, hiddenProtagonistPersons(s)).find(p => p.id === actorId);
     return person && a.locationId === person.locationId;
   }) : undefined;
+  const ownBonds = s.npcWorld?.campusBonds?.filter(b => b.from === actorId);
   const ownGroup = source.channel === 'group' && isCustomGroupId(source.targetId) ? social.groups.find(g => g.owner === source.owner && g.id === source.targetId) : undefined;
   const groupDef = ownGroup ?? (source.channel === 'group' ? residentGroupById(source.targetId) : undefined);
   const baseGroupMembers = source.channel === 'group'
@@ -598,6 +600,9 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     : [];
   return {
     task: 'reply_to_npc_sms', actor: { id: actorId, name: resident?.name ?? contact?.name ?? meeting?.name,
+      ...(ownBonds?.length ? { currentRelationships: ownBonds.map(b => ({
+        person: residentById(b.to)!.name, attitude: b.label, affinity: b.affinity, reason: b.reason,
+      })) } : {}),
       worldbook: resident?.profile ?? contact?.summary ?? meeting?.summary, publicProfile: resident?.publicProfile ?? null,
       bond: contact ? affinityRelation(contact.affinity, contactRelationNote(contact)) : null,
     },

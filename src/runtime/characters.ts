@@ -3,7 +3,7 @@ import { characterForPerson, npcPortraitIds } from '../frontend/character-appear
 
 /** Only built-in artwork can be selected; profiles never introduce executable image URLs. */
 export const characterPortraitIds = npcPortraitIds;
-export const CONTACT_PROFILE_LIMITS = { contacts: 50, id: 80, name: 40, summary: 500 } as const;
+export const CONTACT_PROFILE_LIMITS = { contacts: 100, id: 80, name: 40, summary: 500 } as const;
 export const EMPTY_CHARACTER_SUMMARY = '尚未填写人物介绍。';
 
 export function isCharacterPortraitId(value: unknown): value is CharacterPortraitId {

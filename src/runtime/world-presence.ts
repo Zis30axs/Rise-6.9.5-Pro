@@ -1,3 +1,5 @@
+import { campusWorkshops } from './campus-originals';
+import { gameCalendar } from './game-calendar';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
 import { characterForPerson } from '../frontend/character-appearance';
 import { sceneLandmarks } from '../frontend/scene-layout';
@@ -45,7 +47,7 @@ export function residentCurrentLocationId(state: WorldState, residentId: string)
   if (!resident) return null;
   return residentSocialAgendaPresence(state, residentId)?.locationId
     ?? activeOtherSideNpcLocation(state, residentId)?.locationId
-    ?? residentPresence(residentId, state.clock)?.locationId
+    ?? residentPresence(residentId, state.clock, state.npcProfessions?.people[residentId]?.majorId)?.locationId
     ?? resident.home;
 }
 
@@ -275,6 +277,12 @@ export function isInteriorInteractionAvailable(
 ): boolean {
   if (interactionId === sakikoPianoPractice.id) {
     return state.interior?.roomId === 'toyokawa-house' && activeProtagonist(state) === 'sakiko';
+  }
+  const workshop = campusWorkshops.find(w => w.id === interactionId);
+  if (workshop) {
+    const { session } = workshop, minute = state.clock.hour * 60 + state.clock.minute;
+    return state.interior?.roomId === workshop.roomId && session.weekdays.includes(gameCalendar(state.clock.day).weekday)
+      && minute >= session.start && minute + workshop.minutes <= session.end;
   }
   if (interactionId !== 'soyo-mother-chat') return true;
   return state.interior?.roomId === 'soyo-house' &&

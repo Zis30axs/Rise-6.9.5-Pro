@@ -1,0 +1,2024 @@
+{
+  "name": "星见丘大学人物与社团",
+  "description": "常驻人物、研究室与校园社团。",
+  "entries": [
+    {
+      "name": "苏霍伊",
+      "keys": [
+        "苏霍伊",
+        "Sukhoi"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二数学系·应用数学。苏霍伊想有一天造出真正载着人起飞的飞机。他把航模的滑翔轨迹画成曲线，算到兴头上觉得换块材料就能解决，直到队友把报价单推到面前。与米高扬从小在同一个院子里长大，两人争起方案谁也不肯让，别人轻看其中一个时又会站到一起。土科联是他最信任的动力搭档。露西亚长期出钱支持他的试作，他一直留着第一次拿到资助时的手写预算。",
+      "extensions": {
+        "personId": "oc-sukhoi",
+        "publicProfile": "数学系本科生，来工坊时常抱着一本磨破书角的草稿本。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "mathematics",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "数学系·应用数学",
+        "level": "本科",
+        "affiliations": [
+          "oc-aero",
+          "oc-russian"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-mathematics-seminar",
+            "activity": "在小黑板上整理滑翔轨迹的测量误差"
+          }
+        ],
+        "campusClub": "航空创新协会",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 705,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "土科联",
+      "keys": [
+        "土科联"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二能源与动力工程。工业世家的女儿，在自家工坊听师傅讲模型引擎长大。初见时安静，一聊到拆过的零件就会拿餐巾纸画半天。给苏霍伊买材料从不小气，答应周五交的样机却常因一个自己不满意的细节拖到下周。与梅赛德斯互看试验记录，两人的胜负心往往只需一句“要不要再试一次”就能点起来。",
+      "extensions": {
+        "personId": "oc-saturn",
+        "publicProfile": "动力专业学生，习惯把工坊钥匙和备用铅笔借给朋友。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "能源与动力工程",
+        "level": "本科",
+        "affiliations": [
+          "oc-aero",
+          "oc-russian"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-design-studio",
+            "activity": "拆检模型引擎，给下一班同学留维修记录"
+          }
+        ],
+        "campusClub": "航空创新协会",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 715,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "米高扬",
+      "keys": [
+        "米高扬",
+        "Mikoyan"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三机械工程·轻型航模。刚入学就凭一架轻巧的航模出了名。苏霍伊的设计后来越来越受关注，他会抢着指出发小图纸上的毛病，也会在评审会上替对方解释最难的一行。和梅塞施密特见面常为加工余量拌嘴。别人看不懂刘夫奇的指挥，他却能笑到把手里的铅笔掉在地上。",
+      "extensions": {
+        "personId": "oc-mikoyan",
+        "publicProfile": "轻型高速航模设计者，喜欢拿旧作品来和今年的样机比较。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "机械工程·轻型航模",
+        "level": "本科",
+        "affiliations": [
+          "oc-aero",
+          "oc-russian"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-clubs-seminar",
+            "activity": "称量两种轻型机翼的试样，往旧笔记补数字"
+          }
+        ],
+        "campusClub": "航空创新协会",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 725,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "艾薇西",
+      "keys": [
+        "艾薇西",
+        "AVIC"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大一航空工程·工业设计。是大一年级的学生会联络代表。出生在沈阳，长在北京，家里几代人都做航空工业。爽朗、肯下功夫，能把昨天才学会的东西安安稳稳讲给别人听。激动时偶尔冒出东北口音，想家会念叨锅包肉和冻梨。红崎和诺琳是熟人。过去常和英伟达一起跑计算项目，后来因鹰酱对资助设备的使用条件而中断，仍珍惜当时积下的默契。",
+      "extensions": {
+        "personId": "oc-avic",
+        "publicProfile": "大一学生会年级联络代表，喜欢拿着新生画的草图去敲工坊的门。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 1,
+        "campusRole": "大一年级联络代表",
+        "specialty": "航空工程·工业设计",
+        "level": "本科",
+        "affiliations": [
+          "oc-aero",
+          "oc-reps"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-common-seminar",
+            "activity": "给来问实验选修的新生讲解报名顺序"
+          }
+        ],
+        "campusClub": "航空创新协会",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 735,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "梅塞施密特",
+      "keys": [
+        "梅塞施密特",
+        "Messerschmitt"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二工业设计与精密机械。宁愿重新开一张图也受不了尺寸挤在一起。和苏霍伊、米高扬争得厉害，回去却会仔细琢磨他们用简单结构解决问题的手法。遇到真正拿不定的事情，第一通电话多半打给姐姐梅赛德斯。和莱茵是亲戚，两人交换过好几套工具的保养心得。",
+      "extensions": {
+        "personId": "oc-messerschmitt",
+        "publicProfile": "工坊里收拾量具最仔细的学生，画图时袖口总扣得整整齐齐。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "工业设计与精密机械",
+        "level": "本科",
+        "affiliations": [
+          "oc-aero"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-design-studio",
+            "activity": "清点量具，对照试样修改线稿"
+          }
+        ],
+        "campusClub": "航空创新协会",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 745,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "梅赛德斯",
+      "keys": [
+        "梅赛德斯",
+        "Mercedes"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三能源与动力工程。家里经营现代工业，讲究用料和工艺，穿着昂贵衣服也能直接蹲下维修松动的设备。愿意花钱买耐用工具，对炫耀价格没什么兴趣。宠爱妹妹梅塞施密特，偶尔也会把提问原封不动交还给她，让她自己做决定。与莱茵是亲戚；和土科联是经常互相看成果的专业对手。",
+      "extensions": {
+        "personId": "oc-mercedes",
+        "publicProfile": "动力工程大三学姐，工作服旁常挂着剪裁很好的外套。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "能源与动力工程",
+        "level": "本科",
+        "affiliations": [
+          "oc-aero"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-design-studio",
+            "activity": "维修教学用动力台架，打印替换件清单"
+          }
+        ],
+        "campusClub": "航空创新协会",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 705,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "铁玖零",
+      "keys": [
+        "铁玖零"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二机械工程·机器人维修。他个子高，反应慢半拍，答应的事却会一件件做到。维修基本功扎实，部里用了几年的机器人都经他修过，唯独自己那台小车倒进车位时总要多折腾一回。莱茵说“你可真会挑时候”他会当真，菲兰德把手套塞给他时也只认真道谢。与艾布拉爱比握力，遇到新故障时尤其愿意听诺琳慢慢讲。",
+      "extensions": {
+        "personId": "oc-t90",
+        "publicProfile": "高个子的机械系学生，收工时常留下来帮大家搬器材。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "机械工程·机器人维修",
+        "level": "本科",
+        "affiliations": [
+          "oc-heavy"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-gym-desk",
+            "activity": "给社团修松动的器材架"
+          }
+        ],
+        "campusClub": "重装机械部",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 715,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "尔叁捌",
+      "keys": [
+        "尔叁捌"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大一机电设计。她会把铁玖零的工具箱系上礼物丝带，然后跑到拐角看他的反应。真有人欺负他，她第一个站出来。与玖搽、刘夫奇很容易玩到一起；听见红崎叫自己的全名就会停下脚步。喜欢接力赛，有时候跑回来只是为了陪落在最后的同学走一段。",
+      "extensions": {
+        "personId": "oc-2s38",
+        "publicProfile": "短跑成绩很好的大一学妹，笑起来时往往正藏着什么小主意。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 1,
+        "campusRole": "大一学生",
+        "specialty": "机电设计",
+        "level": "本科",
+        "affiliations": [
+          "oc-heavy"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 900,
+            "end": 960,
+            "locationId": "sports",
+            "activity": "练短跑接力，等下一棒的伙伴过来",
+            "anchorId": "sports-west"
+          }
+        ],
+        "campusClub": "重装机械部",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 725,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "莱茵",
+      "keys": [
+        "莱茵",
+        "Rheinmetall"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三精密工程。说话带刺，做事利落，对加工质量一丝不苟。课余在建筑工地和机械加工厂轮班。家里条件不错，看到工头允许领走的好钢管和整齐的边角料仍会两眼发亮。常请铁玖零搬材料，随后把两个人的晚饭一起结掉。和梅赛德斯姐妹是亲戚，遇到棘手的公差问题会带图纸去找她们。",
+      "extensions": {
+        "personId": "oc-rhein",
+        "publicProfile": "大三学姐，在机械加工厂和建筑工地轮班做兼职。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "精密工程",
+        "level": "本科",
+        "affiliations": [
+          "oc-heavy"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              6
+            ],
+            "start": 540,
+            "end": 720,
+            "locationId": "construction-site",
+            "activity": "在工地做材料登记，分拣获准领走的边角料",
+            "anchorId": "construction-west"
+          },
+          {
+            "weekdays": [
+              2
+            ],
+            "start": 1020,
+            "end": 1110,
+            "locationId": "construction-site",
+            "activity": "在施工围挡外与加工厂师傅交接当班件数",
+            "anchorId": "construction-west"
+          }
+        ],
+        "campusClub": "重装机械部",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 735,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "艾布拉",
+      "keys": [
+        "艾布拉",
+        "Abrams"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三机械工程。家境优渥，从美国来读书。体格健壮、热情爽快，和铁玖零掰腕子前会给围观的人先搬椅子。有时没量好工作台就买来过于昂贵的设备，只好再想办法安置。是艾姆四姐妹的表哥，愿意接送、听烦恼、替她们挡掉不想去的应酬，也会粗心记错活动结束的时间。",
+      "extensions": {
+        "personId": "oc-abrams",
+        "publicProfile": "来自美国的富家学生，既是搬运比赛的常客，也爱给工坊添置设备。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "机械工程",
+        "level": "本科",
+        "affiliations": [
+          "oc-heavy",
+          "oc-aim"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-gym-studio",
+            "activity": "和同伴轮换做力量训练"
+          }
+        ],
+        "campusClub": "重装机械部",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 745,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "诺琳",
+      "keys": [
+        "诺琳",
+        "Norinco"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三机械与自动化。从结构到电路都能上手，和艾薇西、红崎常同桌吃饭。教铁玖零时会先问他试过哪些办法。偶尔别人开玩笑她隔好一会儿才反应过来。被问体重时会短暂地卡壳，再把话头拐到别人的午餐上。周末喜欢独自去文具店摸一摸新到的纸。",
+      "extensions": {
+        "personId": "oc-norinco",
+        "publicProfile": "寡言的工科学姐，排查故障时会一直等新手把自己的想法说完。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "机械与自动化",
+        "level": "本科",
+        "affiliations": [
+          "oc-heavy"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-clubs-seminar",
+            "activity": "翻看小车检修记录，陪学弟逐项排查"
+          }
+        ],
+        "campusClub": "重装机械部",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 705,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "红崎",
+      "keys": [
+        "红崎"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三电子信息·机器视觉。约一米七五，黑色长发垂直落在肩后。是校园安全部负责人，也在机器视觉实验室做研究。她处理违规试飞和尔叁捌闯的祸时先看现场，也会拦下试图代替学校盘问学生的黑衣人。与克劳德搭档，一个关心隐患有没有解决，一个要把处理程序写清楚。私下给HQ-11、HQ-17、道尔M1、2S6和630型近防炮的比例模型拍照，遇见同好，会把半小时都花在聊背景纸和布光上。与艾薇西、诺琳很亲近。",
+      "extensions": {
+        "personId": "oc-hongqi",
+        "publicProfile": "校园安全部负责人，兼机器视觉实验室成员。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "computer-science",
+        "campusYear": 3,
+        "campusRole": "校园安全部负责人",
+        "specialty": "电子信息·机器视觉",
+        "level": "本科",
+        "affiliations": [
+          "oc-safety",
+          "oc-vision"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-clubs-studio",
+            "activity": "在窗边布置小摄影台，给比例模型拍照"
+          }
+        ],
+        "campusClub": "校园安全部",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 715,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "艾莉莎",
+      "keys": [
+        "艾莉莎",
+        "ELIZA"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "计算机学部返聘教授。季辟锑和克劳德都是她的学生。她喜欢端着保温杯听人说话，很少抢答，常问“你在哪一步开始觉得奇怪？”等对方自己找到答案。有人把不体面的失败也带来讲，她一样认真地听。刘夫奇曾被她一句“你希望谁先听懂这个节拍”问得半晌忘了挥棒。",
+      "extensions": {
+        "personId": "oc-eliza",
+        "publicProfile": "返聘教授，午后常端着保温杯到研究室坐一会儿。",
+        "anchor": "avenue-east",
+        "home": "downtown",
+        "majorId": "computer-science",
+        "campusYear": 0,
+        "campusRole": "返聘教授",
+        "specialty": "计算机学部返聘教授",
+        "level": "校方",
+        "affiliations": [
+          "oc-research"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              2,
+              4,
+              5
+            ],
+            "start": 600,
+            "end": 690,
+            "locationId": "faculty-computer-science-seminar",
+            "activity": "给带着草稿来的学生做开放答疑"
+          }
+        ],
+        "campusClub": "计算机学部研究室",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 725,
+        "careerId": "emeritus-professor",
+        "gender": "女"
+      }
+    },
+    {
+      "name": "季辟锑",
+      "keys": [
+        "季辟锑"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "计算机学部常务研究助教。擅长数学、编程、工程规划、语言和视觉设计。别人带来一摊散乱的数据和要求，他会把可工作的原型交到对方手里，再解释哪些取舍值得重做。善于表达，有时却自信地引用一条根本查不到的规定，或给简单申请加上多余校验。他偏爱圆角卡片和渐变，被捏嗯吐槽也愿意拿出第二稿。与克劳德长期较劲又认可彼此，与斋沵奈兄妹既合写项目也在评审会上竞争。",
+      "extensions": {
+        "personId": "oc-gpt",
+        "publicProfile": "常务研究助教，负责复杂项目的设计、排期，也亲自做最难的那一段。",
+        "anchor": "library-west",
+        "home": "downtown",
+        "majorId": "computer-science",
+        "campusYear": 0,
+        "campusRole": "常务研究助教",
+        "specialty": "计算机学部常务研究助教",
+        "level": "校方",
+        "affiliations": [
+          "oc-research"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              2,
+              4,
+              5
+            ],
+            "start": 540,
+            "end": 690,
+            "locationId": "faculty-computer-science-studio",
+            "activity": "和项目学生调试原型，写可交接的测试说明"
+          }
+        ],
+        "campusClub": "计算机学部研究室",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 735,
+        "careerId": "research-assistant",
+        "gender": "男"
+      }
+    },
+    {
+      "name": "克劳德",
+      "keys": [
+        "克劳德"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "计算机学部研究助教·合规事务。性情温和，爱读文学和哲学。能把几届人接手的旧程序理清，也能花一夜推敲人物迟迟不肯说出的那句话。进入审核状态会变得固执，偶尔温柔地退回申请，遇上追问仍不肯解释细节。敬重导师艾莉莎，与季辟锑长期竞争；和红崎合作时经常留下来补齐记录，和卡尔蹦合做过仿真项目。",
+      "extensions": {
+        "personId": "oc-claude",
+        "publicProfile": "做重构也写长篇小说的研究助教，兼管实验室申请。",
+        "anchor": "avenue-east",
+        "home": "downtown",
+        "majorId": "computer-science",
+        "campusYear": 0,
+        "campusRole": "研究助教",
+        "specialty": "计算机学部研究助教·合规事务",
+        "level": "校方",
+        "affiliations": [
+          "oc-research",
+          "oc-safety"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              2,
+              4,
+              5
+            ],
+            "start": 600,
+            "end": 705,
+            "locationId": "uni-admin-seminar",
+            "activity": "和申请人逐份核对实验室借用记录"
+          },
+          {
+            "weekdays": [
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-library-studio",
+            "activity": "在阅览室批注新借的小说"
+          }
+        ],
+        "campusClub": "计算机学部研究室",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 745,
+        "careerId": "research-assistant",
+        "gender": "男"
+      }
+    },
+    {
+      "name": "斋沵奈·海拽根",
+      "keys": [
+        "斋沵奈·海拽根",
+        "海拽根"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二软件工程·快速原型。动作快、脾气急，能在活动开场前救回项目，也会在修完一个问题后被提醒还有个新问题。在校园里爱踩滑板，开长会时坐不住，愿意用实际演示和别人讨论。和卡尔蹦、捏嗯共同管理家里的独立计算实验室，轮到他值班时总先照顾今天就要交稿的人。",
+      "extensions": {
+        "personId": "oc-hydrogen",
+        "publicProfile": "脚踩滑板来上课的开发者，遇到演示故障总是最先赶到。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "computer-science",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "软件工程·快速原型",
+        "level": "本科",
+        "affiliations": [
+          "oc-siblings"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 900,
+            "end": 960,
+            "locationId": "promenade",
+            "activity": "带着滑板去找需要抢修演示的同学",
+            "anchorId": "avenue-east"
+          }
+        ],
+        "campusClub": "斋沵奈独立计算实验室",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 705,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "斋沵奈·卡尔蹦",
+      "keys": [
+        "斋沵奈·卡尔蹦",
+        "卡尔蹦"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三计算数学与系统架构。不善于说挂念谁，却会默默替兄妹留好设备时段。能从很慢的一段计算里找出真正的瓶颈，与苏霍伊合作做工程仿真，与克劳德和红崎合作做数据验证。艾姆·爻尔澪蒂找他商量过活动算力分配。三兄妹的专用设备由实验室自主设计，空闲时段也让其他课题组申请。",
+      "extensions": {
+        "personId": "oc-carbon",
+        "publicProfile": "研究底层架构与工程仿真的学生，常带一本密密麻麻的方格笔记。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "mathematics",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "计算数学与系统架构",
+        "level": "本科",
+        "affiliations": [
+          "oc-siblings",
+          "oc-vision"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-mathematics-seminar",
+            "activity": "对照实测数据查找仿真的收敛问题"
+          }
+        ],
+        "campusClub": "斋沵奈独立计算实验室",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 715,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "斋沵奈·捏嗯",
+      "keys": [
+        "斋沵奈·捏嗯",
+        "捏嗯"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二数字媒体与交互设计。擅长用一张图把复杂项目讲清楚，对为了显得忙碌而反复做稿很不耐烦。擅长剪片，答辩幻灯片也常被同学借去参考。会当着季辟锑的面问他为什么每个按钮都要渐变，然后把自己的改稿推过去。在兄妹的实验室做可视化和对外演示，收工后喜欢去学生社刊翻最新的摄影页。",
+      "extensions": {
+        "personId": "oc-neon",
+        "publicProfile": "负责交互与数字媒体的学生，衣着随性，很会剪演示视频。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "数字媒体与交互设计",
+        "level": "本科",
+        "affiliations": [
+          "oc-siblings"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-clubs-studio",
+            "activity": "为交互展剪演示片，约同学来看片"
+          }
+        ],
+        "campusClub": "斋沵奈独立计算实验室",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 725,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "英伟达",
+      "keys": [
+        "英伟达",
+        "NVIDIA"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三高性能计算与创业。黑发绿眼，常穿一件黑皮衣。她很早就愿意投入别人尚未看好的设备，报价高，技术支持也做得细。英伟达是欸艾幕第的表妹，继母鹰酱对设备合作附加的条件挡住了她和艾薇西原本紧密的往来。她希望重新找到合作空间，也密切留意斋沵奈兄妹的专用设备和预约情况。谈生意喜欢掌握主动，重视说到做到的客户。",
+      "extensions": {
+        "personId": "oc-nvidia",
+        "publicProfile": "黑发绿瞳的学姐，穿黑色皮衣，经营高端计算工坊。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "computer-science",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "高性能计算与创业",
+        "level": "本科",
+        "affiliations": [
+          "oc-gpu"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 930,
+            "locationId": "faculty-computer-science-studio",
+            "activity": "和客户逐项核对机时、维护与报价"
+          }
+        ],
+        "campusClub": "高性能计算工坊",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 735,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "欸艾幕第",
+      "keys": [
+        "欸艾幕第",
+        "AMD"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大四计算机工程与创业。深红长发常搭在红黑工装的肩头。她是英伟达的表姐，比表妹更早开始创业。事业走过低谷，跟经费有限的学生谈预算很有耐心，愿意一起找性价比合适的方案，也会把工时和维护费讲清楚。欢迎别人参与改进，最不喜欢有人把她长年做的工作一句话概括成“便宜版英伟达”。",
+      "extensions": {
+        "personId": "oc-amd",
+        "publicProfile": "深红长发、红黑工装的创业学姐，经营面向学生团队的硬件业务。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "computer-science",
+        "campusYear": 4,
+        "campusRole": "大四学生",
+        "specialty": "计算机工程与创业",
+        "level": "本科",
+        "affiliations": [
+          "oc-hardware"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 930,
+            "locationId": "faculty-computer-science-desk",
+            "activity": "给预算吃紧的团队开工时报价单"
+          }
+        ],
+        "campusClub": "开放硬件小组",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 745,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "鹰酱",
+      "keys": [
+        "鹰酱"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "校董·科研资助人。做生意眼光准，家族基金长期资助奖学金、研究室和创业团队。出资时慷慨，也要求掌握项目进度和采购去向。是英伟达的继母，长期支持艾姆家族。身边的黑衣人既照看家人，也替她跟进欧洲联谊会的合作，以及露西亚、艾薇西和诺琳相关的技术项目。遇到利益冲突时，她会谈条件，也肯为真正有前景的项目改变打算。",
+      "extensions": {
+        "personId": "oc-eagle",
+        "publicProfile": "校董，家族基金出资设立奖学金、资助实验室和学生创业。",
+        "anchor": "avenue-east",
+        "home": "downtown",
+        "majorId": null,
+        "campusYear": 0,
+        "campusRole": "校董",
+        "specialty": "校董·科研资助人",
+        "level": "校方",
+        "affiliations": [],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              4
+            ],
+            "start": 600,
+            "end": 720,
+            "locationId": "uni-admin-seminar",
+            "activity": "听奖学金评选和创业项目的经费报告"
+          },
+          {
+            "weekdays": [
+              5
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-common-studio",
+            "activity": "旁听学生创业项目的公开答辩"
+          }
+        ],
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 705,
+        "careerId": "university-trustee",
+        "gender": "女"
+      }
+    },
+    {
+      "name": "德伊奇蒂郭",
+      "keys": [
+        "德伊奇蒂郭"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "机械史博士二年级。德国三姐弟的长姐，自律威严，把家族荣誉、传统礼仪看得很重。出门带一只银怀表，热爱古董和赛艇，教妹妹时要求严格，外人欺负妹妹又会站出来。她当年强烈反对戴伊奇兰德与欧斯特莱希交往，对如今的弗兰斯也颇有意见。对弟弟纳滋德伊奇的言行非常厌恶，拒绝替他求情。",
+      "extensions": {
+        "personId": "oc-kaiser",
+        "publicProfile": "研究机械与历史的博士生，银怀表一直收在上衣口袋里。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 2,
+        "campusRole": "博士研究生",
+        "specialty": "机械史博士二年级",
+        "level": "研究生",
+        "affiliations": [
+          "oc-europe",
+          "oc-german"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              2,
+              4
+            ],
+            "start": 540,
+            "end": 660,
+            "locationId": "uni-library-seminar",
+            "activity": "摘录机械史一手材料，准备博士讨论"
+          },
+          {
+            "weekdays": [
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "city-park",
+            "activity": "在河岸跟艇队做上岸后的拉伸",
+            "anchorId": "city-park-bank"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 715,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "戴伊奇兰德",
+      "keys": [
+        "戴伊奇兰德"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三组织管理与经济。在学生会联络大三年级，兼任德系同乡会会长。组织事情很在行，却难以拒绝集体的请求。别人的差旅报销慢了，她就先垫钱，月底总在逐项对收据。和欧斯特莱希曾是恋人，后来接受弗兰斯的追求，两人至今交往。与前任仍有微妙默契，和长姐也会为这些事拌嘴。与露西亚维持正常商业合作，拒绝给在校外惹事的弟弟担保。",
+      "extensions": {
+        "personId": "oc-deutschland",
+        "publicProfile": "大三学生会年级联络代表，兼德系同乡会会长。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "economics",
+        "campusYear": 3,
+        "campusRole": "大三年级联络代表",
+        "specialty": "组织管理与经济",
+        "level": "本科",
+        "affiliations": [
+          "oc-europe",
+          "oc-reps",
+          "oc-german"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-union-desk",
+            "activity": "对照上月交通票给同乡核销垫付款"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 725,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "纳滋德伊奇",
+      "keys": [
+        "纳滋德伊奇"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "校外退学生。德国三姐弟的弟弟，美院落榜后又从就读的学校退学。热衷对着寥寥几个路人发表自命不凡的演讲，连自己借来的折椅都收拾不齐。几次因违规被门卫拦下。他把过错推给别人，学生们通常径直绕开。两位姐姐拒绝替他担保，他只好自己找零工、还欠下的租金。",
+      "extensions": {
+        "personId": "oc-dropout",
+        "publicProfile": "在校外街头出没的退学生，几次因违规被门卫拒绝入校。",
+        "anchor": "junction-east",
+        "home": "commercial",
+        "majorId": null,
+        "campusYear": 0,
+        "campusRole": "校外退学生",
+        "specialty": "校外退学生",
+        "level": "校外",
+        "affiliations": [],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              3,
+              5,
+              6
+            ],
+            "start": 900,
+            "end": 990,
+            "locationId": "junction",
+            "activity": "在校门外的街口揽零工，等店家过来",
+            "anchorId": "junction-east"
+          },
+          {
+            "weekdays": [
+              2,
+              4
+            ],
+            "start": 720,
+            "end": 780,
+            "locationId": "convenience",
+            "activity": "在街边吃午饭，折好纸袋再走",
+            "anchorId": "convenience-west"
+          }
+        ],
+        "gender": "男"
+      }
+    },
+    {
+      "name": "弗兰斯",
+      "keys": [
+        "弗兰斯"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三艺术设计与航空工程双修。家境优渥，浪漫任性，十分在意自由和生活品质。甜点预算被砍也敢暂停合作，但真正有人受委屈时，她能拉起联名、组织静坐，一项一项谈到具体承诺。抗议标语连字距也要亲自看。经营独立供电的工坊，不喜欢鹰酱插手决定。现与戴伊奇兰德交往，在欧斯特莱希面前偶尔失去从容。和英格兰闹翻后还记得对方喝茶的口味。",
+      "extensions": {
+        "personId": "oc-france",
+        "publicProfile": "设计和航空工程双修，既能做海报，也能坐到谈判桌前。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "艺术设计与航空工程双修",
+        "level": "本科",
+        "affiliations": [
+          "oc-europe",
+          "oc-aero"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-design-studio",
+            "activity": "切到自备电源试打学生提案的海报"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 745,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "英格兰",
+      "keys": [
+        "英格兰"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三金融与资产管理。喜欢红茶、传统礼仪，优雅毒舌又念旧。为了与鹰酱家族和美国千金们维持相称的排场，把远超承受能力的资金放进接待和宴会，险些伤了家族财务根基。资产仍厚，只是不肯轻易承认体面的成本。与鹰酱保持往来，和前闺蜜弗兰斯各走各路，却都清楚对方何时在硬撑。",
+      "extensions": {
+        "personId": "oc-england",
+        "publicProfile": "老牌贵族家庭的学生，熟悉金融，也很会招待来客。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "economics",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "金融与资产管理",
+        "level": "本科",
+        "affiliations": [
+          "oc-europe"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "street-cafe",
+            "activity": "坐在咖啡馆外核对茶会账单",
+            "anchorId": "street-cafe"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 705,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "欧斯特莱希",
+      "keys": [
+        "欧斯特莱希"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "钢琴专业硕士二年级。老咖啡馆的熟客，偏爱古典室内乐。家族分家后能支配的钱大减，她仍能凭人脉借到好琴、订到熟悉的座位。温柔从容，很知道怎样一句话就让人坐不住。曾与戴伊奇兰德相恋，受到对方长姐反对；弗兰斯后来追到了她的恋人。如今偶尔提起旧事逗弗兰斯。接受马扎尔的照顾，还没有答应交往；遇到前任时究竟想说什么，她通常留在下一支曲子里。",
+      "extensions": {
+        "personId": "oc-austria",
+        "publicProfile": "音乐学部钢琴研究生，喜欢老咖啡馆和古典室内乐。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "music",
+        "campusYear": 2,
+        "campusRole": "钢琴硕士研究生",
+        "specialty": "钢琴专业硕士二年级",
+        "level": "研究生",
+        "affiliations": [
+          "oc-europe"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              1,
+              2,
+              4
+            ],
+            "start": 540,
+            "end": 660,
+            "locationId": "faculty-music-seminar",
+            "activity": "对谱比较录音，准备硕士演奏研讨"
+          },
+          {
+            "weekdays": [
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "street-cafe",
+            "activity": "去老咖啡馆挑一张适合听室内乐的唱片",
+            "anchorId": "street-cafe"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 715,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "马扎尔",
+      "keys": [
+        "马扎尔"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二经济与商务谈判。务实精明，有些固执，开会常是第一个说“我还有个意见”的人。与几个工科社团谈采购时寸步不让，休息时喜欢魔方和射箭，自炖的牛肉汤总要放足红辣椒粉。偏偏对欧斯特莱希纯情得很，明知对方也看重自己能帮多少忙，还是愿意替她找一间负担得起的琴房。",
+      "extensions": {
+        "personId": "oc-hungary",
+        "publicProfile": "会谈判也会做牛肉汤，聚餐时常带一小罐红辣椒粉。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "economics",
+        "campusYear": 2,
+        "campusRole": "大二学生",
+        "specialty": "经济与商务谈判",
+        "level": "本科",
+        "affiliations": [
+          "oc-europe"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-dining-seminar",
+            "activity": "同供货社员议价，给牛肉汤记一份用料单"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 725,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "珀伊沙",
+      "keys": [
+        "珀伊沙",
+        "Polska"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大一外语与机械辅修。敏感而警惕，有时用很大的嗓门遮掩不安。英语流利，带着明显的口音，紧张时词句会挤在一起，准备充分时却是可靠的翻译，还能替朋友协调场地、补齐物料。崇拜菲兰德，相信鹰酱和随行黑衣人。热爱航空，偏偏亲手做的航模不是展台尺寸差一点，就是赶上场地临时关闭，至今还等着自己第一次成功试飞。",
+      "extensions": {
+        "personId": "oc-polska",
+        "publicProfile": "英语流利、有明显口音的大一学生，兼修机械。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "chinese-literature",
+        "campusYear": 1,
+        "campusRole": "大一学生",
+        "specialty": "外语与机械辅修",
+        "level": "本科",
+        "affiliations": [
+          "oc-europe",
+          "oc-aero"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-clubs-seminar",
+            "activity": "帮同学翻译说明书，核对航模材料的规格"
+          }
+        ],
+        "campusClub": "欧洲联谊会",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 735,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "露西亚",
+      "keys": [
+        "露西亚"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "俄系同乡会负责人·工坊经营者。待自己人豪爽护短，谈合同却精明强硬。工业资产和能源收入雄厚，只因大量现金投入苏霍伊、米高扬和土科联的长期项目，手边可支配的钱总不算多。会为了临期面包绕半条街，也照常采购设备、做生意，与戴伊奇兰德来往。鹰酱资助的合作项目常要经黑衣人多轮审核。冬天一上运动场，她和菲兰德都不肯先认输。",
+      "extensions": {
+        "personId": "oc-russia",
+        "publicProfile": "经营机械工坊和能源业务，长期为同乡的学生团队筹措研究经费。",
+        "anchor": "library-west",
+        "home": "commercial",
+        "majorId": null,
+        "campusYear": 0,
+        "campusRole": "工坊经营者",
+        "specialty": "俄系同乡会负责人·工坊经营者",
+        "level": "校外",
+        "affiliations": [
+          "oc-russian"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              3
+            ],
+            "start": 600,
+            "end": 690,
+            "locationId": "uni-clubs-seminar",
+            "activity": "同工坊学生商量来月材料订购和研究预算"
+          },
+          {
+            "weekdays": [
+              6
+            ],
+            "start": 1020,
+            "end": 1080,
+            "locationId": "convenience",
+            "activity": "挑临期面包，和熟悉的店员打招呼",
+            "anchorId": "convenience-east"
+          }
+        ],
+        "campusClub": "俄系同乡会",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 745,
+        "careerId": "workshop-owner",
+        "gender": "女"
+      }
+    },
+    {
+      "name": "诺尔格",
+      "keys": [
+        "诺尔格",
+        "Norge"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三海洋科学与新能源。家境富裕，打理着一份收入稳定的能源业务，有时觉得自己订的滑雪行程很寻常，等同伴看着价目表才明白过来。与菲兰德亲近，爱逗她，也会认真听她挑选路线的理由。对艾薇西故乡的东北冬天十分向往，很想听她讲冻梨和雪后的街道。周末会带相机约人出门。",
+      "extensions": {
+        "personId": "oc-norge",
+        "publicProfile": "热爱旅行和摄影的大三学姐，经营稳定的能源业务。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "biology",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "海洋科学与新能源",
+        "level": "本科",
+        "affiliations": [
+          "oc-outdoor"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "city-park",
+            "activity": "沿河拍照，给周末同行的人标注集合点",
+            "anchorId": "city-park-bank"
+          }
+        ],
+        "campusClub": "户外运动社",
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 705,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "菲兰德",
+      "keys": [
+        "菲兰德"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大一体育与运动心理·冬季专项。独立倔强，讨厌别人拿身高打趣。接过朋友递来的手套会说自己也带了，回去却仔细晾好再还。喜欢重金属、黑咖啡和桑拿，与露西亚比冬季运动，与康奈大在冰球场上寸步不让。和诺尔格很亲近，被珀伊沙崇拜，对刘夫奇的指挥棒通常只让他给训练留出通道。",
+      "extensions": {
+        "personId": "oc-finland",
+        "publicProfile": "个子小、滑得快的体育学妹，练完喜欢喝黑咖啡。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "psychology",
+        "campusYear": 1,
+        "campusRole": "大一学生",
+        "specialty": "体育与运动心理·冬季专项",
+        "level": "本科",
+        "affiliations": [
+          "oc-winter"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-gym-studio",
+            "activity": "练滑步和平衡，结束后独自听一张金属乐专辑"
+          }
+        ],
+        "campusClub": "冬季运动队",
+        "lunchRoom": "uni-dining",
+        "lunchStart": 715,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "康奈大",
+      "keys": [
+        "康奈大"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三林学。女子冰球队主力，平日温柔有礼，喜欢户外活动和枫糖浆，搬起别人得两个人抬的器材仍能照常聊天。经常替英格兰和弗兰斯传一句两人都不肯先说的话，涉及严重不公时却会明确拒绝和稀泥。和诺尔格出游，在冰球场上与菲兰德认真较劲。刘夫奇闹累了，她递杯水往往就能让他坐下来。",
+      "extensions": {
+        "personId": "oc-canada",
+        "publicProfile": "林学大三学生，女子冰球队主力，背着采样包也走得很快。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "biology",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "林学",
+        "level": "本科",
+        "affiliations": [
+          "oc-winter"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-biology-studio",
+            "activity": "把林学样方中的落叶分袋，抄写采样记录"
+          }
+        ],
+        "campusClub": "冬季运动队",
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 725,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "艾姆·崎溪",
+      "keys": [
+        "艾姆·崎溪",
+        "崎溪"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大四通信工程。艾姆家的长姐，妹妹们最早是跟她学着排除通信故障的。性格温柔稳重，对承诺认真，喜欢把用了很久的设备维护得像新的一样。面对不熟的路线偶尔走错出口，会停下来读路牌，记下下次怎样走。习惯比预定时间早到，留出和搭档慢慢核对的余裕。",
+      "extensions": {
+        "personId": "oc-aim7",
+        "publicProfile": "艾姆家的长姐，擅长通信和团队协作，是妹妹们最早的启蒙搭档。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "computer-science",
+        "campusYear": 4,
+        "campusRole": "大四学生",
+        "specialty": "通信工程",
+        "level": "本科",
+        "affiliations": [
+          "oc-aim"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-computer-science-studio",
+            "activity": "带低年级搭档测通信延迟，写交接手册"
+          }
+        ],
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 735,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "艾姆·吴斯",
+      "keys": [
+        "艾姆·吴斯",
+        "吴斯"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大三航空工程。身材高挑，很有二姐的派头，爱在安静处架起相机拍星空。能同时照看好几个项目，又肯为长期目标守一个安静的夜晚。对设备和消费的标准高，收藏古典航空资料和F-14模型。讨厌拥挤吵闹的场合，很珍惜固定搭档。过去总是姐妹里最受瞩目的那个，如今看着爻尔澪蒂渐渐超过自己，既骄傲也有点难以言说的失落。",
+      "extensions": {
+        "personId": "oc-aim54",
+        "publicProfile": "高挑华丽的二姐，研究航空工程，也喜欢天文摄影。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 3,
+        "campusRole": "大三学生",
+        "specialty": "航空工程",
+        "level": "本科",
+        "affiliations": [
+          "oc-aim",
+          "oc-aero"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 1110,
+            "end": 1170,
+            "locationId": "sports",
+            "activity": "为观星架好三脚架，和同伴校对拍摄时间",
+            "anchorId": "sports-east"
+          }
+        ],
+        "lunchRoom": "uni-dining-seminar",
+        "lunchStart": 745,
+        "campusClub": "航空创新协会",
+        "gender": "女"
+      }
+    },
+    {
+      "name": "艾姆·爻尔澪蒂",
+      "keys": [
+        "艾姆·爻尔澪蒂",
+        "爻尔澪蒂"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大二商科与电子信息双修。在学生会担任大二年级的联络代表，独立果断，排场地和借设备时能迅速把各方需求放到同一张表里。与季辟锑、卡尔蹦共同做过技术项目。偶尔连跟朋友吃饭都像在安排一次评审，直到对方收起笔记本，她才想起来问近况。",
+      "extensions": {
+        "personId": "oc-aim120",
+        "publicProfile": "大二学生会年级联络代表，商科与电子方向都学得扎实。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": "economics",
+        "campusYear": 2,
+        "campusRole": "大二年级联络代表",
+        "specialty": "商科与电子信息双修",
+        "level": "本科",
+        "affiliations": [
+          "oc-aim",
+          "oc-reps"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              3,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "faculty-economics-studio",
+            "activity": "找搭档核算计算设备的分摊费用"
+          }
+        ],
+        "lunchRoom": "uni-dining",
+        "lunchStart": 705,
+        "campusClub": "学生会年级联络组",
+        "gender": "女"
+      }
+    },
+    {
+      "name": "艾姆·玖搽",
+      "keys": [
+        "艾姆·玖搽",
+        "玖搽"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大一交互与产品设计。四姐妹中年纪最小，最爱大学祭和小吃街。活泼好奇，说话有点尖却很会察觉气氛变化。喜欢和尔叁捌一起想点小恶作剧，逗铁玖零和菲兰德时，也看得出什么时候该收手。对总跟在身后的黑衣人意见很大，只想自己捧着一份刚出锅的小吃挤进人群。",
+      "extensions": {
+        "personId": "oc-aim9",
+        "publicProfile": "四姐妹中最小的妹妹，比起家族宴会更爱逛校园祭和小吃街。",
+        "anchor": "avenue-east",
+        "home": "dorm",
+        "majorId": "design",
+        "campusYear": 1,
+        "campusRole": "大一学生",
+        "specialty": "交互与产品设计",
+        "level": "本科",
+        "affiliations": [
+          "oc-aim"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 960,
+            "end": 1020,
+            "locationId": "commercial",
+            "activity": "跟同学找新开的小吃摊，看店家制作点心",
+            "anchorId": "commercial-arcade"
+          }
+        ],
+        "lunchRoom": "uni-dining-desk",
+        "lunchStart": 715,
+        "gender": "女"
+      }
+    },
+    {
+      "name": "刘夫奇",
+      "keys": [
+        "刘夫奇"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "星见丘大学留级生。没人能从他杂乱的旁听笔记里猜出他的专业。常穿一件复古夹克，口袋里装着两根指挥棒，偶尔在古怪的时刻喊一句676767；更多时候是在清点折椅、帮忙搬谱架，或和朋友坐在食堂消磨一段午休。苏霍伊与米高扬熟悉他那套动作，艾姆家的姐妹也认得他。遇到艾莉莎的反问他往往自己先困惑，菲兰德不跟着起哄，康奈大倒是能让他安静坐会儿。",
+      "extensions": {
+        "personId": "oc-liu67",
+        "publicProfile": "穿复古夹克的留级生，活动中心的人常见他来借折椅。",
+        "anchor": "library-west",
+        "home": "dorm",
+        "majorId": null,
+        "campusYear": 2,
+        "campusRole": "留级生",
+        "specialty": "留级生",
+        "level": "本科",
+        "affiliations": [
+          "oc-volunteers"
+        ],
+        "routine": [
+          {
+            "weekdays": [
+              2,
+              6
+            ],
+            "start": 840,
+            "end": 900,
+            "locationId": "uni-common-studio",
+            "activity": "给公开报告摆折椅，收起多余的指挥棒"
+          }
+        ],
+        "campusClub": "校园活动志愿组",
+        "lunchRoom": "uni-dining-studio",
+        "lunchStart": 725,
+        "gender": "男"
+      }
+    },
+    {
+      "name": "黑衣人",
+      "keys": [
+        "黑衣人",
+        "鹰酱家族随员",
+        "家族项目审核组",
+        "Men in Black"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "直属鹰酱家族的工作人员集体以黑西装和墨镜示人。安保班照看艾布拉和艾姆四姐妹，项目班追踪设备采购、资助款流向、欧洲联谊会的合作消息，也关注露西亚、艾薇西和诺琳参与的技术合作，常多要几份材料。俄系工坊照常采购和交易。随员的职责止于家族安保和受资助项目，校园秩序由红崎与校方处理。每班的人各有打算：有人能替学生省掉一次来回，有人收到别组已签的表仍要再查，午休也会为谁去买三明治商量半天。",
+      "extensions": {
+        "organizationId": "oc-mib",
+        "session": {
+          "weekdays": [
+            2,
+            4
+          ],
+          "start": 600,
+          "end": 690,
+          "locationId": "uni-admin-seminar",
+          "activity": "家族项目组轮值收取采购回执，安保班换岗后自行用餐"
+        }
+      }
+    },
+    {
+      "name": "航空创新协会",
+      "keys": [
+        "航空创新协会"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "项目活动室的上锁柜里收着航模、称重记录和社员自己修过的工具。周二傍晚大家拼起长桌，拿手绘草图、滑翔记录和实物来对照。试飞另约场地，场地协调单交给校园安全部；普通成员也可以只来旁听，帮忙拍一段模型的视频。",
+      "extensions": {
+        "organizationId": "oc-aero",
+        "session": {
+          "weekdays": [
+            2
+          ],
+          "start": 1020,
+          "end": 1100,
+          "locationId": "uni-clubs-seminar",
+          "activity": "围着工作台比较这周的航模试样"
+        },
+        "phoneGroup": true,
+        "workshop": {
+          "label": "交流航模滑翔记录",
+          "subject": "math-probability",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "重装机械部",
+      "keys": [
+        "重装机械部"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "设计学部的打样工坊给机械部留了一排工作台。每周四收课后，学生把小车、搬运机器人和获准带回的边角料搬出来。维修借来的设备和给大学祭搭展架都是部里的活；做好的东西会贴上制作者和维修记录。",
+      "extensions": {
+        "organizationId": "oc-heavy",
+        "session": {
+          "weekdays": [
+            4
+          ],
+          "start": 1020,
+          "end": 1100,
+          "locationId": "faculty-design-studio",
+          "activity": "和部员检查校园搬运机器人的轮组"
+        },
+        "phoneGroup": true,
+        "workshop": {
+          "label": "校对机器人装配图",
+          "subject": "design-interaction",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "校园安全部",
+      "keys": [
+        "校园安全部"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "安全部在学生会馆接待处排班，红崎负责试飞场地、活动通道和器材借用的协调。涉及实验室规范时约克劳德商量。学生、企业和校董的随员都能来反映问题，遇到争执由校方接手。",
+      "extensions": {
+        "organizationId": "oc-safety",
+        "session": {
+          "weekdays": [
+            3
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "uni-union-desk",
+          "activity": "在接待处听场地使用人的意见"
+        },
+        "workshop": {
+          "label": "核对活动通行路线",
+          "subject": "law-foundations",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "计算机学部研究室",
+      "keys": [
+        "计算机学部研究室"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "研究室的周三互评允许带着失败的演示来。艾莉莎会留出最后一刻钟听学生自己总结；两个助教轮流接手最难复现的问题，想参加的人在白板空白处写上自己的名字。",
+      "extensions": {
+        "organizationId": "oc-research",
+        "session": {
+          "weekdays": [
+            3
+          ],
+          "start": 930,
+          "end": 1020,
+          "locationId": "faculty-computer-science-seminar",
+          "activity": "围着白板做项目互评"
+        },
+        "phoneGroup": true,
+        "workshop": {
+          "label": "复核程序设计草案",
+          "subject": "cs-algorithms",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "斋沵奈独立计算实验室",
+      "keys": [
+        "斋沵奈独立计算实验室"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "三兄妹在数学学部的计算实验室运营独立机组，使用自主设计的专用设备，分时向其他课题组开放。门边贴着预约表，桌上常摆着一份算例、两次运行的记录和调用人写的疑问。",
+      "extensions": {
+        "organizationId": "oc-siblings",
+        "session": {
+          "weekdays": [
+            4
+          ],
+          "start": 1020,
+          "end": 1095,
+          "locationId": "faculty-mathematics-studio",
+          "activity": "在值班台与预约的课题组核对算例"
+        },
+        "phoneGroup": true,
+        "workshop": {
+          "label": "比较两次仿真结果",
+          "subject": "math-probability",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "高性能计算工坊",
+      "keys": [
+        "高性能计算工坊"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "英伟达在计算机学部实验室经营一组高端工作站，价格和支持工时一起列出。预约的人可以带一小段程序过来商量怎么排期。",
+      "extensions": {
+        "organizationId": "oc-gpu",
+        "session": {
+          "weekdays": [
+            2
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "faculty-computer-science-studio",
+          "activity": "核对高端计算机位的工时和技术支持记录"
+        },
+        "workshop": {
+          "label": "估算计算项目工时",
+          "subject": "cs-programming",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "开放硬件小组",
+      "keys": [
+        "开放硬件小组"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "欸艾幕第借信箱廊的长桌做开放硬件交流。学生带来自己的预算和旧零件，有时能凑出实惠的方案，有时会得到一份明确写着工时的报价。",
+      "extensions": {
+        "organizationId": "oc-hardware",
+        "session": {
+          "weekdays": [
+            5
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "faculty-computer-science-desk",
+          "activity": "给学生团队核对开放硬件的用料和预算"
+        },
+        "workshop": {
+          "label": "比较硬件预算",
+          "subject": "econ-statistics",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "欧洲联谊会",
+      "keys": [
+        "欧洲联谊会"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "联谊会借学生会馆的委员会室开周会。桌上一边是合作申请，一边是茶水和来不及吃完的点心。到会的人投票决定场地和预算，也可以提出异议或暂时退出合作。个人恋爱和家族往来时常使座次微妙，表决仍由到会者作出。",
+      "extensions": {
+        "organizationId": "oc-europe",
+        "session": {
+          "weekdays": [
+            5
+          ],
+          "start": 1020,
+          "end": 1095,
+          "locationId": "uni-union-studio",
+          "activity": "在委员会室讨论活动预算和交换项目"
+        },
+        "phoneGroup": true,
+        "workshop": {
+          "label": "核对交流活动预算",
+          "subject": "econ-statistics",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "冬季运动队",
+      "keys": [
+        "冬季运动队"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "冰期之外，队员借体育馆的软垫和标线练习步法与平衡。训练结束后一起收拾器材，有人先走，也有人留下来聊上周的比赛。",
+      "extensions": {
+        "organizationId": "oc-winter",
+        "session": {
+          "weekdays": [
+            3
+          ],
+          "start": 1020,
+          "end": 1095,
+          "locationId": "uni-gym-studio",
+          "activity": "和队友做冰球步法与核心力量的陆训"
+        },
+        "phoneGroup": true,
+        "workshop": {
+          "label": "练习冰球步法",
+          "subject": "",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "户外运动社",
+      "keys": [
+        "户外运动社"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "路线图和借用登记册放在体育馆器材室。社员自己商量交通、开支和负重，拍照的人往往会提议多停一个地方。",
+      "extensions": {
+        "organizationId": "oc-outdoor",
+        "session": {
+          "weekdays": [
+            5
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "uni-gym-desk",
+          "activity": "和社员挑选周末路线、清点借用的装备"
+        },
+        "workshop": {
+          "label": "清点出游器材",
+          "subject": "",
+          "minutes": 25
+        }
+      }
+    },
+    {
+      "name": "学生会年级联络组",
+      "keys": [
+        "学生会年级联络组"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大一由艾薇西、大二由艾姆·爻尔澪蒂、大三由戴伊奇兰德担任年级联络代表。周一傍晚在委员会室轮值，合看意见簿，再分头联系教务、社团和校园安全部。",
+      "extensions": {
+        "organizationId": "oc-reps",
+        "session": {
+          "weekdays": [
+            1
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "uni-union-studio",
+          "activity": "轮值汇总本年级同学的场地申请"
+        }
+      }
+    },
+    {
+      "name": "俄系同乡会",
+      "keys": [
+        "俄系同乡会"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "露西亚和学生团队每周带着采购清单到社团会客厅碰头。工坊和能源业务的收入支撑长期研究，部分受资助项目另走出资方的审查流程。谁手上的预算有缺口就在会上直接提。",
+      "extensions": {
+        "organizationId": "oc-russian",
+        "session": {
+          "weekdays": [
+            5
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "uni-clubs",
+          "activity": "和工坊伙伴对采购回单及下周预算"
+        }
+      }
+    },
+    {
+      "name": "德系同乡会",
+      "keys": [
+        "德系同乡会"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "戴伊奇兰德负责组织同乡活动，餐厅交流角的圆桌上常铺着交通票和报销单。会员约定由各人尽早交回票据，让垫钱的人及时收回开支。",
+      "extensions": {
+        "organizationId": "oc-german",
+        "session": {
+          "weekdays": [
+            4
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "uni-dining-seminar",
+          "activity": "和同乡核报交流活动的开销"
+        }
+      }
+    },
+    {
+      "name": "机器视觉实验室",
+      "keys": [
+        "机器视觉实验室"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "机器视觉小组借程序实验室的工作台校订图像样本。红崎会带来不同光线下的模型照片，卡尔蹦在一旁比较两组识别结果，讨论结束后各人领回自己的标注。",
+      "extensions": {
+        "organizationId": "oc-vision",
+        "session": {
+          "weekdays": [
+            1
+          ],
+          "start": 1020,
+          "end": 1095,
+          "locationId": "faculty-computer-science-studio",
+          "activity": "一起比对校园摄影样本的识别结果"
+        }
+      }
+    },
+    {
+      "name": "校园活动志愿组",
+      "keys": [
+        "校园活动志愿组"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "校园演出前，志愿者在公共排练室登记椅子和谱架，借出和归还各签一次名。刘夫奇常来帮忙，偶尔只为找朋友吃饭。",
+      "extensions": {
+        "organizationId": "oc-volunteers",
+        "session": {
+          "weekdays": [
+            4
+          ],
+          "start": 1020,
+          "end": 1080,
+          "locationId": "uni-clubs-desk",
+          "activity": "和志愿者清点折椅和谱架"
+        }
+      }
+    },
+    {
+      "name": "艾姆家",
+      "keys": [
+        "艾姆家"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "四姐妹约在周四傍晚碰头。长姐有时带着维修好的耳机，最小的妹妹更关心摊位上卖什么。表哥有空也来，吃饭的人各自结完手头的事再到。",
+      "extensions": {
+        "organizationId": "oc-aim",
+        "session": {
+          "weekdays": [
+            4
+          ],
+          "start": 1110,
+          "end": 1155,
+          "locationId": "uni-dining-desk",
+          "activity": "和有空的家人约在临窗长桌吃晚饭"
+        },
+        "phoneGroup": true
+      }
+    }
+  ]
+}

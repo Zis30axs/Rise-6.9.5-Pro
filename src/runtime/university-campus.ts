@@ -1,3 +1,4 @@
+import { campusWorkshops } from './campus-originals';
 import { schoolActivityEffects } from './high-schools';
 
 /** Entrances on the Tokyo street sheet. Rooms on upper floors use the same street address. */
@@ -114,6 +115,8 @@ export interface CampusActivityEffect {
 }
 export const campusActivityEffects: Readonly<Record<string, CampusActivityEffect>> = {
   ...Object.fromEntries(schoolActivityEffects),
+  ...Object.fromEntries(campusWorkshops.map(w => [w.id, w.subject ? { subject: w.subject, minutes: w.minutes }
+    : { training: w.id === 'oc-winter-workshop', minutes: w.minutes, energyDelta: -4, moraleDelta: 3, stressDelta: -3 }])),
   'uni-admin-desk-activity': {"minutes":10,"energyDelta":-1,"moraleDelta":2,"stressDelta":-3},
   'uni-admin-studio-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":3,"stressDelta":-4},
   'uni-admin-seminar-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":2,"stressDelta":-3},

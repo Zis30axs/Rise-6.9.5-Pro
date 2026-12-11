@@ -70,7 +70,7 @@ import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
   secondMysteryVisitorPresent, MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID } from './mystery-visitor';
 import { storyActionFingerprint, validateStoryActions } from './story-actions';
-import { addToNpcBag, adoptNpcStoryItem, npcBagItem, npcBagOwner, parseNpcWorld, placeStoryNpc, takeFromNpcBag } from './npc-world';
+import { emptyNpcWorld, addToNpcBag, adoptNpcStoryItem, npcBagItem, npcBagOwner, parseNpcWorld, placeStoryNpc, takeFromNpcBag } from './npc-world';
 import { CONTACT_PROFILE_LIMITS, isCharacterPortraitId, legacyCharacterProfile, validateContactProfileInput } from './characters';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { detectIllnessTransition, getIllnessDebuffs } from './illness';
@@ -1461,6 +1461,15 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         note(next, `获得${item.name} ${action.quantity} ${item.useUnit}。${action.reason}`);
         break;
       }
+      case 'campus_bond': {
+        const { type, ...change } = action;
+        const world = next.npcWorld ??= emptyNpcWorld();
+        const bonds = world.campusBonds ??= [];
+        const previous = bonds.findIndex(b => b.from === change.from && b.to === change.to);
+        if (previous < 0) bonds.push(change);
+        else bonds[previous] = change;
+        break;
+      }
       case 'create_npc': {
         if (!next.interior && !next.scene) next.scene = worldScenePresence(next);
         const npc = placeStoryNpc(next, action.npcId, action.definition);
@@ -1873,7 +1882,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const { type: _type, ...input } = action;
       const profile = validateContactProfileInput(input);
       const existing = next.contacts.find(contact => contact.id === profile.id);
-      if (!existing && next.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) throw new Error('主要人物已达50位，请先编辑已有联系人。');
+      if (!existing && next.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) throw new Error(`主要人物已达${CONTACT_PROFILE_LIMITS.contacts}位，请先编辑已有联系人。`);
       if (next.contacts.some(contact => contact.id !== profile.id && contact.name.trim() === profile.name)) throw new Error('已有同名联系人，请使用可区分的姓名。');
       const sourcePersonId = profile.sourcePersonId === undefined ? existing?.sourcePersonId ?? null : profile.sourcePersonId;
       if (existing?.sourcePersonId && sourcePersonId !== existing.sourcePersonId) throw new Error('已确认人物的来源身份不能更换。');
@@ -2284,7 +2293,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         throw new Error('这是祥子的钢琴练习。');
       }
       if (interaction.id !== sakikoPianoPractice.id && !isInteriorInteractionAvailable(presenceState, interaction.id)) {
-        throw new Error('妈妈现在不在客餐厅，暂时不能一起喝茶。');
+        throw new Error(interaction.id === 'soyo-mother-chat' ? '妈妈现在不在客餐厅，暂时不能一起喝茶。' : '这项社团活动当前不开放，请查看房间的借用时间。');
       }
       if (action.practiceMode !== undefined && (interaction.id !== soyoBassPractice.id ||
         (action.practiceMode !== 'score' && action.practiceMode !== 'fingering'))) throw new Error('无效的练琴方式。');

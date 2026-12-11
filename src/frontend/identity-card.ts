@@ -1,3 +1,6 @@
+import { campusIndividuals, campusOrganizations } from '../runtime/campus-originals';
+import { campusOriginalBonds } from '../runtime/campus-original-bonds';
+import { getAcademicMajor } from '../runtime/academics';
 import { enabledProtagonists } from '../runtime/protagonist-world';
 import { affinityTier } from '../runtime/affinity-tiers';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
@@ -1735,14 +1738,37 @@ export function formatDeterministicCardSerial(seedKey: string): string {
   return `5191-${blockB}-${blockC}-${check}`;
 }
 
+function originalIdentityBonds(id: string, world?: WorldState['npcWorld']): IdentityBondEntry[] {
+  const bonds = new Map<string, IdentityBondEntry>();
+  for (const [a,b,left,la,right,ra,group] of campusOriginalBonds) {
+    if (a !== id && b !== id) continue;
+    const peer = a === id ? b : a, roleLabel = a === id ? left : right;
+    bonds.set(peer, { personId: peer, name: campusIndividuals.get(peer)!.name, roleLabel,
+      affinity: a === id ? la : ra, statusTag: roleLabel, note: '', group });
+  }
+  for (const change of world?.campusBonds ?? []) {
+    if (change.from !== id) continue;
+    const prior = bonds.get(change.to);
+    const roleLabel = prior?.group === 'family' ? prior.roleLabel + ' · ' + change.label : change.label;
+    bonds.set(change.to, { personId: change.to, name: campusIndividuals.get(change.to)!.name, roleLabel,
+      affinity: change.affinity, statusTag: change.label, note: change.reason, group: prior?.group ?? 'campus' });
+  }
+  return [...bonds.values()];
+}
+
 export function buildContactIdentityCard(
-  contact: Partial<CharacterContact> & { id: string; name: string }
+  contact: Partial<CharacterContact> & { id: string; name: string },
+  world?: WorldState['npcWorld'],
 ): ResidentIdentityCard {
   const builtin = BUILTIN_CARDS[contact.id] ?? BUILTIN_CARDS[contact.name];
   if (builtin) {
     return { ...builtin };
   }
 
+  const originalId = contact.sourcePersonId ?? contact.id;
+  const original = campusIndividuals.get(originalId)?.extensions;
+  const originalBonds = original ? originalIdentityBonds(originalId, world) : [];
+  const groups = original?.affiliations?.map(id => campusOrganizations.get(id)!.name) ?? [];
   const serial = formatDeterministicCardSerial(`${contact.id}:${contact.name}`);
   const cleanCode = contact.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 10) || 'RESIDENT';
 
@@ -1760,7 +1786,15 @@ export function buildContactIdentityCard(
   let familySummary = '暂无家庭信息';
   let quote = contact.summary || '已在人际档案中登记，可通过手机或当面交谈保持联系。';
 
-  if (preset) {
+  if (original) {
+    const faculty = original.majorId && getAcademicMajor(original.majorId)?.name;
+    schoolOrAffiliation = original.level === '校外' ? original.campusRole! : '星见丘大学' + (faculty ? ' · ' + faculty + '学部' : '');
+    gradeOrTitle = [...new Set([original.campusRole, original.specialty])].filter(Boolean).join(' · ');
+    gender = original.gender!;
+    birthDate = zodiac = bloodType = '—';
+    quote = original.publicProfile ?? quote;
+    familySummary = originalBonds.filter(b => b.group === 'family').map(b => b.name + '（' + b.roleLabel + '）').join('、');
+  } else if (preset) {
     birthDate = preset.birthDate;
     zodiac = preset.zodiac;
     bloodType = preset.bloodType;
@@ -1819,23 +1853,23 @@ export function buildContactIdentityCard(
     cardSerial: serial,
     municipality: '东京都',
     authorityLabel: '住所地区市町村长',
-    categoryBadge: contact.isMain ? '主要人物档案' : '在册联系人',
+    categoryBadge: original && contact.affinity === undefined ? '人物档案' : contact.isMain ? '主要人物档案' : '在册联系人',
     schoolOrAffiliation,
     gradeOrTitle,
-    studentNo: `UNR-2025-${cleanCode.slice(0, 5)}`,
+    studentNo: original ? (original.level === '本科' || original.level === '研究生' ? 'UNR-' + serial : '—') : `UNR-2025-${cleanCode.slice(0, 5)}`,
     residenceAddress: '住址未登记',
-    anchorZoneId: 'library',
-    anchorZoneLabel: '校园与街区',
+    anchorZoneId: original?.home ?? 'library',
+    anchorZoneLabel: original?.home ? resolveLocationName(original.home) : '校园与街区',
     anchorSpotDetail: contact.status || '常规活动区域',
     issueDate: '2025.09.01',
     expiryDate: '2029.08.31',
-    phoneDisplay: '通讯录已登记',
+    phoneDisplay: original && contact.affinity === undefined ? '—' : '通讯录已登记',
     appaPayHandle: `APPA-${cleanCode.slice(0, 6)}`,
     familySummary,
     signatureText: contact.name,
     quote,
-    traits: [gradeOrTitle, contact.status || '日常活动', `好感度 ${contact.affinity ?? 50}`],
-    bonds: [
+    traits: original ? [gradeOrTitle, ...groups] : [gradeOrTitle, contact.status || '日常活动', `好感度 ${contact.affinity ?? 50}`],
+    bonds: original ? originalBonds : [
       {
         personId: 'protagonist',
         name: '当前主角',
@@ -1846,7 +1880,7 @@ export function buildContactIdentityCard(
         group: 'campus'
       }
     ],
-    endorsements: [
+    endorsements: original && original.level !== '本科' && original.level !== '研究生' ? [] : [
       {
         authority: '星见丘大学 学生课',
         scope: '校园公共区域日常通行',
@@ -1900,7 +1934,7 @@ export function getIdentityCardCatalog(
     }
     seenNames.add(contact.name);
     seenIds.add(contact.id);
-    list.push(buildContactIdentityCard(contact));
+    list.push(buildContactIdentityCard(contact, state.npcWorld));
   }
 
   return list;
@@ -1933,6 +1967,9 @@ export function resolveIdentityCardById(
   if (matched) {
     return matched;
   }
+
+  const person = campusIndividuals.get(trimmed) ?? [...campusIndividuals.values()].find(p => p.keys.includes(trimmed));
+  if (person) return buildContactIdentityCard({ id: person.extensions.personId!, name: person.name, summary: person.extensions.publicProfile }, state.npcWorld);
 
   const profilePreset =
     KNOWN_RESIDENT_PROFILES[trimmed] ??

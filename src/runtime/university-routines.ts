@@ -1,3 +1,4 @@
+import { campusIndividuals, individualRoutine } from './campus-originals';
 import { facultySlots, universityTeachingDay, universityTerm } from './university-term';
 import { gameCalendar, FRESHMAN_REGISTRATION_DAY } from './game-calendar';
 
@@ -20,10 +21,20 @@ export function campusRoutine(person: CampusResident, clock: { day?: number; hou
   if (person.campusRole === '教务员' && weekday <= 5 && day >= FRESHMAN_REGISTRATION_DAY && minute >= 510 && minute < 1020)
     return minute >= 735 && minute < 780 ? at('uni-dining-studio','在二楼食堂吃午饭') : at('uni-admin','在教务窗口接待学生');
   const major = person.teaches || savedMajor || person.majorId;
-  if (!major || !(person.teaches || person.campusYear) || !universityTeachingDay(day)) return null;
-  const slots = facultySlots(major).filter(s => s.weekday === weekday);
+  const original = campusIndividuals.get(person.id);
+  const attending = original ? original.extensions.level === '本科' : person.teaches || person.campusYear;
+  const teachingDay = major && attending && universityTeachingDay(day);
+  const slots = teachingDay ? facultySlots(major).filter(s => s.weekday === weekday) : [];
   const lesson = slots.find(s => minute >= s.startMinute - 10 && minute < s.endMinute);
   if (lesson) return at(lesson.locationId, (person.teaches ? '带班' : '随班') + (universityTerm(day).exams ? '参加课程考核' : lesson.format));
+  if (original) {
+    const routine = individualRoutine(original, weekday, minute);
+    if (routine) return routine;
+    if (slots.some(s => minute >= s.endMinute && minute < s.endMinute + 45))
+      return at('faculty-' + major + '-seminar', '与同课的伙伴整理课堂笔记');
+    return null;
+  }
+  if (!teachingDay) return null;
   // Friends choose their usual table. A class in progress takes precedence over lunch.
   if (minute >= 720 && minute < 770) {
     if (weekday === 3 && mygoLunch.has(person.id)) return at('uni-dining-desk','在窗边那张桌子等乐队的朋友吃午饭');

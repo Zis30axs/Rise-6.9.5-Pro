@@ -1,3 +1,4 @@
+import { campusRoomNotice, campusWorkshops } from './campus-originals';
 import { schoolCorridors, schoolRoomById } from './high-schools';
 import { campusActivityEffects, universityBuildings, roomIds } from './university-campus';
 import { EDOGAWA, shopDescription } from './edogawa';
@@ -728,9 +729,12 @@ for (const building of universityBuildings) {
       else if (index === 3) add('uni-group', activity, 30);
       else add(id + '-practice', activity, 20);
     } else if (activity) add(id + '-activity', activity, 20);
+    for (const workshop of campusWorkshops.filter(w => w.roomId === id))
+      add(workshop.id, workshop.label, workshop.minutes);
     const entrance = original?.entrance ?? existingInteriors.get(building.address)?.entrance ?? { x: building.x, z: building.y, yaw: 0 };
+    const notice = campusRoomNotice(id);
     existingInteriors.set(id, { bounds, spawn, obstacles: [], ...original, id, parentLocationId: building.parent,
-      label: building.name + ' · ' + name, description: detail, entrance, interactions: activities });
+      label: building.name + ' · ' + name, description: notice ? detail + ' 本周借用登记有' + notice + '。' : detail, entrance, interactions: activities });
   }
 }
 for (const room of schoolRoomById.values()) {

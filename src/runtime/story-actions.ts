@@ -1,7 +1,7 @@
 import { validBuild } from './edogawa';
 import { isConfessionStatus } from './affinity-tiers';
 import { MAX_STORY_ITEM_TYPES, parseStoryItemDetails, storyItemId } from './story-items';
-import { MAX_STORY_NPCS, parseStoryNpcDetails, storyNpcId, type StoryNpcDetails } from './npc-world';
+import { parseCampusBond, MAX_STORY_NPCS, parseStoryNpcDetails, storyNpcId, type StoryNpcDetails } from './npc-world';
 import { allResidentCast } from './npc-cast';
 import { ownPhoneGroups, parseNpcPhoneCommand } from './npc-phone';
 import { protagonistNames } from './protagonist-world';
@@ -293,6 +293,10 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         } else if (!existing) return invalid(path + ' 新物品需要定义');
         return { type: 'create_item', itemId, quantity: number(row.quantity, 1, STORY_ACTION_LIMITS.quantity, path),
           reason: text(row.reason, 240, path), ...(definition ? { definition } : {}) };
+      }
+      case 'campus_bond': {
+        const { type, ...change } = raw as Record<string, unknown>;
+        return { type: 'campus_bond', ...parseCampusBond(change) };
       }
       case 'create_npc': {
         const hasDefinition = Object.hasOwn(raw, 'definition');

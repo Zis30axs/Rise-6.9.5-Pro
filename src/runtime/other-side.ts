@@ -1,3 +1,4 @@
+import { CONTACT_PROFILE_LIMITS } from './characters';
 import { adjustedAffinity } from './affinity-tiers';
 import type { WorldState, OtherSideEvent } from '../frontend/types';
 import { PROTAGONISTS, PROTAGONIST_PERSON_ID_LIST, type ProtagonistId } from './dual-protagonists';
@@ -287,7 +288,7 @@ function crossViewTextMessage(state: WorldState, eventId: string, from: Protagon
   const npcId = `protagonist-${from}`, otherContact = `protagonist-${to}`;
   const saveContact = (person: typeof sender, id: string, name: string) => {
     if (person.contacts.some(row => row.id === id)) return;
-    if (person.contacts.length >= 50) throw new Error('旁线短信联系人已满');
+    if (person.contacts.length >= CONTACT_PROFILE_LIMITS.contacts) throw new Error('旁线短信联系人已满');
     person.contacts.push({ id, name, tag: '另一位主角', summary: '共享同一个世界的另一位主角。',
       affinity: 0, status: '手机联系', portraitId: 'deepseek', sourcePersonId: null, isMain: true });
   };

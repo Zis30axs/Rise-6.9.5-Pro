@@ -1,3 +1,4 @@
+import { campusIndividuals } from '../runtime/campus-originals';
 import background from '../worldbook/background-characters.json';
 import { allResidentCast, WATANARE_QUINTET_IDS } from '../runtime/npc-cast';
 import { enabledProtagonists, personState } from '../runtime/protagonist-world';
@@ -41,7 +42,7 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
   function addResident(id: string, name: string, summary: string, tag?: string, place?: string) {
     id = canonical(id);
     if (people.has(id)) return;
-    const card = buildContactIdentityCard({ id, name, summary, tag });
+    const card = buildContactIdentityCard({ id, name, summary, tag }, state.npcWorld);
     // Contact cards also serve the identity wallet. Directory entries have no implied phone bond.
     if (card.bonds.some(b => b.personId === 'protagonist')) {
       card.bonds = [];
@@ -175,11 +176,12 @@ export function meshForPerson(net: RelationshipNetwork, id: string, group: Ident
   function details(r: Pair) {
     const preferred = [center, net.viewer, r.a, r.b];
     const get = (map: Map<string, Detail>) => preferred.map(k => map.get(k)).find(Boolean);
-    const d = get(r.live) ?? get(r.preset) ?? r.base;
+    const originalView = (center === r.a || center === r.b) && campusIndividuals.has(r.a) && campusIndividuals.has(r.b);
+    const d = originalView ? r.preset.get(center) : get(r.live) ?? get(r.preset) ?? r.base;
     const labels = [...r.labels];
     if (d?.label && !labels.includes(d.label)) labels.push(d.label);
     const records = [...r.live].map(([owner, detail]) => ({ owner, affinity: detail.affinity }));
-    return { records, affinity: d?.affinity ?? null, label: labels.join(' · ') || '相识', note: d?.note ?? '' };
+    return { records, affinity: d?.affinity ?? null, label: labels.join(' · ') || (originalView ? '态度未明' : '相识'), note: d?.note ?? '' };
   }
   const allEdges = Array.from(net.pairs, ([id, r]) => {
     const kind = r.a === center || r.b === center ? 'primary' as const : 'cross' as const;

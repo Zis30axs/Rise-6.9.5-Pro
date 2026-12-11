@@ -1,3 +1,4 @@
+import { campusIndividuals } from './campus-originals';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
 import { characterForPerson, TSUKINOMORI_STUDENT_TYPE, TSUKINOMORI_STUDENT_LABEL, isAppearanceNpcType, type AppearanceNpcType } from '../frontend/character-appearance';
 import { getStoreItem, INVENTORY_ITEM_LIMIT, type StoreItem } from './convenience-store';
@@ -12,7 +13,9 @@ export interface StoryNpcPresence { locationId: string; x: number; z: number; un
 export interface StoryNpc { npcId: string; definition: StoryNpcDetails; presence: StoryNpcPresence | null }
 export interface NpcBagEntry { itemId: string; quantity: number }
 /** Shared by every viewpoint: people and their belongings exist once in the world. */
+export interface CampusBondChange { from: string; to: string; label: string; affinity: number; reason: string }
 export interface NpcWorldState {
+  campusBonds?: CampusBondChange[];
   npcs: StoryNpc[];
   /** Keyed by the person's stable ID (contact.sourcePersonId, or the contact ID when it has none). */
   bags: Record<string, NpcBagEntry[]>;
@@ -73,8 +76,15 @@ function bagEntries(raw: unknown, items: Pick<WorldState, 'storyItems'>, path: s
   });
 }
 
+export function parseCampusBond(raw: unknown): CampusBondChange {
+  const row = fields(raw, ['from','to','label','affinity','reason'], '人物关系字段无效');
+  const from = label(row.from, 80, '人物编号无效'), to = label(row.to, 80, '人物编号无效');
+  if (from === to || !campusIndividuals.has(from) || !campusIndividuals.has(to)) throw new Error('人物关系的双方无效');
+  return { from, to, label: label(row.label, 40, '关系称谓无效'), affinity: integer(row.affinity, -100, 100), reason: label(row.reason, 200, '关系变化依据无效') };
+}
+
 export function parseNpcWorld(raw: unknown): NpcWorldState {
-  const row = fields(raw, ['npcs', 'bags', 'items'], '人物与持有物存档：字段无效');
+  const row = fields(raw, ['npcs', 'bags', 'items', 'campusBonds'], '人物与持有物存档：字段无效');
   const items = parseStoryItemCatalog(row.items);
   if (!Array.isArray(row.npcs) || row.npcs.length > MAX_STORY_NPCS) return fail('原创人物过多');
   const ids = new Set<string>();
@@ -98,7 +108,11 @@ export function parseNpcWorld(raw: unknown): NpcWorldState {
     const parsed = bagEntries(entries, { storyItems: items }, personId);
     if (parsed.length) bags[personId] = parsed;
   }
-  return { npcs, bags, items };
+  if (row.campusBonds === undefined) return { npcs, bags, items };
+  if (!Array.isArray(row.campusBonds)) return fail('人物关系记录无效');
+  const campusBonds = row.campusBonds.map(parseCampusBond);
+  if (new Set(campusBonds.map(b => b.from + '/' + b.to)).size !== campusBonds.length) return fail('重复的人物关系记录');
+  return { npcs, bags, items, campusBonds };
 }
 
 export const emptyNpcWorld = (): NpcWorldState => ({ npcs: [], bags: {}, items: [] });

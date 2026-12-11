@@ -11,6 +11,8 @@ import sakikoNeutralUrl from '../../assets/downtown-art/characters/sakiko/unifor
 import { isProtagonistId, type ProtagonistId } from '../runtime/dual-protagonists';
 import { activeProtagonist as readActiveProtagonist } from '../runtime/protagonist-world';
 import { isProtagonistPerson, npcBagContext, npcBagOwner } from '../runtime/npc-world';
+import { campusIndividuals } from '../runtime/campus-originals';
+import { residentCurrentLocationId, worldSceneRoster } from '../runtime/world-presence';
 import { resolveLocationName } from './identity-card';
 import type { ShellActions, ShellModel } from './types';
 
@@ -64,9 +66,13 @@ const isAtAnchorZone = computed<boolean>(
   () => props.model.state.locationId === activeCard.value.anchorZoneId
 );
 
-const currentLocationLabel = computed<string>(() =>
-  resolveLocationName(props.model.state.locationId)
-);
+const currentLocationLabel = computed(() => {
+  const state = props.model.state, personId = activeCard.value.personId;
+  if (!campusIndividuals.has(personId)) return resolveLocationName(state.locationId);
+  if (!registered.value && !worldSceneRoster(state).some(r => r.person.id === personId)) return null;
+  const place = residentCurrentLocationId(state, personId);
+  return place ? resolveLocationName(place) : null;
+});
 
 /** What this person is carrying now; playable protagonists keep their own inventory elsewhere. */
 const heldItems = computed(() => {
@@ -176,14 +182,14 @@ const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: 
     </RelationshipMap>
     <details class="rel-profile" :key="activeCard.id">
       <summary>{{ activeCard.name }}的人物档案</summary>
-      <p class="rel-location">当前位置 · {{ currentLocationLabel }}</p>
+      <p v-if="currentLocationLabel" class="rel-location">当前位置 · {{ currentLocationLabel }}</p>
     <!-- 人物档案：简介、特点与立绘 -->
     <section class="person-profile">
       <div class="person-profile-photo">
         <MapCharacterAvatar class="idcard-avatar" :person-id="activeCard.id" :protagonist-id="isProtagonistId(activeCard.id) ? activeCard.id : undefined" :name="activeCard.name" />
       </div>
       <div class="person-profile-body">
-        <p class="person-profile-family">{{ activeCard.familySummary }}</p>
+        <p v-if="activeCard.familySummary" class="person-profile-family">{{ activeCard.familySummary }}</p>
         <p v-for="(para, idx) in activeCard.bioParagraphs" :key="idx">{{ para }}</p>
         <p v-if="activeCard.quote && !activeCard.bioParagraphs.includes(activeCard.quote)" class="person-profile-quote">{{ activeCard.quote }}</p>
         <div class="idcard-trait-list">

@@ -60,6 +60,7 @@ import { diagnosePlayerIllnesses } from './illness';
 import { resolveWeather, weatherNarrative } from './weather';
 import { lawCareerStoryContext } from './law-career';
 import { courtStoryContext } from './courtroom';
+import { campusIndividuals, campusStoryFocus } from './campus-originals';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { npcProfession } from './npc-professions';
 import { COURT_HOURS, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, getLocationStatus, getLocationServices, getLocationServiceQuote, isTimedTravelDestination, locationServiceCatalog } from './location-services';
@@ -742,6 +743,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       // Only services the protagonist can reach this turn: where she is, next
       // door, places the request names, and services the request asks for.
       const requestText = input + (options?.kind === 'interaction_event' ? '\n' + options.interaction.label : '');
+      const campusFocus = campusStoryFocus(requestText, [scene?.encounter?.id ?? '', ...(scene?.nearbyPeople.map(p => p.id) ?? [])],
+        snapshot.interior?.roomId ?? snapshot.locationId, gameCalendar(snapshot.clock.day).weekday, snapshot.clock.hour * 60 + snapshot.clock.minute);
+      const relevantResident = (id: string) => !campusIndividuals.has(id) || campusFocus.ids.has(id);
       const localServiceIds = new Set(getLocationServices(snapshot).map(service => service.id));
       const reachable = new Set<string>([snapshot.locationId, ...getAdjacentLocations(snapshot).map(place => place.id)]);
       if (snapshot.interior?.roomId) reachable.add(snapshot.interior.roomId);
@@ -830,8 +834,16 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         // Compact author-side schedule hints: useful for judging likely appearances,
         // but never a whitelist or a claim that a resident cannot appear elsewhere.
         // Only residents in the protagonist's current city: nobody else can be met face to face.
+        ...(campusFocus.people.length ? { campusProfiles: campusFocus.people } : {}),
+        ...(campusFocus.bonds.length ? { initialCampusBonds: campusFocus.bonds } : {}),
+        ...(campusFocus.people.length > 1 ? { campusRelationshipAction:
+          '两位在场或本轮提及的人物关系有实际进展时可记录 campus_bond。from、to 填校园人物 ID，label 为 from 眼中的关系，affinity 为当前好感整数（-100 至 100），reason 简述本轮缘由。另一方的态度独立记录。' } : {}),
+        ...(campusFocus.people.length && snapshot.npcWorld?.campusBonds?.length ? {
+          currentCampusBonds: snapshot.npcWorld.campusBonds.filter(b => campusFocus.ids.has(b.from) || campusFocus.ids.has(b.to)),
+        } : {}),
+        ...(campusFocus.groups.length ? { campusOrganizations: campusFocus.groups } : {}),
         residentPositionHints: catalogLines(allResidentCast.filter(person =>
-          !PROTAGONIST_PERSON_ID_LIST.includes(person.id) && !residentEncounterCityBlock(snapshot, person.id)).map(person => {
+          relevantResident(person.id) && !PROTAGONIST_PERSON_ID_LIST.includes(person.id) && !residentEncounterCityBlock(snapshot, person.id)).map(person => {
           const presence = residentPresence(person.id, snapshot.clock, snapshot.npcProfessions?.people[person.id]?.majorId);
           const locationId = residentCurrentLocationId(snapshot, person.id) ?? person.home;
           const activity = locationId === (presence?.locationId ?? person.home) ? presence?.activity : null;
@@ -845,7 +857,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         } : {}),
         currentCity: protagonistCity(snapshot).name,
         // Only residents with something on record; everyone else has no major or career.
-        residentProfessions: catalogLines(allResidentCast.flatMap(person => {
+        residentProfessions: catalogLines(allResidentCast.filter(person => relevantResident(person.id)).flatMap(person => {
           const p = npcProfession(snapshot, person.id);
           return p && (p.majorId || p.careerId || p.qualification || p.careerExperience)
             ? [[person.id, `${person.name}|${p.majorId ?? '-'}|${p.careerId ?? '-'}|${p.qualification ?? '-'}|${p.careerExperience}`] as const] : [];
