@@ -96,9 +96,10 @@ function roomStyle([x, y, w, h]: number[]) {
       <p class="floor-legend"><span><i v-if="onCurrentFloor"></i>{{ onCurrentFloor ? '你的位置' : '正在查看 ' + level }}</span><span>点击房间移动</span><button type="button" :aria-pressed="enlarged" @click="enlarged = !enlarged">{{ enlarged ? '还原图纸' : '放大图纸' }}</button></p>
       <footer>
         <div class="floor-location">
-          <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2><small v-if="current.room.detail">{{ current.room.detail }}</small></div>
+          <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2></div>
           <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">离开住宅 ↗</button>
         </div>
+        <p class="floor-room-description">{{ current.room.detail }}</p>
         <div v-if="onCurrentFloor && (activities?.length || canCook)" class="floor-activities">
           <button v-for="activity in activities" :key="activity.id" type="button" :data-floor-activity="activity.id"
             :disabled="busy || activity.disabled" @click="emit('activity', activity.id)">

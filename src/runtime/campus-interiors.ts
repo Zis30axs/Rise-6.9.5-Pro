@@ -706,11 +706,10 @@ for (const room of campusInteriorRooms) {
   }
 }
 for (const place of homeRooms.values()) {
-  const { plan, floor, room } = place;
+  const { plan, room } = place;
   const address = existingInteriors.get(plan.address)!;
   const interior = existingInteriors.get(room.id) ?? {
     id: room.id, label: plan.name + ' · ' + room.name,
-    description: plan.name + ' ' + floor.id + ' 的' + room.name + '。' + (room.detail ? room.detail + '。' : ''),
     parentLocationId: address.parentLocationId, entrance: address.entrance,
     outdoors: room.finish === 'deck', bounds, spawn, obstacles: [], interactions: [],
   };
@@ -722,7 +721,7 @@ for (const place of homeRooms.values()) {
   if (plan.id !== plan.address || room.id !== plan.address || !activities.some(item => item.minutes > 0)) {
     activities.push(...homeRoomActivities(place));
   }
-  existingInteriors.set(room.id, { ...interior, interactions: activities });
+  existingInteriors.set(room.id, { ...interior, description: room.detail, interactions: activities });
 }
 export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions([...existingInteriors.values()]);
 

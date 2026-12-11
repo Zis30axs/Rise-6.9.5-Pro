@@ -19,6 +19,7 @@ const routines = {
   table: { label: '摆碗筷', minutes: 6, energyDelta: -1, moraleDelta: 2, result: '擦过桌面，把碗和筷子依次摆好。' },
   strings: { label: '跟节拍器练换和弦', minutes: 25, energyDelta: -4, stressDelta: -4, result: '接上练习室的吉他，把卡住的两小节放慢，跟节拍器反复练了换和弦。' },
   cables: { label: '盘线、检查接头', minutes: 12, energyDelta: -2, moraleDelta: 2, result: '逐条检查导线的接头，把能用的线盘好挂回架上。' },
+  sing: { label: '点歌唱一首', minutes: 5, energyDelta: -1, moraleDelta: 3, stressDelta: -2, result: '在点歌屏上挑了一首歌，拿起麦克风跟着伴奏唱完，把话筒放回充电座。' },
   soundcheck: { label: '检查隔音门漏音', minutes: 6, energyDelta: -1, result: '合上两道门，用手机播放一段音乐，沿门缝听了一圈。' },
   listen: { label: '靠窗听一张唱片', minutes: 18, energyDelta: 3, stressDelta: -4, result: '在起居室窗边坐下，听完了唱片的一面。' },
   show: { label: '看一段演出录像', minutes: 15, energyDelta: 2, moraleDelta: 4, result: '坐在客厅里重看了一段现场录像，跟着结尾的副歌打了几下拍子。' },
@@ -33,7 +34,7 @@ const routines = {
 const activitiesByRoom: Record<string, (keyof typeof routines)[]> = {
   wc: ['hands'], bath: ['bath'], wash: ['wash'], parents: ['bed'], mother: ['bed'],
   anon: ['outfit', 'nap'], mutsumi: ['nap'], soyo: ['nap'], renako: ['puzzle', 'nap'], haruna: ['stretch', 'nap'],
-  equipment: ['cables'], soundlock: ['soundcheck'], studio: ['strings'], dine: ['table'], study: ['books'],
+  equipment: ['cables'], soundlock: ['soundcheck'], karaoke: ['sing'], studio: ['strings'], dine: ['table'], study: ['books'],
   store: ['boxes'], linen: ['linen'],
   'residential-mutsumi': ['listen'], 'residential-anon': ['show'],
   'soyo-house-foyer': ['shoes'], 'residential-mutsumi-entry': ['shoes'], 'residential-anon-entry': ['shoes'],

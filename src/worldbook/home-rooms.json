@@ -1,0 +1,6502 @@
+{
+  "name": "住宅与宿舍 · 房间",
+  "entries": [
+    {
+      "name": "若叶睦家 · B1 · 地下练习室",
+      "keys": [
+        "若叶睦家 · B1 · 地下练习室",
+        "若叶睦家的地下练习室",
+        "若叶睦家地下练习室",
+        "若叶家的地下练习室",
+        "若叶家地下练习室",
+        "睦家的地下练习室",
+        "睦家地下练习室",
+        "若叶家的地下室",
+        "睦的地下室",
+        "睦家的地下室"
+      ],
+      "content": "若叶睦家 · B1 · 地下练习室：\n架子鼓、键盘和吉他音箱沿吸音墙摆开，中间空着一块地方，几个人架起谱台也站得下。隔音前室另一侧是家里唱卡拉 OK 的房间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-studio"
+      }
+    },
+    {
+      "name": "若叶睦家 · B1 · 器材间",
+      "keys": [
+        "若叶睦家 · B1 · 器材间",
+        "若叶睦家的器材间",
+        "若叶睦家器材间",
+        "若叶家的器材间",
+        "若叶家器材间",
+        "睦家的器材间",
+        "睦家器材间"
+      ],
+      "content": "若叶睦家 · B1 · 器材间：\n铁架上层收着琴盒，下层是一卷卷导线。常用的转接头放在靠门的浅盒里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-equipment"
+      }
+    },
+    {
+      "name": "若叶睦家 · B1 · 隔音前室",
+      "keys": [
+        "若叶睦家 · B1 · 隔音前室",
+        "若叶睦家的隔音前室",
+        "若叶睦家隔音前室",
+        "若叶家的隔音前室",
+        "若叶家隔音前室",
+        "睦家的隔音前室",
+        "睦家隔音前室"
+      ],
+      "content": "若叶睦家 · B1 · 隔音前室：\n楼梯下来先经过这间小前室。一扇厚门通往练习室，另一扇通往卡拉 OK 房。关上门，楼上的脚步声也轻了。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-soundlock"
+      }
+    },
+    {
+      "name": "若叶睦家 · B1 · 楼梯",
+      "keys": [
+        "若叶睦家 · B1 · 楼梯",
+        "若叶睦家的地下楼梯",
+        "若叶睦家地下楼梯",
+        "若叶家的地下楼梯",
+        "若叶家地下楼梯",
+        "睦家的地下楼梯",
+        "睦家地下楼梯"
+      ],
+      "content": "若叶睦家 · B1 · 楼梯：\n扶手一直落到地下，最后一级台阶边亮着一盏小地灯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-stB"
+      }
+    },
+    {
+      "name": "若叶睦家 · B1 · 卡拉 OK 房",
+      "keys": [
+        "若叶睦家 · B1 · 卡拉 OK 房",
+        "若叶睦家的卡拉 OK 房",
+        "若叶睦家卡拉 OK 房",
+        "若叶家的卡拉 OK 房",
+        "若叶家卡拉 OK 房",
+        "睦家的卡拉 OK 房",
+        "睦家卡拉 OK 房",
+        "若叶家的卡拉OK房",
+        "睦家的卡拉OK房",
+        "睦家的KTV",
+        "若叶家的KTV"
+      ],
+      "content": "若叶睦家 · B1 · 卡拉 OK 房：\n长沙发对着歌词屏，两支无线麦克风插在矮桌的充电座上。关上通往隔音前室的门，在沙发上就能点歌。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-karaoke"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 厨房",
+      "keys": [
+        "若叶睦家 · 1F · 厨房",
+        "若叶睦家的厨房",
+        "若叶睦家厨房",
+        "若叶家的厨房",
+        "若叶家厨房",
+        "睦家的厨房",
+        "睦家厨房"
+      ],
+      "content": "若叶睦家 · 1F · 厨房：\n水槽边搁着蔬菜刷，窗台有一只沥水篮，正好装下从阳台摘回来的几根黄瓜。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-kit"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 餐厅",
+      "keys": [
+        "若叶睦家 · 1F · 餐厅",
+        "若叶睦家的餐厅",
+        "若叶睦家餐厅",
+        "若叶家的餐厅",
+        "若叶家餐厅",
+        "睦家的餐厅",
+        "睦家餐厅"
+      ],
+      "content": "若叶睦家 · 1F · 餐厅：\n餐桌上铺着亚麻桌旗，靠厨房的餐椅旁放了个盛碗碟的矮柜。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-dine"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 起居室",
+      "keys": [
+        "若叶睦家 · 1F · 起居室",
+        "若叶睦家的起居室",
+        "若叶睦家起居室",
+        "若叶家的起居室",
+        "若叶家起居室",
+        "睦家的起居室",
+        "睦家起居室"
+      ],
+      "content": "若叶睦家 · 1F · 起居室：\n沿玄关进入起居室，推拉窗外是朝南的阳台。木栏杆下的花箱搭着黄瓜架，几朵小黄花藏在叶子里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 楼梯厅",
+      "keys": [
+        "若叶睦家 · 1F · 楼梯厅",
+        "若叶睦家的楼梯厅",
+        "若叶睦家楼梯厅",
+        "若叶家的楼梯厅",
+        "若叶家楼梯厅",
+        "睦家的楼梯厅",
+        "睦家楼梯厅"
+      ],
+      "content": "若叶睦家 · 1F · 楼梯厅：\n楼梯在这里分向楼上和地下，墙上的小圆灯把两边踏步都照亮了。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-landing"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 楼梯",
+      "keys": [
+        "若叶睦家 · 1F · 楼梯",
+        "若叶睦家的一楼楼梯",
+        "若叶睦家一楼楼梯",
+        "若叶家的一楼楼梯",
+        "若叶家一楼楼梯",
+        "睦家的一楼楼梯",
+        "睦家一楼楼梯"
+      ],
+      "content": "若叶睦家 · 1F · 楼梯：\n木楼梯绕过平台继续向下，往地下室去的那一段铺了防滑条。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-stG"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 玄关",
+      "keys": [
+        "若叶睦家 · 1F · 玄关",
+        "若叶睦家的玄关",
+        "若叶睦家玄关",
+        "若叶家的玄关",
+        "若叶家玄关",
+        "睦家的玄关",
+        "睦家玄关"
+      ],
+      "content": "若叶睦家 · 1F · 玄关：\n玄关一侧摆着窄长的换鞋凳，吉他包背在肩上也能顺利转身。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-entry"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 卫生间",
+      "keys": [
+        "若叶睦家 · 1F · 卫生间",
+        "若叶睦家的卫生间",
+        "若叶睦家卫生间",
+        "若叶家的卫生间",
+        "若叶家卫生间",
+        "睦家的卫生间",
+        "睦家卫生间"
+      ],
+      "content": "若叶睦家 · 1F · 卫生间：\n磨砂小窗底下是洗手盆，一块浅绿的擦手巾搭在木杆上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-wc"
+      }
+    },
+    {
+      "name": "若叶睦家 · 1F · 南向阳台",
+      "keys": [
+        "若叶睦家 · 1F · 南向阳台",
+        "若叶睦家的南向阳台",
+        "若叶睦家南向阳台",
+        "若叶家的南向阳台",
+        "若叶家南向阳台",
+        "睦家的南向阳台",
+        "睦家南向阳台"
+      ],
+      "content": "若叶睦家 · 1F · 南向阳台：\n南面的木栏杆旁排着花箱，黄瓜藤已经攀上竹架。浇水壶就放在推拉门边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-bal"
+      }
+    },
+    {
+      "name": "若叶睦家 · 2F · 主卧",
+      "keys": [
+        "若叶睦家 · 2F · 主卧",
+        "若叶睦家的主卧",
+        "若叶睦家主卧",
+        "若叶家的主卧",
+        "若叶家主卧",
+        "睦家的主卧",
+        "睦家主卧"
+      ],
+      "content": "若叶睦家 · 2F · 主卧：\n两只床头柜分列床边，遮光帘从顶垂到地板，窗前只留了一把扶手椅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-parents"
+      }
+    },
+    {
+      "name": "若叶睦家 · 2F · 洗面浴室",
+      "keys": [
+        "若叶睦家 · 2F · 洗面浴室",
+        "若叶睦家的洗面浴室",
+        "若叶睦家洗面浴室",
+        "若叶家的洗面浴室",
+        "若叶家洗面浴室",
+        "睦家的洗面浴室",
+        "睦家洗面浴室"
+      ],
+      "content": "若叶睦家 · 2F · 洗面浴室：\n浴缸外留了一小片冲洗区，洗面台的镜柜里按层放着毛巾和替换的香皂。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-bath"
+      }
+    },
+    {
+      "name": "若叶睦家 · 2F · 二楼走廊",
+      "keys": [
+        "若叶睦家 · 2F · 二楼走廊",
+        "若叶睦家的二楼走廊",
+        "若叶睦家二楼走廊",
+        "若叶家的二楼走廊",
+        "若叶家二楼走廊",
+        "睦家的二楼走廊",
+        "睦家二楼走廊"
+      ],
+      "content": "若叶睦家 · 2F · 二楼走廊：\n走廊沿卧室门口铺着窄毯，尽头的窗下摆了一盆耐阴的绿植。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-hall2"
+      }
+    },
+    {
+      "name": "若叶睦家 · 2F · 楼梯",
+      "keys": [
+        "若叶睦家 · 2F · 楼梯",
+        "若叶睦家的二楼楼梯",
+        "若叶睦家二楼楼梯",
+        "若叶家的二楼楼梯",
+        "若叶家二楼楼梯",
+        "睦家的二楼楼梯",
+        "睦家二楼楼梯"
+      ],
+      "content": "若叶睦家 · 2F · 楼梯：\n楼上的扶手打磨得很光滑，拐角的平台可以听见楼下开饭时拉椅子的声音。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-st2"
+      }
+    },
+    {
+      "name": "若叶睦家 · 2F · 睦的卧室",
+      "keys": [
+        "若叶睦家 · 2F · 睦的卧室",
+        "若叶睦家的睦的卧室",
+        "若叶睦家睦的卧室",
+        "若叶家的睦的卧室",
+        "若叶家睦的卧室",
+        "睦家的睦的卧室",
+        "睦家睦的卧室",
+        "睦的卧室",
+        "睦的房间"
+      ],
+      "content": "若叶睦家 · 2F · 睦的卧室：\n床边留着放吉他的琴架，窗下书桌上摆着节拍器和一小碟拨片。谱子摊开时刚好占满半张桌。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-mutsumi"
+      }
+    },
+    {
+      "name": "若叶睦家 · 2F · 书房",
+      "keys": [
+        "若叶睦家 · 2F · 书房",
+        "若叶睦家的书房",
+        "若叶睦家书房",
+        "若叶家的书房",
+        "若叶家书房",
+        "睦家的书房",
+        "睦家书房"
+      ],
+      "content": "若叶睦家 · 2F · 书房：\n一整排深木书架围着矮书桌，桌面上放着压住书页的黄铜镇纸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mutsumi-study"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 客厅",
+      "keys": [
+        "千早爱音家 · 1F · 客厅",
+        "千早爱音家的客厅",
+        "千早爱音家客厅",
+        "千早家的客厅",
+        "千早家客厅",
+        "爱音家的客厅",
+        "爱音家客厅"
+      ],
+      "content": "千早爱音家 · 1F · 客厅：\n玄关的全身镜照得到客厅一角。吉他包靠着镜框，换下来的两条背带搭在椅背上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 餐厨",
+      "keys": [
+        "千早爱音家 · 1F · 餐厨",
+        "千早爱音家的餐厨",
+        "千早爱音家餐厨",
+        "千早家的餐厨",
+        "千早家餐厨",
+        "爱音家的餐厨",
+        "爱音家餐厨"
+      ],
+      "content": "千早爱音家 · 1F · 餐厨：\n木餐桌紧挨料理台，电饭锅旁贴着一张家里人随手添写的采购单。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-kitchen"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 内廊",
+      "keys": [
+        "千早爱音家 · 1F · 内廊",
+        "千早爱音家的内廊",
+        "千早爱音家内廊",
+        "千早家的内廊",
+        "千早家内廊",
+        "爱音家的内廊",
+        "爱音家内廊"
+      ],
+      "content": "千早爱音家 · 1F · 内廊：\n走廊的墙钩上挂着购物袋和折伞，从这里能听见客厅电视的声音。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-hall"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 楼梯",
+      "keys": [
+        "千早爱音家 · 1F · 楼梯",
+        "千早爱音家的一楼楼梯",
+        "千早爱音家一楼楼梯",
+        "千早家的一楼楼梯",
+        "千早家一楼楼梯",
+        "爱音家的一楼楼梯",
+        "爱音家一楼楼梯"
+      ],
+      "content": "千早爱音家 · 1F · 楼梯：\n台阶贴着内墙向上转，一楼转角挂着一幅颜色很亮的小版画。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-st1"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 玄关",
+      "keys": [
+        "千早爱音家 · 1F · 玄关",
+        "千早爱音家的玄关",
+        "千早爱音家玄关",
+        "千早家的玄关",
+        "千早家玄关",
+        "爱音家的玄关",
+        "爱音家玄关"
+      ],
+      "content": "千早爱音家 · 1F · 玄关：\n鞋柜旁立着全身镜，镜子能照到客厅一角。靠镜框留了一道刚好放下吉他包的空隙。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-entry"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 卫生间",
+      "keys": [
+        "千早爱音家 · 1F · 卫生间",
+        "千早爱音家的卫生间",
+        "千早爱音家卫生间",
+        "千早家的卫生间",
+        "千早家卫生间",
+        "爱音家的卫生间",
+        "爱音家卫生间"
+      ],
+      "content": "千早爱音家 · 1F · 卫生间：\n浅色小砖铺到洗手盆下，镜子旁的架子上有瓶柑橘味洗手液。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-wc"
+      }
+    },
+    {
+      "name": "千早爱音家 · 1F · 洗面浴室",
+      "keys": [
+        "千早爱音家 · 1F · 洗面浴室",
+        "千早爱音家的洗面浴室",
+        "千早爱音家洗面浴室",
+        "千早家的洗面浴室",
+        "千早家洗面浴室",
+        "爱音家的洗面浴室",
+        "爱音家洗面浴室"
+      ],
+      "content": "千早爱音家 · 1F · 洗面浴室：\n洗衣篮和浴巾架并排放着，镜柜底下腾出一格专门收发圈。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-bath"
+      }
+    },
+    {
+      "name": "千早爱音家 · 2F · 爱音的卧室",
+      "keys": [
+        "千早爱音家 · 2F · 爱音的卧室",
+        "千早爱音家的爱音的卧室",
+        "千早爱音家爱音的卧室",
+        "千早家的爱音的卧室",
+        "千早家爱音的卧室",
+        "爱音家的爱音的卧室",
+        "爱音家爱音的卧室",
+        "爱音的卧室",
+        "爱音的房间"
+      ],
+      "content": "千早爱音家 · 2F · 爱音的卧室：\n全身镜旁的衣架上挂着搭好的上衣，粉色吉他靠在书桌边。补光夹灯既能照琴谱，也能朝镜子转过去。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-anon"
+      }
+    },
+    {
+      "name": "千早爱音家 · 2F · 父母卧室",
+      "keys": [
+        "千早爱音家 · 2F · 父母卧室",
+        "千早爱音家的父母卧室",
+        "千早爱音家父母卧室",
+        "千早家的父母卧室",
+        "千早家父母卧室",
+        "爱音家的父母卧室",
+        "爱音家父母卧室"
+      ],
+      "content": "千早爱音家 · 2F · 父母卧室：\n双人床旁的长柜摆着家庭相片，柜门内侧挂着两套熨好的外套。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-parents"
+      }
+    },
+    {
+      "name": "千早爱音家 · 2F · 二楼走廊",
+      "keys": [
+        "千早爱音家 · 2F · 二楼走廊",
+        "千早爱音家的二楼走廊",
+        "千早爱音家二楼走廊",
+        "千早家的二楼走廊",
+        "千早家二楼走廊",
+        "爱音家的二楼走廊",
+        "爱音家二楼走廊"
+      ],
+      "content": "千早爱音家 · 2F · 二楼走廊：\n二楼的小窗正朝着街边，窗台摆有相框，卧室的门沿走廊分开。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-hall2"
+      }
+    },
+    {
+      "name": "千早爱音家 · 2F · 储物间",
+      "keys": [
+        "千早爱音家 · 2F · 储物间",
+        "千早爱音家的储物间",
+        "千早爱音家储物间",
+        "千早家的储物间",
+        "千早家储物间",
+        "爱音家的储物间",
+        "爱音家储物间"
+      ],
+      "content": "千早爱音家 · 2F · 储物间：\n带盖收纳箱叠了两排，拉杆箱顶上搁着一袋往年换季的围巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-store"
+      }
+    },
+    {
+      "name": "千早爱音家 · 2F · 楼梯",
+      "keys": [
+        "千早爱音家 · 2F · 楼梯",
+        "千早爱音家的二楼楼梯",
+        "千早爱音家二楼楼梯",
+        "千早家的二楼楼梯",
+        "千早家二楼楼梯",
+        "爱音家的二楼楼梯",
+        "爱音家二楼楼梯"
+      ],
+      "content": "千早爱音家 · 2F · 楼梯：\n手拎衣服下楼时，从转角就能瞥见玄关镜子里自己的鞋尖。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-st2"
+      }
+    },
+    {
+      "name": "千早爱音家 · 2F · 楼梯厅",
+      "keys": [
+        "千早爱音家 · 2F · 楼梯厅",
+        "千早爱音家的楼梯厅",
+        "千早爱音家楼梯厅",
+        "千早家的楼梯厅",
+        "千早家楼梯厅",
+        "爱音家的楼梯厅",
+        "爱音家楼梯厅"
+      ],
+      "content": "千早爱音家 · 2F · 楼梯厅：\n楼梯口留了一段能错身的平台，靠墙的小凳常用来暂放要带下楼的东西。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-anon-landing"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 观景露台",
+      "keys": [
+        "长崎素世家 · 1F · 观景露台",
+        "长崎素世家的观景露台",
+        "长崎素世家观景露台",
+        "长崎家的观景露台",
+        "长崎家观景露台",
+        "素世家的观景露台",
+        "素世家观景露台",
+        "长崎家的露台",
+        "素世家的露台"
+      ],
+      "content": "长崎素世家 · 1F · 观景露台：\n落地门外摆着躺椅和一张放得下两杯茶的小桌，越过栏杆可以望见池袋的楼群。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-terrace"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 客餐厅",
+      "keys": [
+        "长崎素世家 · 1F · 客餐厅",
+        "长崎素世家的客餐厅",
+        "长崎素世家客餐厅",
+        "长崎家的客餐厅",
+        "长崎家客餐厅",
+        "素世家的客餐厅",
+        "素世家客餐厅"
+      ],
+      "content": "长崎素世家 · 1F · 客餐厅：\n目白台高层公寓的落地窗外是池袋的天际线，窗内摆着米白色转角沙发。贝斯和低音提琴的琴架在音乐角，原木餐桌靠着开放式料理岛台，扩香瓶旁偶尔压着母亲留下的便签。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 厨房",
+      "keys": [
+        "长崎素世家 · 1F · 厨房",
+        "长崎素世家的厨房",
+        "长崎素世家厨房",
+        "长崎家的厨房",
+        "长崎家厨房",
+        "素世家的厨房",
+        "素世家厨房"
+      ],
+      "content": "长崎素世家 · 1F · 厨房：\n料理岛台朝着餐桌，茶壶和滤网搁在伸手可及的架子上，矮柜里收着伯爵茶罐。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-kitchen"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 梯厅",
+      "keys": [
+        "长崎素世家 · 1F · 梯厅",
+        "长崎素世家的梯厅",
+        "长崎素世家梯厅",
+        "长崎家的梯厅",
+        "长崎家梯厅",
+        "素世家的梯厅",
+        "素世家梯厅"
+      ],
+      "content": "长崎素世家 · 1F · 梯厅：\n木地板从餐桌边一直铺到梯厅，墙上的灯从侧面照着楼梯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-hall"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 楼梯",
+      "keys": [
+        "长崎素世家 · 1F · 楼梯",
+        "长崎素世家的一楼楼梯",
+        "长崎素世家一楼楼梯",
+        "长崎家的一楼楼梯",
+        "长崎家一楼楼梯",
+        "素世家的一楼楼梯",
+        "素世家一楼楼梯"
+      ],
+      "content": "长崎素世家 · 1F · 楼梯：\n从客餐厅沿木阶上楼，转身时还能透过大窗看见露台的小桌。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-st1"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 玄关",
+      "keys": [
+        "长崎素世家 · 1F · 玄关",
+        "长崎素世家的玄关",
+        "长崎素世家玄关",
+        "长崎家的玄关",
+        "长崎家玄关",
+        "素世家的玄关",
+        "素世家玄关"
+      ],
+      "content": "长崎素世家 · 1F · 玄关：\n电梯厅隔在大门外。玄关摆着换鞋凳和伞架，沿短廊走几步就是客餐厅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-foyer"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 洗面间",
+      "keys": [
+        "长崎素世家 · 1F · 洗面间",
+        "长崎素世家的洗面间",
+        "长崎素世家洗面间",
+        "长崎家的洗面间",
+        "长崎家洗面间",
+        "素世家的洗面间",
+        "素世家洗面间"
+      ],
+      "content": "长崎素世家 · 1F · 洗面间：\n浅色石台上留着一面圆镜，客用擦手巾卷好放在藤篮里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-wash"
+      }
+    },
+    {
+      "name": "长崎素世家 · 1F · 卫生间",
+      "keys": [
+        "长崎素世家 · 1F · 卫生间",
+        "长崎素世家的卫生间",
+        "长崎素世家卫生间",
+        "长崎家的卫生间",
+        "长崎家卫生间",
+        "素世家的卫生间",
+        "素世家卫生间"
+      ],
+      "content": "长崎素世家 · 1F · 卫生间：\n小洗手盆下嵌着收纳柜，备用纸卷和一小瓶洗手液分放在两格里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-wc"
+      }
+    },
+    {
+      "name": "长崎素世家 · 2F · 素世的卧室",
+      "keys": [
+        "长崎素世家 · 2F · 素世的卧室",
+        "长崎素世家的素世的卧室",
+        "长崎素世家素世的卧室",
+        "长崎家的素世的卧室",
+        "长崎家素世的卧室",
+        "素世家的素世的卧室",
+        "素世家素世的卧室",
+        "素世的卧室",
+        "素世的房间"
+      ],
+      "content": "长崎素世家 · 2F · 素世的卧室：\n顺着室内楼梯上楼便是素世的房间。书桌靠窗，床边叠着一条薄毯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-bedroom"
+      }
+    },
+    {
+      "name": "长崎素世家 · 2F · 母亲卧室",
+      "keys": [
+        "长崎素世家 · 2F · 母亲卧室",
+        "长崎素世家的母亲卧室",
+        "长崎素世家母亲卧室",
+        "长崎家的母亲卧室",
+        "长崎家母亲卧室",
+        "素世家的母亲卧室",
+        "素世家母亲卧室"
+      ],
+      "content": "长崎素世家 · 2F · 母亲卧室：\n窄长的衣架上挂着通勤外套，床头放着闹钟和读到一半的杂志。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-mother"
+      }
+    },
+    {
+      "name": "长崎素世家 · 2F · 上层走廊",
+      "keys": [
+        "长崎素世家 · 2F · 上层走廊",
+        "长崎素世家的上层走廊",
+        "长崎素世家上层走廊",
+        "长崎家的上层走廊",
+        "长崎家上层走廊",
+        "素世家的上层走廊",
+        "素世家上层走廊"
+      ],
+      "content": "长崎素世家 · 2F · 上层走廊：\n两间卧室的门开向同一段走廊，夜里踢脚线的小灯刚好照亮回房的路。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-hall2"
+      }
+    },
+    {
+      "name": "长崎素世家 · 2F · 浴室",
+      "keys": [
+        "长崎素世家 · 2F · 浴室",
+        "长崎素世家的浴室",
+        "长崎素世家浴室",
+        "长崎家的浴室",
+        "长崎家浴室",
+        "素世家的浴室",
+        "素世家浴室"
+      ],
+      "content": "长崎素世家 · 2F · 浴室：\n深浴缸旁留了坐着冲洗的位置，干燥的壁龛里放着换洗浴巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-bath"
+      }
+    },
+    {
+      "name": "长崎素世家 · 2F · 楼梯",
+      "keys": [
+        "长崎素世家 · 2F · 楼梯",
+        "长崎素世家的二楼楼梯",
+        "长崎素世家二楼楼梯",
+        "长崎家的二楼楼梯",
+        "长崎家二楼楼梯",
+        "素世家的二楼楼梯",
+        "素世家二楼楼梯"
+      ],
+      "content": "长崎素世家 · 2F · 楼梯：\n上层楼梯的木扶手在转角收圆，扶着它往下走便能看见长餐桌。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "soyo-house-st2"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 客厅",
+      "keys": [
+        "甘织家 · 1F · 客厅",
+        "甘织家的客厅",
+        "甘织家客厅",
+        "玲奈子家的客厅",
+        "玲奈子家客厅"
+      ],
+      "content": "甘织家 · 1F · 客厅：\n杂司谷住宅街中充满生活气息的甘织家一户建客厅。沙发前摆着玲奈子常玩的家用主机与电视，餐厅连着母亲美代子下厨的开放式厨房，二楼通向玲奈子与妹妹遥奈各自的房间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 餐厨",
+      "keys": [
+        "甘织家 · 1F · 餐厨",
+        "甘织家的餐厨",
+        "甘织家餐厨",
+        "玲奈子家的餐厨",
+        "玲奈子家餐厨"
+      ],
+      "content": "甘织家 · 1F · 餐厨：\n冰箱门上夹着超市的特价单，饭桌一头靠近灶台，刚出锅的菜传一手就能上桌。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-dining"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 过厅",
+      "keys": [
+        "甘织家 · 1F · 过厅",
+        "甘织家的过厅",
+        "甘织家过厅",
+        "玲奈子家的过厅",
+        "玲奈子家过厅"
+      ],
+      "content": "甘织家 · 1F · 过厅：\n过厅墙上挂着家用日历和留言笔，吃过晚饭的人从这里去洗澡或上楼。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-hall"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 楼梯",
+      "keys": [
+        "甘织家 · 1F · 楼梯",
+        "甘织家的一楼楼梯",
+        "甘织家一楼楼梯",
+        "玲奈子家的一楼楼梯",
+        "玲奈子家一楼楼梯"
+      ],
+      "content": "甘织家 · 1F · 楼梯：\n一楼的台阶边放着个小篮子，一家人随手把要捎上楼的衣服搁在里面。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-st1"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 玄关",
+      "keys": [
+        "甘织家 · 1F · 玄关",
+        "甘织家的玄关",
+        "甘织家玄关",
+        "玲奈子家的玄关",
+        "玲奈子家玄关"
+      ],
+      "content": "甘织家 · 1F · 玄关：\n家人的鞋沿门边排开，遥奈的运动鞋旁空着一块晾球鞋的位置。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-entry"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 卫生间",
+      "keys": [
+        "甘织家 · 1F · 卫生间",
+        "甘织家的卫生间",
+        "甘织家卫生间",
+        "玲奈子家的卫生间",
+        "玲奈子家卫生间"
+      ],
+      "content": "甘织家 · 1F · 卫生间：\n洗手盆边的小竹篮里叠着手巾，门后有清洁用具的挂钩。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-wc"
+      }
+    },
+    {
+      "name": "甘织家 · 1F · 洗面浴室",
+      "keys": [
+        "甘织家 · 1F · 洗面浴室",
+        "甘织家的洗面浴室",
+        "甘织家洗面浴室",
+        "玲奈子家的洗面浴室",
+        "玲奈子家洗面浴室"
+      ],
+      "content": "甘织家 · 1F · 洗面浴室：\n洗衣机旁的网篮常放着运动毛巾，浴室门外铺了一块厚棉脚垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-bath"
+      }
+    },
+    {
+      "name": "甘织家 · 2F · 玲奈子的卧室",
+      "keys": [
+        "甘织家 · 2F · 玲奈子的卧室",
+        "甘织家的玲奈子的卧室",
+        "甘织家玲奈子的卧室",
+        "玲奈子家的玲奈子的卧室",
+        "玲奈子家玲奈子的卧室",
+        "玲奈子的卧室",
+        "玲奈子的房间"
+      ],
+      "content": "甘织家 · 2F · 玲奈子的卧室：\n床头伸手就够得到掌机和充电线，游戏桌边是衣柜，柜门上挂着一件穿软了的运动衫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-renako"
+      }
+    },
+    {
+      "name": "甘织家 · 2F · 遥奈的卧室",
+      "keys": [
+        "甘织家 · 2F · 遥奈的卧室",
+        "甘织家的遥奈的卧室",
+        "甘织家遥奈的卧室",
+        "玲奈子家的遥奈的卧室",
+        "玲奈子家遥奈的卧室",
+        "遥奈的卧室",
+        "遥奈的房间"
+      ],
+      "content": "甘织家 · 2F · 遥奈的卧室：\n羽毛球拍靠墙立在拍袋里，桌边压着备用手胶，床脚空出来的一块地能铺开拉伸垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-haruna"
+      }
+    },
+    {
+      "name": "甘织家 · 2F · 二楼走廊",
+      "keys": [
+        "甘织家 · 2F · 二楼走廊",
+        "甘织家的二楼走廊",
+        "甘织家二楼走廊",
+        "玲奈子家的二楼走廊",
+        "玲奈子家二楼走廊"
+      ],
+      "content": "甘织家 · 2F · 二楼走廊：\n姐妹俩的房门分别开向二楼走廊，楼梯旁的小窗把地板照出一块亮色。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-hall2"
+      }
+    },
+    {
+      "name": "甘织家 · 2F · 楼梯",
+      "keys": [
+        "甘织家 · 2F · 楼梯",
+        "甘织家的二楼楼梯",
+        "甘织家二楼楼梯",
+        "玲奈子家的二楼楼梯",
+        "玲奈子家二楼楼梯"
+      ],
+      "content": "甘织家 · 2F · 楼梯：\n楼梯上端的扶手挂着刚收下来的毛巾，站在转角能听清楼下电视的声音。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-st2"
+      }
+    },
+    {
+      "name": "甘织家 · 2F · 储物间",
+      "keys": [
+        "甘织家 · 2F · 储物间",
+        "甘织家的储物间",
+        "甘织家储物间",
+        "玲奈子家的储物间",
+        "玲奈子家储物间"
+      ],
+      "content": "甘织家 · 2F · 储物间：\n架子上是换季的被子和浴巾，最下面一格留给家里几只大旅行袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-linen"
+      }
+    },
+    {
+      "name": "甘织家 · 2F · 父母卧室",
+      "keys": [
+        "甘织家 · 2F · 父母卧室",
+        "甘织家的父母卧室",
+        "甘织家父母卧室",
+        "玲奈子家的父母卧室",
+        "玲奈子家父母卧室"
+      ],
+      "content": "甘织家 · 2F · 父母卧室：\n双人床靠着素色的墙，窗下的五斗柜上摆着姐妹俩小时候的合照。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "amaori-family-home-parents"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 缘侧",
+      "keys": [
+        "高松家 · 1F · 缘侧",
+        "高松家的缘侧",
+        "高松家缘侧",
+        "灯家的缘侧",
+        "灯家缘侧"
+      ],
+      "content": "高松家 · 1F · 缘侧：\n檐下木板晒得暖和，旁边放着擦拭鞋底泥土的旧布。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-engawa"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 庭院露台",
+      "keys": [
+        "高松家 · 1F · 庭院露台",
+        "高松家的庭院露台",
+        "高松家庭院露台",
+        "灯家的庭院露台",
+        "灯家庭院露台"
+      ],
+      "content": "高松家 · 1F · 庭院露台：\n庭院角落铺着踏石，露台边放着给花盆浇水的小桶。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-deck"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 和室",
+      "keys": [
+        "高松家 · 1F · 和室",
+        "高松家的和室",
+        "高松家和室",
+        "灯家的和室",
+        "灯家和室"
+      ],
+      "content": "高松家 · 1F · 和室：\n方桌下是两只平坐垫，障子门透进来的光落在草席纹路上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-tatami"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 客厅",
+      "keys": [
+        "高松家 · 1F · 客厅",
+        "高松家的客厅",
+        "高松家客厅",
+        "灯家的客厅",
+        "灯家客厅"
+      ],
+      "content": "高松家 · 1F · 客厅：\n矮桌围着一圈坐垫，桌上摊得开一大本图鉴。坐在靠门的一侧，抬头就能看见玄关那盘石头。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 内廊",
+      "keys": [
+        "高松家 · 1F · 内廊",
+        "高松家的内廊",
+        "高松家内廊",
+        "灯家的内廊",
+        "灯家内廊"
+      ],
+      "content": "高松家 · 1F · 内廊：\n内廊的低柜上排着大小不一的玻璃罐，窗前的一只空着等新东西。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-hall"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 餐厨",
+      "keys": [
+        "高松家 · 1F · 餐厨",
+        "高松家的餐厨",
+        "高松家餐厨",
+        "灯家的餐厨",
+        "灯家餐厨"
+      ],
+      "content": "高松家 · 1F · 餐厨：\n备餐台旁有个沥水架，晾干的小玻璃瓶也倒扣在那里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-kit"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 楼梯",
+      "keys": [
+        "高松家 · 1F · 楼梯",
+        "高松家的一楼楼梯",
+        "高松家一楼楼梯",
+        "灯家的一楼楼梯",
+        "灯家一楼楼梯"
+      ],
+      "content": "高松家 · 1F · 楼梯：\n楼梯墙上钉着一排小相框，照片里看得见不同季节的河岸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-st1"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 玄关",
+      "keys": [
+        "高松家 · 1F · 玄关",
+        "高松家的玄关",
+        "高松家玄关",
+        "灯家的玄关",
+        "灯家玄关"
+      ],
+      "content": "高松家 · 1F · 玄关：\n鞋柜上的浅木盘里，几颗捡来的石头按大小排成半圈，盘沿还留着位置。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-entry"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 洗面室",
+      "keys": [
+        "高松家 · 1F · 洗面室",
+        "高松家的洗面室",
+        "高松家洗面室",
+        "灯家的洗面室",
+        "灯家洗面室"
+      ],
+      "content": "高松家 · 1F · 洗面室：\n洗面盆旁有一把软毛刷，拿回来沾泥的石头可以在水下慢慢刷干净。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-wash"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 卫生间",
+      "keys": [
+        "高松家 · 1F · 卫生间",
+        "高松家的卫生间",
+        "高松家卫生间",
+        "灯家的卫生间",
+        "灯家卫生间"
+      ],
+      "content": "高松家 · 1F · 卫生间：\n白瓷盆旁用小夹子挂着棉手巾，窗台上放了块光滑的灰石。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-wc"
+      }
+    },
+    {
+      "name": "高松家 · 1F · 浴室",
+      "keys": [
+        "高松家 · 1F · 浴室",
+        "高松家的浴室",
+        "高松家浴室",
+        "灯家的浴室",
+        "灯家浴室"
+      ],
+      "content": "高松家 · 1F · 浴室：\n浴缸盖合起时能放毛巾，窗上贴着柔光膜，白天也很亮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-bath"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 父母卧室",
+      "keys": [
+        "高松家 · 2F · 父母卧室",
+        "高松家的父母卧室",
+        "高松家父母卧室",
+        "灯家的父母卧室",
+        "灯家父母卧室"
+      ],
+      "content": "高松家 · 2F · 父母卧室：\n床头的浅木柜里收着家庭相册，床尾有一只放换洗床单的编织筐。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-bed1"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 书房",
+      "keys": [
+        "高松家 · 2F · 书房",
+        "高松家的书房",
+        "高松家书房",
+        "灯家的书房",
+        "灯家书房"
+      ],
+      "content": "高松家 · 2F · 书房：\n木书桌旁分格放着图鉴和地图，最宽的一格刚好能摊开一本大画册。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-study"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 阳台",
+      "keys": [
+        "高松家 · 2F · 阳台",
+        "高松家的阳台",
+        "高松家阳台",
+        "灯家的阳台",
+        "灯家阳台"
+      ],
+      "content": "高松家 · 2F · 阳台：\n晾衣杆边夹着两排衣夹，栏杆下面的角落能藏住晒着的小花盆。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-bal"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 二楼走廊",
+      "keys": [
+        "高松家 · 2F · 二楼走廊",
+        "高松家的二楼走廊",
+        "高松家二楼走廊",
+        "灯家的二楼走廊",
+        "灯家二楼走廊"
+      ],
+      "content": "高松家 · 2F · 二楼走廊：\n楼上的墙面贴着一张星图，几扇房门之间留着坐下来翻书的小凳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-hall2"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 楼梯",
+      "keys": [
+        "高松家 · 2F · 楼梯",
+        "高松家的二楼楼梯",
+        "高松家二楼楼梯",
+        "灯家的二楼楼梯",
+        "灯家二楼楼梯"
+      ],
+      "content": "高松家 · 2F · 楼梯：\n二楼转角开着高窗，傍晚的光会斜斜落到下面几级踏板上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-st2"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 梯厅",
+      "keys": [
+        "高松家 · 2F · 梯厅",
+        "高松家的梯厅",
+        "高松家梯厅",
+        "灯家的梯厅",
+        "灯家梯厅"
+      ],
+      "content": "高松家 · 2F · 梯厅：\n楼梯平台的窗沿有一小盘落叶，薄薄的两片夹在透明片中间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-landing"
+      }
+    },
+    {
+      "name": "高松家 · 2F · 灯的卧室",
+      "keys": [
+        "高松家 · 2F · 灯的卧室",
+        "高松家的灯的卧室",
+        "高松家灯的卧室",
+        "灯家的灯的卧室",
+        "灯家灯的卧室",
+        "灯的卧室",
+        "灯的房间"
+      ],
+      "content": "高松家 · 2F · 灯的卧室：\n收藏罐和小盒子排在搁板上。书桌上摊着花封面的笔记本，纸页间夹了一片压平的叶子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-tomori-bed2"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 过厅",
+      "keys": [
+        "椎名家 · 1F · 过厅",
+        "椎名家的过厅",
+        "椎名家过厅",
+        "立希家的过厅",
+        "立希家过厅"
+      ],
+      "content": "椎名家 · 1F · 过厅：\n过厅靠墙放着矮柜，柜面的小托盘专门收钥匙和耳塞。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-hall"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 客厅",
+      "keys": [
+        "椎名家 · 1F · 客厅",
+        "椎名家的客厅",
+        "椎名家客厅",
+        "立希家的客厅",
+        "立希家客厅"
+      ],
+      "content": "椎名家 · 1F · 客厅：\n河边公寓的窗子装着厚窗帘。靠窗的矮桌旁放着架在橡胶垫上的练习鼓垫，鼓棒收在布袋里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 餐厨",
+      "keys": [
+        "椎名家 · 1F · 餐厨",
+        "椎名家的餐厨",
+        "椎名家餐厨",
+        "立希家的餐厨",
+        "立希家餐厨"
+      ],
+      "content": "椎名家 · 1F · 餐厨：\n餐桌旁有一排马克杯，水壶烧开时，从隔壁的练习鼓垫旁也能听见。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-kit"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 楼梯",
+      "keys": [
+        "椎名家 · 1F · 楼梯",
+        "椎名家的一楼楼梯",
+        "椎名家一楼楼梯",
+        "立希家的一楼楼梯",
+        "立希家一楼楼梯"
+      ],
+      "content": "椎名家 · 1F · 楼梯：\n楼梯口贴着窄毡垫，穿袜子下楼时脚步声很轻。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-st1"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 洗面间",
+      "keys": [
+        "椎名家 · 1F · 洗面间",
+        "椎名家的洗面间",
+        "椎名家洗面间",
+        "立希家的洗面间",
+        "立希家洗面间"
+      ],
+      "content": "椎名家 · 1F · 洗面间：\n台盆边挂着两条颜色不同的毛巾，水龙头旁放着护手霜。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-wash"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 浴室",
+      "keys": [
+        "椎名家 · 1F · 浴室",
+        "椎名家的浴室",
+        "椎名家浴室",
+        "立希家的浴室",
+        "立希家浴室"
+      ],
+      "content": "椎名家 · 1F · 浴室：\n浴室里有深浴缸和冲洗凳，门边挂着一条卷起来的防滑垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-bath"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 玄关",
+      "keys": [
+        "椎名家 · 1F · 玄关",
+        "椎名家的玄关",
+        "椎名家玄关",
+        "立希家的玄关",
+        "立希家玄关"
+      ],
+      "content": "椎名家 · 1F · 玄关：\n玄关墙边支着长柄伞，换鞋凳下面塞着一双排练时穿的球鞋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-entry"
+      }
+    },
+    {
+      "name": "椎名家 · 1F · 卫生间",
+      "keys": [
+        "椎名家 · 1F · 卫生间",
+        "椎名家的卫生间",
+        "椎名家卫生间",
+        "立希家的卫生间",
+        "立希家卫生间"
+      ],
+      "content": "椎名家 · 1F · 卫生间：\n小窗外能听见沿河街道的动静，窗台内侧放着一瓶洗手液。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-wc"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 楼梯厅",
+      "keys": [
+        "椎名家 · 2F · 楼梯厅",
+        "椎名家的楼梯厅",
+        "椎名家楼梯厅",
+        "立希家的楼梯厅",
+        "立希家楼梯厅"
+      ],
+      "content": "椎名家 · 2F · 楼梯厅：\n楼梯一上来就是卧室层，靠墙的置物架只到腰高，留足了过路的位置。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-hall2"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 立希的卧室",
+      "keys": [
+        "椎名家 · 2F · 立希的卧室",
+        "椎名家的立希的卧室",
+        "椎名家立希的卧室",
+        "立希家的立希的卧室",
+        "立希家立希的卧室",
+        "立希的卧室",
+        "立希的房间"
+      ],
+      "content": "椎名家 · 2F · 立希的卧室：\n编曲电脑旁摊着写到一半的鼓谱，监听耳机挂在桌边，脚下的练习踏板踩得发亮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-bed1"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 真希的卧室",
+      "keys": [
+        "椎名家 · 2F · 真希的卧室",
+        "椎名家的真希的卧室",
+        "椎名家真希的卧室",
+        "立希家的真希的卧室",
+        "立希家真希的卧室",
+        "真希的卧室",
+        "真希的房间"
+      ],
+      "content": "椎名家 · 2F · 真希的卧室：\n真希的房门离楼梯很近，书柜里摆着往年的节目册，桌灯夹在架子边沿。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-bed2"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 楼梯",
+      "keys": [
+        "椎名家 · 2F · 楼梯",
+        "椎名家的二楼楼梯",
+        "椎名家二楼楼梯",
+        "立希家的二楼楼梯",
+        "立希家二楼楼梯"
+      ],
+      "content": "椎名家 · 2F · 楼梯：\n二楼扶手外绕了一圈软绳，拎着东西经过也容易扶稳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-st2"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 父母卧室",
+      "keys": [
+        "椎名家 · 2F · 父母卧室",
+        "椎名家的父母卧室",
+        "椎名家父母卧室",
+        "立希家的父母卧室",
+        "立希家父母卧室"
+      ],
+      "content": "椎名家 · 2F · 父母卧室：\n双人床两侧各放一只阅读灯，窗帘合上后能隔开河岸路灯的亮光。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-bed3"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 储物间",
+      "keys": [
+        "椎名家 · 2F · 储物间",
+        "椎名家的储物间",
+        "椎名家储物间",
+        "立希家的储物间",
+        "立希家储物间"
+      ],
+      "content": "椎名家 · 2F · 储物间：\n备用支架和折叠椅靠墙立着，贴了标签的盒子装着各类接头。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-store"
+      }
+    },
+    {
+      "name": "椎名家 · 2F · 阳台",
+      "keys": [
+        "椎名家 · 2F · 阳台",
+        "椎名家的阳台",
+        "椎名家阳台",
+        "立希家的阳台",
+        "立希家阳台"
+      ],
+      "content": "椎名家 · 2F · 阳台：\n栏杆朝着河边，内侧架着晾毛巾的矮杆，风大时用夹子固定。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-taki-bal"
+      }
+    },
+    {
+      "name": "要家 · 1F · 缘侧",
+      "keys": [
+        "要家 · 1F · 缘侧",
+        "要家的缘侧",
+        "要家缘侧",
+        "乐奈家的缘侧",
+        "乐奈家缘侧"
+      ],
+      "content": "要家 · 1F · 缘侧：\n木缘侧刚好够两个人并排坐，琴袋靠在檐柱的阴影里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-engawa"
+      }
+    },
+    {
+      "name": "要家 · 1F · 庭院露台",
+      "keys": [
+        "要家 · 1F · 庭院露台",
+        "要家的庭院露台",
+        "要家庭院露台",
+        "乐奈家的庭院露台",
+        "乐奈家庭院露台"
+      ],
+      "content": "要家 · 1F · 庭院露台：\n石板围着一小块庭土，露台边缘有一道被鞋底磨光的木沿。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-deck"
+      }
+    },
+    {
+      "name": "要家 · 1F · 和室",
+      "keys": [
+        "要家 · 1F · 和室",
+        "要家的和室",
+        "要家和室",
+        "乐奈家的和室",
+        "乐奈家和室"
+      ],
+      "content": "要家 · 1F · 和室：\n和室里只有矮桌和坐垫，把桌子挪开就能坐在席上给吉他换弦。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-tatami"
+      }
+    },
+    {
+      "name": "要家 · 1F · 客厅",
+      "keys": [
+        "要家 · 1F · 客厅",
+        "要家的客厅",
+        "要家客厅",
+        "乐奈家的客厅",
+        "乐奈家客厅"
+      ],
+      "content": "要家 · 1F · 客厅：\n木地板在檐廊边低下一级，能坐着系鞋。墙边给吉他留了一小块背阴的地方。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana"
+      }
+    },
+    {
+      "name": "要家 · 1F · 内廊",
+      "keys": [
+        "要家 · 1F · 内廊",
+        "要家的内廊",
+        "要家内廊",
+        "乐奈家的内廊",
+        "乐奈家内廊"
+      ],
+      "content": "要家 · 1F · 内廊：\n窄廊沿墙钉着几个挂钩，外套和琴袋各占一处。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-hall"
+      }
+    },
+    {
+      "name": "要家 · 1F · 餐厨",
+      "keys": [
+        "要家 · 1F · 餐厨",
+        "要家的餐厨",
+        "要家餐厨",
+        "乐奈家的餐厨",
+        "乐奈家餐厨"
+      ],
+      "content": "要家 · 1F · 餐厨：\n餐桌旁的小冰箱上搁着甜品碟，浅抽屉里总能找到一把长柄勺。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-kit"
+      }
+    },
+    {
+      "name": "要家 · 1F · 楼梯",
+      "keys": [
+        "要家 · 1F · 楼梯",
+        "要家的一楼楼梯",
+        "要家一楼楼梯",
+        "乐奈家的一楼楼梯",
+        "乐奈家一楼楼梯"
+      ],
+      "content": "要家 · 1F · 楼梯：\n木阶靠墙的一边颜色更深，常用的那段扶手已经磨亮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-st1"
+      }
+    },
+    {
+      "name": "要家 · 1F · 玄关",
+      "keys": [
+        "要家 · 1F · 玄关",
+        "要家的玄关",
+        "要家玄关",
+        "乐奈家的玄关",
+        "乐奈家玄关"
+      ],
+      "content": "要家 · 1F · 玄关：\n旧木鞋柜旁留着放琴盒的空地，门边有把扫去砂土的小笤帚。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-entry"
+      }
+    },
+    {
+      "name": "要家 · 1F · 洗面室",
+      "keys": [
+        "要家 · 1F · 洗面室",
+        "要家的洗面室",
+        "要家洗面室",
+        "乐奈家的洗面室",
+        "乐奈家洗面室"
+      ],
+      "content": "要家 · 1F · 洗面室：\n搪瓷杯和折好的手帕放在旧洗面台上，水龙头擦得发亮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-wash"
+      }
+    },
+    {
+      "name": "要家 · 1F · 卫生间",
+      "keys": [
+        "要家 · 1F · 卫生间",
+        "要家的卫生间",
+        "要家卫生间",
+        "乐奈家的卫生间",
+        "乐奈家卫生间"
+      ],
+      "content": "要家 · 1F · 卫生间：\n门后挂着一把小刷子，窄窗把院子里的绿光映到白砖上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-wc"
+      }
+    },
+    {
+      "name": "要家 · 1F · 浴室",
+      "keys": [
+        "要家 · 1F · 浴室",
+        "要家的浴室",
+        "要家浴室",
+        "乐奈家的浴室",
+        "乐奈家浴室"
+      ],
+      "content": "要家 · 1F · 浴室：\n方形浴缸旁摆着木凳和水桶，毛巾搭在门外的竹杆上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-bath"
+      }
+    },
+    {
+      "name": "要家 · 2F · 主卧",
+      "keys": [
+        "要家 · 2F · 主卧",
+        "要家的主卧",
+        "要家主卧",
+        "乐奈家的主卧",
+        "乐奈家主卧"
+      ],
+      "content": "要家 · 2F · 主卧：\n厚被和薄被分别收在壁橱两侧，床头小柜上有只老式台钟。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-bed1"
+      }
+    },
+    {
+      "name": "要家 · 2F · 琴谱间",
+      "keys": [
+        "要家 · 2F · 琴谱间",
+        "要家的琴谱间",
+        "要家琴谱间",
+        "乐奈家的琴谱间",
+        "乐奈家琴谱间"
+      ],
+      "content": "要家 · 2F · 琴谱间：\n琴谱间的木架按尺寸排着谱夹，最低的一层塞着旧演出的节目单。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-study"
+      }
+    },
+    {
+      "name": "要家 · 2F · 阳台",
+      "keys": [
+        "要家 · 2F · 阳台",
+        "要家的阳台",
+        "要家阳台",
+        "乐奈家的阳台",
+        "乐奈家阳台"
+      ],
+      "content": "要家 · 2F · 阳台：\n檐下晾着薄毯，探身能看见小院的石板路。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-bal"
+      }
+    },
+    {
+      "name": "要家 · 2F · 二楼走廊",
+      "keys": [
+        "要家 · 2F · 二楼走廊",
+        "要家的二楼走廊",
+        "要家二楼走廊",
+        "乐奈家的二楼走廊",
+        "乐奈家二楼走廊"
+      ],
+      "content": "要家 · 2F · 二楼走廊：\n楼上的窄廊铺着木条地板，脚步声到了琴谱间门口会变轻。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-hall2"
+      }
+    },
+    {
+      "name": "要家 · 2F · 楼梯",
+      "keys": [
+        "要家 · 2F · 楼梯",
+        "要家的二楼楼梯",
+        "要家二楼楼梯",
+        "乐奈家的二楼楼梯",
+        "乐奈家二楼楼梯"
+      ],
+      "content": "要家 · 2F · 楼梯：\n上层楼梯的转角留了一块宽踏步，抱着琴盒也能慢慢转过去。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-st2"
+      }
+    },
+    {
+      "name": "要家 · 2F · 梯厅",
+      "keys": [
+        "要家 · 2F · 梯厅",
+        "要家的梯厅",
+        "要家梯厅",
+        "乐奈家的梯厅",
+        "乐奈家梯厅"
+      ],
+      "content": "要家 · 2F · 梯厅：\n梯厅的窗边摆了张低凳，午后的光正好落在凳面上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-landing"
+      }
+    },
+    {
+      "name": "要家 · 2F · 乐奈的卧室",
+      "keys": [
+        "要家 · 2F · 乐奈的卧室",
+        "要家的乐奈的卧室",
+        "要家乐奈的卧室",
+        "乐奈家的乐奈的卧室",
+        "乐奈家乐奈的卧室",
+        "乐奈的卧室",
+        "乐奈的房间"
+      ],
+      "content": "要家 · 2F · 乐奈的卧室：\n吉他和掀开盖子的琴盒占了床边一角，拨片收在窗台上的空糖盒里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-rana-bed2"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 内廊",
+      "keys": [
+        "初华的公寓 · 1F · 内廊",
+        "初华的公寓的内廊",
+        "初华的公寓内廊",
+        "初华家的内廊",
+        "初华家内廊"
+      ],
+      "content": "初华的公寓 · 1F · 内廊：\n窄廊墙上有三只木挂钩，空出来的那只刚好能挂琴袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-hall"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 起居室",
+      "keys": [
+        "初华的公寓 · 1F · 起居室",
+        "初华的公寓的起居室",
+        "初华的公寓起居室",
+        "初华家的起居室",
+        "初华家起居室"
+      ],
+      "content": "初华的公寓 · 1F · 起居室：\n靠窗的折叠谱架旁放着一把木吉他。帘子拉开一半，坐在矮凳上就能望见楼顶上方的一方天空。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 厨房",
+      "keys": [
+        "初华的公寓 · 1F · 厨房",
+        "初华的公寓的厨房",
+        "初华的公寓厨房",
+        "初华家的厨房",
+        "初华家厨房"
+      ],
+      "content": "初华的公寓 · 1F · 厨房：\n水槽旁摆着一人份的小锅和碗架，折叠沥水板平时竖在墙边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-kit"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 楼梯",
+      "keys": [
+        "初华的公寓 · 1F · 楼梯",
+        "初华的公寓的一楼楼梯",
+        "初华的公寓一楼楼梯",
+        "初华家的一楼楼梯",
+        "初华家一楼楼梯"
+      ],
+      "content": "初华的公寓 · 1F · 楼梯：\n通往阁楼的楼梯紧靠起居室，第一阶旁留着插音箱的插座。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-st1"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 洗面浴室",
+      "keys": [
+        "初华的公寓 · 1F · 洗面浴室",
+        "初华的公寓的洗面浴室",
+        "初华的公寓洗面浴室",
+        "初华家的洗面浴室",
+        "初华家洗面浴室"
+      ],
+      "content": "初华的公寓 · 1F · 洗面浴室：\n洗面台和浴缸收在同一间里，镜柜下摆着几瓶旅行装洗发水。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-bath"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 卫生间",
+      "keys": [
+        "初华的公寓 · 1F · 卫生间",
+        "初华的公寓的卫生间",
+        "初华的公寓卫生间",
+        "初华家的卫生间",
+        "初华家卫生间"
+      ],
+      "content": "初华的公寓 · 1F · 卫生间：\n浅色小砖铺到盥洗盆下，壁龛里放着一盆耐阴的小草。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-wc"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 玄关",
+      "keys": [
+        "初华的公寓 · 1F · 玄关",
+        "初华的公寓的玄关",
+        "初华的公寓玄关",
+        "初华家的玄关",
+        "初华家玄关"
+      ],
+      "content": "初华的公寓 · 1F · 玄关：\n门内有个浅鞋架，顶上放着钥匙碟和拆过的几封信。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-entry"
+      }
+    },
+    {
+      "name": "初华的公寓 · 1F · 储物间",
+      "keys": [
+        "初华的公寓 · 1F · 储物间",
+        "初华的公寓的储物间",
+        "初华的公寓储物间",
+        "初华家的储物间",
+        "初华家储物间"
+      ],
+      "content": "初华的公寓 · 1F · 储物间：\n行李箱并排靠在墙边，备用谱架折起来靠在旁边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-store"
+      }
+    },
+    {
+      "name": "初华的公寓 · L · 阁楼平台",
+      "keys": [
+        "初华的公寓 · L · 阁楼平台",
+        "初华的公寓的阁楼平台",
+        "初华的公寓阁楼平台",
+        "初华家的阁楼平台",
+        "初华家阁楼平台"
+      ],
+      "content": "初华的公寓 · L · 阁楼平台：\n阁楼平台的栏杆朝着挑空的起居室，往下看能看见木吉他。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-landing"
+      }
+    },
+    {
+      "name": "初华的公寓 · L · 睡眠阁楼",
+      "keys": [
+        "初华的公寓 · L · 睡眠阁楼",
+        "初华的公寓的睡眠阁楼",
+        "初华的公寓睡眠阁楼",
+        "初华家的睡眠阁楼",
+        "初华家睡眠阁楼"
+      ],
+      "content": "初华的公寓 · L · 睡眠阁楼：\n斜顶下铺着寝具，床头灯照着一本摊开的歌词本，躺下来刚好够到开关。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-loft"
+      }
+    },
+    {
+      "name": "初华的公寓 · L · 楼梯",
+      "keys": [
+        "初华的公寓 · L · 楼梯",
+        "初华的公寓的阁楼楼梯",
+        "初华的公寓阁楼楼梯",
+        "初华家的阁楼楼梯",
+        "初华家阁楼楼梯"
+      ],
+      "content": "初华的公寓 · L · 楼梯：\n阁楼口的最后几级木阶很窄，扶手一直延伸到平台内侧。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-uika-st2"
+      }
+    },
+    {
+      "name": "海铃的公寓 · 1F · 阳台",
+      "keys": [
+        "海铃的公寓 · 1F · 阳台",
+        "海铃的公寓的阳台",
+        "海铃的公寓阳台",
+        "海铃家的阳台",
+        "海铃家阳台"
+      ],
+      "content": "海铃的公寓 · 1F · 阳台：\n晾衣架收在栏杆内侧，角落留着晾晒琴包防雨罩的小夹子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-umiri-bal"
+      }
+    },
+    {
+      "name": "海铃的公寓 · 1F · 起居兼卧室",
+      "keys": [
+        "海铃的公寓 · 1F · 起居兼卧室",
+        "海铃的公寓的起居兼卧室",
+        "海铃的公寓起居兼卧室",
+        "海铃家的起居兼卧室",
+        "海铃家起居兼卧室"
+      ],
+      "content": "海铃的公寓 · 1F · 起居兼卧室：\n玄关到房间留出了一条能背着琴包通过的窄道。墙边的贝斯架旁码着备用弦和收好的导线。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-umiri"
+      }
+    },
+    {
+      "name": "海铃的公寓 · 1F · 浴室",
+      "keys": [
+        "海铃的公寓 · 1F · 浴室",
+        "海铃的公寓的浴室",
+        "海铃的公寓浴室",
+        "海铃家的浴室",
+        "海铃家浴室"
+      ],
+      "content": "海铃的公寓 · 1F · 浴室：\n浴缸上方搭了一条毛巾杆，洗漱品都装在能拎走的小篮子里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-umiri-bath"
+      }
+    },
+    {
+      "name": "海铃的公寓 · 1F · 卫生间",
+      "keys": [
+        "海铃的公寓 · 1F · 卫生间",
+        "海铃的公寓的卫生间",
+        "海铃的公寓卫生间",
+        "海铃家的卫生间",
+        "海铃家卫生间"
+      ],
+      "content": "海铃的公寓 · 1F · 卫生间：\n镜下的窄架只放洗手液和备用手巾，台面留得很干净。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-umiri-wc"
+      }
+    },
+    {
+      "name": "海铃的公寓 · 1F · 厨房",
+      "keys": [
+        "海铃的公寓 · 1F · 厨房",
+        "海铃的公寓的厨房",
+        "海铃的公寓厨房",
+        "海铃家的厨房",
+        "海铃家厨房"
+      ],
+      "content": "海铃的公寓 · 1F · 厨房：\n小灶旁挂着一把奶锅，抽屉里横放着几双筷子和便当盒盖。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-umiri-kit"
+      }
+    },
+    {
+      "name": "海铃的公寓 · 1F · 玄关",
+      "keys": [
+        "海铃的公寓 · 1F · 玄关",
+        "海铃的公寓的玄关",
+        "海铃的公寓玄关",
+        "海铃家的玄关",
+        "海铃家玄关"
+      ],
+      "content": "海铃的公寓 · 1F · 玄关：\n鞋柜靠边收窄，背着贝斯进门也能直接走到琴架前，门旁备着折伞。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-umiri-entry"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 阳台",
+      "keys": [
+        "若麦的公寓 · 1F · 阳台",
+        "若麦的公寓的阳台",
+        "若麦的公寓阳台",
+        "若麦家的阳台",
+        "若麦家阳台"
+      ],
+      "content": "若麦的公寓 · 1F · 阳台：\n半透明遮帘挡住一侧视线，晾衣架上夹着洗过的化妆刷套。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-bal"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 客餐厅",
+      "keys": [
+        "若麦的公寓 · 1F · 客餐厅",
+        "若麦的公寓的客餐厅",
+        "若麦的公寓客餐厅",
+        "若麦家的客餐厅",
+        "若麦家客餐厅"
+      ],
+      "content": "若麦的公寓 · 1F · 客餐厅：\n梳妆台旁支着可折叠的补光灯。转开镜子就是饭桌，回家吃饭时可以把脚架收到柜子旁。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 若麦的卧室",
+      "keys": [
+        "若麦的公寓 · 1F · 若麦的卧室",
+        "若麦的公寓的若麦的卧室",
+        "若麦的公寓若麦的卧室",
+        "若麦家的若麦的卧室",
+        "若麦家若麦的卧室",
+        "若麦的卧室",
+        "若麦的房间"
+      ],
+      "content": "若麦的公寓 · 1F · 若麦的卧室：\n床头留着给手机充电的线，衣柜门内挂着几套已经配好的出门衣服。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-bed1"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 厨房",
+      "keys": [
+        "若麦的公寓 · 1F · 厨房",
+        "若麦的公寓的厨房",
+        "若麦的公寓厨房",
+        "若麦家的厨房",
+        "若麦家厨房"
+      ],
+      "content": "若麦的公寓 · 1F · 厨房：\n冷水壶和几个透明杯子放在操作台上，杯沿旁贴着一张购物清单。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-kit"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 过厅",
+      "keys": [
+        "若麦的公寓 · 1F · 过厅",
+        "若麦的公寓的过厅",
+        "若麦的公寓过厅",
+        "若麦家的过厅",
+        "若麦家过厅"
+      ],
+      "content": "若麦的公寓 · 1F · 过厅：\n过厅的矮柜里收着备用电池，最上层的抽屉一拉就能拿到。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-hall"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 洗面浴室",
+      "keys": [
+        "若麦的公寓 · 1F · 洗面浴室",
+        "若麦的公寓的洗面浴室",
+        "若麦的公寓洗面浴室",
+        "若麦家的洗面浴室",
+        "若麦家洗面浴室"
+      ],
+      "content": "若麦的公寓 · 1F · 洗面浴室：\n台盆旁有洗刷子的硅胶垫，镜柜底下夹着一条束发带。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-bath"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 卫生间",
+      "keys": [
+        "若麦的公寓 · 1F · 卫生间",
+        "若麦的公寓的卫生间",
+        "若麦的公寓卫生间",
+        "若麦家的卫生间",
+        "若麦家卫生间"
+      ],
+      "content": "若麦的公寓 · 1F · 卫生间：\n暖色小灯照着圆镜，洗手液旁放了一包补妆用的纸巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-wc"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 玄关",
+      "keys": [
+        "若麦的公寓 · 1F · 玄关",
+        "若麦的公寓的玄关",
+        "若麦的公寓玄关",
+        "若麦家的玄关",
+        "若麦家玄关"
+      ],
+      "content": "若麦的公寓 · 1F · 玄关：\n门旁放着能坐着换靴子的矮凳，挂钩上搭了一只外出拍摄的托特包。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-entry"
+      }
+    },
+    {
+      "name": "若麦的公寓 · 1F · 化妆拍摄间",
+      "keys": [
+        "若麦的公寓 · 1F · 化妆拍摄间",
+        "若麦的公寓的化妆拍摄间",
+        "若麦的公寓化妆拍摄间",
+        "若麦家的化妆拍摄间",
+        "若麦家化妆拍摄间"
+      ],
+      "content": "若麦的公寓 · 1F · 化妆拍摄间：\n化妆镜对着一面素色墙，补光脚架沿地上的小标记展开，伸手就够得到刷筒和点录制的手机。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nyamu-bed2"
+      }
+    },
+    {
+      "name": "麻里奈的公寓 · 1F · 阳台",
+      "keys": [
+        "麻里奈的公寓 · 1F · 阳台",
+        "麻里奈的公寓的阳台",
+        "麻里奈的公寓阳台"
+      ],
+      "content": "麻里奈的公寓 · 1F · 阳台：\n栏杆内侧晾着深色工作围裙，角落的小凳可以坐着歇脚。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-marina-bal"
+      }
+    },
+    {
+      "name": "麻里奈的公寓 · 1F · 起居兼卧室",
+      "keys": [
+        "麻里奈的公寓 · 1F · 起居兼卧室",
+        "麻里奈的公寓的起居兼卧室",
+        "麻里奈的公寓起居兼卧室"
+      ],
+      "content": "麻里奈的公寓 · 1F · 起居兼卧室：\n小厨房门边的杯架上倒扣着两只厚瓷杯。餐桌正好容得下笔记本和一份迟来的晚饭。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-marina"
+      }
+    },
+    {
+      "name": "麻里奈的公寓 · 1F · 浴室",
+      "keys": [
+        "麻里奈的公寓 · 1F · 浴室",
+        "麻里奈的公寓的浴室",
+        "麻里奈的公寓浴室"
+      ],
+      "content": "麻里奈的公寓 · 1F · 浴室：\n镜柜里备着发夹和卸妆棉，浴缸沿上有一只防水时钟。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-marina-bath"
+      }
+    },
+    {
+      "name": "麻里奈的公寓 · 1F · 卫生间",
+      "keys": [
+        "麻里奈的公寓 · 1F · 卫生间",
+        "麻里奈的公寓的卫生间",
+        "麻里奈的公寓卫生间"
+      ],
+      "content": "麻里奈的公寓 · 1F · 卫生间：\n门边的架子上整齐叠着手巾，墙上挂了一张小小的月历。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-marina-wc"
+      }
+    },
+    {
+      "name": "麻里奈的公寓 · 1F · 厨房",
+      "keys": [
+        "麻里奈的公寓 · 1F · 厨房",
+        "麻里奈的公寓的厨房",
+        "麻里奈的公寓厨房"
+      ],
+      "content": "麻里奈的公寓 · 1F · 厨房：\n倒扣的厚瓷杯收在木杯架上，小灶旁留着一罐方便夜里冲的茶。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-marina-kit"
+      }
+    },
+    {
+      "name": "麻里奈的公寓 · 1F · 玄关",
+      "keys": [
+        "麻里奈的公寓 · 1F · 玄关",
+        "麻里奈的公寓的玄关",
+        "麻里奈的公寓玄关"
+      ],
+      "content": "麻里奈的公寓 · 1F · 玄关：\n换鞋处夹着一把透明雨伞，鞋柜抽屉里有备用钥匙圈和记号笔。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-marina-entry"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 庭院回廊",
+      "keys": [
+        "丰川家宅邸 · 1F · 庭院回廊",
+        "丰川家宅邸的庭院回廊",
+        "丰川家宅邸庭院回廊",
+        "丰川宅邸的庭院回廊",
+        "丰川宅邸庭院回廊"
+      ],
+      "content": "丰川家宅邸 · 1F · 庭院回廊：\n回廊沿内庭折过去，玻璃门边有一块专放庭院便鞋的石板。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-hall"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 内庭",
+      "keys": [
+        "丰川家宅邸 · 1F · 内庭",
+        "丰川家宅邸的内庭",
+        "丰川家宅邸内庭",
+        "丰川宅邸的内庭",
+        "丰川宅邸内庭"
+      ],
+      "content": "丰川家宅邸 · 1F · 内庭：\n碎石路绕过一株枫树，雨水顺着石灯旁浅浅的沟槽流走。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-garden"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 钢琴会客厅",
+      "keys": [
+        "丰川家宅邸 · 1F · 钢琴会客厅",
+        "丰川家宅邸的钢琴会客厅",
+        "丰川家宅邸钢琴会客厅",
+        "丰川宅邸的钢琴会客厅",
+        "丰川宅邸钢琴会客厅"
+      ],
+      "content": "丰川家宅邸 · 1F · 钢琴会客厅：\n钢琴旁留着能翻谱的落地灯，离琴稍远才是招待客人的座椅。从会客厅可以望见目白台宅邸的内庭。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 小会客室",
+      "keys": [
+        "丰川家宅邸 · 1F · 小会客室",
+        "丰川家宅邸的小会客室",
+        "丰川家宅邸小会客室",
+        "丰川宅邸的小会客室",
+        "丰川宅邸小会客室"
+      ],
+      "content": "丰川家宅邸 · 1F · 小会客室：\n两张单人椅隔着一方茶几，门合上后，隔壁钢琴的声音只剩低低一层。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-salon"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 楼梯",
+      "keys": [
+        "丰川家宅邸 · 1F · 楼梯",
+        "丰川家宅邸的一楼楼梯",
+        "丰川家宅邸一楼楼梯",
+        "丰川宅邸的一楼楼梯",
+        "丰川宅邸一楼楼梯"
+      ],
+      "content": "丰川家宅邸 · 1F · 楼梯：\n宽木梯从会客层向上折返，靠墙一侧挂着旧宅的风景画。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-st1"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 厨房",
+      "keys": [
+        "丰川家宅邸 · 1F · 厨房",
+        "丰川家宅邸的厨房",
+        "丰川家宅邸厨房",
+        "丰川宅邸的厨房",
+        "丰川宅邸厨房"
+      ],
+      "content": "丰川家宅邸 · 1F · 厨房：\n宽料理台分成备菜和摆盘两段，盛正式晚餐的瓷盘收在高柜里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-kit"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 餐厅",
+      "keys": [
+        "丰川家宅邸 · 1F · 餐厅",
+        "丰川家宅邸的餐厅",
+        "丰川家宅邸餐厅",
+        "丰川宅邸的餐厅",
+        "丰川宅邸餐厅"
+      ],
+      "content": "丰川家宅邸 · 1F · 餐厅：\n长餐桌中央铺着浅色桌旗，进门处的小餐车刚好放得下汤盅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-dine"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 门厅",
+      "keys": [
+        "丰川家宅邸 · 1F · 门厅",
+        "丰川家宅邸的门厅",
+        "丰川家宅邸门厅",
+        "丰川宅邸的门厅",
+        "丰川宅邸门厅"
+      ],
+      "content": "丰川家宅邸 · 1F · 门厅：\n石板门厅里摆着深木长凳，门侧的花瓶只插着几枝当季的枝条。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-entry"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 洗面间",
+      "keys": [
+        "丰川家宅邸 · 1F · 洗面间",
+        "丰川家宅邸的洗面间",
+        "丰川家宅邸洗面间",
+        "丰川宅邸的洗面间",
+        "丰川宅邸洗面间"
+      ],
+      "content": "丰川家宅邸 · 1F · 洗面间：\n洗面镜两旁各有一盏小壁灯，方巾按边角叠在石台上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-wash"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 1F · 卫生间",
+      "keys": [
+        "丰川家宅邸 · 1F · 卫生间",
+        "丰川家宅邸的卫生间",
+        "丰川家宅邸卫生间",
+        "丰川宅邸的卫生间",
+        "丰川宅邸卫生间"
+      ],
+      "content": "丰川家宅邸 · 1F · 卫生间：\n窄窗外是内庭的竹影，洗手台下的木柜收着备用纸品。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-wc"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 楼上走廊",
+      "keys": [
+        "丰川家宅邸 · 2F · 楼上走廊",
+        "丰川家宅邸的楼上走廊",
+        "丰川家宅邸楼上走廊",
+        "丰川宅邸的楼上走廊",
+        "丰川宅邸楼上走廊"
+      ],
+      "content": "丰川家宅邸 · 2F · 楼上走廊：\n卧室层的走廊铺了柔软的窄毯，脚步走过客房时几乎听不见。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-hall2"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 祥子的卧室",
+      "keys": [
+        "丰川家宅邸 · 2F · 祥子的卧室",
+        "丰川家宅邸的祥子的卧室",
+        "丰川家宅邸祥子的卧室",
+        "丰川宅邸的祥子的卧室",
+        "丰川宅邸祥子的卧室",
+        "祥子的卧室",
+        "祥子的房间"
+      ],
+      "content": "丰川家宅邸 · 2F · 祥子的卧室：\n祥子的书桌上留着改谱的位置，谱架收在椅背后，抽屉里有削得很短的铅笔。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-bed1"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 主卧",
+      "keys": [
+        "丰川家宅邸 · 2F · 主卧",
+        "丰川家宅邸的主卧",
+        "丰川家宅邸主卧",
+        "丰川宅邸的主卧",
+        "丰川宅邸主卧"
+      ],
+      "content": "丰川家宅邸 · 2F · 主卧：\n床尾摆着矮长凳，宽衣柜嵌在木墙里，远看只见一排黄铜拉手。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-bed2"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 客房",
+      "keys": [
+        "丰川家宅邸 · 2F · 客房",
+        "丰川家宅邸的客房",
+        "丰川家宅邸客房",
+        "丰川宅邸的客房",
+        "丰川宅邸客房"
+      ],
+      "content": "丰川家宅邸 · 2F · 客房：\n床头柜上备有水杯和一本薄薄的街区地图，行李架折在衣柜旁。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-guest"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 楼梯",
+      "keys": [
+        "丰川家宅邸 · 2F · 楼梯",
+        "丰川家宅邸的二楼楼梯",
+        "丰川家宅邸二楼楼梯",
+        "丰川宅邸的二楼楼梯",
+        "丰川宅邸二楼楼梯"
+      ],
+      "content": "丰川家宅邸 · 2F · 楼梯：\n从楼上的平台向下望，转角的画框和第一段扶手恰好在同一条线上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-st2"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 藏书室",
+      "keys": [
+        "丰川家宅邸 · 2F · 藏书室",
+        "丰川家宅邸的藏书室",
+        "丰川家宅邸藏书室",
+        "丰川宅邸的藏书室",
+        "丰川宅邸藏书室"
+      ],
+      "content": "丰川家宅邸 · 2F · 藏书室：\n书柜间架着一把小木梯，大开本的旧书摊在中央的长桌上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-library"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 布草间",
+      "keys": [
+        "丰川家宅邸 · 2F · 布草间",
+        "丰川家宅邸的布草间",
+        "丰川家宅邸布草间",
+        "丰川宅邸的布草间",
+        "丰川宅邸布草间"
+      ],
+      "content": "丰川家宅邸 · 2F · 布草间：\n床单按尺寸叠在格架上，抽屉的黄铜框里插着写有尺寸的纸签。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-linen"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 浴室",
+      "keys": [
+        "丰川家宅邸 · 2F · 浴室",
+        "丰川家宅邸的浴室",
+        "丰川家宅邸浴室",
+        "丰川宅邸的浴室",
+        "丰川宅邸浴室"
+      ],
+      "content": "丰川家宅邸 · 2F · 浴室：\n浴缸旁的石面能放浴盐和水杯，门外短杆上搭着厚浴袍。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-bath"
+      }
+    },
+    {
+      "name": "丰川家宅邸 · 2F · 阳台",
+      "keys": [
+        "丰川家宅邸 · 2F · 阳台",
+        "丰川家宅邸的阳台",
+        "丰川家宅邸阳台",
+        "丰川宅邸的阳台",
+        "丰川宅邸阳台"
+      ],
+      "content": "丰川家宅邸 · 2F · 阳台：\n栏杆正对内庭树冠，墙边只放两把不怕雨的木椅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-house-bal"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 阳台",
+      "keys": [
+        "清告家 · 1F · 阳台",
+        "清告家的阳台",
+        "清告家阳台"
+      ],
+      "content": "清告家 · 1F · 阳台：\n窄阳台上架着伸缩晾衣杆，折凳收起后才挪得开晾衣篮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-bal"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 客餐厅",
+      "keys": [
+        "清告家 · 1F · 客餐厅",
+        "清告家的客餐厅",
+        "清告家客餐厅"
+      ],
+      "content": "清告家 · 1F · 客餐厅：\n目白台小公寓的沙发背靠着墙，茶桌只够摆下两份饭。旁边那扇门通往祥子偶尔回来留宿的小房间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 清告的卧室",
+      "keys": [
+        "清告家 · 1F · 清告的卧室",
+        "清告家的清告的卧室",
+        "清告家清告的卧室",
+        "清告的卧室",
+        "清告的房间"
+      ],
+      "content": "清告家 · 1F · 清告的卧室：\n清告的床靠墙摆着，衣架上挂着几件常穿的衬衣，床边的小钟仍用电池。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-bed1"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 厨房",
+      "keys": [
+        "清告家 · 1F · 厨房",
+        "清告家的厨房",
+        "清告家厨房"
+      ],
+      "content": "清告家 · 1F · 厨房：\n两口小灶紧靠水槽，旧煎锅挂在一只单独的挂钩上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-kit"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 过厅",
+      "keys": [
+        "清告家 · 1F · 过厅",
+        "清告家的过厅",
+        "清告家过厅"
+      ],
+      "content": "清告家 · 1F · 过厅：\n木纹过厅尽头有个半人高的柜子，抽屉里装着账单和螺丝刀。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-hall"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 洗面浴室",
+      "keys": [
+        "清告家 · 1F · 洗面浴室",
+        "清告家的洗面浴室",
+        "清告家洗面浴室"
+      ],
+      "content": "清告家 · 1F · 洗面浴室：\n洗衣篮挨着小浴缸，镜柜里还有一个留给偶尔来住的人的空漱口杯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-bath"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 卫生间",
+      "keys": [
+        "清告家 · 1F · 卫生间",
+        "清告家的卫生间",
+        "清告家卫生间"
+      ],
+      "content": "清告家 · 1F · 卫生间：\n门里的架子钉得不高，伸手就能拿到干净手巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-wc"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 玄关",
+      "keys": [
+        "清告家 · 1F · 玄关",
+        "清告家的玄关",
+        "清告家玄关"
+      ],
+      "content": "清告家 · 1F · 玄关：\n伞尖落在门边的旧铁桶里，鞋架上还空着一层。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-entry"
+      }
+    },
+    {
+      "name": "清告家 · 1F · 祥子留宿的小房间",
+      "keys": [
+        "清告家 · 1F · 祥子留宿的小房间",
+        "清告家的祥子留宿的小房间",
+        "清告家祥子留宿的小房间"
+      ],
+      "content": "清告家 · 1F · 祥子留宿的小房间：\n客厅旁的小房间里铺着单人床，阅读灯夹在床头，窗下的小桌能摊开祥子带来的谱子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kiyoaki-house-bed2"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 阳台",
+      "keys": [
+        "瑞穗的公寓 · 1F · 阳台",
+        "瑞穗的公寓的阳台",
+        "瑞穗的公寓阳台"
+      ],
+      "content": "瑞穗的公寓 · 1F · 阳台：\n窄桌上晒着几盆香草，叶子旁搁了一把修枝的小剪刀。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-bal"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 客餐厅",
+      "keys": [
+        "瑞穗的公寓 · 1F · 客餐厅",
+        "瑞穗的公寓的客餐厅",
+        "瑞穗的公寓客餐厅"
+      ],
+      "content": "瑞穗的公寓 · 1F · 客餐厅：\n起居室临着目白台一条小路。茶桌对面留着一把椅子，窗下的矮柜刚好放下一套白瓷茶具。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 瑞穗的卧室",
+      "keys": [
+        "瑞穗的公寓 · 1F · 瑞穗的卧室",
+        "瑞穗的公寓的瑞穗的卧室",
+        "瑞穗的公寓瑞穗的卧室",
+        "瑞穗的卧室",
+        "瑞穗的房间"
+      ],
+      "content": "瑞穗的公寓 · 1F · 瑞穗的卧室：\n瑞穗的床头放着布面眼镜盒，窗边椅背上搭着一件在家穿的披肩。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-bed1"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 厨房",
+      "keys": [
+        "瑞穗的公寓 · 1F · 厨房",
+        "瑞穗的公寓的厨房",
+        "瑞穗的公寓厨房"
+      ],
+      "content": "瑞穗的公寓 · 1F · 厨房：\n小灶边搁着计时器，茶盘里倒扣着两只待用的白瓷茶杯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-kit"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 过厅",
+      "keys": [
+        "瑞穗的公寓 · 1F · 过厅",
+        "瑞穗的公寓的过厅",
+        "瑞穗的公寓过厅"
+      ],
+      "content": "瑞穗的公寓 · 1F · 过厅：\n浅木走廊的挂画下面摆着细脚花架，过人时能闻见淡淡的花香。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-hall"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 洗面浴室",
+      "keys": [
+        "瑞穗的公寓 · 1F · 洗面浴室",
+        "瑞穗的公寓的洗面浴室",
+        "瑞穗的公寓洗面浴室"
+      ],
+      "content": "瑞穗的公寓 · 1F · 洗面浴室：\n雾面玻璃把浴缸和洗面台隔开，干净的毛巾搭在暖色木杆上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-bath"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 卫生间",
+      "keys": [
+        "瑞穗的公寓 · 1F · 卫生间",
+        "瑞穗的公寓的卫生间",
+        "瑞穗的公寓卫生间"
+      ],
+      "content": "瑞穗的公寓 · 1F · 卫生间：\n镜旁的小搁板放着一只瓷碟，椭圆的香皂刚好嵌在中间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-wc"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 玄关",
+      "keys": [
+        "瑞穗的公寓 · 1F · 玄关",
+        "瑞穗的公寓的玄关",
+        "瑞穗的公寓玄关"
+      ],
+      "content": "瑞穗的公寓 · 1F · 玄关：\n鞋柜顶上用小托盘收信，换鞋凳下有两双给访客穿的拖鞋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-entry"
+      }
+    },
+    {
+      "name": "瑞穗的公寓 · 1F · 书房",
+      "keys": [
+        "瑞穗的公寓 · 1F · 书房",
+        "瑞穗的公寓的书房",
+        "瑞穗的公寓书房"
+      ],
+      "content": "瑞穗的公寓 · 1F · 书房：\n书房里并排摆着文件匣和精装书，写字台正对一扇能看见街树的小窗。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "mizuho-apartment-bed2"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 走廊",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 走廊",
+        "丰川集团总裁楼 · 顶层的走廊",
+        "丰川集团总裁楼 · 顶层走廊"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 走廊：\n顶层走廊的地毯一直铺到会客区，推小车经过也不会磕到门槛。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-hall"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 董事长办公室",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 董事长办公室",
+        "丰川集团总裁楼 · 顶层的董事长办公室",
+        "丰川集团总裁楼 · 顶层董事长办公室"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 董事长办公室：\n定治的办公桌背后立着木格屏风，桌旁一张小圆台专门摊开放不进文件夹的大图。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-office"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 会客区",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 会客区",
+        "丰川集团总裁楼 · 顶层的会客区",
+        "丰川集团总裁楼 · 顶层会客区"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 会客区：\n顶层会客区的座椅朝向落地窗。木格屏风另一边是董事长办公室，里侧的门通往定治的起居套间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 定治的起居套间",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 定治的起居套间",
+        "丰川集团总裁楼 · 顶层的定治的起居套间",
+        "丰川集团总裁楼 · 顶层定治的起居套间"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 定治的起居套间：\n办公区里侧的套间有一张低床，扶手椅边留着读报用的灯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-bed1"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 电梯前厅",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 电梯前厅",
+        "丰川集团总裁楼 · 顶层的电梯前厅",
+        "丰川集团总裁楼 · 顶层电梯前厅"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 电梯前厅：\n电梯开门就是石材前厅，靠墙摆着一张可以暂放公文包的窄台。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-entry"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 茶水厨房",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 茶水厨房",
+        "丰川集团总裁楼 · 顶层的茶水厨房",
+        "丰川集团总裁楼 · 顶层茶水厨房"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 茶水厨房：\n茶水台有热水壶和成套茶杯，抽屉按格收着茶匙与待客用的小巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-kit"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 浴室",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 浴室",
+        "丰川集团总裁楼 · 顶层的浴室",
+        "丰川集团总裁楼 · 顶层浴室"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 浴室：\n浴室里放着可以坐下换衣的长凳，浴袍和干毛巾各占一层。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-bath"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 卫生间",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 卫生间",
+        "丰川集团总裁楼 · 顶层的卫生间",
+        "丰川集团总裁楼 · 顶层卫生间"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 卫生间：\n洗手台边用深色石托盛着洗手液，镜灯在门内单独控制。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-wc"
+      }
+    },
+    {
+      "name": "丰川集团总裁楼 · 顶层 · 顶层 · 储物间",
+      "keys": [
+        "丰川集团总裁楼 · 顶层 · 顶层 · 储物间",
+        "丰川集团总裁楼 · 顶层的储物间",
+        "丰川集团总裁楼 · 顶层储物间"
+      ],
+      "content": "丰川集团总裁楼 · 顶层 · 顶层 · 储物间：\n备用文件盒和待客坐垫分架存放，门口的折叠推车留出了过道。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "toyokawa-executive-tower-store"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 阳台",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 阳台",
+        "艾玛与月代雪的家的阳台",
+        "艾玛与月代雪的家阳台"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 阳台：\n窗外并排放着两把折椅，中间的小花盆里插着写了浇水日期的木签。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-bal"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 客餐厅",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 客餐厅",
+        "艾玛与月代雪的家的客餐厅",
+        "艾玛与月代雪的家客餐厅"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 客餐厅：\n两人共同居住的现代公寓客餐厅。料理台、沙发与阅读角在同一空间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 艾玛的卧室",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 艾玛的卧室",
+        "艾玛与月代雪的家的艾玛的卧室",
+        "艾玛与月代雪的家艾玛的卧室",
+        "艾玛的卧室",
+        "艾玛的房间"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 艾玛的卧室：\n艾玛把喜欢的照片夹在细绳上，床头的小盘里收着发圈和没用完的彩色贴纸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-bed1"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 开放式料理台",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 开放式料理台",
+        "艾玛与月代雪的家的开放式料理台",
+        "艾玛与月代雪的家开放式料理台"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 开放式料理台：\n开放式料理台朝向沙发，切菜的人抬起头就能和客厅里的人说话。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-kit"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 过厅",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 过厅",
+        "艾玛与月代雪的家的过厅",
+        "艾玛与月代雪的家过厅"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 过厅：\n两间卧室之间的小柜上放着便签和笔，临时出门可以留一句话。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-hall"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 洗面浴室",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 洗面浴室",
+        "艾玛与月代雪的家的洗面浴室",
+        "艾玛与月代雪的家洗面浴室"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 洗面浴室：\n洗面镜下放着两个杯子，架子上装洗漱品的小筐一人一只。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-bath"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 卫生间",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 卫生间",
+        "艾玛与月代雪的家的卫生间",
+        "艾玛与月代雪的家卫生间"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 卫生间：\n门内挂着轮换的棉手巾，窄搁板上有一本四季花历。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-wc"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 玄关",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 玄关",
+        "艾玛与月代雪的家的玄关",
+        "艾玛与月代雪的家玄关"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 玄关：\n浅鞋架旁有两格放钥匙的托盘，客用拖鞋叠在下面的篮子里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-entry"
+      }
+    },
+    {
+      "name": "艾玛与月代雪的家 · 1F · 月代雪的卧室",
+      "keys": [
+        "艾玛与月代雪的家 · 1F · 月代雪的卧室",
+        "艾玛与月代雪的家的月代雪的卧室",
+        "艾玛与月代雪的家月代雪的卧室",
+        "月代雪的卧室",
+        "月代雪的房间"
+      ],
+      "content": "艾玛与月代雪的家 · 1F · 月代雪的卧室：\n月代雪的床边摆着一盏可调暗的灯，书桌角上的书签压着尚未读完的页码。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "emma-yuki-home-bed2"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 阳台",
+      "keys": [
+        "黑部姐妹的家 · 1F · 阳台",
+        "黑部姐妹的家的阳台",
+        "黑部姐妹的家阳台"
+      ],
+      "content": "黑部姐妹的家 · 1F · 阳台：\n高低两根晾衣杆分开挂着外套和薄衫，夹子装在一个开口布袋里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-bal"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 客餐厅",
+      "keys": [
+        "黑部姐妹的家 · 1F · 客餐厅",
+        "黑部姐妹的家的客餐厅",
+        "黑部姐妹的家客餐厅"
+      ],
+      "content": "黑部姐妹的家 · 1F · 客餐厅：\n杂司谷住宅区的黑部家公寓，奈叶香和已大学毕业的姐姐穗奈香住在这里。客厅连着厨房与书架，走廊通向她们各自的卧室。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 穗奈香的卧室",
+      "keys": [
+        "黑部姐妹的家 · 1F · 穗奈香的卧室",
+        "黑部姐妹的家的穗奈香的卧室",
+        "黑部姐妹的家穗奈香的卧室",
+        "穗奈香的卧室",
+        "穗奈香的房间"
+      ],
+      "content": "黑部姐妹的家 · 1F · 穗奈香的卧室：\n穗奈香把第二天要用的手提包放在书桌边，衣柜旁留着熨衣板的位置。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-bed1"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 厨房",
+      "keys": [
+        "黑部姐妹的家 · 1F · 厨房",
+        "黑部姐妹的家的厨房",
+        "黑部姐妹的家厨房"
+      ],
+      "content": "黑部姐妹的家 · 1F · 厨房：\n橱柜内侧夹着姐妹俩写的购物单，灶边的磁条吸着量勺和开瓶器。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-kit"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 过厅",
+      "keys": [
+        "黑部姐妹的家 · 1F · 过厅",
+        "黑部姐妹的家的过厅",
+        "黑部姐妹的家过厅"
+      ],
+      "content": "黑部姐妹的家 · 1F · 过厅：\n墙边的小矮柜兼作书挡，姐妹各自的房门就开在柜子两边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-hall"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 洗面浴室",
+      "keys": [
+        "黑部姐妹的家 · 1F · 洗面浴室",
+        "黑部姐妹的家的洗面浴室",
+        "黑部姐妹的家洗面浴室"
+      ],
+      "content": "黑部姐妹的家 · 1F · 洗面浴室：\n洗面台两侧分放着梳子和护肤品，换洗衣篮收在门后的凹处。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-bath"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 卫生间",
+      "keys": [
+        "黑部姐妹的家 · 1F · 卫生间",
+        "黑部姐妹的家的卫生间",
+        "黑部姐妹的家卫生间"
+      ],
+      "content": "黑部姐妹的家 · 1F · 卫生间：\n小窗下设着窄台面，替换香皂和干净手巾都放在藤盒里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-wc"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 玄关",
+      "keys": [
+        "黑部姐妹的家 · 1F · 玄关",
+        "黑部姐妹的家的玄关",
+        "黑部姐妹的家玄关"
+      ],
+      "content": "黑部姐妹的家 · 1F · 玄关：\n长柄伞靠在门口，鞋柜上压着一张取快递用的小纸条。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-entry"
+      }
+    },
+    {
+      "name": "黑部姐妹的家 · 1F · 奈叶香的卧室",
+      "keys": [
+        "黑部姐妹的家 · 1F · 奈叶香的卧室",
+        "黑部姐妹的家的奈叶香的卧室",
+        "黑部姐妹的家奈叶香的卧室",
+        "奈叶香的卧室",
+        "奈叶香的房间"
+      ],
+      "content": "黑部姐妹的家 · 1F · 奈叶香的卧室：\n奈叶香的书桌挨着床尾，桌板下的帆布袋装着充电线和常翻的杂志。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nanoka-honoka-home-bed2"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 缘侧",
+      "keys": [
+        "泽渡家老宅 · 1F · 缘侧",
+        "泽渡家老宅的缘侧",
+        "泽渡家老宅缘侧"
+      ],
+      "content": "泽渡家老宅 · 1F · 缘侧：\n缘侧靠柱子的一截木板有一道浅凹，竹帘的拉绳就垂在旁边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-engawa"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 庭院露台",
+      "keys": [
+        "泽渡家老宅 · 1F · 庭院露台",
+        "泽渡家老宅的庭院露台",
+        "泽渡家老宅庭院露台"
+      ],
+      "content": "泽渡家老宅 · 1F · 庭院露台：\n露台上摆着一张褪色的折桌，角落里收着一把扫落叶的竹扫帚。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-deck"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 和室",
+      "keys": [
+        "泽渡家老宅 · 1F · 和室",
+        "泽渡家老宅的和室",
+        "泽渡家老宅和室"
+      ],
+      "content": "泽渡家老宅 · 1F · 和室：\n榻榻米边缘换过新包边，押入柜里叠着来客时才取出的坐垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-tatami"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 客厅",
+      "keys": [
+        "泽渡家老宅 · 1F · 客厅",
+        "泽渡家老宅的客厅",
+        "泽渡家老宅客厅"
+      ],
+      "content": "泽渡家老宅 · 1F · 客厅：\n旧茶几旁放着藤椅，靠墙的插座接了一块充直播设备的排插。茶几腿上垫着一片薄木，杯子放上去很稳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 内廊",
+      "keys": [
+        "泽渡家老宅 · 1F · 内廊",
+        "泽渡家老宅的内廊",
+        "泽渡家老宅内廊"
+      ],
+      "content": "泽渡家老宅 · 1F · 内廊：\n内廊的墙上还留着旧挂历的钉子，地板拐角有一块颜色较深的补板。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-hall"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 餐厨",
+      "keys": [
+        "泽渡家老宅 · 1F · 餐厨",
+        "泽渡家老宅的餐厨",
+        "泽渡家老宅餐厨"
+      ],
+      "content": "泽渡家老宅 · 1F · 餐厨：\n老木餐桌的一只桌脚垫着木片，碗柜的玻璃门上还贴着花纹纸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-kit"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 楼梯",
+      "keys": [
+        "泽渡家老宅 · 1F · 楼梯",
+        "泽渡家老宅的一楼楼梯",
+        "泽渡家老宅一楼楼梯"
+      ],
+      "content": "泽渡家老宅 · 1F · 楼梯：\n第一段楼梯踩起来会响，楼梯口的灯绳末端系着一枚小木珠。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-st1"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 玄关",
+      "keys": [
+        "泽渡家老宅 · 1F · 玄关",
+        "泽渡家老宅的玄关",
+        "泽渡家老宅玄关"
+      ],
+      "content": "泽渡家老宅 · 1F · 玄关：\n旧门槛外摆着粗麻脚垫，鞋柜顶层成了收快递剪刀和胶带的地方。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-entry"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 洗面室",
+      "keys": [
+        "泽渡家老宅 · 1F · 洗面室",
+        "泽渡家老宅的洗面室",
+        "泽渡家老宅洗面室"
+      ],
+      "content": "泽渡家老宅 · 1F · 洗面室：\n搪瓷洗面盆边有块皂托，镜框掉漆的地方用同色漆补过。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-wash"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 卫生间",
+      "keys": [
+        "泽渡家老宅 · 1F · 卫生间",
+        "泽渡家老宅的卫生间",
+        "泽渡家老宅卫生间"
+      ],
+      "content": "泽渡家老宅 · 1F · 卫生间：\n木门内侧装了新的小锁，老式花砖一直铺到洗手盆脚边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-wc"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 1F · 浴室",
+      "keys": [
+        "泽渡家老宅 · 1F · 浴室",
+        "泽渡家老宅的浴室",
+        "泽渡家老宅浴室"
+      ],
+      "content": "泽渡家老宅 · 1F · 浴室：\n浴缸旁是低凳和塑料盆，墙上新换的花洒和旧瓷砖颜色不同。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-bath"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 主卧",
+      "keys": [
+        "泽渡家老宅 · 2F · 主卧",
+        "泽渡家老宅的主卧",
+        "泽渡家老宅主卧"
+      ],
+      "content": "泽渡家老宅 · 2F · 主卧：\n厚被子叠在壁橱深处，木柜上的小收音机还接着电源线。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-bed1"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 直播间",
+      "keys": [
+        "泽渡家老宅 · 2F · 直播间",
+        "泽渡家老宅的直播间",
+        "泽渡家老宅直播间"
+      ],
+      "content": "泽渡家老宅 · 2F · 直播间：\n直播间的背景布能沿横杆拉开，桌边的手臂支架夹着麦克风，地上贴着补光灯的站位。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-study"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 阳台",
+      "keys": [
+        "泽渡家老宅 · 2F · 阳台",
+        "泽渡家老宅的阳台",
+        "泽渡家老宅阳台"
+      ],
+      "content": "泽渡家老宅 · 2F · 阳台：\n晾衣钩从旧檐口垂下来，晴天会把录影用的背景布挂在这里透气。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-bal"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 二楼走廊",
+      "keys": [
+        "泽渡家老宅 · 2F · 二楼走廊",
+        "泽渡家老宅的二楼走廊",
+        "泽渡家老宅二楼走廊"
+      ],
+      "content": "泽渡家老宅 · 2F · 二楼走廊：\n楼上走廊比楼下安静，一根网线沿墙脚拐进直播间，压在扁护槽里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-hall2"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 楼梯",
+      "keys": [
+        "泽渡家老宅 · 2F · 楼梯",
+        "泽渡家老宅的二楼楼梯",
+        "泽渡家老宅二楼楼梯"
+      ],
+      "content": "泽渡家老宅 · 2F · 楼梯：\n二楼转角留着高高的气窗，老玻璃在晴天映出不太平整的光斑。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-st2"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 梯厅",
+      "keys": [
+        "泽渡家老宅 · 2F · 梯厅",
+        "泽渡家老宅的梯厅",
+        "泽渡家老宅梯厅"
+      ],
+      "content": "泽渡家老宅 · 2F · 梯厅：\n梯厅靠墙放着小方凳，把相机包搁在上面就不用弯腰找东西。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-landing"
+      }
+    },
+    {
+      "name": "泽渡家老宅 · 2F · 可可的卧室",
+      "keys": [
+        "泽渡家老宅 · 2F · 可可的卧室",
+        "泽渡家老宅的可可的卧室",
+        "泽渡家老宅可可的卧室",
+        "可可的卧室",
+        "可可的房间"
+      ],
+      "content": "泽渡家老宅 · 2F · 可可的卧室：\n可可的床头摆着耳机和眼罩，插座上接着好几个给设备充电的短线头。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koko-old-house-bed2"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 缘侧",
+      "keys": [
+        "二阶堂家 · 1F · 缘侧",
+        "二阶堂家的缘侧",
+        "二阶堂家缘侧"
+      ],
+      "content": "二阶堂家 · 1F · 缘侧：\n缘侧的木板正朝内庭，台阶边放着一双到院里去时穿的木屐。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-engawa"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 庭院露台",
+      "keys": [
+        "二阶堂家 · 1F · 庭院露台",
+        "二阶堂家的庭院露台",
+        "二阶堂家庭院露台"
+      ],
+      "content": "二阶堂家 · 1F · 庭院露台：\n石铺露台与碎石地交界处有一道排水槽，雨后可以听见细细的水声。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-deck"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 练习和室",
+      "keys": [
+        "二阶堂家 · 1F · 练习和室",
+        "二阶堂家的练习和室",
+        "二阶堂家练习和室"
+      ],
+      "content": "二阶堂家 · 1F · 练习和室：\n和室中央留出了练习步法的空地，墙边的刀架上收着入鞘的练习用刀。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-tatami"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 榻榻米会客室",
+      "keys": [
+        "二阶堂家 · 1F · 榻榻米会客室",
+        "二阶堂家的榻榻米会客室",
+        "二阶堂家榻榻米会客室"
+      ],
+      "content": "二阶堂家 · 1F · 榻榻米会客室：\n榻榻米上的矮桌留给来客喝茶，推开纸门就能看见庭院和缘侧。隔壁练习和室的木架上收着入鞘的练习用刀。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 内廊",
+      "keys": [
+        "二阶堂家 · 1F · 内廊",
+        "二阶堂家的内廊",
+        "二阶堂家内廊"
+      ],
+      "content": "二阶堂家 · 1F · 内廊：\n内廊临庭一侧装着纸格门，木地板只到和室门口便换成了草席。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-hall"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 餐厨",
+      "keys": [
+        "二阶堂家 · 1F · 餐厨",
+        "二阶堂家的餐厨",
+        "二阶堂家餐厨"
+      ],
+      "content": "二阶堂家 · 1F · 餐厨：\n餐厨里的大木砧板竖在水槽旁，装米的木桶收在灶台下。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-kit"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 楼梯",
+      "keys": [
+        "二阶堂家 · 1F · 楼梯",
+        "二阶堂家的一楼楼梯",
+        "二阶堂家一楼楼梯"
+      ],
+      "content": "二阶堂家 · 1F · 楼梯：\n木阶起头处有根方柱，扶手从第二级才沿墙向上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-st1"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 玄关",
+      "keys": [
+        "二阶堂家 · 1F · 玄关",
+        "二阶堂家的玄关",
+        "二阶堂家玄关"
+      ],
+      "content": "二阶堂家 · 1F · 玄关：\n玄关的踏石比室内低一级，鞋尖整齐地朝着庭院出口。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-entry"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 洗面室",
+      "keys": [
+        "二阶堂家 · 1F · 洗面室",
+        "二阶堂家的洗面室",
+        "二阶堂家洗面室"
+      ],
+      "content": "二阶堂家 · 1F · 洗面室：\n圆镜挂在木框上，台下按卷收着擦脸的小棉巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-wash"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 卫生间",
+      "keys": [
+        "二阶堂家 · 1F · 卫生间",
+        "二阶堂家的卫生间",
+        "二阶堂家卫生间"
+      ],
+      "content": "二阶堂家 · 1F · 卫生间：\n门边的窄壁龛里放了一枝绿叶，换气窗正对竹篱。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-wc"
+      }
+    },
+    {
+      "name": "二阶堂家 · 1F · 浴室",
+      "keys": [
+        "二阶堂家 · 1F · 浴室",
+        "二阶堂家的浴室",
+        "二阶堂家浴室"
+      ],
+      "content": "二阶堂家 · 1F · 浴室：\n木纹浴桶靠里摆着，冲洗区的小水桶倒扣在矮凳上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-bath"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 主卧",
+      "keys": [
+        "二阶堂家 · 2F · 主卧",
+        "二阶堂家的主卧",
+        "二阶堂家主卧"
+      ],
+      "content": "二阶堂家 · 2F · 主卧：\n矮床和长衣柜顺着房梁摆放，窗下放着一只合盖的木箱。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-bed1"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 书房",
+      "keys": [
+        "二阶堂家 · 2F · 书房",
+        "二阶堂家的书房",
+        "二阶堂家书房"
+      ],
+      "content": "二阶堂家 · 2F · 书房：\n书房的长桌可以铺开整张纸，笔架、镇纸和砚台沿桌沿摆成一排。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-study"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 阳台",
+      "keys": [
+        "二阶堂家 · 2F · 阳台",
+        "二阶堂家的阳台",
+        "二阶堂家阳台"
+      ],
+      "content": "二阶堂家 · 2F · 阳台：\n二楼栏杆下装着细竹帘，卷起时正好看见内庭树梢。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-bal"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 二楼走廊",
+      "keys": [
+        "二阶堂家 · 2F · 二楼走廊",
+        "二阶堂家的二楼走廊",
+        "二阶堂家二楼走廊"
+      ],
+      "content": "二阶堂家 · 2F · 二楼走廊：\n走廊尽头是窄长的壁龛，木托上陈着一件素色小陶器。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-hall2"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 楼梯",
+      "keys": [
+        "二阶堂家 · 2F · 楼梯",
+        "二阶堂家的二楼楼梯",
+        "二阶堂家二楼楼梯"
+      ],
+      "content": "二阶堂家 · 2F · 楼梯：\n二楼踏步上看得见细密木纹，靠墙一侧有一盏带纸罩的小灯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-st2"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 梯厅",
+      "keys": [
+        "二阶堂家 · 2F · 梯厅",
+        "二阶堂家的梯厅",
+        "二阶堂家梯厅"
+      ],
+      "content": "二阶堂家 · 2F · 梯厅：\n梯厅留着回身的位置，壁灯打在磨得发亮的木栏杆上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-landing"
+      }
+    },
+    {
+      "name": "二阶堂家 · 2F · 希罗的卧室",
+      "keys": [
+        "二阶堂家 · 2F · 希罗的卧室",
+        "二阶堂家的希罗的卧室",
+        "二阶堂家希罗的卧室",
+        "希罗的卧室",
+        "希罗的房间"
+      ],
+      "content": "二阶堂家 · 2F · 希罗的卧室：\n希罗的床铺叠得方正，矮桌旁放着护具袋，换洗手巾整齐收在架子上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nikaido-house-bed2"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 走廊",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 走廊",
+        "安安、诺亚与米莉亚的住处的走廊",
+        "安安、诺亚与米莉亚的住处走廊"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 走廊：\n三扇卧室门沿走廊分开，墙边小黑板上夹着合住的采购单。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-hall"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 安安的卧室",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 安安的卧室",
+        "安安、诺亚与米莉亚的住处的安安的卧室",
+        "安安、诺亚与米莉亚的住处安安的卧室",
+        "安安的卧室",
+        "安安的房间"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 安安的卧室：\n安安把画笔插在宽口杯里，床头的矮书架顶上摊着一本速写簿。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-bed1"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 诺亚的卧室",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 诺亚的卧室",
+        "安安、诺亚与米莉亚的住处的诺亚的卧室",
+        "安安、诺亚与米莉亚的住处诺亚的卧室",
+        "诺亚的卧室",
+        "诺亚的房间"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 诺亚的卧室：\n诺亚的书桌前架着小画板，窗帘用布夹收住，方便白天借光看颜色。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-bed2"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 米莉亚的卧室",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 米莉亚的卧室",
+        "安安、诺亚与米莉亚的住处的米莉亚的卧室",
+        "安安、诺亚与米莉亚的住处米莉亚的卧室",
+        "米莉亚的卧室",
+        "米莉亚的房间"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 米莉亚的卧室：\n米莉亚把明信片夹在床边的细绳上，桌下是能推到客厅一起用的小收纳车。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-bed3"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 客餐厅",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 客餐厅",
+        "安安、诺亚与米莉亚的住处的客餐厅",
+        "安安、诺亚与米莉亚的住处客餐厅"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 客餐厅：\n三人合住的普通客餐厅，留有画笔、画纸与可以各自安静待着的角落。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 厨房",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 厨房",
+        "安安、诺亚与米莉亚的住处的厨房",
+        "安安、诺亚与米莉亚的住处厨房"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 厨房：\n三人的杯子挂在橱柜下，料理台边有个专装公共调味品的木篮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-kit"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 玄关",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 玄关",
+        "安安、诺亚与米莉亚的住处的玄关",
+        "安安、诺亚与米莉亚的住处玄关"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 玄关：\n鞋柜分了三层，门上同排的三个挂钩各挂着一把钥匙绳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-entry"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 洗面浴室",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 洗面浴室",
+        "安安、诺亚与米莉亚的住处的洗面浴室",
+        "安安、诺亚与米莉亚的住处洗面浴室"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 洗面浴室：\n三只不同颜色的洗漱篮沿镜台排开，浴帘旁挂着公用刮水器。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-bath"
+      }
+    },
+    {
+      "name": "安安、诺亚与米莉亚的住处 · 1F · 卫生间",
+      "keys": [
+        "安安、诺亚与米莉亚的住处 · 1F · 卫生间",
+        "安安、诺亚与米莉亚的住处的卫生间",
+        "安安、诺亚与米莉亚的住处卫生间"
+      ],
+      "content": "安安、诺亚与米莉亚的住处 · 1F · 卫生间：\n细长的纸卷架靠墙立着，上方小格里放着香皂和洗净的手巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "anan-noa-milia-home-wc"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 阳台",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 阳台",
+        "雪莉与汉娜的住处的阳台",
+        "雪莉与汉娜的住处阳台"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 阳台：\n高处的阳台装着厚玻璃栏板，坐在折椅上就能见到池袋的楼顶。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-bal"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 客餐厅",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 客餐厅",
+        "雪莉与汉娜的住处的客餐厅",
+        "雪莉与汉娜的住处客餐厅"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 客餐厅：\n池袋商业区高层住宅的客餐厅，落地窗外是街区夜景。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 雪莉的卧室",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 雪莉的卧室",
+        "雪莉与汉娜的住处的雪莉的卧室",
+        "雪莉与汉娜的住处雪莉的卧室",
+        "雪莉的卧室",
+        "雪莉的房间"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 雪莉的卧室：\n雪莉的书桌贴着窗，桌角立着文件夹和笔筒，床边的小毯一直铺到椅脚。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-bed1"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 厨房",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 厨房",
+        "雪莉与汉娜的住处的厨房",
+        "雪莉与汉娜的住处厨房"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 厨房：\n吊柜下的灯照亮整块切菜板，咖啡滤杯倒扣在水槽边的沥水垫上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-kit"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 过厅",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 过厅",
+        "雪莉与汉娜的住处的过厅",
+        "雪莉与汉娜的住处过厅"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 过厅：\n过厅挂着一张池袋街景的小版画，画框下放着一只窄鞋拔。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-hall"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 洗面浴室",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 洗面浴室",
+        "雪莉与汉娜的住处的洗面浴室",
+        "雪莉与汉娜的住处洗面浴室"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 洗面浴室：\n洗面台下两格抽屉各归一人，镜旁贴着暖色小灯条。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-bath"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 卫生间",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 卫生间",
+        "雪莉与汉娜的住处的卫生间",
+        "雪莉与汉娜的住处卫生间"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 卫生间：\n小洗手台嵌在一侧墙里，镜边的木架上留了卷好的客用毛巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-wc"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 玄关",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 玄关",
+        "雪莉与汉娜的住处的玄关",
+        "雪莉与汉娜的住处玄关"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 玄关：\n门边留着挂长外套的空位，窗外城市的灯光会映到玄关镜上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-entry"
+      }
+    },
+    {
+      "name": "雪莉与汉娜的住处 · 1F · 汉娜的卧室",
+      "keys": [
+        "雪莉与汉娜的住处 · 1F · 汉娜的卧室",
+        "雪莉与汉娜的住处的汉娜的卧室",
+        "雪莉与汉娜的住处汉娜的卧室",
+        "汉娜的卧室",
+        "汉娜的房间"
+      ],
+      "content": "雪莉与汉娜的住处 · 1F · 汉娜的卧室：\n汉娜在床边放了个可以当矮桌的木箱，读到一半的书反扣在扶手椅上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-highrise-home-bed2"
+      }
+    },
+    {
+      "name": "单身公寓 · 1F · 阳台",
+      "keys": [
+        "单身公寓 · 1F · 阳台",
+        "单身公寓的阳台",
+        "单身公寓阳台"
+      ],
+      "content": "单身公寓 · 1F · 阳台：\n小阳台够摆一只晾衣架，墙上挂钩收着不用时折起的小凳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-studio-bal"
+      }
+    },
+    {
+      "name": "单身公寓 · 1F · 起居兼卧室",
+      "keys": [
+        "单身公寓 · 1F · 起居兼卧室",
+        "单身公寓的起居兼卧室",
+        "单身公寓起居兼卧室"
+      ],
+      "content": "单身公寓 · 1F · 起居兼卧室：\n单人床和小桌共用窗边的光，折椅推回桌下，就能腾出从床脚走到小厨房的过道。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-studio"
+      }
+    },
+    {
+      "name": "单身公寓 · 1F · 浴室",
+      "keys": [
+        "单身公寓 · 1F · 浴室",
+        "单身公寓的浴室",
+        "单身公寓浴室"
+      ],
+      "content": "单身公寓 · 1F · 浴室：\n浴缸和冲洗处挨得很近，一只带提手的浴篮挂在龙头旁。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-studio-bath"
+      }
+    },
+    {
+      "name": "单身公寓 · 1F · 卫生间",
+      "keys": [
+        "单身公寓 · 1F · 卫生间",
+        "单身公寓的卫生间",
+        "单身公寓卫生间"
+      ],
+      "content": "单身公寓 · 1F · 卫生间：\n门上的小架能摆下两卷纸，洗手巾搭在旁边的圆环上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-studio-wc"
+      }
+    },
+    {
+      "name": "单身公寓 · 1F · 厨房",
+      "keys": [
+        "单身公寓 · 1F · 厨房",
+        "单身公寓的厨房",
+        "单身公寓厨房"
+      ],
+      "content": "单身公寓 · 1F · 厨房：\n一口灶旁是窄案板，锅盖竖在挡水板和墙之间，省出切菜的地方。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-studio-kit"
+      }
+    },
+    {
+      "name": "单身公寓 · 1F · 玄关",
+      "keys": [
+        "单身公寓 · 1F · 玄关",
+        "单身公寓的玄关",
+        "单身公寓玄关"
+      ],
+      "content": "单身公寓 · 1F · 玄关：\n开门是一块方形落尘区，鞋架顶上留着投信口的信件和钥匙碟。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "majo-studio-entry"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 庭院回廊",
+      "keys": [
+        "王冢家宅邸 · 1F · 庭院回廊",
+        "王冢家宅邸的庭院回廊",
+        "王冢家宅邸庭院回廊",
+        "王冢宅邸的庭院回廊",
+        "王冢宅邸庭院回廊"
+      ],
+      "content": "王冢家宅邸 · 1F · 庭院回廊：\n长窗沿回廊对着玫瑰庭院，窗边的窄桌上搁着剪枝用的手套。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-hall"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 内庭",
+      "keys": [
+        "王冢家宅邸 · 1F · 内庭",
+        "王冢家宅邸的内庭",
+        "王冢家宅邸内庭",
+        "王冢宅邸的内庭",
+        "王冢宅邸内庭"
+      ],
+      "content": "王冢家宅邸 · 1F · 内庭：\n碎石小径绕着玫瑰花坛，铸铁长椅背后立着爬满枝叶的花架。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-garden"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 西式会客室",
+      "keys": [
+        "王冢家宅邸 · 1F · 西式会客室",
+        "王冢家宅邸的西式会客室",
+        "王冢家宅邸西式会客室",
+        "王冢宅邸的西式会客室",
+        "王冢宅邸西式会客室"
+      ],
+      "content": "王冢家宅邸 · 1F · 西式会客室：\n目白台高地的王冢家豪宅会客室与内庭回廊。高挑的落地窗映出修剪整齐的玫瑰庭院，室内陈列着「Queen Rose」当季高定礼服与精致茶具。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 礼服陈列室",
+      "keys": [
+        "王冢家宅邸 · 1F · 礼服陈列室",
+        "王冢家宅邸的礼服陈列室",
+        "王冢家宅邸礼服陈列室",
+        "王冢宅邸的礼服陈列室",
+        "王冢宅邸礼服陈列室"
+      ],
+      "content": "王冢家宅邸 · 1F · 礼服陈列室：\n礼服按颜色挂在黄铜衣杆上，三折穿衣镜前铺着能看清裙摆落点的素色地毯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-salon"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 楼梯",
+      "keys": [
+        "王冢家宅邸 · 1F · 楼梯",
+        "王冢家宅邸的一楼楼梯",
+        "王冢家宅邸一楼楼梯",
+        "王冢宅邸的一楼楼梯",
+        "王冢宅邸一楼楼梯"
+      ],
+      "content": "王冢家宅邸 · 1F · 楼梯：\n楼梯的扶手随转角收成弧形，踏面宽得能提着长裙上楼。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-st1"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 厨房",
+      "keys": [
+        "王冢家宅邸 · 1F · 厨房",
+        "王冢家宅邸的厨房",
+        "王冢家宅邸厨房",
+        "王冢宅邸的厨房",
+        "王冢宅邸厨房"
+      ],
+      "content": "王冢家宅邸 · 1F · 厨房：\n宽大的备餐台下面收着银色托盘，带轮小车恰好能推到餐厅门边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-kit"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 餐厅",
+      "keys": [
+        "王冢家宅邸 · 1F · 餐厅",
+        "王冢家宅邸的餐厅",
+        "王冢家宅邸餐厅",
+        "王冢宅邸的餐厅",
+        "王冢宅邸餐厅"
+      ],
+      "content": "王冢家宅邸 · 1F · 餐厅：\n长桌旁的餐椅套着浅色椅套，靠墙的边柜里分层存着细瓷餐具。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-dine"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 门厅",
+      "keys": [
+        "王冢家宅邸 · 1F · 门厅",
+        "王冢家宅邸的门厅",
+        "王冢家宅邸门厅",
+        "王冢宅邸的门厅",
+        "王冢宅邸门厅"
+      ],
+      "content": "王冢家宅邸 · 1F · 门厅：\n门厅的雨伞架用黄铜做底，照壁前的大花瓶里常能见到庭院剪下的花。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-entry"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 洗面间",
+      "keys": [
+        "王冢家宅邸 · 1F · 洗面间",
+        "王冢家宅邸的洗面间",
+        "王冢家宅邸洗面间",
+        "王冢宅邸的洗面间",
+        "王冢宅邸洗面间"
+      ],
+      "content": "王冢家宅邸 · 1F · 洗面间：\n洗面台前的镜子镶着窄金边，柔软的小方巾卷好放在银盘上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-wash"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 1F · 卫生间",
+      "keys": [
+        "王冢家宅邸 · 1F · 卫生间",
+        "王冢家宅邸的卫生间",
+        "王冢家宅邸卫生间",
+        "王冢宅邸的卫生间",
+        "王冢宅邸卫生间"
+      ],
+      "content": "王冢家宅邸 · 1F · 卫生间：\n暖光壁灯照着素色墙布，洗手池边的小瓶里插着一枝玫瑰。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-wc"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 楼上走廊",
+      "keys": [
+        "王冢家宅邸 · 2F · 楼上走廊",
+        "王冢家宅邸的楼上走廊",
+        "王冢家宅邸楼上走廊",
+        "王冢宅邸的楼上走廊",
+        "王冢宅邸楼上走廊"
+      ],
+      "content": "王冢家宅邸 · 2F · 楼上走廊：\n二楼走廊的落地灯隔几步摆一盏，地毯一直延伸到客房门口。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-hall2"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 真唯的卧室",
+      "keys": [
+        "王冢家宅邸 · 2F · 真唯的卧室",
+        "王冢家宅邸的真唯的卧室",
+        "王冢家宅邸真唯的卧室",
+        "王冢宅邸的真唯的卧室",
+        "王冢宅邸真唯的卧室",
+        "真唯的卧室",
+        "真唯的房间"
+      ],
+      "content": "王冢家宅邸 · 2F · 真唯的卧室：\n真唯床尾的小长椅上放着衣物防尘袋，靠窗的梳妆台能照见庭院一角。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-bed1"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 露涅的卧室",
+      "keys": [
+        "王冢家宅邸 · 2F · 露涅的卧室",
+        "王冢家宅邸的露涅的卧室",
+        "王冢家宅邸露涅的卧室",
+        "王冢宅邸的露涅的卧室",
+        "王冢宅邸露涅的卧室",
+        "露涅的卧室",
+        "露涅的房间"
+      ],
+      "content": "王冢家宅邸 · 2F · 露涅的卧室：\n露涅的书桌一角排着布样册，矮柜上的相框旁留着一只茶杯托。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-bed2"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 客房",
+      "keys": [
+        "王冢家宅邸 · 2F · 客房",
+        "王冢家宅邸的客房",
+        "王冢家宅邸客房",
+        "王冢宅邸的客房",
+        "王冢宅邸客房"
+      ],
+      "content": "王冢家宅邸 · 2F · 客房：\n客房铺着浅色床单，衣柜里备了空衣架，桌上有纸笔供留宿的人用。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-guest"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 楼梯",
+      "keys": [
+        "王冢家宅邸 · 2F · 楼梯",
+        "王冢家宅邸的二楼楼梯",
+        "王冢家宅邸二楼楼梯",
+        "王冢宅邸的二楼楼梯",
+        "王冢宅邸二楼楼梯"
+      ],
+      "content": "王冢家宅邸 · 2F · 楼梯：\n从上层转角向下，先看见楼梯墙上的花卉画，再看见门厅的花瓶。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-st2"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 管家起居室",
+      "keys": [
+        "王冢家宅邸 · 2F · 管家起居室",
+        "王冢家宅邸的管家起居室",
+        "王冢家宅邸管家起居室",
+        "王冢宅邸的管家起居室",
+        "王冢宅邸管家起居室"
+      ],
+      "content": "王冢家宅邸 · 2F · 管家起居室：\n管家起居室的窄床旁是书桌，当日的安排记在翻开的日程本上，旁边有一盏阅读灯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-library"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 布草间",
+      "keys": [
+        "王冢家宅邸 · 2F · 布草间",
+        "王冢家宅邸的布草间",
+        "王冢家宅邸布草间",
+        "王冢宅邸的布草间",
+        "王冢宅邸布草间"
+      ],
+      "content": "王冢家宅邸 · 2F · 布草间：\n带编号的布套分别装着桌布和备用床单，架旁停着一辆矮布草车。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-linen"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 浴室",
+      "keys": [
+        "王冢家宅邸 · 2F · 浴室",
+        "王冢家宅邸的浴室",
+        "王冢家宅邸浴室",
+        "王冢宅邸的浴室",
+        "王冢宅邸浴室"
+      ],
+      "content": "王冢家宅邸 · 2F · 浴室：\n深浴缸旁有放浴袍的长沙发凳，窗玻璃下半截做成了磨砂面。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-bath"
+      }
+    },
+    {
+      "name": "王冢家宅邸 · 2F · 阳台",
+      "keys": [
+        "王冢家宅邸 · 2F · 阳台",
+        "王冢家宅邸的阳台",
+        "王冢家宅邸阳台",
+        "王冢宅邸的阳台",
+        "王冢宅邸阳台"
+      ],
+      "content": "王冢家宅邸 · 2F · 阳台：\n二楼阳台的栏杆正望向玫瑰花坛，石沿上能搁下一个小茶盘。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "ouzuka-residence-bal"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 走廊",
+      "keys": [
+        "濑名家住宅 · 1F · 走廊",
+        "濑名家住宅的走廊",
+        "濑名家住宅走廊"
+      ],
+      "content": "濑名家住宅 · 1F · 走廊：\n走廊墙上有几道孩子长高的铅笔线，最底下那一道已经很淡了。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-hall"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 紫阳花的卧室",
+      "keys": [
+        "濑名家住宅 · 1F · 紫阳花的卧室",
+        "濑名家住宅的紫阳花的卧室",
+        "濑名家住宅紫阳花的卧室",
+        "紫阳花的卧室",
+        "紫阳花的房间"
+      ],
+      "content": "濑名家住宅 · 1F · 紫阳花的卧室：\n紫阳花的床边放着布罩台灯和一小摞书，书桌上给家人做的便签还剩半本。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-bed1"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 兄弟的卧室",
+      "keys": [
+        "濑名家住宅 · 1F · 兄弟的卧室",
+        "濑名家住宅的兄弟的卧室",
+        "濑名家住宅兄弟的卧室",
+        "兄弟的卧室",
+        "兄弟的房间"
+      ],
+      "content": "濑名家住宅 · 1F · 兄弟的卧室：\n广树和桔平的两张床各靠一边，床头的收纳袋分别塞着掌机和绘本。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-bed2"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 父母卧室",
+      "keys": [
+        "濑名家住宅 · 1F · 父母卧室",
+        "濑名家住宅的父母卧室",
+        "濑名家住宅父母卧室"
+      ],
+      "content": "濑名家住宅 · 1F · 父母卧室：\n父母的房间里有一张双人床，衣柜顶上收着全家出游时才用的旅行袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-bed3"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 客餐厅",
+      "keys": [
+        "濑名家住宅 · 1F · 客餐厅",
+        "濑名家住宅的客餐厅",
+        "濑名家住宅客餐厅"
+      ],
+      "content": "濑名家住宅 · 1F · 客餐厅：\n杂司谷安静街区的濑名家公寓客餐厅。开放式厨房收拾得温馨整洁，沙发旁放着广树与桔平的掌机和绘本。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 厨房",
+      "keys": [
+        "濑名家住宅 · 1F · 厨房",
+        "濑名家住宅的厨房",
+        "濑名家住宅厨房"
+      ],
+      "content": "濑名家住宅 · 1F · 厨房：\n操作台上摊得开好几只便当盒，调料架最下层放着小孩子也拿得到的碗。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-kit"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 玄关",
+      "keys": [
+        "濑名家住宅 · 1F · 玄关",
+        "濑名家住宅的玄关",
+        "濑名家住宅玄关"
+      ],
+      "content": "濑名家住宅 · 1F · 玄关：\n门口的鞋从大到小摆了一排，低处的两个书包钩留给弟弟们用。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-entry"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 洗面浴室",
+      "keys": [
+        "濑名家住宅 · 1F · 洗面浴室",
+        "濑名家住宅的洗面浴室",
+        "濑名家住宅洗面浴室"
+      ],
+      "content": "濑名家住宅 · 1F · 洗面浴室：\n浴室门旁摞着大小不同的脚凳，台盆下的篮子里有孩子们的浴巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-bath"
+      }
+    },
+    {
+      "name": "濑名家住宅 · 1F · 卫生间",
+      "keys": [
+        "濑名家住宅 · 1F · 卫生间",
+        "濑名家住宅的卫生间",
+        "濑名家住宅卫生间"
+      ],
+      "content": "濑名家住宅 · 1F · 卫生间：\n洗手盆下有一张会拉出来的小踏凳，低处的钩子挂着小号擦手巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "sena-family-home-wc"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 阳台",
+      "keys": [
+        "琴家公寓 · 1F · 阳台",
+        "琴家公寓的阳台",
+        "琴家公寓阳台"
+      ],
+      "content": "琴家公寓 · 1F · 阳台：\n栏边摆着一把旧椅子，靠门的地方能避开风，适合坐着读几页书。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-bal"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 客餐厅",
+      "keys": [
+        "琴家公寓 · 1F · 客餐厅",
+        "琴家公寓的客餐厅",
+        "琴家公寓客餐厅"
+      ],
+      "content": "琴家公寓 · 1F · 客餐厅：\n神田川至池袋方向的单元公寓室内。靠墙的整面书架按作家姓氏整齐排列着厚厚的文学文库本，窗边茶几上放着阅读灯与书签。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 纱月的卧室",
+      "keys": [
+        "琴家公寓 · 1F · 纱月的卧室",
+        "琴家公寓的纱月的卧室",
+        "琴家公寓纱月的卧室",
+        "纱月的卧室",
+        "纱月的房间"
+      ],
+      "content": "琴家公寓 · 1F · 纱月的卧室：\n纱月的文库本从书架排到书桌边，几张细长的购书小票还夹在书里当书签。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-bed1"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 厨房",
+      "keys": [
+        "琴家公寓 · 1F · 厨房",
+        "琴家公寓的厨房",
+        "琴家公寓厨房"
+      ],
+      "content": "琴家公寓 · 1F · 厨房：\n水壶放在最里面的一口灶上，沥水架旁倒扣着两只深色茶杯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-kit"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 过厅",
+      "keys": [
+        "琴家公寓 · 1F · 过厅",
+        "琴家公寓的过厅",
+        "琴家公寓过厅"
+      ],
+      "content": "琴家公寓 · 1F · 过厅：\n走廊靠墙的矮柜上放着一盏小灯，柜里收着还没装进书架的旧书。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-hall"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 洗面浴室",
+      "keys": [
+        "琴家公寓 · 1F · 洗面浴室",
+        "琴家公寓的洗面浴室",
+        "琴家公寓洗面浴室"
+      ],
+      "content": "琴家公寓 · 1F · 洗面浴室：\n浴缸门口铺着素色棉垫，镜柜和墙之间夹着一把长柄清洁刷。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-bath"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 卫生间",
+      "keys": [
+        "琴家公寓 · 1F · 卫生间",
+        "琴家公寓的卫生间",
+        "琴家公寓卫生间"
+      ],
+      "content": "琴家公寓 · 1F · 卫生间：\n洗手台旁挂着白色棉巾，窗沿上的窄瓶里插着一小束干枝。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-wc"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 玄关",
+      "keys": [
+        "琴家公寓 · 1F · 玄关",
+        "琴家公寓的玄关",
+        "琴家公寓玄关"
+      ],
+      "content": "琴家公寓 · 1F · 玄关：\n玄关的搁板上常放着从书店带回的纸袋，鞋拔挂在柜门上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-entry"
+      }
+    },
+    {
+      "name": "琴家公寓 · 1F · 母亲的卧室",
+      "keys": [
+        "琴家公寓 · 1F · 母亲的卧室",
+        "琴家公寓的母亲的卧室",
+        "琴家公寓母亲的卧室"
+      ],
+      "content": "琴家公寓 · 1F · 母亲的卧室：\n床头靠垫叠得很高，衣柜旁的梳妆镜前排着乳液和一把木梳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koto-apartment-bed2"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 阳台",
+      "keys": [
+        "小柳家住宅 · 1F · 阳台",
+        "小柳家住宅的阳台",
+        "小柳家住宅阳台"
+      ],
+      "content": "小柳家住宅 · 1F · 阳台：\n几只衣架挂在带顶阳台里侧，刚洗过的布料在这里晾干也不会落到地上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-bal"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 休息区",
+      "keys": [
+        "小柳家住宅 · 1F · 休息区",
+        "小柳家住宅的休息区",
+        "小柳家住宅休息区"
+      ],
+      "content": "小柳家住宅 · 1F · 休息区：\n家里的休息区挨着衣装工作间。沙发扶手常搭着试好长度的布样，茶几上放着用来核对颜色的样卡。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 香穗的卧室",
+      "keys": [
+        "小柳家住宅 · 1F · 香穗的卧室",
+        "小柳家住宅的香穗的卧室",
+        "小柳家住宅香穗的卧室",
+        "香穗的卧室",
+        "香穗的房间"
+      ],
+      "content": "小柳家住宅 · 1F · 香穗的卧室：\n香穗床头压着一册画满衣装草图的小本子，柜门背后挂着留作搭配的配饰。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-bed1"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 厨房",
+      "keys": [
+        "小柳家住宅 · 1F · 厨房",
+        "小柳家住宅的厨房",
+        "小柳家住宅厨房"
+      ],
+      "content": "小柳家住宅 · 1F · 厨房：\n小厨房的台面保持着一块空地，夹链袋装的饼干和量匙都收在上柜里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-kit"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 过厅",
+      "keys": [
+        "小柳家住宅 · 1F · 过厅",
+        "小柳家住宅的过厅",
+        "小柳家住宅过厅"
+      ],
+      "content": "小柳家住宅 · 1F · 过厅：\n过厅墙边有架带轮的挂衣杆，做好的衣服可以从这里直接推到镜子前。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-hall"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 洗面浴室",
+      "keys": [
+        "小柳家住宅 · 1F · 洗面浴室",
+        "小柳家住宅的洗面浴室",
+        "小柳家住宅洗面浴室"
+      ],
+      "content": "小柳家住宅 · 1F · 洗面浴室：\n洗面盆旁铺着一张容易擦洗的垫子，卸妆棉和发网放在镜柜下格。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-bath"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 卫生间",
+      "keys": [
+        "小柳家住宅 · 1F · 卫生间",
+        "小柳家住宅的卫生间",
+        "小柳家住宅卫生间"
+      ],
+      "content": "小柳家住宅 · 1F · 卫生间：\n小洗手台旁挂着印有细格纹的毛巾，壁架上放着香皂和备用纸卷。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-wc"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 玄关",
+      "keys": [
+        "小柳家住宅 · 1F · 玄关",
+        "小柳家住宅的玄关",
+        "小柳家住宅玄关"
+      ],
+      "content": "小柳家住宅 · 1F · 玄关：\n玄关的穿衣镜从头照得到鞋尖，门后的钩子能挂一只很宽的衣袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-entry"
+      }
+    },
+    {
+      "name": "小柳家住宅 · 1F · 衣装工作间",
+      "keys": [
+        "小柳家住宅 · 1F · 衣装工作间",
+        "小柳家住宅的衣装工作间",
+        "小柳家住宅衣装工作间"
+      ],
+      "content": "小柳家住宅 · 1F · 衣装工作间：\n缝纫机、线轴和拆线刀占了工作桌的一头，旁边的假发架正对着环形补光灯。半成品套在人台上等着试穿。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "koyanagi-home-bed2"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 后场通道",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 后场通道",
+        "鬼瓦洗衣店住宅的后场通道",
+        "鬼瓦洗衣店住宅后场通道"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 后场通道：\n后场地上画了一条推车通道，两边的衣架都留出轮子掉头的距离。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-hall"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 收衣间",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 收衣间",
+        "鬼瓦洗衣店住宅的收衣间",
+        "鬼瓦洗衣店住宅收衣间"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 收衣间：\n送洗的衣物逐件挂上号码牌，柜台角上压着一沓复写取衣单。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-linen"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 周转间",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 周转间",
+        "鬼瓦洗衣店住宅的周转间",
+        "鬼瓦洗衣店住宅周转间"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 周转间：\n周转箱按日期摞在墙边，一辆带刹车的衣物推车停在货架旁。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-store"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 楼梯",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 楼梯",
+        "鬼瓦洗衣店住宅的一楼楼梯",
+        "鬼瓦洗衣店住宅一楼楼梯"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 楼梯：\n从后场上楼的台阶铺着防滑胶条，扶手上搭着给搬货用的手套。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-st1"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 店后楼梯口",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 店后楼梯口",
+        "鬼瓦洗衣店住宅的店后楼梯口",
+        "鬼瓦洗衣店住宅店后楼梯口"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 店后楼梯口：\n店后门旁设着刷鞋垫，折收的搬运小车立在楼梯口。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-entry"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 盥洗间",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 盥洗间",
+        "鬼瓦洗衣店住宅的盥洗间",
+        "鬼瓦洗衣店住宅盥洗间"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 盥洗间：\n工作盆比普通洗面盆深，龙头旁有硬毛刷和一块搓洗皂。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-wash"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 1F · 卫生间",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 1F · 卫生间",
+        "鬼瓦洗衣店住宅的卫生间",
+        "鬼瓦洗衣店住宅卫生间"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 1F · 卫生间：\n后场卫生间的门钩能挂围裙，洗手池上方贴着一行褪色的洗手提示。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-wc"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 楼上走廊",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 楼上走廊",
+        "鬼瓦洗衣店住宅的楼上走廊",
+        "鬼瓦洗衣店住宅楼上走廊"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 楼上走廊：\n上楼后地面换成木板，过道尽头的帘子把家人的起居室遮住一半。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-hall2"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 二楼起居室",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 二楼起居室",
+        "鬼瓦洗衣店住宅的二楼起居室",
+        "鬼瓦洗衣店住宅二楼起居室"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 二楼起居室：\n洗衣店楼上的起居室铺着方格桌布，星来和家人围着这张桌子吃饭。楼梯的门帘一掀，还能听见后场的推车声。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 厨房",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 厨房",
+        "鬼瓦洗衣店住宅的厨房",
+        "鬼瓦洗衣店住宅厨房"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 厨房：\n灶旁的小桌能摆下家人的饭碗，窗边有一排晒茶巾的夹子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-kit"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 楼梯",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 楼梯",
+        "鬼瓦洗衣店住宅的二楼楼梯",
+        "鬼瓦洗衣店住宅二楼楼梯"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 楼梯：\n二楼楼梯口挂着一块门帘，掀起它就能听见楼下推衣架的声音。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-st2"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 星来的卧室",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 星来的卧室",
+        "鬼瓦洗衣店住宅的星来的卧室",
+        "鬼瓦洗衣店住宅星来的卧室",
+        "星来的卧室",
+        "星来的房间"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 星来的卧室：\n星来的床边是装随身小物的布兜，靠窗的书桌上摆着相框和喜爱的照片。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-bed1"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 家人卧室",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 家人卧室",
+        "鬼瓦洗衣店住宅的家人卧室",
+        "鬼瓦洗衣店住宅家人卧室"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 家人卧室：\n衣柜旁支着一把折椅，家人叠好衣服时会先搁在椅面上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-bed2"
+      }
+    },
+    {
+      "name": "鬼瓦洗衣店住宅 · 2F · 浴室",
+      "keys": [
+        "鬼瓦洗衣店住宅 · 2F · 浴室",
+        "鬼瓦洗衣店住宅的浴室",
+        "鬼瓦洗衣店住宅浴室"
+      ],
+      "content": "鬼瓦洗衣店住宅 · 2F · 浴室：\n深色脚垫放在浴室门外，洗衣店用的工作衣另收在有盖篮子里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "onigawara-laundry-home-bath"
+      }
+    },
+    {
+      "name": "照泽家公寓 · 1F · 阳台",
+      "keys": [
+        "照泽家公寓 · 1F · 阳台",
+        "照泽家公寓的阳台",
+        "照泽家公寓阳台"
+      ],
+      "content": "照泽家公寓 · 1F · 阳台：\n阳台小桌上有个带盖的杯垫，坐下能望见往公园去的行人。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "terazawa-flat-bal"
+      }
+    },
+    {
+      "name": "照泽家公寓 · 1F · 起居兼卧室",
+      "keys": [
+        "照泽家公寓 · 1F · 起居兼卧室",
+        "照泽家公寓的起居兼卧室",
+        "照泽家公寓起居兼卧室"
+      ],
+      "content": "照泽家公寓 · 1F · 起居兼卧室：\n公园附近的小公寓里，耀子把收来的消息钉在软木板上。窗下书桌旁就是床，椅子一转便能够到两边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "terazawa-flat"
+      }
+    },
+    {
+      "name": "照泽家公寓 · 1F · 浴室",
+      "keys": [
+        "照泽家公寓 · 1F · 浴室",
+        "照泽家公寓的浴室",
+        "照泽家公寓浴室"
+      ],
+      "content": "照泽家公寓 · 1F · 浴室：\n洗面台边放着小闹钟，赶早出门时刷着牙也能看见时间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "terazawa-flat-bath"
+      }
+    },
+    {
+      "name": "照泽家公寓 · 1F · 卫生间",
+      "keys": [
+        "照泽家公寓 · 1F · 卫生间",
+        "照泽家公寓的卫生间",
+        "照泽家公寓卫生间"
+      ],
+      "content": "照泽家公寓 · 1F · 卫生间：\n窄镜旁搁着薄荷皂，清洁喷瓶收在水箱一侧。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "terazawa-flat-wc"
+      }
+    },
+    {
+      "name": "照泽家公寓 · 1F · 厨房",
+      "keys": [
+        "照泽家公寓 · 1F · 厨房",
+        "照泽家公寓的厨房",
+        "照泽家公寓厨房"
+      ],
+      "content": "照泽家公寓 · 1F · 厨房：\n一人份的平底锅挂在灶边，冰箱上用磁贴压着超市营业时间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "terazawa-flat-kit"
+      }
+    },
+    {
+      "name": "照泽家公寓 · 1F · 玄关",
+      "keys": [
+        "照泽家公寓 · 1F · 玄关",
+        "照泽家公寓的玄关",
+        "照泽家公寓玄关"
+      ],
+      "content": "照泽家公寓 · 1F · 玄关：\n钥匙串、便笺和常带出门的小包都搁在门边的浅柜上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "terazawa-flat-entry"
+      }
+    },
+    {
+      "name": "广崎教员公寓 · 1F · 阳台",
+      "keys": [
+        "广崎教员公寓 · 1F · 阳台",
+        "广崎教员公寓的阳台",
+        "广崎教员公寓阳台"
+      ],
+      "content": "广崎教员公寓 · 1F · 阳台：\n窗外有一排晾衣夹，折起的躺椅靠墙，刚好留出晒衬衫的地方。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "hirosaki-staff-flat-bal"
+      }
+    },
+    {
+      "name": "广崎教员公寓 · 1F · 起居兼卧室",
+      "keys": [
+        "广崎教员公寓 · 1F · 起居兼卧室",
+        "广崎教员公寓的起居兼卧室",
+        "广崎教员公寓起居兼卧室"
+      ],
+      "content": "广崎教员公寓 · 1F · 起居兼卧室：\n靠近高田校区的教员公寓里，美智留把备课参考书排在桌边书架上。另一张小餐桌刚好放下一份晚饭。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "hirosaki-staff-flat"
+      }
+    },
+    {
+      "name": "广崎教员公寓 · 1F · 浴室",
+      "keys": [
+        "广崎教员公寓 · 1F · 浴室",
+        "广崎教员公寓的浴室",
+        "广崎教员公寓浴室"
+      ],
+      "content": "广崎教员公寓 · 1F · 浴室：\n擦镜用的小刮板挂在边上，洗漱用品收在一只方形网篮里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "hirosaki-staff-flat-bath"
+      }
+    },
+    {
+      "name": "广崎教员公寓 · 1F · 卫生间",
+      "keys": [
+        "广崎教员公寓 · 1F · 卫生间",
+        "广崎教员公寓的卫生间",
+        "广崎教员公寓卫生间"
+      ],
+      "content": "广崎教员公寓 · 1F · 卫生间：\n墙上装着简洁的手巾环，洗手盆旁备着一小管护手霜。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "hirosaki-staff-flat-wc"
+      }
+    },
+    {
+      "name": "广崎教员公寓 · 1F · 厨房",
+      "keys": [
+        "广崎教员公寓 · 1F · 厨房",
+        "广崎教员公寓的厨房",
+        "广崎教员公寓厨房"
+      ],
+      "content": "广崎教员公寓 · 1F · 厨房：\n保温杯在水槽边倒扣着晾干，旁边是装第二天午餐的方形饭盒。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "hirosaki-staff-flat-kit"
+      }
+    },
+    {
+      "name": "广崎教员公寓 · 1F · 玄关",
+      "keys": [
+        "广崎教员公寓 · 1F · 玄关",
+        "广崎教员公寓的玄关",
+        "广崎教员公寓玄关"
+      ],
+      "content": "广崎教员公寓 · 1F · 玄关：\n通勤鞋和便鞋分放两层，出门会带的文件袋靠在鞋柜侧面。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "hirosaki-staff-flat-entry"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 阳台",
+      "keys": [
+        "高田家宅邸 · 1F · 阳台",
+        "高田家宅邸的阳台",
+        "高田家宅邸阳台"
+      ],
+      "content": "高田家宅邸 · 1F · 阳台：\n客厅外的阳台有两把藤椅，椅垫收在门内，天晴才拿出去。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-bal"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 客厅",
+      "keys": [
+        "高田家宅邸 · 1F · 客厅",
+        "高田家宅邸的客厅",
+        "高田家宅邸客厅"
+      ],
+      "content": "高田家宅邸 · 1F · 客厅：\n目白台宅邸的挑空客厅里，深色沙发和两把扶手椅围着茶几。坐在这里抬头能看见二楼回廊。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 厨房",
+      "keys": [
+        "高田家宅邸 · 1F · 厨房",
+        "高田家宅邸的厨房",
+        "高田家宅邸厨房"
+      ],
+      "content": "高田家宅邸 · 1F · 厨房：\n石面料理台很宽，台下的分格抽屉把刀叉和日式餐具分开存放。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-kit"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 餐厅",
+      "keys": [
+        "高田家宅邸 · 1F · 餐厅",
+        "高田家宅邸的餐厅",
+        "高田家宅邸餐厅"
+      ],
+      "content": "高田家宅邸 · 1F · 餐厅：\n餐桌中央的小花器只插短枝，坐在对面的人说话时也看得见彼此。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-dine"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 洗面浴室",
+      "keys": [
+        "高田家宅邸 · 1F · 洗面浴室",
+        "高田家宅邸的洗面浴室",
+        "高田家宅邸洗面浴室"
+      ],
+      "content": "高田家宅邸 · 1F · 洗面浴室：\n洗面镜旁亮着一排柔光灯，浴缸外的小架子正好能放折好的浴衣。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-bath"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 卫生间",
+      "keys": [
+        "高田家宅邸 · 1F · 卫生间",
+        "高田家宅邸的卫生间",
+        "高田家宅邸卫生间"
+      ],
+      "content": "高田家宅邸 · 1F · 卫生间：\n木纹柜门遮住了洗手池下的管线，一小束绿色枝叶立在台角。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-wc"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 玄关",
+      "keys": [
+        "高田家宅邸 · 1F · 玄关",
+        "高田家宅邸的玄关",
+        "高田家宅邸玄关"
+      ],
+      "content": "高田家宅邸 · 1F · 玄关：\n门厅地面镶着深浅两色的石条，壁龛上备着一只放车钥匙的盘子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-entry"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 梯厅",
+      "keys": [
+        "高田家宅邸 · 1F · 梯厅",
+        "高田家宅邸的一楼梯厅",
+        "高田家宅邸一楼梯厅"
+      ],
+      "content": "高田家宅邸 · 1F · 梯厅：\n梯厅的落地窗把楼梯口照得很亮，墙边摆着一张软面的换鞋长凳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-hall"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 1F · 楼梯",
+      "keys": [
+        "高田家宅邸 · 1F · 楼梯",
+        "高田家宅邸的一楼楼梯",
+        "高田家宅邸一楼楼梯"
+      ],
+      "content": "高田家宅邸 · 1F · 楼梯：\n扶手内侧嵌着细灯带，晚上从餐厅回来也能看清每层台阶。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-st1"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 2F · 主卧",
+      "keys": [
+        "高田家宅邸 · 2F · 主卧",
+        "高田家宅邸的主卧",
+        "高田家宅邸主卧"
+      ],
+      "content": "高田家宅邸 · 2F · 主卧：\n主卧床尾摆着皮面长凳，床头两盏灯各有独立的开关。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-bed1"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 2F · 回廊",
+      "keys": [
+        "高田家宅邸 · 2F · 回廊",
+        "高田家宅邸的回廊",
+        "高田家宅邸回廊"
+      ],
+      "content": "高田家宅邸 · 2F · 回廊：\n上层回廊俯瞰挑空客厅，木扶手边有一张窄桌可以倚着看楼下。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-gallery"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 2F · 卑弥呼的卧室",
+      "keys": [
+        "高田家宅邸 · 2F · 卑弥呼的卧室",
+        "高田家宅邸的卑弥呼的卧室",
+        "高田家宅邸卑弥呼的卧室",
+        "卑弥呼的卧室",
+        "卑弥呼的房间"
+      ],
+      "content": "高田家宅邸 · 2F · 卑弥呼的卧室：\n卑弥呼的书桌旁放着落地镜，明天要穿的衣服挂在单独的衣架上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-bed2"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 2F · 梯厅",
+      "keys": [
+        "高田家宅邸 · 2F · 梯厅",
+        "高田家宅邸的二楼梯厅",
+        "高田家宅邸二楼梯厅"
+      ],
+      "content": "高田家宅邸 · 2F · 梯厅：\n二楼梯厅靠墙设了一排矮书格，玻璃栏杆把下层灯光透了上来。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-landing"
+      }
+    },
+    {
+      "name": "高田家宅邸 · 2F · 楼梯",
+      "keys": [
+        "高田家宅邸 · 2F · 楼梯",
+        "高田家宅邸的二楼楼梯",
+        "高田家宅邸二楼楼梯"
+      ],
+      "content": "高田家宅邸 · 2F · 楼梯：\n木阶沿着挑空处折回一楼，从上面能直接看见客厅的一角。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "takada-residence-st2"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 阳台",
+      "keys": [
+        "羽贺家住宅 · 1F · 阳台",
+        "羽贺家住宅的阳台",
+        "羽贺家住宅阳台"
+      ],
+      "content": "羽贺家住宅 · 1F · 阳台：\n小阳台上搁着长柄喷水壶，两盆叶子向阳的植物靠在栏边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-bal"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 客餐厅",
+      "keys": [
+        "羽贺家住宅 · 1F · 客餐厅",
+        "羽贺家住宅的客餐厅",
+        "羽贺家住宅客餐厅"
+      ],
+      "content": "羽贺家住宅 · 1F · 客餐厅：\n杂司谷家里的飘窗铺着坐垫，铃兰把细颈花瓶放在光照得到的那一角。饭桌和窗台隔着一张矮沙发。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 主卧",
+      "keys": [
+        "羽贺家住宅 · 1F · 主卧",
+        "羽贺家住宅的主卧",
+        "羽贺家住宅主卧"
+      ],
+      "content": "羽贺家住宅 · 1F · 主卧：\n双人床的一侧是衣柜，另一侧的小圆桌上放着读报用的眼镜盒。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-bed1"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 厨房",
+      "keys": [
+        "羽贺家住宅 · 1F · 厨房",
+        "羽贺家住宅的厨房",
+        "羽贺家住宅厨房"
+      ],
+      "content": "羽贺家住宅 · 1F · 厨房：\n厨房窗下有个木制调料架，擦干净的砧板立在靠墙的一边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-kit"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 过厅",
+      "keys": [
+        "羽贺家住宅 · 1F · 过厅",
+        "羽贺家住宅的过厅",
+        "羽贺家住宅过厅"
+      ],
+      "content": "羽贺家住宅 · 1F · 过厅：\n过厅墙上挂着布面收纳袋，剪刀、便签和胶带各放一个小兜。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-hall"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 洗面浴室",
+      "keys": [
+        "羽贺家住宅 · 1F · 洗面浴室",
+        "羽贺家住宅的洗面浴室",
+        "羽贺家住宅洗面浴室"
+      ],
+      "content": "羽贺家住宅 · 1F · 洗面浴室：\n浴门外靠着洗衣筐，换洗毛巾按深浅两色叠在架上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-bath"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 卫生间",
+      "keys": [
+        "羽贺家住宅 · 1F · 卫生间",
+        "羽贺家住宅的卫生间",
+        "羽贺家住宅卫生间"
+      ],
+      "content": "羽贺家住宅 · 1F · 卫生间：\n洗手台侧面挂着一条碎花方巾，架子上的洗手液带着淡淡皂香。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-wc"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 玄关",
+      "keys": [
+        "羽贺家住宅 · 1F · 玄关",
+        "羽贺家住宅的玄关",
+        "羽贺家住宅玄关"
+      ],
+      "content": "羽贺家住宅 · 1F · 玄关：\n鞋柜旁立着晴雨两用伞，柜门内有一面出门前整理衣领的小镜子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-entry"
+      }
+    },
+    {
+      "name": "羽贺家住宅 · 1F · 铃兰的卧室",
+      "keys": [
+        "羽贺家住宅 · 1F · 铃兰的卧室",
+        "羽贺家住宅的铃兰的卧室",
+        "羽贺家住宅铃兰的卧室",
+        "铃兰的卧室",
+        "铃兰的房间"
+      ],
+      "content": "羽贺家住宅 · 1F · 铃兰的卧室：\n铃兰床边的低柜顶上摆着笔袋和几本常翻的杂志，窗帘用布带松松系着。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "haga-residence-bed2"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 阳台",
+      "keys": [
+        "龟崎家公寓 · 1F · 阳台",
+        "龟崎家公寓的阳台",
+        "龟崎家公寓阳台"
+      ],
+      "content": "龟崎家公寓 · 1F · 阳台：\n临街的栏板是半透玻璃，地上放着折叠晾架的防滑垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-bal"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 客餐厅",
+      "keys": [
+        "龟崎家公寓 · 1F · 客餐厅",
+        "龟崎家公寓的客餐厅",
+        "龟崎家公寓客餐厅"
+      ],
+      "content": "龟崎家公寓 · 1F · 客餐厅：\n千鹤家的街景窗朝着池袋商店街，夜里玻璃映着店招。餐桌摆在窗里一点，拉上纱帘就能吃饭。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 千鹤的卧室",
+      "keys": [
+        "龟崎家公寓 · 1F · 千鹤的卧室",
+        "龟崎家公寓的千鹤的卧室",
+        "龟崎家公寓千鹤的卧室",
+        "千鹤的卧室",
+        "千鹤的房间"
+      ],
+      "content": "龟崎家公寓 · 1F · 千鹤的卧室：\n千鹤的书桌旁立着小块软木板，写了日期的便签和票根用细针钉在上面。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-bed1"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 厨房",
+      "keys": [
+        "龟崎家公寓 · 1F · 厨房",
+        "龟崎家公寓的厨房",
+        "龟崎家公寓厨房"
+      ],
+      "content": "龟崎家公寓 · 1F · 厨房：\n水槽上方装着磁吸挂条，常用剪刀和量杯离案板只有一臂远。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-kit"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 过厅",
+      "keys": [
+        "龟崎家公寓 · 1F · 过厅",
+        "龟崎家公寓的过厅",
+        "龟崎家公寓过厅"
+      ],
+      "content": "龟崎家公寓 · 1F · 过厅：\n过厅矮柜能放下随手带回的购物袋，柜顶只留一盏感应灯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-hall"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 洗面浴室",
+      "keys": [
+        "龟崎家公寓 · 1F · 洗面浴室",
+        "龟崎家公寓的洗面浴室",
+        "龟崎家公寓洗面浴室"
+      ],
+      "content": "龟崎家公寓 · 1F · 洗面浴室：\n盥洗台下的抽屉层层拉开，替换洗发水和卷好的浴巾分开收着。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-bath"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 卫生间",
+      "keys": [
+        "龟崎家公寓 · 1F · 卫生间",
+        "龟崎家公寓的卫生间",
+        "龟崎家公寓卫生间"
+      ],
+      "content": "龟崎家公寓 · 1F · 卫生间：\n洗手池边是一块灰蓝色擦手布，纸卷收在带盖的小筐里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-wc"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 玄关",
+      "keys": [
+        "龟崎家公寓 · 1F · 玄关",
+        "龟崎家公寓的玄关",
+        "龟崎家公寓玄关"
+      ],
+      "content": "龟崎家公寓 · 1F · 玄关：\n门口的小木盘装着零钱和钥匙，鞋架边折着一只买菜用的布袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-entry"
+      }
+    },
+    {
+      "name": "龟崎家公寓 · 1F · 书房",
+      "keys": [
+        "龟崎家公寓 · 1F · 书房",
+        "龟崎家公寓的书房",
+        "龟崎家公寓书房"
+      ],
+      "content": "龟崎家公寓 · 1F · 书房：\n书房里有一张够宽的工作桌，插线板固定在桌下，书架旁停着活动椅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "kamezaki-residence-bed2"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 阳台",
+      "keys": [
+        "根本家公寓 · 1F · 阳台",
+        "根本家公寓的阳台",
+        "根本家公寓阳台"
+      ],
+      "content": "根本家公寓 · 1F · 阳台：\n栏杆下方有只浅盆接雨水，几把园艺小铲挂在墙面网格上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-bal"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 客餐厅",
+      "keys": [
+        "根本家公寓 · 1F · 客餐厅",
+        "根本家公寓的客餐厅",
+        "根本家公寓客餐厅"
+      ],
+      "content": "根本家公寓 · 1F · 客餐厅：\n高田街区的家里，木衣架上并排挂着美纪的帽子和围巾。饭桌旁放着一张铺了软垫的长凳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 主卧",
+      "keys": [
+        "根本家公寓 · 1F · 主卧",
+        "根本家公寓的主卧",
+        "根本家公寓主卧"
+      ],
+      "content": "根本家公寓 · 1F · 主卧：\n主卧只在床头铺了一块短绒地毯，柜顶整齐放着收好的换季寝具。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-bed1"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 厨房",
+      "keys": [
+        "根本家公寓 · 1F · 厨房",
+        "根本家公寓的厨房",
+        "根本家公寓厨房"
+      ],
+      "content": "根本家公寓 · 1F · 厨房：\n灶边挂着印花隔热手套，橱柜一格专门留给做早餐的小锅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-kit"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 过厅",
+      "keys": [
+        "根本家公寓 · 1F · 过厅",
+        "根本家公寓的过厅",
+        "根本家公寓过厅"
+      ],
+      "content": "根本家公寓 · 1F · 过厅：\n过厅挂着一面小毡板，家里的提醒纸条用木夹夹在上面。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-hall"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 洗面浴室",
+      "keys": [
+        "根本家公寓 · 1F · 洗面浴室",
+        "根本家公寓的洗面浴室",
+        "根本家公寓洗面浴室"
+      ],
+      "content": "根本家公寓 · 1F · 洗面浴室：\n洗面区的镜子延伸到侧墙，换衣凳下整齐塞着一个洗衣袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-bath"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 卫生间",
+      "keys": [
+        "根本家公寓 · 1F · 卫生间",
+        "根本家公寓的卫生间",
+        "根本家公寓卫生间"
+      ],
+      "content": "根本家公寓 · 1F · 卫生间：\n有盖的编织篮放在小洗手池下面，备用香皂还裹着纸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-wc"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 玄关",
+      "keys": [
+        "根本家公寓 · 1F · 玄关",
+        "根本家公寓的玄关",
+        "根本家公寓玄关"
+      ],
+      "content": "根本家公寓 · 1F · 玄关：\n进门的小方凳下藏着鞋刷，家人常穿的便鞋留在最外侧。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-entry"
+      }
+    },
+    {
+      "name": "根本家公寓 · 1F · 美纪的卧室",
+      "keys": [
+        "根本家公寓 · 1F · 美纪的卧室",
+        "根本家公寓的美纪的卧室",
+        "根本家公寓美纪的卧室",
+        "美纪的卧室",
+        "美纪的房间"
+      ],
+      "content": "根本家公寓 · 1F · 美纪的卧室：\n美纪的床头架上并排放着耳机和小说，窗下的小桌留着摊开笔记本的空位。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "nemoto-residence-bed2"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 缘侧",
+      "keys": [
+        "莲见家 · 1F · 缘侧",
+        "莲见家的缘侧",
+        "莲见家缘侧"
+      ],
+      "content": "莲见家 · 1F · 缘侧：\n屋檐下的藤椅正对小院，推开纸门就能把茶杯放到椅旁的小几上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-engawa"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 庭院露台",
+      "keys": [
+        "莲见家 · 1F · 庭院露台",
+        "莲见家的庭院露台",
+        "莲见家庭院露台"
+      ],
+      "content": "莲见家 · 1F · 庭院露台：\n石灯底座围着一圈经年的雨痕，露台上放着清扫青苔用的小刷子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-deck"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 和室",
+      "keys": [
+        "莲见家 · 1F · 和室",
+        "莲见家的和室",
+        "莲见家和室"
+      ],
+      "content": "莲见家 · 1F · 和室：\n和室里叠放着来客用的坐垫，纸门拉开时能看见院子的碎石。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-tatami"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 客厅",
+      "keys": [
+        "莲见家 · 1F · 客厅",
+        "莲见家的客厅",
+        "莲见家客厅"
+      ],
+      "content": "莲见家 · 1F · 客厅：\n起居室的纸门对着一方小院。石灯底座留着一圈雨痕，屋檐挡住了缘侧上的藤椅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 内廊",
+      "keys": [
+        "莲见家 · 1F · 内廊",
+        "莲见家的内廊",
+        "莲见家内廊"
+      ],
+      "content": "莲见家 · 1F · 内廊：\n窄长的内廊一侧装着木格窗，午后格影会斜着落到地板上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-hall"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 餐厨",
+      "keys": [
+        "莲见家 · 1F · 餐厨",
+        "莲见家的餐厨",
+        "莲见家餐厨"
+      ],
+      "content": "莲见家 · 1F · 餐厨：\n厨房与饭桌间摆着木边柜，米碗、汤碗和细筷都分格收好。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-kit"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 楼梯",
+      "keys": [
+        "莲见家 · 1F · 楼梯",
+        "莲见家的一楼楼梯",
+        "莲见家一楼楼梯"
+      ],
+      "content": "莲见家 · 1F · 楼梯：\n底层楼梯扶手下嵌着小灯，最下面一级比上边几级宽一点。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-st1"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 玄关",
+      "keys": [
+        "莲见家 · 1F · 玄关",
+        "莲见家的玄关",
+        "莲见家玄关"
+      ],
+      "content": "莲见家 · 1F · 玄关：\n门边铺着一块深蓝的落尘垫，柜旁的铜制伞桶已经有了些暗色。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-entry"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 洗面室",
+      "keys": [
+        "莲见家 · 1F · 洗面室",
+        "莲见家的洗面室",
+        "莲见家洗面室"
+      ],
+      "content": "莲见家 · 1F · 洗面室：\n木台面上嵌着白色洗面盆，柜门外搭了一条能随时取用的手巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-wash"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 卫生间",
+      "keys": [
+        "莲见家 · 1F · 卫生间",
+        "莲见家的卫生间",
+        "莲见家卫生间"
+      ],
+      "content": "莲见家 · 1F · 卫生间：\n磨砂小窗对着庭院一侧，窗台上的透明瓶里插着几枝细草。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-wc"
+      }
+    },
+    {
+      "name": "莲见家 · 1F · 浴室",
+      "keys": [
+        "莲见家 · 1F · 浴室",
+        "莲见家的浴室",
+        "莲见家浴室"
+      ],
+      "content": "莲见家 · 1F · 浴室：\n浴缸边开了一扇高窗，人坐进热水里还看得见树梢。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-bath"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 主卧",
+      "keys": [
+        "莲见家 · 2F · 主卧",
+        "莲见家的主卧",
+        "莲见家主卧"
+      ],
+      "content": "莲见家 · 2F · 主卧：\n窗边的梳妆台收在帘幕后，床边留着叠衣服的矮几。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-bed1"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 书房",
+      "keys": [
+        "莲见家 · 2F · 书房",
+        "莲见家的书房",
+        "莲见家书房"
+      ],
+      "content": "莲见家 · 2F · 书房：\n书房靠窗设着长案，线装册和便笺收在桌角的小木匣里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-study"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 阳台",
+      "keys": [
+        "莲见家 · 2F · 阳台",
+        "莲见家的阳台",
+        "莲见家阳台"
+      ],
+      "content": "莲见家 · 2F · 阳台：\n木栏外就是院中的树，矮桌旁放着一块压住报纸的扁石。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-bal"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 二楼走廊",
+      "keys": [
+        "莲见家 · 2F · 二楼走廊",
+        "莲见家的二楼走廊",
+        "莲见家二楼走廊"
+      ],
+      "content": "莲见家 · 2F · 二楼走廊：\n二楼的走廊用一幅小画收住视线，画下的花台只放一只浅碗。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-hall2"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 楼梯",
+      "keys": [
+        "莲见家 · 2F · 楼梯",
+        "莲见家的二楼楼梯",
+        "莲见家二楼楼梯"
+      ],
+      "content": "莲见家 · 2F · 楼梯：\n上层梯段正对一扇竖窗，晚上窗玻璃里能看见扶手的倒影。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-st2"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 梯厅",
+      "keys": [
+        "莲见家 · 2F · 梯厅",
+        "莲见家的梯厅",
+        "莲见家梯厅"
+      ],
+      "content": "莲见家 · 2F · 梯厅：\n楼梯平台边嵌了一格书架，坐在宽窗沿上就能翻一会儿书。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-landing"
+      }
+    },
+    {
+      "name": "莲见家 · 2F · 莲见的卧室",
+      "keys": [
+        "莲见家 · 2F · 莲见的卧室",
+        "莲见家的莲见的卧室",
+        "莲见家莲见的卧室",
+        "莲见的卧室",
+        "莲见的房间"
+      ],
+      "content": "莲见家 · 2F · 莲见的卧室：\n莲见的卧室用一扇矮屏隔开床和书桌，屏边的瓷杯里插着削好的铅笔。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-leia-bed2"
+      }
+    },
+    {
+      "name": "玛格的住处 · 1F · 阳台",
+      "keys": [
+        "玛格的住处 · 1F · 阳台",
+        "玛格的住处的阳台",
+        "玛格的住处阳台"
+      ],
+      "content": "玛格的住处 · 1F · 阳台：\n洗净的围裙用宽衣架撑开，阳台的小凳旁放着一罐木衣夹。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-margo-bal"
+      }
+    },
+    {
+      "name": "玛格的住处 · 1F · 起居兼卧室",
+      "keys": [
+        "玛格的住处 · 1F · 起居兼卧室",
+        "玛格的住处的起居兼卧室",
+        "玛格的住处起居兼卧室"
+      ],
+      "content": "玛格的住处 · 1F · 起居兼卧室：\n一人用的小厨房里，一把用旧的细口壶挂在架上。家里只有一张餐桌，窗旁还晾着洗好的围裙。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-margo"
+      }
+    },
+    {
+      "name": "玛格的住处 · 1F · 浴室",
+      "keys": [
+        "玛格的住处 · 1F · 浴室",
+        "玛格的住处的浴室",
+        "玛格的住处浴室"
+      ],
+      "content": "玛格的住处 · 1F · 浴室：\n香皂搁在有孔的陶盘上，热气散了以后镜柜边还留着一点水珠。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-margo-bath"
+      }
+    },
+    {
+      "name": "玛格的住处 · 1F · 卫生间",
+      "keys": [
+        "玛格的住处 · 1F · 卫生间",
+        "玛格的住处的卫生间",
+        "玛格的住处卫生间"
+      ],
+      "content": "玛格的住处 · 1F · 卫生间：\n小洗手台的木托盘上放着皂液瓶，擦手巾叠在旁边。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-margo-wc"
+      }
+    },
+    {
+      "name": "玛格的住处 · 1F · 厨房",
+      "keys": [
+        "玛格的住处 · 1F · 厨房",
+        "玛格的住处的厨房",
+        "玛格的住处厨房"
+      ],
+      "content": "玛格的住处 · 1F · 厨房：\n用旧的细口壶挂在架上，滤杯和电子秤摆在水槽旁干燥的那一侧。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-margo-kit"
+      }
+    },
+    {
+      "name": "玛格的住处 · 1F · 玄关",
+      "keys": [
+        "玛格的住处 · 1F · 玄关",
+        "玛格的住处的玄关",
+        "玛格的住处玄关"
+      ],
+      "content": "玛格的住处 · 1F · 玄关：\n进门处的壁钩挂着外套和帆布袋，鞋柜顶上有一家咖啡店的旧杯垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-margo-entry"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 阳台",
+      "keys": [
+        "紫藤家 · 1F · 阳台",
+        "紫藤家的阳台",
+        "紫藤家阳台"
+      ],
+      "content": "紫藤家 · 1F · 阳台：\n从栏杆边能望见河道，晾衣架的脚用绳子固定着，刮风也不会乱跑。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-bal"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 客餐厅",
+      "keys": [
+        "紫藤家 · 1F · 客餐厅",
+        "紫藤家的客餐厅",
+        "紫藤家客餐厅"
+      ],
+      "content": "紫藤家 · 1F · 客餐厅：\n靠河的起居室铺着浅色地板，玄关的换鞋凳底下并排放着运动鞋。窗外能听到自行车铃。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 主卧",
+      "keys": [
+        "紫藤家 · 1F · 主卧",
+        "紫藤家的主卧",
+        "紫藤家主卧"
+      ],
+      "content": "紫藤家 · 1F · 主卧：\n主卧的木床靠里摆放，床头柜下有一个收替换枕套的布盒。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-bed1"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 厨房",
+      "keys": [
+        "紫藤家 · 1F · 厨房",
+        "紫藤家的厨房",
+        "紫藤家厨房"
+      ],
+      "content": "紫藤家 · 1F · 厨房：\n水槽边晾着运动水壶，灶旁的小篮子里堆着几只耐放的苹果。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-kit"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 过厅",
+      "keys": [
+        "紫藤家 · 1F · 过厅",
+        "紫藤家的过厅",
+        "紫藤家过厅"
+      ],
+      "content": "紫藤家 · 1F · 过厅：\n木地板顺着过厅铺开，墙面的小圆钟从厨房门口也看得见。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-hall"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 洗面浴室",
+      "keys": [
+        "紫藤家 · 1F · 洗面浴室",
+        "紫藤家的洗面浴室",
+        "紫藤家洗面浴室"
+      ],
+      "content": "紫藤家 · 1F · 洗面浴室：\n架上放着吸水毛巾和备用发绳，洗干净的运动服收进门外的网篮。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-bath"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 卫生间",
+      "keys": [
+        "紫藤家 · 1F · 卫生间",
+        "紫藤家的卫生间",
+        "紫藤家卫生间"
+      ],
+      "content": "紫藤家 · 1F · 卫生间：\n浅灰地砖上铺着棉垫，洗手池一侧装着结实的金属挂圈。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-wc"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 玄关",
+      "keys": [
+        "紫藤家 · 1F · 玄关",
+        "紫藤家的玄关",
+        "紫藤家玄关"
+      ],
+      "content": "紫藤家 · 1F · 玄关：\n换鞋凳底下并排放着运动鞋，坐下来系鞋带时能听见外面经过的自行车铃。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-entry"
+      }
+    },
+    {
+      "name": "紫藤家 · 1F · 亚里沙的卧室",
+      "keys": [
+        "紫藤家 · 1F · 亚里沙的卧室",
+        "紫藤家的亚里沙的卧室",
+        "紫藤家亚里沙的卧室",
+        "亚里沙的卧室",
+        "亚里沙的房间"
+      ],
+      "content": "紫藤家 · 1F · 亚里沙的卧室：\n亚里沙床边卷着拉伸垫，矮柜顶上搁着水壶、零钱包和一把房门钥匙。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-arisa-bed2"
+      }
+    },
+    {
+      "name": "梅露露的住处 · 1F · 阳台",
+      "keys": [
+        "梅露露的住处 · 1F · 阳台",
+        "梅露露的住处的阳台",
+        "梅露露的住处阳台"
+      ],
+      "content": "梅露露的住处 · 1F · 阳台：\n挂篮里晒着剪下来的花枝，朝内的一块栏杆留给日常晾衣。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-meruru-bal"
+      }
+    },
+    {
+      "name": "梅露露的住处 · 1F · 起居兼卧室",
+      "keys": [
+        "梅露露的住处 · 1F · 起居兼卧室",
+        "梅露露的住处的起居兼卧室",
+        "梅露露的住处起居兼卧室"
+      ],
+      "content": "梅露露的住处 · 1F · 起居兼卧室：\n小圆桌上插着几枝干花，桌下收着一只提篮。窗帘束起的时候，午后的光能一直落到玄关。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-meruru"
+      }
+    },
+    {
+      "name": "梅露露的住处 · 1F · 浴室",
+      "keys": [
+        "梅露露的住处 · 1F · 浴室",
+        "梅露露的住处的浴室",
+        "梅露露的住处浴室"
+      ],
+      "content": "梅露露的住处 · 1F · 浴室：\n洗面盆角落放着花形皂托，网袋里的小海绵挂在龙头旁晾着。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-meruru-bath"
+      }
+    },
+    {
+      "name": "梅露露的住处 · 1F · 卫生间",
+      "keys": [
+        "梅露露的住处 · 1F · 卫生间",
+        "梅露露的住处的卫生间",
+        "梅露露的住处卫生间"
+      ],
+      "content": "梅露露的住处 · 1F · 卫生间：\n细口花瓶放在壁架上，里面插的是不用换水的干花。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-meruru-wc"
+      }
+    },
+    {
+      "name": "梅露露的住处 · 1F · 厨房",
+      "keys": [
+        "梅露露的住处 · 1F · 厨房",
+        "梅露露的住处的厨房",
+        "梅露露的住处厨房"
+      ],
+      "content": "梅露露的住处 · 1F · 厨房：\n小圆罐排在灶台后面，杯碟下垫着洗净晒干的棉布。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-meruru-kit"
+      }
+    },
+    {
+      "name": "梅露露的住处 · 1F · 玄关",
+      "keys": [
+        "梅露露的住处 · 1F · 玄关",
+        "梅露露的住处的玄关",
+        "梅露露的住处玄关"
+      ],
+      "content": "梅露露的住处 · 1F · 玄关：\n门边放着一只出门用的提篮，鞋柜上的浅碟装着钥匙和小剪子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-meruru-entry"
+      }
+    },
+    {
+      "name": "风堇的住处 · 1F · 短廊",
+      "keys": [
+        "风堇的住处 · 1F · 短廊",
+        "风堇的住处的短廊",
+        "风堇的住处短廊"
+      ],
+      "content": "风堇的住处 · 1F · 短廊：\n短廊把门诊和起居区隔开，墙上钉着一排收白大褂的挂钩。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "clinic-room-hall"
+      }
+    },
+    {
+      "name": "风堇的住处 · 1F · 后间起居室",
+      "keys": [
+        "风堇的住处 · 1F · 后间起居室",
+        "风堇的住处的后间起居室",
+        "风堇的住处后间起居室"
+      ],
+      "content": "风堇的住处 · 1F · 后间起居室：\n从门诊侧廊进去，推门就是风堇起居的后间。茶桌边有她自己的床铺，窗台的花草能晒到上午的太阳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "clinic-room"
+      }
+    },
+    {
+      "name": "风堇的住处 · 1F · 门诊侧廊",
+      "keys": [
+        "风堇的住处 · 1F · 门诊侧廊",
+        "风堇的住处的门诊侧廊",
+        "风堇的住处门诊侧廊"
+      ],
+      "content": "风堇的住处 · 1F · 门诊侧廊：\n门诊侧廊的里门旁是换鞋垫和窄柜，关起门就能隔开候诊区的说话声。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "clinic-room-entry"
+      }
+    },
+    {
+      "name": "风堇的住处 · 1F · 洗面间",
+      "keys": [
+        "风堇的住处 · 1F · 洗面间",
+        "风堇的住处的洗面间",
+        "风堇的住处洗面间"
+      ],
+      "content": "风堇的住处 · 1F · 洗面间：\n私用的洗面台旁放着杯子和梳子，窗台的小盆栽正好接得到晨光。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "clinic-room-wash"
+      }
+    },
+    {
+      "name": "风堇的住处 · 1F · 卫生间",
+      "keys": [
+        "风堇的住处 · 1F · 卫生间",
+        "风堇的住处的卫生间",
+        "风堇的住处卫生间"
+      ],
+      "content": "风堇的住处 · 1F · 卫生间：\n浅色砖墙上装着一只皂液盒，干净纸巾放在洗手池伸手可及的地方。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "clinic-room-wc"
+      }
+    },
+    {
+      "name": "学生宿舍 · 1F · 短廊",
+      "keys": [
+        "学生宿舍 · 1F · 短廊",
+        "学生宿舍的短廊",
+        "学生宿舍短廊"
+      ],
+      "content": "学生宿舍 · 1F · 短廊：\n短廊一侧贴着清洁值日表，另一侧留着把行李箱推进寝室的空间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "dorm-room-hall"
+      }
+    },
+    {
+      "name": "学生宿舍 · 1F · 寝室",
+      "keys": [
+        "学生宿舍 · 1F · 寝室",
+        "学生宿舍的寝室",
+        "学生宿舍寝室"
+      ],
+      "content": "学生宿舍 · 1F · 寝室：\n床铺、书桌和衣柜沿中央过道排开。靠南的房门通向宿舍院落，桌边的共用插座接着一盏台灯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "dorm-room"
+      }
+    },
+    {
+      "name": "学生宿舍 · 1F · 宿舍门厅",
+      "keys": [
+        "学生宿舍 · 1F · 宿舍门厅",
+        "学生宿舍的宿舍门厅",
+        "学生宿舍宿舍门厅"
+      ],
+      "content": "学生宿舍 · 1F · 宿舍门厅：\n门厅铺着耐磨地砖，伞架旁按行排着拖鞋，公告板上钉着宿舍通知。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "dorm-room-entry"
+      }
+    },
+    {
+      "name": "学生宿舍 · 1F · 洗面间",
+      "keys": [
+        "学生宿舍 · 1F · 洗面间",
+        "学生宿舍的洗面间",
+        "学生宿舍洗面间"
+      ],
+      "content": "学生宿舍 · 1F · 洗面间：\n几只洗漱篮放在镜子下的长台面上，水龙头旁留着晾毛巾的横杆。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "dorm-room-wash"
+      }
+    },
+    {
+      "name": "学生宿舍 · 1F · 卫生间",
+      "keys": [
+        "学生宿舍 · 1F · 卫生间",
+        "学生宿舍的卫生间",
+        "学生宿舍卫生间"
+      ],
+      "content": "学生宿舍 · 1F · 卫生间：\n隔间外有一面共用镜，备用纸卷和抹布收在标了字的小柜里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "dorm-room-wc"
+      }
+    }
+  ]
+}

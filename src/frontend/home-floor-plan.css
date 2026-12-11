@@ -52,6 +52,7 @@
 .floor-plan .floor-legend { margin-top: 9px; color: var(--floor-muted); font-size: 11px; }
 .floor-legend i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #a4bc9b; }
 .floor-plan footer { margin-top: 22px; padding-top: 15px; border-top: 1px solid var(--floor-line); }
+.floor-plan .floor-room-description { margin: 8px 0 0; color: #c9cbbf; font-size: 13px; line-height: 1.65; }
 .floor-location h2 { font-size: 21px; font-weight: 550; }
 .floor-plan .floor-leave { border-color: #5b6153; background: #343a31; color: #dce1d2; font-size: 13px; }
 .floor-plan .floor-note { margin-top: 9px; color: var(--floor-muted); font-size: 12px; }

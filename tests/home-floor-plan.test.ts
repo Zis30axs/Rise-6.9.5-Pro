@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createApp, h, nextTick, reactive, toRaw } from 'vue';
+import roomBook from '../src/worldbook/home-rooms.json';
 import HomeFloorPlan from '../src/frontend/HomeFloorPlan.vue';
 import { districtMapPlaces } from '../src/frontend/map-districts';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeFloorRoute, homeRooms } from '../src/runtime/home-floor-plan';
@@ -56,6 +57,23 @@ describe('长崎家室内平面', () => {
     expect(homeFloorRoute('kiyoaki-house', 'kiyoaki-house-bed1', 'sakiko')).toBeNull();
     expect(homeFloorRoute('emma-yuki-home', 'emma-yuki-home-bed1', 'emma')).toBeTruthy();
     expect(homeFloorRoute('residential-uika', 'residential-uika-loft', 'sakiko')).toBeTruthy();
+  });
+
+  it('每间房在世界书、户型和场景中共用一份简介', () => {
+    expect(roomBook.entries).toHaveLength(homeRooms.size);
+    for (const entry of roomBook.entries) {
+      const id = entry.extensions.homeRoomId;
+      const prose = homeRooms.get(id)!.room.detail;
+      expect(prose.trim()).toBeTruthy();
+      expect(entry.content).toBe(entry.name + '：\n' + prose);
+      expect(getCampusInterior(id)?.description).toBe(prose);
+      expect(entry.constant).toBe(false);
+    }
+    const karaoke = 'residential-mutsumi-karaoke';
+    expect(homeFloorRoute('residential-mutsumi-studio', karaoke, 'soyo')).toEqual([
+      'residential-mutsumi-studio', 'residential-mutsumi-soundlock', karaoke,
+    ]);
+    expect(getCampusInterior(karaoke)?.interactions.map(item => item.label)).toContain('点歌唱一首');
   });
 
   it('每个功能房间都有实质活动，厨房只在对应的房间开放', () => {
@@ -145,6 +163,7 @@ describe('长崎家室内平面', () => {
       root.querySelector<HTMLButtonElement>('[data-floor-activity="soyo-brew-tea"]')!.click();
       await nextTick();
       expect(data.state.interior?.activityId).toBe('soyo-brew-tea');
+      expect(root.querySelector('.floor-room-description')?.textContent).toBe(getCampusInterior('soyo-house-kitchen')!.description);
       const upper = Array.from(root.querySelectorAll<HTMLButtonElement>('nav button')).find(b => b.textContent?.includes('2F'))!;
       upper.click();
       await nextTick();

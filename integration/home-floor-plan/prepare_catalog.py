@@ -8,12 +8,21 @@ from draw_residences import write_drawings
 
 ROOT = Path(__file__).resolve().parent
 plans = json.loads((ROOT / 'plans/templates.json').read_text(encoding='utf-8'))
+book = json.loads((ROOT.parents[1] / 'src/worldbook/home-rooms.json').read_text(encoding='utf-8'))
+descriptions = {}
+for entry in book['entries']:
+    room_id = entry['extensions']['homeRoomId']
+    heading, _, prose = entry['content'].partition('\n')
+    if room_id in descriptions or heading != entry['name'] + '：' or not prose.strip():
+        raise ValueError(f'房间条目格式或 ID 有误：{room_id}')
+    descriptions[room_id] = prose.strip()
 shared = {'wc': 'wc', 'wash': 'wash', 'store': 'storage', 'linen': 'storage'}
 shared_names = {'卫生间': 'wc', '浴室': 'bath', '洗面浴室': 'wash-bath', '洗面间': 'wash', '洗面室': 'wash'}
 notes = {
     ('wakaba', 'studio'): '地下排练空间，留出乐手站位，门通隔音前室。',
+    ('wakaba', 'karaoke'): '独立隔音房，长沙发正对歌词屏，矮桌上有点歌机和麦克风充电座。',
     ('wakaba', 'equipment'): '独立器材间，与排练室相通。',
-    ('wakaba', 'soundlock'): '隔音前室，两侧分别通向楼梯和练习室。',
+    ('wakaba', 'soundlock'): '楼梯下的隔音前室，分门进入练习室和卡拉 OK 房。',
     ('wakaba', 'bal'): '朝南的阳台，木栏杆、花箱、竹架上的黄瓜藤。',
     ('wakaba', 'living'): '从起居室看向南边的推拉窗，窗外能见到阳台花架。',
     ('chihaya', 'entry'): '全身镜能照见客厅一角，镜旁放吉他包。',
@@ -66,12 +75,15 @@ for p in [*plans, *extra]:
                     fallback = 'family/entry'
                 elif key == 'study' or r['name'] == '书房':
                     fallback = 'house/study'
+            detail = descriptions.pop(world) if world else r.get('detail', '')
             floor['rooms'].append(dict(key=key, name=r['name'], id=world, rect=r['rect'],
-                private=r['private'], owner=r.get('ownerPersonId', ''), detail=r.get('detail',''), art=art, fallbackArt=fallback, finish=r['finish']))
+                private=r['private'], owner=r.get('ownerPersonId', ''), detail=detail, art=art, fallbackArt=fallback, finish=r['finish']))
             rows.append([p['name'], p['id'], address, f['id'], r['name'], key, world, kind,
-                         f'{art}-day.webp' if art else '', r.get('detail') or notes.get((p['id'], key), '')])
+                         f'{art}-day.webp' if art else '', r.get('detail') or notes.get((p['id'], key)) or detail])
         plan['floors'].append(floor)
     index.append(plan)
+if descriptions:
+    raise ValueError('世界书中找不到对应户型的房间：' + ', '.join(descriptions))
 (ROOT/'catalog.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':'))+'\n', encoding='utf-8')
 with (ROOT/'backgrounds.csv').open('w', encoding='utf-8-sig', newline='') as out:
     writer = csv.writer(out, lineterminator='\n')

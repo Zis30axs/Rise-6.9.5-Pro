@@ -2277,7 +2277,7 @@
     "id": "wakaba",
     "name": "若叶睦家",
     "code": "若叶家专属",
-    "summary": "地下一层为练习室。一楼起居室面向种着黄瓜的南向阳台，二楼安排睦的卧室。",
+    "summary": "地下一层的隔音前室通往练习室和卡拉 OK 房。一楼起居室面向种着黄瓜的南向阳台，二楼安排睦的卧室。",
     "extent": [
       350,
       286
@@ -2358,6 +2358,25 @@
             "private": false,
             "actions": [],
             "planLabel": "↑ 1F"
+          },
+          {
+            "id": "karaoke",
+            "name": "卡拉 OK 房",
+            "rect": [
+              200,
+              9,
+              142,
+              86
+            ],
+            "label": [
+              268,
+              56
+            ],
+            "finish": "wood",
+            "private": false,
+            "actions": [
+              "点歌唱一首"
+            ]
           }
         ],
         "doors": [
@@ -2390,6 +2409,16 @@
             "width": 24,
             "style": "swing",
             "side": 1
+          },
+          {
+            "a": "soundlock",
+            "b": "karaoke",
+            "axis": "h",
+            "start": 220,
+            "fixed": 95,
+            "width": 25,
+            "style": "swing",
+            "side": -1
           }
         ],
         "windows": [],
@@ -2480,6 +2509,22 @@
             "y": 98,
             "w": 70,
             "h": 96,
+            "rotate": 0
+          },
+          {
+            "kind": "sofa",
+            "x": 306,
+            "y": 17,
+            "w": 27,
+            "h": 58,
+            "rotate": 0
+          },
+          {
+            "kind": "tv",
+            "x": 204,
+            "y": 26,
+            "w": 8,
+            "h": 40,
             "rotate": 0
           }
         ],
