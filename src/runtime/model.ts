@@ -6,8 +6,8 @@ import { furnishingRooms, relocatedHomeActivities, studioPracticeId, isHygieneIn
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
-import { universityRoomIndex } from './university-campus';
-import { courseAction, facultyPracticeSubject, independentStudySubject, readCoursework } from './university-coursework';
+import { campusActivityEffects, universityRoomIndex } from './university-campus';
+import { courseAction, campusPracticeSubject, independentStudySubject, isCampusStudyActivity, readCoursework } from './university-coursework';
 import { planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
@@ -919,7 +919,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     return { majorId, subjects, lastGain: { subjectId, minutes, points, totalPoints, at,
       outcome, channel, interactionId, energyConsumed, moraleChange, stressChange }, ...correctionField };
   }
-  const isFacultyPractice = channel === 'classroom' && interactionId !== null && facultyPracticeSubject(interactionId) === subjectId;
+  const isFacultyPractice = channel === 'classroom' && interactionId !== null && campusPracticeSubject(interactionId, majorId) === subjectId;
   if (!isFacultyPractice && (channel === 'bookshop' ? interactionId !== null : !getCampusInterior(channel)!.interactions.some(item => item.id === interactionId && isStudyInteraction(item.id)))) return invalid('academics.lastGain.interactionId');
   const crossMajor = !getAcademicSubject(majorId, subjectId);
   if ((!crossMajor && outcome !== 'normal') || (crossMajor && channel === 'classroom' && !isFacultyPractice)) return invalid('academics.lastGain 学习渠道或结果不一致');
@@ -1516,10 +1516,10 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         if (!next.academics) throw new Error('请先选择专业，再开始学习。');
         const readingVenue = bookReadingVenueAt(next);
         const building = universityRoomIndex.get(next.locationId)?.building;
-        const channel = readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
+        const facultyPractice = facultyPracticeId && independentStudySubject(next, facultyPracticeId) === action.subjectId;
+        const channel = facultyPractice ? 'classroom' : readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
         if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
         const crossMajor = !getAcademicSubject(next.academics.majorId, action.subjectId);
-        const facultyPractice = facultyPracticeId && independentStudySubject(next, facultyPracticeId) === action.subjectId;
         if (channel === 'classroom' && crossMajor && !facultyPractice) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');
         if (channel === 'bookshop') {
           const venue = getLocationStatus(readingVenue!, next.clock)!;
@@ -2270,6 +2270,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         if (!venue.isOpen || (venue.minutesUntilClose !== null && interaction.minutes > venue.minutesUntilClose)) throw new Error('这项活动无法在咖啡馆打烊前完成。');
       }
       if (Math.hypot(next.interior.x - interaction.x, next.interior.z - interaction.z) > INTERIOR_INTERACTION_RANGE) throw new Error('请先走到对应设施附近再交互。');
+      if (isCampusStudyActivity(interaction.id) && !next.academics) throw new Error('请先选择专业，再开始学习。');
       const practice = independentStudySubject(next,interaction.id);
       if (practice || courseAction(interaction.id)) {
         const course = campusCourseQuote(presenceState,interaction.id);
@@ -2279,7 +2280,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
           'university-course', worldAuthority, equipmentOwner, undefined, practice ? interaction.id : undefined);
         if (task) (settled.academics!.coursework ??= []).push(task.record);
         settled.interior!.activityId = interaction.id;
-        note(settled, task ? task.label + '。' : interaction.result);
+        const musical = interaction.id === 'faculty-music-studio-practice';
+        const practiceResult = musical ? settleInstrumentPractice(settled, worldAuthority ?? settled, equipmentOwner, interaction) : interaction.result;
+        note(settled, task ? task.label + '。' : practiceResult);
         return parseStateCore(settled, true);
       }
       if (interaction.id === 'dorm-rest') throw new Error('请选择休息时长。');
@@ -2304,6 +2307,13 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (interaction.healthDelta) next.player.health = Math.max(0, Math.min(100, next.player.health + interaction.healthDelta));
       if (interaction.stressDelta) next.player.stress = Math.max(0, Math.min(100, next.player.stress + interaction.stressDelta));
       if (interaction.moraleDelta) next.player.morale = Math.max(0, Math.min(100, next.player.morale + interaction.moraleDelta));
+      const campusEffect = campusActivityEffects[interaction.id];
+      let campusTrainingNote = '';
+      if (campusEffect?.training) {
+        next.gymTraining = recordGymTraining(next, equipmentOwner);
+        const progress = gymTrainingProgress(next, equipmentOwner);
+        campusTrainingNote = progress.active ? '「规律训练」已生效。' : `近七天训练 ${progress.days}/${TRAINING_DAYS_REQUIRED} 天。`;
+      }
       if (interaction.id === 'dorm-desk') applyActivityEffects(next, 'desk', interaction.minutes);
       if (interaction.id === 'study-shelf') applyActivityEffects(next, 'bookshelf', interaction.minutes);
       if (interaction.id === 'nikaido-kendo-practice') applyActivityEffects(next, 'practice', interaction.minutes);
@@ -2320,9 +2330,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const transitionNote = transition.transitionNote ? ` ${transition.transitionNote}` : '';
       const result = interaction.id === soyoBassPractice.id
         ? settleBassPractice(next, worldAuthority ?? next, equipmentOwner, action.practiceMode ?? 'fingering', playerBefore)
-        : interaction.id === sakikoPianoPractice.id || interaction.id === studioPracticeId
+        : interaction.id === sakikoPianoPractice.id || interaction.id === studioPracticeId || campusEffect?.instrument
           ? settleInstrumentPractice(next, worldAuthority ?? next, equipmentOwner, interaction)
-        : formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result;
+        : formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result + campusTrainingNote;
       note(next, `${result}${interaction.minutes ? `耗时 ${interaction.minutes} 分钟，${interaction.energyDelta > 0 ? `恢复至多 ${interaction.energyDelta}` : `消耗 ${-interaction.energyDelta}`} 点精力。${balanceNote}${activityChangeNote(playerBefore, next.player)}` : (balanceNote ? ` ${balanceNote}${activityChangeNote(playerBefore, next.player)}` : '未消耗时间或精力。')}${transitionNote}`);
       break;
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyStoryActions, createInitialState, getNovelWalkQuote, parseState, reduceState } from '../src/runtime/model';
-import { universityBuildings, roomIds } from '../src/runtime/university-campus';
+import { campusActivityEffects, universityBuildings, roomIds } from '../src/runtime/university-campus';
 import { getAcademicTimetable } from '../src/runtime/academics';
 import { courseStanding } from '../src/runtime/university-coursework';
 import { worldSceneRoster } from '../src/runtime/world-presence';
@@ -111,6 +111,24 @@ describe('在星见丘读书', () => {
     expect(cross.academics!.lastGain!.points).toBeGreaterThan(0);
     expect(parseState(cross).academics!.subjects.find(s=>s.subjectId==='music-composition')!.points).toBeGreaterThan(0);
     expect(()=>interact(travel(createInitialState(),room),action)).toThrow(/选择专业/);
+  });
+  it('所有公共设施活动均有明确实际用途，不再只有时间与精力消耗', () => {
+    for (const b of universityBuildings.filter(b=>!b.major)) {
+      roomIds(b).forEach((id,index)=>{
+        if (!b.rooms[index][2]) return;
+        const action = getCampusInterior(id)!.interactions.find(a=>a.id===id+'-activity')!;
+        const effect = campusActivityEffects[action.id];
+        expect(effect,action.id).toBeTruthy();
+        expect(!!effect.subject || !!effect.instrument || !!effect.training || (effect.moraleDelta ?? 0)>0 || (effect.stressDelta ?? 0)<0 || (effect.healthDelta ?? 0)>0, action.id).toBe(true);
+      });
+    }
+    const library = interact(travel(monday(),'uni-library-desk'),'uni-library-desk-activity');
+    expect(library.academics!.lastGain).toMatchObject({subjectId:'cs-programming',points:20});
+    expect(parseState(library).academics!.lastGain).toEqual(library.academics!.lastGain);
+    const gym = interact(travel(monday(),'uni-gym-studio'),'uni-gym-studio-activity');
+    expect(gym.gymTraining?.receipts).toHaveLength(1);
+    const music = interact(travel(monday(),'uni-clubs-desk'),'uni-clubs-desk-activity');
+    expect(music.livehouseVisit!.skill.soyo).toBeGreaterThan(0);
   });
   it('实践、期末考核、假期和既有工作班次各自按日历生效', () => {
     let s = travel(monday(),'faculty-computer-science-studio');

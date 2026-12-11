@@ -104,3 +104,41 @@ export const universityPins = universityPlazas.map(b => ({
 export function universityStreetId(id: string) {
   return universityRoomIndex.get(id)?.building.address ?? universityPlazas.find(b => b.parent === id)?.address ?? id;
 }
+
+/** The campus activity catalog owns the reward and duration for every public-room action. */
+export interface CampusActivityEffect {
+  subject?: string; label?: string; minutes?: number; energyDelta?: number;
+  moraleDelta?: number; stressDelta?: number; healthDelta?: number; training?: boolean; instrument?: boolean;
+}
+export const campusActivityEffects: Readonly<Record<string, CampusActivityEffect>> = {
+  'uni-admin-desk-activity': {"minutes":10,"energyDelta":-1,"moraleDelta":2,"stressDelta":-3},
+  'uni-admin-studio-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":3,"stressDelta":-4},
+  'uni-admin-seminar-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":2,"stressDelta":-3},
+  'uni-dining-seminar-activity': {"subject":"major"},
+  'uni-gym-activity': {"minutes":30,"energyDelta":-6,"healthDelta":2,"moraleDelta":2,"stressDelta":-3,"training":true},
+  'uni-gym-desk-activity': {"minutes":10,"energyDelta":-1,"moraleDelta":2,"stressDelta":-2},
+  'uni-gym-studio-activity': {"label":"单车与拉伸训练","minutes":30,"energyDelta":-6,"healthDelta":2,"moraleDelta":2,"stressDelta":-4,"training":true},
+  'uni-gym-seminar-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":2,"stressDelta":-2},
+  'uni-union-activity': {"subject":"law-foundations"},
+  'uni-union-desk-activity': {"subject":"psych-social"},
+  'uni-union-studio-activity': {"subject":"design-interaction"},
+  'uni-union-seminar-activity': {"subject":"linguistics"},
+  'uni-clubs-activity': {"subject":"design-visual"},
+  'uni-clubs-desk-activity': {"label":"合奏排练","minutes":20,"energyDelta":-4,"moraleDelta":3,"stressDelta":-2,"instrument":true},
+  'uni-clubs-studio-activity': {"subject":"design-visual"},
+  'uni-clubs-seminar-activity': {"subject":"design-interaction"},
+  'uni-library-desk-activity': {"subject":"major"},
+  'uni-library-studio-activity': {"subject":"major"},
+  'uni-library-seminar-activity': {"subject":"literature-modern"},
+  'uni-dorm-desk-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":3,"stressDelta":-3},
+  'uni-dorm-studio-activity': {"subject":"major"},
+  'uni-dorm-seminar-activity': {"subject":"literature-modern"},
+  'uni-common-desk-activity': {"minutes":10,"energyDelta":-1,"moraleDelta":2,"stressDelta":-2},
+  'uni-common-studio-activity': {"subject":"major"},
+  'uni-common-seminar-activity': {"subject":"major"},
+  'classroom-board': {"subject":"major","minutes":15},
+  'classroom-window': {"subject":"major","minutes":15},
+  'study-window': {"subject":"major","minutes":15},
+  'study-shelf': {"subject":"major","minutes":15},
+  'dorm-wardrobe': {"minutes":10,"energyDelta":-1,"moraleDelta":2,"stressDelta":-2},
+};

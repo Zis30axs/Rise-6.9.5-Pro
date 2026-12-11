@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { courseAction, independentStudySubject } from '../runtime/university-coursework';
+import { courseAction, independentStudySubject, isCampusStudyActivity } from '../runtime/university-coursework';
+import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
 import { homeRoom, homeFloorRoute, sameHome } from '../runtime/home-floor-plan';
@@ -564,8 +565,7 @@ const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCou
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : hereLocationStatus.value?.label ?? currentLocation.value.name);
 const hereAdjacent = computed(() => getAdjacentLocations(props.model.state).map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
 function hereActivityBlockedReason(id: string): string | null {
-  const practice = independentStudySubject(props.model.state, id);
-  if (practice) {
+  if (isCampusStudyActivity(id)) {
     if (!props.model.state.academics) return '请先选择专业';
     const activity = currentRoom.value?.interactions.find(item => item.id === id);
     if (activity && props.model.state.player.energy < getStudyEnergyCost(activity.minutes)) return '精力不足';
@@ -1275,7 +1275,8 @@ async function quickRoomActivity(interactionId: string) {
     isSoyoHomeActivity(interactionId) ? interactionId : null;
   const isSakikoPiano = currentProtagonist.value === 'sakiko' && currentRoom.value?.id === 'toyokawa-house' &&
     interactionId === sakikoPianoPractice.id;
-  const isStudioPractice = interactionId === studioPracticeId;
+  const campusEffect = campusActivityEffects[interactionId];
+  const isStudioPractice = interactionId === studioPracticeId || !!campusEffect?.instrument || interactionId === 'faculty-music-studio-practice';
   const skillBefore = isSakikoPiano || isStudioPractice ? instrumentSkill(props.model.state) : 0;
   const scope = props.model.memoryScope;
   pendingSceneActivity = !!homeActivity || isSakikoPiano;
@@ -1324,7 +1325,7 @@ async function quickRoomActivity(interactionId: string) {
     const gain = props.model.state.academics?.lastGain;
     const subject = gain ? getAcademicSubjectById(gain.subjectId) : null;
     localActivityReceipt.value = localActivityResult(interaction.label,clockMinutes()-started,playerBefore,
-      gain && subject ? [studyPointsChip(subject.name,gain.points)] : [],
+      [...(gain && subject ? [studyPointsChip(subject.name,gain.points)] : []), ...(isStudioPractice ? [{ label:'乐器熟练度', text:signedReceiptNumber(instrumentSkill(props.model.state)-skillBefore), tone:'good' as const }] : [])],
       [gain && subject ? subject.name + '累计 ' + gain.totalPoints + ' 学习点' : '', ...(facultyPractice && gain ? [studyOutcome(gain.outcome)] : []), props.model.state.journal.at(-1)?.text ?? interaction.label].filter(Boolean));
     return;
   }
@@ -1334,7 +1335,7 @@ async function quickRoomActivity(interactionId: string) {
       const gain = instrumentSkill(props.model.state) - skillBefore;
       highlights.push({ label: '乐器熟练度', text: signedReceiptNumber(gain), tone: gain ? 'good' : 'neutral' });
     }
-    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore, highlights);
+    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore, highlights, campusEffect?.training ? [props.model.state.journal.at(-1)?.text ?? '完成训练'] : []);
     return;
   }
   localActivityReceipt.value = interaction.result;

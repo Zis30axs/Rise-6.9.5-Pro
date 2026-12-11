@@ -1,4 +1,4 @@
-import { universityBuildings, roomIds } from './university-campus';
+import { campusActivityEffects, universityBuildings, roomIds } from './university-campus';
 import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
 import { furnishingRooms, homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
@@ -701,11 +701,26 @@ for (const building of universityBuildings) {
   for (const [index, [name, detail, activity]] of building.rooms.entries()) {
     const id = ids[index];
     const original = existingInteriors.get(id);
-    const activities: InteriorInteraction[] = [...(original?.interactions ?? [])];
-    const add = (key: string, label: string, minutes: number) => activities.push({
-      id: key, label, description: detail, x: 0, z: 2.5, minutes, energyDelta: -Math.ceil(minutes / 8),
-      result: `在${name}${label}。`, prompt: '',
+    const activities: InteriorInteraction[] = [...(original?.interactions ?? [])].map(activity => {
+      const effect = campusActivityEffects[activity.id];
+      if (!effect) return activity;
+      const minutes = effect.minutes ?? activity.minutes;
+      return { ...activity, minutes, energyDelta: effect.subject ? -getStudyEnergyCost(minutes) : effect.energyDelta ?? activity.energyDelta,
+        moraleDelta: effect.moraleDelta ?? activity.moraleDelta, stressDelta: effect.stressDelta ?? activity.stressDelta,
+        healthDelta: effect.healthDelta ?? activity.healthDelta };
     });
+    const add = (key: string, label: string, defaultMinutes: number) => {
+      const effect = campusActivityEffects[key];
+      const minutes = effect?.minutes ?? defaultMinutes;
+      const title = effect?.label ?? label;
+      const study = !!effect?.subject || key.endsWith('-practice');
+      activities.push({ id: key, label: title, description: detail, x: 0, z: 2.5, minutes,
+        energyDelta: study ? -getStudyEnergyCost(minutes) : effect?.energyDelta ?? -Math.ceil(minutes / 8),
+        ...(effect?.moraleDelta ? { moraleDelta: effect.moraleDelta } : {}),
+        ...(effect?.stressDelta ? { stressDelta: effect.stressDelta } : {}),
+        ...(effect?.healthDelta ? { healthDelta: effect.healthDelta } : {}),
+        result: `在${name}${title}。`, prompt: '', });
+    };
     if (building.major) {
       if (index === 0 || index === 2) add('uni-attend', '参加本节课程', 0);
       if (index === 1) add('uni-homework', activity, 30);
