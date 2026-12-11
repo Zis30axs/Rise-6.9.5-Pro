@@ -93,6 +93,8 @@ export interface AcademicGain {
   stressChange: number | null;
   /** Recorded stationery used for this completed study session. */
   equipmentId?: string;
+  /** Weighted percent-minutes for a session with reduced learning efficiency. */
+  efficiencyWeight?: number;
 }
 export interface CourseRecord {
   subjectId: string;
@@ -104,6 +106,7 @@ export interface CourseRecord {
   score?: number;
 }
 export interface AcademicState {
+  studyEfficiency?: { day: number; minutes: number };
   coursework?: CourseRecord[];
   majorId: string;
   /** Explicit legacy major correction; allows retained earned points without a fabricated last gain. */

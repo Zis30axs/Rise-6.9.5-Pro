@@ -2,6 +2,7 @@ import { initialBass, toneStats } from './edogawa';
 import type { PlayerState, WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
 import { MAX_ACADEMIC_POINTS } from './academics';
+import { recordStudyEfficiency, studyEfficiencyAtEnd, studyEfficiencyPoints, studyEfficiencyReceipt } from './study-efficiency';
 import { BASS_SCORE_THEORY_POINTS, soyoBassPractice, type BassPracticeMode, type InteriorInteraction } from './campus-interiors';
 import { applyLivehouseVisit, instrumentPracticeGain } from './livehouse-visit';
 import { advisorModifierMultiplier } from './npc-traits';
@@ -34,11 +35,13 @@ export function settleBassPractice(state: WorldState, authority: WorldState, own
     subject = { subjectId, points: 0 };
     academics.subjects.push(subject);
   }
-  const points = Math.min(BASS_SCORE_THEORY_POINTS, MAX_ACADEMIC_POINTS - subject.points);
+  const session = studyEfficiencyAtEnd(state, soyoBassPractice.minutes);
+  recordStudyEfficiency(academics, session);
+  const points = Math.min(studyEfficiencyPoints(BASS_SCORE_THEORY_POINTS, soyoBassPractice.minutes, session.weight), MAX_ACADEMIC_POINTS - subject.points);
   if (!points) return result + '基础乐理已达上限。';
   subject.points += points;
   const { day, hour, minute } = state.clock;
-  academics.lastGain = { subjectId, minutes: soyoBassPractice.minutes, points, totalPoints: subject.points,
+  academics.lastGain = { ...studyEfficiencyReceipt(soyoBassPractice.minutes, session.weight), subjectId, minutes: soyoBassPractice.minutes, points, totalPoints: subject.points,
     at: `第 ${day} 天 ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
     outcome: 'normal', channel: 'soyo-house', interactionId: soyoBassPractice.id, energyConsumed: -soyoBassPractice.energyDelta,
     moraleChange: state.player.morale - before.morale, stressChange: state.player.stress - before.stress };

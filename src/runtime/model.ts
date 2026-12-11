@@ -59,6 +59,7 @@ import { applySocialSkillTurn, socialSkillQuote } from './social-skills';
 import { narrativeMessageId, narrativeOperationId, protagonistHomeRooms, recordSocialInvitations } from './natural-interactions';
 import { applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
 import { getActivityEffects, type ActivityKind } from './activity-effects';
+import { quoteStudyEfficiency, recordStudyEfficiency, studyEfficiency, studyEfficiencyAtEnd, studyEfficiencyPoints, studyEfficiencyReceipt, STUDY_EFFICIENCY_MIN, STUDY_EXHAUSTED } from './study-efficiency';
 import { academicMajors, bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { timedTravelClosure, getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
@@ -828,14 +829,21 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   if (value === null) return null;
   const hasCorrection = !legacy && !!value && typeof value === 'object' && !Array.isArray(value) && Object.hasOwn(value, 'correction');
   const hasCourses = !legacy && !!value && typeof value === 'object' && Object.hasOwn(value, 'coursework');
-  const item = object(value, legacy ? ['majorId', 'subjectId', 'points', 'lastGain'] : ['majorId', 'subjects', 'lastGain', ...(hasCourses ? ['coursework'] : []), ...(hasCorrection ? ['correction'] : [])], 'academics');
+  const hasEfficiency = !legacy && !!value && typeof value === 'object' && Object.hasOwn(value, 'studyEfficiency');
+  const item = object(value, legacy ? ['majorId', 'subjectId', 'points', 'lastGain'] : ['majorId', 'subjects', 'lastGain', ...(hasCourses ? ['coursework'] : []), ...(hasCorrection ? ['correction'] : []), ...(hasEfficiency ? ['studyEfficiency'] : [])], 'academics');
+  const efficiency = hasEfficiency ? (() => {
+    const raw = object(item.studyEfficiency, ['day','minutes'], 'academics.studyEfficiency');
+    const day = number(raw.day, 'academics.studyEfficiency.day', 1, clock.day);
+    const minutes = number(raw.minutes, 'academics.studyEfficiency.minutes', 0, 1440);
+    return day === clock.day ? { day, minutes } : { day: clock.day, minutes: 0 };
+  })() : undefined;
   const correction = hasCorrection ? (() => {
     const raw = object(item.correction, ['previousMajorId', 'keepProgress'], 'academics.correction');
     const previousMajorId = id(raw.previousMajorId, 'academics.correction.previousMajorId');
     if (!getAcademicMajor(previousMajorId)) return invalid('academics.correction.previousMajorId');
     return { previousMajorId, keepProgress: boolean(raw.keepProgress, 'academics.correction.keepProgress') };
   })() : undefined;
-  const correctionField = { ...(correction ? { correction } : {}), ...(hasCourses ? { coursework: readCoursework(item.coursework, clock.day) } : {}) };
+  const correctionField = { ...(efficiency ? { studyEfficiency: efficiency } : {}), ...(correction ? { correction } : {}), ...(hasCourses ? { coursework: readCoursework(item.coursework, clock.day) } : {}) };
   const majorId = id(item.majorId, 'academics.majorId');
   const major = getAcademicMajor(majorId);
   if (!major) return invalid('academics.majorId');
@@ -865,7 +873,8 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const extras = ['outcome', 'channel', 'interactionId', 'energyConsumed', 'moraleChange', 'stressChange'];
   const hasEquipment = !legacy && !!item.lastGain && typeof item.lastGain === 'object' && Object.hasOwn(item.lastGain, 'equipmentProfile');
   const hasStationery = !legacy && !!item.lastGain && typeof item.lastGain === 'object' && Object.hasOwn(item.lastGain, 'equipmentId');
-  const gain = object(item.lastGain, ['subjectId', 'minutes', 'points', 'totalPoints', 'at', ...(legacy ? [] : extras), ...(hasEquipment ? ['equipmentProfile'] : []), ...(hasStationery ? ['equipmentId'] : [])], 'academics.lastGain');
+  const hasWeight = !legacy && !!item.lastGain && typeof item.lastGain === 'object' && Object.hasOwn(item.lastGain, 'efficiencyWeight');
+  const gain = object(item.lastGain, ['subjectId', 'minutes', 'points', 'totalPoints', 'at', ...(legacy ? [] : extras), ...(hasEquipment ? ['equipmentProfile'] : []), ...(hasStationery ? ['equipmentId'] : []), ...(hasWeight ? ['efficiencyWeight'] : [])], 'academics.lastGain');
   const equipmentId = hasStationery ? id(gain.equipmentId, 'academics.lastGain.equipmentId') : null;
   if (equipmentId !== null && equipmentId !== R27ET1_ITEM_ID) return invalid('academics.lastGain.equipmentId');
   if (hasEquipment && !equipmentProfile(gain.equipmentProfile)) return invalid('academics.lastGain.equipmentProfile');
@@ -874,6 +883,8 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const isCourtObservation = !legacy && gain.channel === 'court-hearing';
   const minutes = number(gain.minutes, 'academics.lastGain.minutes',
     isCourtObservation ? 1 : 15, isCourtObservation ? COURT_OBSERVE_MAX_MINUTES : 240);
+  const weight = hasWeight ? number(gain.efficiencyWeight, 'academics.lastGain.efficiencyWeight', minutes * 10, minutes * 100) : minutes * 100;
+  const efficiencyReceipt = studyEfficiencyReceipt(minutes, weight);
   const points = legacy ? number(gain.points, 'academics.lastGain.points', 0, MAX_ACADEMIC_POINTS) : academicPoints(gain.points, 'academics.lastGain.points');
   const totalPoints = academicPoints(gain.totalPoints, 'academics.lastGain.totalPoints');
   if (!entry || totalPoints !== entry.points || points > totalPoints || (legacy && subjectId !== item.subjectId)) return invalid('academics.lastGain 与学科或实际学习进度不一致');
@@ -883,7 +894,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const total = stamp ? day * 1440 + Number(stamp[2]) * 60 + Number(stamp[3]) : 0;
   if (!stamp || day > 365000 || total > clock.day * 1440 + clock.hour * 60 + clock.minute) return invalid('academics.lastGain.at');
   if (legacy || gain.outcome === null) {
-    if (hasEquipment || hasStationery) return invalid('academics.lastGain 旧记录不应包含装备加成');
+    if (hasEquipment || hasStationery || hasWeight) return invalid('academics.lastGain 旧记录不应包含装备加成');
     if (points !== minutes || !getAcademicSubject(majorId, subjectId) || (!legacy && extras.some(key => gain[key] !== null))) return invalid('academics.lastGain 旧学习记录不一致');
     return { majorId, subjects, lastGain: { subjectId, minutes, points, totalPoints, at, outcome: null, channel: null, interactionId: null, energyConsumed: null, moraleChange: null, stressChange: null }, ...correctionField };
   }
@@ -896,11 +907,11 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     const { energyDelta, id: practiceId, minutes: duration } = soyoBassPractice;
     if (hasEquipment || hasStationery || outcome !== 'normal' || subjectId !== 'music-theory' ||
       interactionId !== practiceId || minutes !== duration || gain.energyConsumed !== -energyDelta ||
-      points <= 0 || points > BASS_SCORE_THEORY_POINTS || (points < BASS_SCORE_THEORY_POINTS && totalPoints !== MAX_ACADEMIC_POINTS))
+      points <= 0 || points > studyEfficiencyPoints(BASS_SCORE_THEORY_POINTS, minutes, weight) || (points < studyEfficiencyPoints(BASS_SCORE_THEORY_POINTS, minutes, weight) && totalPoints !== MAX_ACADEMIC_POINTS))
       return invalid('academics.lastGain 照谱练习记录不一致');
     const moraleChange = number(gain.moraleChange, 'academics.lastGain.moraleChange', -100, 100, false);
     const stressChange = number(gain.stressChange, 'academics.lastGain.stressChange', -100, 100, false);
-    return { majorId, subjects, lastGain: { subjectId, minutes, points, totalPoints, at, outcome, channel,
+    return { majorId, subjects, lastGain: { ...efficiencyReceipt, subjectId, minutes, points, totalPoints, at, outcome, channel,
       interactionId, energyConsumed: -energyDelta, moraleChange, stressChange }, ...correctionField };
   }
   if (channel === 'court-hearing') {
@@ -911,7 +922,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     const stressChange = number(gain.stressChange, 'academics.lastGain.stressChange', -100, 100);
     // Court observation has its own validated learning yield and fixed cost.
     if (subjectId !== 'law-advocacy' || interactionId !== null || outcome !== 'normal' ||
-      minutes !== observe.minutes || points < 0 || points > courtObservationKnowledgeCap(minutes) ||
+      minutes !== observe.minutes || points < 0 || points > studyEfficiencyPoints(courtObservationKnowledgeCap(minutes), minutes, weight) ||
       energyConsumed !== Math.max(0, -observe.effects.energy) ||
       moraleChange < 0 || moraleChange > observe.effects.morale ||
       stressChange > 0 || stressChange < observe.effects.stress)
@@ -927,7 +938,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const energyConsumed = number(gain.energyConsumed, 'academics.lastGain.energyConsumed', 0, 100);
   const equipmentMultiplier = hasEquipment ? historicalAcademicMultiplier(gain.equipmentProfile, majorId, subjectId, !crossMajor) : 1;
   const baseStudyPoints = minutes * multiplier / 2 * equipmentMultiplier;
-  const expectedStudyPoints = equipmentId ? Math.round(baseStudyPoints * R27ET1_STUDY_BONUS * 2) / 2 : baseStudyPoints;
+  const expectedStudyPoints = studyEfficiencyPoints(equipmentId ? Math.round(baseStudyPoints * R27ET1_STUDY_BONUS * 2) / 2 : baseStudyPoints, minutes, weight);
   if (points !== expectedStudyPoints || energyConsumed !== getStudyEnergyCost(minutes) + (outcome === 'confusion' ? 3 : 0)) return invalid('academics.lastGain 收益或消耗不一致');
   const moraleChange = number(gain.moraleChange, 'academics.lastGain.moraleChange', -100, 100);
   const stressChange = number(gain.stressChange, 'academics.lastGain.stressChange', -100, 100);
@@ -935,7 +946,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const morale = base.morale + (outcome === 'inspiration' ? 3 : outcome === 'confusion' ? -4 : 0);
   const stress = base.stress + (outcome === 'inspiration' ? -2 : outcome === 'confusion' ? 5 : 0);
   if (moraleChange < Math.min(0, morale) || moraleChange > Math.max(0, morale) || stressChange < Math.min(0, stress) || stressChange > Math.max(0, stress)) return invalid('academics.lastGain 精神或压力净变化不一致');
-  return { majorId, subjects, lastGain: { subjectId, minutes, points, totalPoints, at, outcome, channel, interactionId, energyConsumed, moraleChange, stressChange,
+  return { majorId, subjects, lastGain: { ...efficiencyReceipt, subjectId, minutes, points, totalPoints, at, outcome, channel, interactionId, energyConsumed, moraleChange, stressChange,
     ...(hasEquipment ? { equipmentProfile: gain.equipmentProfile as import('./equipment').EquipmentProfileId } : {}), ...(equipmentId ? { equipmentId } : {}) }, ...correctionField };
 }
 
@@ -1403,6 +1414,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       }
       case 'travel': next = reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }, worldAuthority, ownerOverride); break;
       case 'service': {
+        if (action.serviceId === COURT_OBSERVE_ID && next.academics && studyEfficiency(next) === STUDY_EFFICIENCY_MIN) throw new Error(STUDY_EXHAUSTED);
         if (action.serviceId !== COURT_OBSERVE_ID) {
           next = reduceLegacyState(next, { type: 'location_service', serviceId: action.serviceId },
             worldAuthority, ownerOverride);
@@ -1496,6 +1508,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       }
       case 'use': next = reduceLegacyState(next, { type: 'use_item', itemId: action.itemId }, worldAuthority, ownerOverride); break;
       case 'interact':
+        if (studyEfficiency(next) === STUDY_EFFICIENCY_MIN && (isCampusStudyActivity(action.interactionId) || courseAction(action.interactionId) || isStudyInteraction(action.interactionId) || action.interactionId === soyoBassPractice.id && action.practiceMode === 'score')) throw new Error(STUDY_EXHAUSTED);
         if (action.interactionId === 'dorm-rest' || isStudyInteraction(action.interactionId)) throw new Error('休息或学习请使用包含明确分钟数的剧情行动。');
         next = reduceLegacyState(next, { type: 'novel_approach', interactionId: action.interactionId });
         next = reduceLegacyState(next, { ...action, type: 'interior_interact' }, worldAuthority, ownerOverride);
@@ -1512,6 +1525,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'study': {
+        if (turnId !== 'university-course' && studyEfficiency(next) === STUDY_EFFICIENCY_MIN) throw new Error(STUDY_EXHAUSTED);
         const subject = getAcademicSubjectById(action.subjectId)!;
         if (!next.academics) throw new Error('请先选择专业，再开始学习。');
         const readingVenue = bookReadingVenueAt(next);
@@ -1537,11 +1551,13 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         if (next.player.energy < energyConsumed) throw new Error(`精力不足，此次学习需要 ${energyConsumed} 点精力，请先休息。`);
         const equipment = academicEquipment(next, owner, action.subjectId, !crossMajor);
         const equipmentId = r27et1Equipped(next) ? R27ET1_ITEM_ID : null;
-        const points = studyPointsWithEquipment(next, action.minutes * (outcome === 'inspiration' ? 1.5 : outcome === 'confusion' ? .5 : 1) * equipment.multiplier);
+        const session = quoteStudyEfficiency(next, action.minutes);
+        const points = studyEfficiencyPoints(studyPointsWithEquipment(next, action.minutes * (outcome === 'inspiration' ? 1.5 : outcome === 'confusion' ? .5 : 1) * equipment.multiplier), action.minutes, session.weight);
         let progress = next.academics.subjects.find(entry => entry.subjectId === action.subjectId);
         if ((progress?.points ?? 0) + points > MAX_ACADEMIC_POINTS) throw new Error('学习进度已到达存档上限。');
         const before = { ...next.player };
         advance(next, action.minutes);
+        recordStudyEfficiency(next.academics, session);
         next.player.energy = adjustEnergy(next.player.energy, -energyConsumed);
         const effects = getActivityEffects('study', action.minutes);
         next.player.morale = Math.max(0, Math.min(100, next.player.morale + effects.morale + (outcome === 'inspiration' ? 3 : outcome === 'confusion' ? -4 : 0)));
@@ -1549,7 +1565,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         if (!progress) { progress = { subjectId: action.subjectId, points: 0 }; next.academics.subjects.push(progress); }
         progress.points += points;
         const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
-        next.academics.lastGain = { ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: action.subjectId, minutes: action.minutes, points, totalPoints: progress.points, at, outcome, channel,
+        next.academics.lastGain = { ...studyEfficiencyReceipt(action.minutes, session.weight), ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: action.subjectId, minutes: action.minutes, points, totalPoints: progress.points, at, outcome, channel,
           interactionId: facultyPractice ? facultyPracticeId! : channel === 'bookshop' ? null : channel === 'classroom' ? 'classroom-notes' : 'study-focus',
           energyConsumed, moraleChange: next.player.morale - before.morale, stressChange: next.player.stress - before.stress };
         clearInteriorActivity();
@@ -1907,7 +1923,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       for (const entry of retained) {
         if (!subjects.some(subject => subject.subjectId === entry.subjectId)) subjects.push({ ...entry });
       }
-      next.academics = { majorId: major.id, subjects, ...(previous.coursework ? { coursework: previous.coursework } : {}), lastGain: null, correction: { previousMajorId: previous.majorId, keepProgress: action.keepProgress } };
+      next.academics = { majorId: major.id, subjects, ...(previous.studyEfficiency ? { studyEfficiency: previous.studyEfficiency } : {}), ...(previous.coursework ? { coursework: previous.coursework } : {}), lastGain: null, correction: { previousMajorId: previous.majorId, keepProgress: action.keepProgress } };
       // A previous confusion receipt refers to lastGain, intentionally removed above.
       if (next.interior?.lastStudy) {
         next.interior.lastStudy = null;
@@ -2106,7 +2122,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (quote.service.id === COURT_OBSERVE_ID && next.academics) {
         const subjectId = 'law-advocacy';
         let progress = next.academics.subjects.find(entry => entry.subjectId === subjectId);
-        const gain = Math.min(action.knowledgeGain ?? 10, MAX_ACADEMIC_POINTS - (progress?.points ?? 0));
+        const session = studyEfficiencyAtEnd(next, quote.minutes);
+        recordStudyEfficiency(next.academics, session);
+        const gain = Math.min(studyEfficiencyPoints(action.knowledgeGain ?? 10, quote.minutes, session.weight), MAX_ACADEMIC_POINTS - (progress?.points ?? 0));
         if (gain > 0 && (progress || next.academics.subjects.length < 24)) {
           if (!progress) {
             progress = { subjectId, points: 0 };
@@ -2114,7 +2132,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
           }
           progress.points += gain;
           const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
-          next.academics.lastGain = { subjectId, minutes: quote.minutes, points: gain, totalPoints: progress.points,
+          next.academics.lastGain = { ...studyEfficiencyReceipt(quote.minutes, session.weight), subjectId, minutes: quote.minutes, points: gain, totalPoints: progress.points,
             at, outcome: 'normal', channel: 'court-hearing', interactionId: null,
             energyConsumed: Math.max(0, -quote.service.effects.energy),
             moraleChange: next.player.morale - before.morale, stressChange: next.player.stress - before.stress };
@@ -2382,10 +2400,12 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const energyConsumed = getStudyEnergyCost(minutes) + outcome.extraEnergy;
       const equipment = academicEquipment(next, equipmentOwner, action.subjectId, !quote.isCrossMajor);
       const equipmentId = r27et1Equipped(next) ? R27ET1_ITEM_ID : null;
-      const points = studyPointsWithEquipment(next, minutes * outcome.pointsMultiplier * equipment.multiplier);
+      const session = quoteStudyEfficiency(next, minutes);
+      const points = studyEfficiencyPoints(studyPointsWithEquipment(next, minutes * outcome.pointsMultiplier * equipment.multiplier), minutes, session.weight);
       if ((next.academics.subjects.find(item => item.subjectId === action.subjectId)?.points ?? 0) + points > MAX_ACADEMIC_POINTS) throw new Error('学习进度已到达存档上限。');
       const playerBefore = { ...next.player };
       advance(next, minutes);
+      recordStudyEfficiency(next.academics, session);
       next.player.energy = adjustEnergy(next.player.energy, -energyConsumed);
       const mental = getActivityEffects('study', minutes);
       next.player.morale = Math.min(100, Math.max(0, next.player.morale + mental.morale + outcome.morale));
@@ -2400,7 +2420,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (!subject) { subject = { subjectId: action.subjectId, points: 0 }; next.academics.subjects.push(subject); }
       subject.points = (subject.points * 2 + points * 2) / 2;
       const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
-      next.academics.lastGain = { ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: subject.subjectId, minutes, points, totalPoints: subject.points, at,
+      next.academics.lastGain = { ...studyEfficiencyReceipt(minutes, session.weight), ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: subject.subjectId, minutes, points, totalPoints: subject.points, at,
         outcome: outcome.id, channel, interactionId: action.type === 'interior_study' ? action.interactionId : null, energyConsumed, moraleChange: next.player.morale - playerBefore.morale, stressChange: next.player.stress - playerBefore.stress };
       const place = channel === 'bookshop' ? (getLocationStatus(bookReadingVenueAt(next) ?? 'bookshop', next.clock)?.label ?? '书店') : getCampusInterior(channel)!.label;
       note(next, `在${place}学习${quote.subject.name} ${minutes} 分钟，消耗 ${energyConsumed} 点精力。${quote.isCrossMajor ? `跨专业阅读：${outcome.label}。` : ''}${activityChangeNote(playerBefore, next.player)}${quote.subject.name}学习进度 +${points}，累计 ${subject.points} 点。`);
@@ -2520,6 +2540,7 @@ function rewindDebugClockState(next: WorldState, targetMin: number): void {
     const rideTotal = match ? (Number(match[1]) - 1) * 1440 + Number(match[2]) * 60 + Number(match[3]) : Number.MAX_SAFE_INTEGER;
     if (rideTotal > targetMin) next.transit = createTransitState();
   }
+  if (next.academics?.studyEfficiency && next.academics.studyEfficiency.day > next.clock.day) delete next.academics.studyEfficiency;
   if (next.academics?.lastGain) {
     const match = /^第 (\d+) 天 /.exec(next.academics.lastGain.at);
     if (match && Number(match[1]) > next.clock.day) next.academics.lastGain = null;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { studyEfficiency } from '../runtime/study-efficiency';
 import { computed } from 'vue';
 import { courseStanding } from '../runtime/university-coursework';
 import { crossMajorOutcomes, getAcademicOverview, getAcademicSubjectById } from '../runtime/academics';
@@ -22,6 +23,7 @@ function signed(value: number) { return `${value > 0 ? '+' : value < 0 ? '−' :
 <template>
   <section v-if="overview" class="academic-overview" data-academic-progress aria-label="学业进度">
     <header class="academic-overview-heading"><div><small>主修专业</small><h2 data-academic-major-name>{{ overview.major.name }}</h2></div><p><strong data-academic-total-points>{{ formatGameNumber(overview.totalPoints) }}</strong><small>累计学习点</small></p></header>
+    <p data-study-efficiency>今日学习效率 {{ studyEfficiency({academics:props.academics,clock:{day:props.day,hour:0,minute:0}}) }}% · 次日恢复</p>
     <section v-if="standing" class="academic-progress-group" data-university-transcript>
       <h3>{{ standing.term.active ? standing.term.name + ' · 第' + standing.term.week + '周' : '最近学期' }} · 已获 {{ standing.credits }} 学分</h3>
       <p v-for="course in standing.subjects" :key="course.id"><strong>{{ course.name }}</strong> · 出勤 {{ course.classes }} 次（实践 {{ course.practicals }}） · 已交 {{ course.submitted }} 份 · 待交 {{ course.pending.length }} 份 · 小组讨论 {{ course.groups }} 次<span v-if="course.lastPartner">（上次和{{ course.lastPartner }}）</span><span v-if="course.score !== null"> · 考核 {{ course.score }} 分</span></p>

@@ -49,6 +49,7 @@ import { cookingLlmPayload } from './cooking';
 import { courseStanding } from './university-coursework';
 import { universityRoomIndex } from './university-campus';
 import { academicMajors, getAcademicOverview, getAcademicTimetable } from './academics';
+import { dailyStudyMinutes, studyEfficiency, STUDY_EFFICIENCY_MIN, STUDY_EXHAUSTED } from './study-efficiency';
 import { SOCIAL_PERSONALITY, socialSkillOverview } from './social-skills';
 import { hereResidentialDoor, residentialDoorLabel } from './residential-doors';
 import { protagonistHomeRooms } from './natural-interactions';
@@ -862,6 +863,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
               points: progress.points, stage: progress.stageLabel, goal: progress.goal, nextTarget: progress.nextTarget,
               remaining: progress.remaining, isMajorSubject: progress.isMajorSubject })),
             totalPoints: overview.totalPoints, lastGain: overview.lastGain,
+            studyEfficiency: studyEfficiency(snapshot), todayStudyMinutes: dailyStudyMinutes(snapshot),
+            ...(studyEfficiency(snapshot) === STUDY_EFFICIENCY_MIN ? { learningStatus: STUDY_EXHAUSTED } : {}),
             ...((topics.study || universityRoomIndex.has(snapshot.locationId)) && snapshot.academics ? (() => {
               const {term,credits,subjects} = courseStanding(snapshot.academics,snapshot.clock.day);
               return { semester:term, credits, coursework:subjects.map(s => ({ course:s.name, attendance:s.classes, practicals:s.practicals,
