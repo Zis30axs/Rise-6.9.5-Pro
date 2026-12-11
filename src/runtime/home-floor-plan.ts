@@ -1,3 +1,4 @@
+import { universityBuildings, universityRoomIndex, roomIds } from './university-campus';
 import catalog from '../../integration/home-floor-plan/catalog.json' with { type: 'json' };
 import { protagonistPersonId, type ProtagonistId } from './dual-protagonists';
 
@@ -10,17 +11,45 @@ type Floor = Plan['floors'][number];
 type Room = Floor['rooms'][number];
 export interface HomeRoom { plan: Plan; floor: Floor; room: Room }
 export const homeRooms = new Map<string, HomeRoom>();
+const floorRooms = new Map<string, HomeRoom>();
 const neighbors = new Map<string, Set<string>>();
 function connect(a: string, b: string) {
   neighbors.get(a)!.add(b);
   neighbors.get(b)!.add(a);
 }
-for (const plan of catalog.filter(plan => plan.address)) {
+const campusPlans: Plan[] = universityBuildings.map(building => {
+  const ids = roomIds(building);
+  const keys = ['entry', 'desk', 'studio', 'seminar'];
+  const split = building.id === 'uni-gym' ? 224 : building.major ? 192 : 158;
+  const longWing = ['faculty-biology','faculty-music','faculty-design','uni-library','uni-dining'].includes(building.id);
+  return { id: building.id, name: building.name, address: building.address, extent: [320, 150],
+    floors: [0, 1].map(level => ({
+      id: level ? '2F' : '1F', title: building.rooms[level * 2][0],
+      rooms: building.rooms.slice(level * 2, level * 2 + 2).map(([name, detail], side) => {
+        const index = level * 2 + side;
+        return { key: keys[index], id: ids[index], name, detail, art: '', fallbackArt: '', finish: 'wood',
+          private: false, owner: '', rect: longWing && level === 1
+            ? (side ? [0,88,320,62] : [0,0,320,88])
+            : (side ? [split, 0, 320 - split, 150] : [0, 0, split, 150]) };
+      }), doors: [[keys[level * 2], keys[level * 2 + 1]]],
+    })), stairs: [['desk', 'seminar']] };
+});
+const dorm = catalog.find(p => p.address === 'dorm-room')!;
+const dormExtension = campusPlans.find(p => p.address === dorm.address)!;
+const upperRooms = dormExtension.floors.flatMap(f => f.rooms).slice(1).map((room,i) => ({
+  ...room, rect: i === 0 ? [0,0,104,230] : [104,(i-1)*115,144,115],
+}));
+const extendedDorm = { ...dorm, floors: [...dorm.floors, { id:'2F', title:'公共生活层', rooms:upperRooms,
+  doors:[['desk','studio'],['desk','seminar']] }], stairs:[['hall','desk']] };
+const residentialIds = new Set(catalog.flatMap(p => p.floors.flatMap(f => f.rooms.map(r => r.id))));
+for (const plan of [...catalog.filter(p => p.address && p !== dorm), extendedDorm, ...campusPlans.filter(p => p !== dormExtension)]) {
   const byKey = new Map<string, string>();
   for (const floor of plan.floors) for (const room of floor.rooms) {
     if (!room.id || room.finish === 'void') continue;
     byKey.set(room.key, room.id);
-    homeRooms.set(room.id, { plan, floor, room });
+    const place = { plan, floor, room };
+    floorRooms.set(room.id,place);
+    if (residentialIds.has(room.id)) homeRooms.set(room.id,place);
     neighbors.set(room.id, new Set());
   }
   for (const [from, to] of [...plan.floors.flatMap(floor => floor.doors), ...plan.stairs]) {
@@ -29,14 +58,14 @@ for (const plan of catalog.filter(plan => plan.address)) {
   }
 }
 
-export function homeRoom(id?: string | null) { return id ? homeRooms.get(id) : undefined; }
+export function homeRoom(id?: string | null) { return id ? floorRooms.get(id) : undefined; }
 export function sameHome(from: string | null | undefined, to: string) {
   const home = homeRoom(from);
   return !!home && home.plan === homeRoom(to)?.plan;
 }
 export function isHiddenHomeRoom(id: string) {
   const here = homeRoom(id);
-  return !!here && here.plan.address !== id;
+  return !!here && here.plan.address !== id && !universityRoomIndex.has(id);
 }
 export function homeFloorNeighbors(id: string): string[] {
   return Array.from(neighbors.get(id) ?? []);

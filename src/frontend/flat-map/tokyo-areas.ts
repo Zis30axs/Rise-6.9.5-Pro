@@ -1,3 +1,5 @@
+import { universityBuildings } from '../../runtime/university-campus';
+import { universityWalkDrawing } from '../../runtime/university-walks';
 /** Drawing geometry in the existing Tokyo sheet's coordinates. No gameplay locations or travel costs. */
 export const tokyoCampusExterior = [187.2, -111.2] as const;
 export const kandaRiversideEntrance = [156.1, -107.2] as const;
@@ -29,8 +31,18 @@ type Label = {
 export const tokyoAreas: readonly Area[] = [
   {
     id: 'hoshimigaoka', kind: 'school',
-    boundary: 'M-43,-62 -30,-65 8,-61 42,-58 47,-37 49,3 33,15 15,21 -5,24 -8,36 -14,36 -16,23 -35,21 -43,12Z',
-    walk: 'M-13,33 -12,15 -12,-17 -14,-52 M-12,-16 7,-14 16,-11 M-14,-44 -30,-45',
+    boundary: 'M-95,-91 -62,-93 20,-94 64,-90 66,-67 65,-19 52,2 41,17 18,22 10,36 -30,36 -33,12 -55,7 -94,10Z',
+    walk: universityWalkDrawing,
+    buildings: universityBuildings.map(b => {
+      const footprint = b.id === 'uni-gym' ? 'm-9,-2v-9h18v9Z'
+        : ['uni-library','faculty-law','uni-admin'].includes(b.id) ? 'm-8,-2v-8h16v8h-4v-4h-8v4Z'
+        : ['faculty-music','uni-clubs','faculty-design'].includes(b.id) ? 'm-7,-2v-6l5,-3h8l2,5v4Z'
+        : b.major ? 'm-7,-2v-7h10v2h4v5Z' : 'm-7,-2v-7h14v7Z';
+      return 'M'+b.x+','+b.y+footprint;
+    }).join(' '),
+    surface: 'M-26,-41h22v13h-22Z',
+    garden: 'M-63,-40h13v12h-13Z M9,-68h12v10H9Z M-88,-14h13v5h-13Z',
+    sport: 'M28,-11h16v9H28Z',
   },
   {
     id: 'kanda-river', kind: 'park',
@@ -70,5 +82,5 @@ export function showCampusPin(
   id: string, scale: number, filtered: boolean, selectedId: string, hereId: string,
 ) {
   return filtered || id === selectedId || id === hereId || scale >= 1.45
-    || !['library', 'study-room', 'teaching', 'classroom', 'sports', 'gate'].includes(id);
+    || (!id.startsWith('faculty-') && !id.startsWith('uni-') && !['library', 'study-room', 'teaching', 'classroom', 'sports', 'gate'].includes(id));
 }

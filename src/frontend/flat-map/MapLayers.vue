@@ -66,11 +66,6 @@ const palette = computed(() => props.theme === 'day' ? {
     <path v-if="sheet.layers.water" :d="sheet.layers.water" :fill="palette.water" :stroke="palette.waterStroke" stroke-width="0.9" vector-effect="non-scaling-stroke"/>
     <path v-if="sheet.layers.runway" :d="sheet.layers.runway" :fill="palette.runway" :stroke="palette.blockStroke" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
 
-    <path v-for="area in areas.filter(a => a.id === 'hoshimigaoka')" :key="area.id" :data-map-area="area.id" :d="area.boundary"
-          :fill="area.kind === 'school' ? palette.school : palette.park"
-          :stroke="area.kind === 'school' ? palette.schoolEdge : palette.parkEdge"
-          stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-
     <g v-if="tokyo" data-takao-terrain pointer-events="none">
       <path v-for="(band, i) in takaoSlopeBands" :key="band" :d="band" :fill="slopes[i]"
             :stroke="i===0 ? palette.parkEdge : 'none'" stroke-width=".7" vector-effect="non-scaling-stroke"/>
@@ -116,12 +111,12 @@ const palette = computed(() => props.theme === 'day' ? {
       </template>
     </template>
 
-    <path v-for="area in areas.filter(a => a.id !== 'hoshimigaoka')" :key="area.id" :data-map-area="area.id" :d="area.boundary"
+    <path v-for="area in areas" :key="area.id" :data-map-area="area.id" :d="area.boundary"
           :fill="area.kind === 'school' ? palette.school : palette.park"
           :stroke="area.kind === 'school' ? palette.schoolEdge : palette.parkEdge"
           stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-    <template v-if="detail">
-      <g v-for="area in areas" :key="area.id" :data-map-area-detail="area.id">
+    <template v-if="tokyo">
+      <g v-for="area in areas.filter(a => detail || a.id === 'hoshimigaoka')" :key="area.id" :data-map-area-detail="detail ? area.id : undefined">
         <path v-if="area.walk" :d="area.walk" fill="none" :stroke="palette.walk" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
         <path v-if="area.surface" :d="area.surface" :fill="palette.walk"/>
         <path v-if="area.garden" :d="area.garden" fill-rule="evenodd" :fill="palette.park" :stroke="palette.parkEdge" stroke-width="0.55" vector-effect="non-scaling-stroke"/>

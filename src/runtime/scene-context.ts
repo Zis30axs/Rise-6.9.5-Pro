@@ -1,6 +1,7 @@
 import { EDOGAWA, TAE } from './edogawa';
-import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence } from '../frontend/types';
+import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence, WorldState } from '../frontend/types';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
+import { universityRoomIndex, universityPlazas } from './university-campus';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { housingForInterior, housingForPerson, residentOutfit } from './majo-housing';
 import { PROTAGONIST_PERSON_IDS } from './dual-protagonists';
@@ -29,6 +30,7 @@ export function sceneLocationId(areaId: string): string {
 }
 
 export const sceneEnvironments: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(universityPlazas.map(b => [b.parent, b.name + '门前的步道连到中央广场。' + b.rooms[0][1]])),
   library: '图书馆前庭的室外台阶和步道；可见图书馆入口、廊柱及两侧树木，尚未进入阅览室。',
   teaching: '教学楼前的室外广场；可见教学楼门廊、公告与连接校园环路的步道。',
   residences: '学生公寓外的宿舍院落；可见楼门、停放单车的位置与院落步道，尚未进入宿舍。',
@@ -223,6 +225,12 @@ export const hiddenProtagonistPersons = (state: { protagonists?: { accounts?: { 
 };
 /** Static identity/position authority for stored encounters; never a live population. */
 export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
+  if (universityRoomIndex.has(roomId)) return allResidentCast.filter(r => r.campusRole).map((r,i) => ({
+    id:r.id, name:r.name, candidateName:r.name, locationId:roomId, identity:r.campusRole,
+    tags:[r.campusRole,r.campusClub].filter(Boolean), description:r.publicProfile,
+    x:(i % 5 - 2) * .85, z:1 + (i % 3) * .55, color:0x728d76,
+    portraitId:characterForPerson(r.id),contactId:null,isMain:false,
+  }));
   if (roomId === TSUKINOMORI_GATE_ID) return [
     { id: 'ped-tsukinomori-gate-west', name: '相原真帆', x: -2.4, z: 1.5 },
     { id: 'ped-tsukinomori-gate-outer', name: '藤本千夏', x: 2.1, z: 1.9 },
@@ -309,13 +317,13 @@ export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
 }
 
 /** Authored indoor people are separate from outdoor anchors and random pedestrians. */
-export function getInteriorPeople(roomId: string, contacts: readonly CharacterContact[] = [], clock?: { hour: number; minute: number; day?: number }, hiddenPersonIds: readonly string[] = []): ScenePerson[] {
+export function getInteriorPeople(roomId: string, contacts: readonly CharacterContact[] = [], clock?: { hour: number; minute: number; day?: number }, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions']): ScenePerson[] {
   if (!clock) return [];
   if (roomId === 'court-hearing') return getInteriorPeopleForValidation(roomId);
   return getInteriorPeopleForValidation(roomId).flatMap(person => {
     if (hiddenPersonIds.includes(person.id)) return [];
     const gateStudent = roomId === TSUKINOMORI_GATE_ID && person.npcType === TSUKINOMORI_STUDENT_TYPE;
-    const presence = gateStudent ? null : residentPresence(person.id, clock);
+    const presence = gateStudent ? null : residentPresence(person.id, clock, professions?.people[person.id]?.majorId);
     if (!gateStudent && (!presence?.available || presence.locationId !== roomId)) return [];
     const contact = contacts.find(contact => contact.sourcePersonId === person.id || contact.id === person.id);
     return [{ ...person, locationId: roomId, description: presence ? `${person.description}${presence.activity}。` : person.description, ...(contact ? { name: contact.name, description: contact.summary, portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : {}) }];
@@ -374,7 +382,7 @@ export function residentEncounterPerson(
   };
 }
 
-export function getScenePeople(scene: ScenePresence, contacts: readonly CharacterContact[] = [], clock?: {hour: number; minute: number; day?: number}, hiddenPersonIds: readonly string[] = []): ScenePerson[] {
+export function getScenePeople(scene: ScenePresence, contacts: readonly CharacterContact[] = [], clock?: {hour: number; minute: number; day?: number}, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions']): ScenePerson[] {
   const hidden = new Set(hiddenPersonIds);
   const names = new Set<string>();
   const people = scenePersonAnchors.map(anchor => {
@@ -392,7 +400,7 @@ export function getScenePeople(scene: ScenePresence, contacts: readonly Characte
   // expose authored meeting anchors for save validation, not live presence.
   for (const resident of allResidentCast) {
     if (hidden.has(resident.id)) continue;
-    const presence = clock ? residentPresence(resident.id, clock) : null;
+    const presence = clock ? residentPresence(resident.id, clock, professions?.people[resident.id]?.majorId) : null;
     if (clock && !presence?.anchorId) continue;
     const anchorId = !clock && resident.id === MARGO_CAFE_OWNER_ID ? 'junction-west' : presence?.anchorId ?? resident.anchor;
     const anchor = scenePersonAnchors.find(a => a.id === anchorId);

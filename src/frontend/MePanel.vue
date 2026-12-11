@@ -218,7 +218,7 @@ function courseTravelBlocked(locationId: string) {
           </div>
         </div>
 
-        <AcademicProgress :academics="model.state.academics" />
+        <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
         <SocialSkills :state="model.state" />
 
         <details class="me-fold">

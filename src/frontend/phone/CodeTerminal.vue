@@ -8,7 +8,7 @@ import {blockBar,completeCommand,effortLevels,effortSpin,nextEffort,parseEffort,
 type Progress=NonNullable<ReturnType<typeof getAcademicProgress>>;
 type Lesson=ReturnType<typeof getAcademicTimetable>[number];
 interface Job{id:string;label:string;place:string;status:string;hours:string;pay:string;minutes:number;requirement:string;ready:boolean}
-const props=defineProps<{major:AcademicMajor;lessons:Lesson[];today:number;started:boolean;progress:Progress[];jobs:Job[]}>();
+const props=defineProps<{major:AcademicMajor;lessons:Lesson[];today:number;started:boolean;credits?:number;progress:Progress[];jobs:Job[]}>();
 
 type Tone='cmd'|'out'|'dim'|'ok'|'err'|'accent';
 interface Line{id:number;tone:Tone;text:string}
@@ -39,9 +39,10 @@ function run(line:string){
     case 'help':return print('out',...terminalCommands.map(c=>`  /${c.name.padEnd(9)} ${c.summary}`),'  ⇧Tab 切换档位 · ↑↓ 翻历史 · Tab 补全');
     case 'major':return print('out',`● ${props.major.name}`,`  ${props.major.description}`);
     case 'schedule':
-      if(!props.started)print('dim','还没开始上课，报到后的第一周起按这张课表上课。');
-      return print('out',...props.lessons.map(l=>`${l.weekday===props.today?'▶':' '} ${l.weekdayLabel} ${l.start}–${l.end}  ${l.subjectName} @ ${l.locationName}`));
+      if(!props.started)print('dim','今天没有常规课。');
+      return print('out',...props.lessons.map(l=>`${props.started && l.weekday===props.today?'▶':' '} ${l.weekdayLabel} ${l.start}–${l.end}  ${l.subjectName} @ ${l.locationName}`));
     case 'progress':
+      print('dim', '已获学分 '+(props.credits ?? 0));
       if(!props.progress.length)return print('dim','还没有课程进度。');
       return print('out',...props.progress.flatMap(p=>[`  ${p.subject.name} [${p.stageLabel}] ${blockBar(p.percent)} ${Math.round(p.percent)}%`,
         `    ${formatGameNumber(p.points)} 学习点${p.nextTarget!==null?` / 下一阶段 ${p.nextTarget}`:''} · ${p.goal}`]));

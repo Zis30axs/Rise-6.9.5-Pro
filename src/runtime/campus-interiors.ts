@@ -1,3 +1,4 @@
+import { universityBuildings, roomIds } from './university-campus';
 import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
 import { furnishingRooms, homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
@@ -113,7 +114,7 @@ const residentialRooms: CampusInterior[] = allHousings.flatMap(home => {
   }];
 });
 
-/** Prototype campus rooms, shared by movement, deterministic state and rendering. */
+/** Locations shared by movement, deterministic state and rendering. */
 const campusInteriorRooms: readonly CampusInterior[] = [
   { id: EDOGAWA, label: '江户川乐器店', parentLocationId: 'downtown', description: shopDescription,
     entrance: { x: 78, z: 160, yaw: 0 }, bounds, spawn,
@@ -152,7 +153,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
   },
   {
     id: 'dorm-room', label: '学生宿舍', parentLocationId: 'dorm',
-    description: '【示例室内】学生公寓中的一间宿舍，床铺、书桌与衣柜围着中央通道摆放；南侧房门通向原来的宿舍院落。室友身份和床位归属尚未设定。',
+    description: '床铺和书桌围着中央过道，门外是共用的洗面间。',
     entrance: { x: -49, z: -6.5, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'dorm-bed', kind: 'bed', minX: -5.5, maxX: -3.4, minZ: -3.8, maxZ: -0.2 },
@@ -161,14 +162,14 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
     interactions: [
       // Retain the original completed-activity metadata for existing 1.3.0 saves.
-      { id: 'dorm-rest', label: '床边休息', description: '休息 30 分钟，恢复 12 点精力。', ...bedRestAnchor, minutes: 30, energyDelta: 12, result: '在宿舍床边休息了半小时。', prompt: '我已经在宿舍床边休息了半小时，程序已推进 30 分钟并恢复至多 12 点精力。请从休息结束的现场继续，不要重复结算。' },
-      { id: 'dorm-desk', label: '整理书桌', description: '整理学习用品 20 分钟，精力 -3、压力 -4、精神 +3。', x: 2, z: -2, minutes: 20, energyDelta: -3, result: '在宿舍书桌旁整理了学习用品。', prompt: '我已经整理好宿舍书桌上的学习用品，程序已推进 20 分钟并扣除 3 点精力。请从整理结束后继续，不要重复结算。' },
-      { id: 'dorm-wardrobe', label: '看看衣柜', description: '观察衣柜与宿舍陈设，不消耗时间或精力。', x: 3, z: 1.8, minutes: 0, energyDelta: 0, result: '查看了宿舍衣柜与房间陈设，没有取放物品。', prompt: '我已经看过宿舍衣柜与周围陈设，没有取放物品，也未消耗时间或精力。请描写眼前环境，不要自行增加物品或结算。' },
+      { id: 'dorm-rest', label: '床边休息', description: '休息 30 分钟，恢复 12 点精力。', ...bedRestAnchor, minutes: 30, energyDelta: 12, result: '在宿舍床边休息了半小时。', prompt: '' },
+      { id: 'dorm-desk', label: '整理书桌', description: '整理学习用品 20 分钟，精力 -3、压力 -4、精神 +3。', x: 2, z: -2, minutes: 20, energyDelta: -3, result: '在宿舍书桌旁整理了学习用品。', prompt: '' },
+      { id: 'dorm-wardrobe', label: '收拾换季衣物', description: '把常穿的衣物留在好取的一层。', x: 3, z: 1.8, minutes: 10, energyDelta: -1, result: '整理了宿舍的换季衣物。', prompt: '' },
     ],
   },
   {
-    id: 'classroom', label: '普通教室', parentLocationId: 'teaching',
-    description: '【示例室内】教学楼中的一间普通教室，前方是黑板和讲台，课桌分列中央过道两侧；南侧房门通向原来的教学楼广场。这里未安排正在进行的课程或固定师生。',
+    id: 'classroom', label: '公共教室', parentLocationId: 'teaching',
+    description: '黑板两侧摆着小组拼桌，窗外是教学广场。',
     entrance: { x: 0, z: -38, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'classroom-board', kind: 'board', minX: -4, maxX: 4, minZ: -4.7, maxZ: -4.5 },
@@ -179,14 +180,14 @@ const campusInteriorRooms: readonly CampusInterior[] = [
       { id: 'classroom-desk-se', kind: 'desk', minX: 2, maxX: 4.4, minZ: 0.6, maxZ: 1.7 },
     ],
     interactions: [
-      { id: 'classroom-board', label: '查看黑板', description: '观察黑板和讲台，不消耗时间或精力。', x: 0, z: -2.9, minutes: 0, energyDelta: 0, result: '查看了普通教室的黑板与讲台，未新增课程信息。', prompt: '我已经走到普通教室前方查看黑板与讲台，未消耗时间或精力。当前没有已设定的课程或授课教师，请根据现场继续，不要虚构已完成的上课。' },
-      { id: 'classroom-notes', label: '温习笔记', description: '在课桌旁温习 30 分钟，消耗 5 点精力。', x: 1.3, z: -1.5, minutes: 30, energyDelta: -5, result: '在普通教室课桌旁温习了半小时笔记。', prompt: '我已经在普通教室课桌旁温习了半小时笔记，程序已推进 30 分钟并扣除 5 点精力。请从温习结束后继续，不要重复结算或自动完成课程日程。' },
-      { id: 'classroom-window', label: '窗边观察', description: '看看窗边光线与室内环境，不消耗时间或精力。', x: -5, z: 2.8, minutes: 0, energyDelta: 0, result: '在普通教室窗边观察了室内光线与陈设。', prompt: '我已经走到普通教室窗边观察室内光线与陈设，未消耗时间或精力。玩家仍在室内，请继续眼前情境，不要生成天空飞机事件。' },
+      { id: 'classroom-board', label: '推演板书习题', description: '留在黑板前，把没写完的推导补上。', x: 0, z: -2.9, minutes: 10, energyDelta: -1, result: '在黑板上补完了一道习题。', prompt: '' },
+      { id: 'classroom-notes', label: '温习笔记', description: '在课桌旁温习 30 分钟，消耗 5 点精力。', x: 1.3, z: -1.5, minutes: 30, energyDelta: -5, result: '在公共教室温习了笔记。', prompt: '' },
+      { id: 'classroom-window', label: '排练课堂发言', description: '借窗边的空位，将准备的论点试讲一遍。', x: -5, z: 2.8, minutes: 10, energyDelta: -1, result: '在窗边排练了课堂发言。', prompt: '' },
     ],
   },
   {
     id: 'study-room', label: '图书馆自习室', parentLocationId: 'library',
-    description: '【示例室内】图书馆内的安静自习室，长桌分列中央通道两侧，书架靠墙；南侧房门通向原来的图书馆前庭。没有把室外行人带入室内，也未安排固定在场人物。',
+    description: '长桌临窗，靠墙的书架上放着各学部的参考书。',
     entrance: { x: 0, z: -9, yaw: 0 }, bounds, spawn,
     obstacles: [
       { id: 'study-desk-west', kind: 'desk', minX: -4.8, maxX: -1.2, minZ: -2.8, maxZ: -1.4 },
@@ -195,10 +196,10 @@ const campusInteriorRooms: readonly CampusInterior[] = [
       { id: 'study-shelf-north', kind: 'shelf', minX: -3.5, maxX: 3.5, minZ: -4.6, maxZ: -3.8 },
     ],
     interactions: [
-      { id: 'study-focus', label: '专注自习', description: '在自习桌旁学习 30 分钟，消耗 5 点精力。', x: 0, z: -2, minutes: 30, energyDelta: -5, result: '在图书馆自习室专注学习了半小时。', prompt: '我已经在图书馆自习室专注学习了半小时，程序已推进 30 分钟并扣除 5 点精力。请从学习结束后继续，不要重复结算或自动完成日程。' },
-      { id: 'study-reading', label: '选书阅读', description: '选择学科与阅读时长；本专业正常积累，跨专业可能获得灵感或遇到困惑，不办理借阅。', x: -3.4, z: 1.8, minutes: 0, energyDelta: 0, result: '在图书馆书架旁选择了阅读方向。', prompt: '' },
-      { id: 'study-shelf', label: '浏览书架', description: '浏览书架 10 分钟，精力 -1、压力 -2、精神 +2；不办理借阅。', x: -3.4, z: 1.8, minutes: 10, energyDelta: -1, result: '在自习室浏览了十分钟书架，没有借走书籍。', prompt: '我已经在图书馆自习室浏览了十分钟书架，程序已推进 10 分钟并扣除 1 点精力，没有借走书籍。请从浏览结束后继续，不要重复结算或自动增加物品。' },
-      { id: 'study-window', label: '看看自习环境', description: '观察自习室的光线与桌椅，不消耗时间或精力。', x: 4.6, z: 2.9, minutes: 0, energyDelta: 0, result: '观察了图书馆自习室的光线、桌椅与安静环境。', prompt: '我已经观察过图书馆自习室的光线与桌椅，未消耗时间或精力。请保持室内安静情境，不要把室外行人当作在场人物。' },
+      { id: 'study-focus', label: '专注自习', description: '在自习桌旁学习 30 分钟，消耗 5 点精力。', x: 0, z: -2, minutes: 30, energyDelta: -5, result: '在图书馆自习室专注学习了半小时。', prompt: '' },
+      { id: 'study-reading', label: '选书阅读', description: '带一本参考书到窗边，选好今天要读的科目和时长。', x: -3.4, z: 1.8, minutes: 0, energyDelta: 0, result: '在图书馆书架旁选择了阅读方向。', prompt: '' },
+      { id: 'study-shelf', label: '检索参考文献', description: '沿书脊索引找出课题需要的几本参考书。', x: -3.4, z: 1.8, minutes: 10, energyDelta: -1, result: '记下了参考书的索书号。', prompt: '' },
+      { id: 'study-window', label: '写文献摘要', description: '在窗边把刚读完的文章压成一页摘要。', x: 4.6, z: 2.9, minutes: 15, energyDelta: -1, result: '写完了一页文献摘要。', prompt: '' },
     ],
   },
   {
@@ -695,6 +696,27 @@ const campusInteriorRooms: readonly CampusInterior[] = [
 ];
 
 const existingInteriors = new Map(campusInteriorRooms.map(room => [room.id, room]));
+for (const building of universityBuildings) {
+  const ids = roomIds(building);
+  for (const [index, [name, detail, activity]] of building.rooms.entries()) {
+    const id = ids[index];
+    const original = existingInteriors.get(id);
+    const activities: InteriorInteraction[] = [...(original?.interactions ?? [])];
+    const add = (key: string, label: string, minutes: number) => activities.push({
+      id: key, label, description: detail, x: 0, z: 2.5, minutes, energyDelta: -Math.ceil(minutes / 8),
+      result: `在${name}${label}。`, prompt: '',
+    });
+    if (building.major) {
+      if (index === 0 || index === 2) add('uni-attend', '参加本节课程', 0);
+      if (index === 1) add('uni-homework', activity, 30);
+      else if (index === 3) add('uni-group', activity, 30);
+      else add(id + '-practice', activity, 20);
+    } else if (activity) add(id + '-activity', activity, 20);
+    const entrance = original?.entrance ?? existingInteriors.get(building.address)?.entrance ?? { x: building.x, z: building.y, yaw: 0 };
+    existingInteriors.set(id, { bounds, spawn, obstacles: [], ...original, id, parentLocationId: building.parent,
+      label: building.name + ' · ' + name, description: detail, entrance, interactions: activities });
+  }
+}
 const assignedFurnishings = new Map<string, InteriorInteraction[]>();
 for (const room of campusInteriorRooms) {
   for (const activity of room.interactions) {

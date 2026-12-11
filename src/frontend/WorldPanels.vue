@@ -194,7 +194,7 @@ const lastActivity = computed(() => interior.value ? getInteriorActivity(interio
         <div class="wp-heading"><h2>法庭旁听见闻</h2><small>公开庭审知识积累</small></div>
         <p data-court-observation-total>累计 {{ formatGameNumber(model.state.courtroom?.observationKnowledge?.[protagonist] ?? 0) }} 点；法学专业的旁听学习进度同时在学业面板中查看。</p>
       </section>
-      <AcademicProgress :academics="model.state.academics" />
+      <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
       <section v-if="lawProgress.active || lawProgress.completedCaseIds.length" class="wp-status-section" data-status-section="law-career" aria-label="律师职业记录">
         <div class="wp-heading"><h2>律师职业</h2><small>办案记录</small></div>
         <p>职业经验 {{ lawProgress.experience }} · 已结案 {{ lawProgress.completedCaseIds.length }} 件 · 累计报酬 ¥{{ formatGameNumber(lawProgress.totalPayout) }}</p>

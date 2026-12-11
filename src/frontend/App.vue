@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { courseAction } from '../runtime/university-coursework';
+import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
 import { homeRoom, homeFloorRoute, sameHome } from '../runtime/home-floor-plan';
 import WeekSkipDialog from './WeekSkipDialog.vue';
@@ -114,7 +116,7 @@ import { resolveWeather, WEATHER_EFFECTS } from '../runtime/weather';
 import { gameCalendarOccasions } from '../runtime/japan-calendar-events';
 import { getAdjacentLocations } from '../runtime/location-links';
 import { getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonLabel } from '../runtime/scene-context';
-import { isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
+import { campusCourseQuote, isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
 import type { PlayerState, ShellActions, ShellModel } from './types';
 import type { CustomProtagonistProfile } from '../runtime/custom-protagonist-profile';
 import { type ProtagonistId } from '../runtime/dual-protagonists';
@@ -545,7 +547,7 @@ function useHomeDoor() {
 const availableRoomInteractions = computed(() => (currentRoom.value?.interactions ?? [])
   .filter(item => isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
 const floorActivities = computed(() => availableRoomInteractions.value.map(item => ({
-  id: item.id, label: item.label, minutes: item.minutes, disabled: hereActivityDisabled(item.id),
+  id: item.id, label: courseLabel(item), minutes: campusCourseQuote(props.model.state,item.id,scenePeople.value)?.task?.minutes ?? item.minutes, disabled: hereActivityDisabled(item.id),
 })));
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const academicProgress = computed(() => getAcademicProgress(props.model.state.academics, studySubjectId.value));
@@ -562,12 +564,17 @@ const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCou
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : hereLocationStatus.value?.label ?? currentLocation.value.name);
 const hereAdjacent = computed(() => getAdjacentLocations(props.model.state).map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
 function hereActivityBlockedReason(id: string): string | null {
+  const course = campusCourseQuote(props.model.state,id,scenePeople.value);
+  if (course) return course.reason;
   if (id === 'livehouse-booking' || id === 'livehouse-create-band') {
     const check = canManageLivehouseAndBand(props.model.state, currentProtagonist.value);
     if (!check.allowed) return check.reason ?? '未选修音乐专业';
   }
   const item = currentRoom.value?.interactions.find(activity => activity.id === id);
   return item ? getMlmWorkBlockedReason(item, props.model.state.player.stress) : null;
+}
+function courseLabel(item: {id:string; label:string}) {
+  return campusCourseQuote(props.model.state,item.id,scenePeople.value)?.label ?? item.label;
 }
 function hereActivityDisabled(id: string): boolean {
   const item = currentRoom.value?.interactions.find(activity => activity.id === id);
@@ -1306,6 +1313,13 @@ async function quickRoomActivity(interactionId: string) {
     };
     return;
   }
+  if (courseAction(interactionId)) {
+    const gain = props.model.state.academics?.lastGain;
+    localActivityReceipt.value = localActivityResult(interaction.label,clockMinutes()-started,playerBefore,
+      gain ? [studyPointsChip(getAcademicSubjectById(gain.subjectId)!.name,gain.points)] : [],
+      [props.model.state.journal.at(-1)?.text ?? interaction.label]);
+    return;
+  }
   if (interaction.minutes > 0) {
     const highlights: ReceiptChip[] = [];
     if (isStudioPractice) {
@@ -1809,7 +1823,7 @@ onBeforeUnmount(() => {
               :disabled="hereActivityDisabled(activity.id)"
               :title="hereActivityBlockedReason(activity.id) ?? activity.description"
               @click="quickRoomActivity(activity.id)">
-              {{ activity.label }}
+              {{ courseLabel(activity) }}
             </button>
 
             <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '进门' }}</button>
@@ -1889,7 +1903,14 @@ onBeforeUnmount(() => {
           :room-id="currentRoom.id" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
           :people="sceneRoster.map(({ person }) => ({ id: person.id, name: personLabel(person) }))"
           :activities="floorActivities" :can-cook="!!kitchenAvailable" @activity="quickRoomActivity" @cook="openCooking"
-          :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" />
+          :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" >
+          <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
+          <div v-if="hereServices.some(item => item.service.id === 'uni-set-meal')" class="floor-activities">
+            <button v-for="{service,quote} in hereServices.filter(item => item.service.id === 'uni-set-meal')" :key="service.id"
+              type="button" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? service.label"
+              @click="quickLocationService(service.id)">{{ service.label }} · ¥{{ quote.price }}</button>
+          </div>
+        </HomeFloorPlan>
 
         <template v-else-if="activeWindow === 'map'">
           <button v-if="currentRoom && homeRoom(currentRoom.id)" class="floor-return" type="button" @click="showStreetMap = false">返回室内地图</button>
@@ -1953,6 +1974,7 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" /></div>
           <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
+            <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
             <PlaceActions :model="model" catalog @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>
               <h2>同地人物</h2><p v-if="!locationPeople.length">此刻这里没有其他人。</p>

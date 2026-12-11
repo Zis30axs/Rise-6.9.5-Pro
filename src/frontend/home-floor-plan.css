@@ -29,6 +29,7 @@
 .floor-legend button { color: #dcc69b; min-height: 32px; padding: 4px 8px; }
 .floor-drawing { position: relative; width: 100%; overflow: hidden; border-radius: 4px; background: #e8e4d8; }
 .floor-art { position: absolute; inset: 0; pointer-events: none; }
+.university-floor-art { width: 100%; height: 100%; }
 .floor-art > svg { display: block; width: 100%; height: 100%; }
 .floor-art > svg > rect:first-of-type { fill: #e8e4d8; }
 .floor-region { position: absolute; }

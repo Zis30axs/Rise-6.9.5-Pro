@@ -1,3 +1,5 @@
+import schoolLore from '../worldbook/hoshimigaoka-university.json' with { type: 'json' };
+import { campusRoutine } from './university-routines';
 import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
 import { EDOGAWA, TAE, shopIsOpen } from './edogawa';
 import lore from '../worldbook/majo-residents.json' with { type: 'json' };
@@ -13,6 +15,7 @@ import { CIRCLE_CAFE_ROOM_ID, CIRCLE_CLOSES, CIRCLE_OPENS, CIRCLE_STAFF_ID } fro
 function mapWorldbookResidents(entries: typeof lore.entries) {
   return entries.filter(entry => entry.extensions.personId).map(entry => {
     const profession = entry.extensions as typeof entry.extensions & {
+      campusYear?: number; campusClub?: string; teaches?: string; campusRole?: string;
       majorId?: string | null; careerId?: string | null; qualification?: string | null;
     };
     const aliases = entry.extensions.personId === 'majo-meruru'
@@ -24,6 +27,8 @@ function mapWorldbookResidents(entries: typeof lore.entries) {
       anchor: entry.extensions.anchor!, home: entry.extensions.home!,
       /** Every NPC has a professional slot; null is an actual undecided choice. */
       majorId: profession.majorId ?? null,
+      campusYear: profession.campusYear ?? 0, campusClub: profession.campusClub ?? '',
+      teaches: profession.teaches ?? '', campusRole: profession.campusRole ?? (profession.campusYear ? '大学生' : ''),
       careerId: profession.careerId ?? null,
       qualification: profession.qualification ?? null,
     };
@@ -40,7 +45,7 @@ export const circleStaffCast = mapWorldbookResidents(circleLore.entries.filter(e
 const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries.filter(entry => entry.extensions.home) as typeof lore.entries);
 export const toyokawaMizuhoCast = toyokawaResidents.filter(person => person.id === 'toyokawa-mizuho');
 const clinicResidents = mapWorldbookResidents(clinicLore.entries as typeof lore.entries);
-export const allResidentCast = Object.freeze([...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries.filter(e => e.extensions.personId) as typeof lore.entries), ...clinicResidents]);
+export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries.filter(e => e.extensions.personId) as unknown as typeof lore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries.filter(e => e.extensions.personId) as typeof lore.entries), ...clinicResidents]);
 
 export const MAJO_GROUP_ID = 'majo-circle';
 export const MAJO_GROUP_NAME = '大家的日常';
@@ -212,7 +217,7 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
   'bang-nyamu': [{ from: 16 * 60 + 30, until: 19 * 60 + 30, anchorId: 'grand-plaza', activity: '在新宿商业娱乐区霓虹店招前拿着手机构思新视频话题' }],
 };
 
-export function residentPresence(id: string, clock: { hour: number; minute: number; day?: number }) {
+export function residentPresence(id: string, clock: { hour: number; minute: number; day?: number }, savedMajor?: string | null) {
   const person = residentById(id);
   if (!person) return null;
   const minute = clock.hour * 60 + clock.minute;
@@ -220,10 +225,9 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   // Sherry's legal track is fixed. During office hours she is available to
   // investigate cases with Emma, rather than disappearing into a generic NPC shift.
   // Canon places Taki's job at the live house. The existing interior is that workplace.
-  if (id === TAE) {
-    const working = shopIsOpen(clock);
-    return { anchorId: null, locationId: working ? EDOGAWA : person.home, activity: working ? '在柜台试音、接待顾客' : '处理自己的课业与排练',
-      available: working, housing: null, district: 'downtown', outfit: working ? '薄荷绿工作围裙' : '日常便装' };
+  if (id === TAE && shopIsOpen(clock)) {
+    return { anchorId: null, locationId: EDOGAWA, activity: '在柜台试音、接待顾客',
+      available: true, housing: null, district: 'downtown', outfit: '薄荷绿工作围裙' };
   }
   if (id === 'fengjin' || id === 'toyokawa-sadaharu') {
     const doctor = id === 'fengjin';
@@ -310,6 +314,10 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
     activity: '在律师事务所整理卷宗并协助艾玛调查', available: true,
     housing: housing?.id ?? null, district: 'grand-commercial', outfit: residentOutfit(id),
   };
+  const campus = campusRoutine(person,clock,savedMajor);
+  if (campus) return { ...campus, anchorId: null, available: true, housing: housing?.id ?? null, district: 'campus', outfit: residentOutfit(id) };
+  if (id.startsWith('uni-') || id === TAE) return { anchorId: null, locationId: person.home,
+    activity: '处理私人事务', available: false, housing: null, district: null, outfit: residentOutfit(id) };
   const cafeVisit = cafeVisitForPerson(id, clock);
   if (id === MARGO_CAFE_OWNER_ID || cafeVisit) {
     const atCafe = isMargoCafeOpen(clock) && (id === MARGO_CAFE_OWNER_ID || !!cafeVisit);
@@ -328,7 +336,7 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   const sleeping = minute < 8 * 60 || minute >= 23 * 60;
   const streaming = id === 'majo-koko' && minute >= 20 * 60;
   // Nyamu has her own afternoon filming slot, not a fixed morning shift.
-  const working = id !== 'bang-nyamu' && minute >= 9 * 60 && minute < 12 * 60;
+  const working = !person.campusYear && id !== 'bang-nyamu' && minute >= 9 * 60 && minute < 12 * 60;
   const outdoorSlot = !sleeping && !streaming && !working
     ? RESIDENT_OUTDOOR_SLOTS[id]?.find(slot => minute >= slot.from && minute < slot.until) ?? null
     : null;

@@ -6,6 +6,8 @@ import { furnishingRooms, relocatedHomeActivities, studioPracticeId, isHygieneIn
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
+import { universityRoomIndex } from './university-campus';
+import { courseAction, independentStudySubject, readCoursework } from './university-coursework';
 import { planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
@@ -28,7 +30,7 @@ import { commitStrategyCommand, projectReadingSpirits, projectTrainingSpirits, p
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
-import { isInteriorInteractionAvailable, protagonistSceneId, residentEncounterCityBlock, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
+import { campusCourseQuote, isInteriorInteractionAvailable, protagonistSceneId, residentEncounterCityBlock, worldScenePeople, worldScenePosition, worldScenePresence, worldSceneRoster } from './world-presence';
 import { adjustedAffinity, availablePromotion, isConfessionStatus } from './affinity-tiers';
 import { applyConfession } from './confession';
 import { soyoInitialContacts } from './initial-contacts';
@@ -42,7 +44,7 @@ import { parseAutonomousSmsState } from './autonomous-sms';
 import { applyMargoCafeGift, parseMargoCafeState } from './margo-cafe';
 import { CAFE_EMMA_DRINK_ID, EMMA_CAFE_SERVING_TEXT, getCafePurchaseQuote, rememberCafeSpecial } from './margo-cafe-menu';
 import { MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
-import { sceneAreas, sceneLandmarks } from '../frontend/scene-layout';
+import { previousUniversityArea, sceneAreas, sceneLandmarks } from '../frontend/scene-layout';
 import { historicalToYen, TOKYO_MONEY_FACTOR } from './tokyo-world';
 import { getSceneArea, getScenePeople, getInteriorPeopleForValidation, isSameScenePlace, sceneEnvironments, sceneLocationId } from './scene-context';
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
@@ -57,7 +59,7 @@ import { applySocialSkillTurn, socialSkillQuote } from './social-skills';
 import { narrativeMessageId, narrativeOperationId, protagonistHomeRooms, recordSocialInvitations } from './natural-interactions';
 import { applySocialAgendaActions, acknowledgeAgendaNarration } from './social-agenda';
 import { getActivityEffects, type ActivityKind } from './activity-effects';
-import { bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
+import { academicMajors, bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { timedTravelClosure, getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
 import { californiaPlaces, travelLocalClock, isCaliforniaLocalLocation, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
@@ -283,6 +285,12 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     next.locationId = room.id;
     next.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
     if (next.scene) next.scene.encounterId = null;
+    if (universityRoomIndex.has(locationId)) {
+      quote.minutes = homeRoom(fromRoom)?.floor === homeRoom(locationId)?.floor ? 1 : 2;
+      advance(next, quote.minutes);
+      quote.foodEnergyCost = departure.foodEnergy - next.player.foodEnergy;
+      quote.satietyCost = departure.satiety - next.player.satiety;
+    }
     note(next, `走到${room.label}。`);
     return { next, quote };
   }
@@ -375,7 +383,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     // Stop-to-stop service stays on corridors. Start/end away from a stop on foot.
     const circleOnFoot = (from === 'grand-commercial' && target === 'circle')
       || (from === 'circle' && target === 'grand-commercial');
-    const shortWalk = busMapDistance(origin,locationId) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
+    const shortWalk = (universityRoomIndex.has(locationId) && originStop?.id === targetStop?.id) || busMapDistance(origin,locationId) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
     const vehicle = transitVehicles.find(item => item.id === vehicleId)!;
     let lastWalkOrigin = origin;
     if (!circleOnFoot && !shortWalk && originStop && targetStop) {
@@ -681,7 +689,16 @@ function parseScenePresence(
   // Older outdoor saves at a newly named landmark still carry its former area.
   const legacyLandmarkRoad = !interior && item.areaId === 'city-roads' &&
     (coordinates.areaId === budokan.id || coordinates.areaId === marketStreet.id);
-  if (item.areaId !== coordinates.areaId && !legacyLandmarkRoad
+  const oldCampusArea = item.areaId !== coordinates.areaId &&
+    previousUniversityArea(coordinates.x,coordinates.z,coordinates.areaId) === item.areaId;
+  if (oldCampusArea && interior) {
+    const room = getCampusInterior(interior.roomId)!;
+    if (sceneLocationId(String(item.areaId)) !== room.parentLocationId ||
+        Math.hypot(coordinates.x-room.entrance.x,coordinates.z-room.entrance.z) > INTERIOR_ENTRANCE_RANGE)
+      return invalid('室内返回位置与校园入口不一致');
+    coordinates = sceneCoordinates(room.entrance.x,room.entrance.z,coordinates.yaw);
+  }
+  if (item.areaId !== coordinates.areaId && !oldCampusArea && !legacyLandmarkRoad
     && !(item.areaId === 'neighborhood' && coordinates.areaId === 'construction-site')) return invalid('scene.areaId 与坐标不一致');
   // Only relocate the old fountain exit. Ordinary Ikebukuro visits keep their return pose.
   if (interior?.roomId === 'asukayama' && coordinates.areaId === 'commercial') {
@@ -691,7 +708,7 @@ function parseScenePresence(
       coordinates = sceneCoordinates(entrance.x, entrance.z, coordinates.yaw);
     }
   }
-  const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: legacyLandmarkRoad || item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
+  const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: legacyLandmarkRoad || (oldCampusArea && !interior && typeof item.encounterId === 'string' && item.encounterId.startsWith('ped-')) || item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
   // Canonical residents are identity-validated, not schedule-validated: an active
   // narrative encounter may temporarily place them anywhere without editing their routine.
   // Story-created people are checked against the shared registry once the whole save is read.
@@ -810,14 +827,15 @@ function academicPoints(value: unknown, path: string): number {
 function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: boolean): AcademicState | null {
   if (value === null) return null;
   const hasCorrection = !legacy && !!value && typeof value === 'object' && !Array.isArray(value) && Object.hasOwn(value, 'correction');
-  const item = object(value, legacy ? ['majorId', 'subjectId', 'points', 'lastGain'] : ['majorId', 'subjects', 'lastGain', ...(hasCorrection ? ['correction'] : [])], 'academics');
+  const hasCourses = !legacy && !!value && typeof value === 'object' && Object.hasOwn(value, 'coursework');
+  const item = object(value, legacy ? ['majorId', 'subjectId', 'points', 'lastGain'] : ['majorId', 'subjects', 'lastGain', ...(hasCourses ? ['coursework'] : []), ...(hasCorrection ? ['correction'] : [])], 'academics');
   const correction = hasCorrection ? (() => {
     const raw = object(item.correction, ['previousMajorId', 'keepProgress'], 'academics.correction');
     const previousMajorId = id(raw.previousMajorId, 'academics.correction.previousMajorId');
     if (!getAcademicMajor(previousMajorId)) return invalid('academics.correction.previousMajorId');
     return { previousMajorId, keepProgress: boolean(raw.keepProgress, 'academics.correction.keepProgress') };
   })() : undefined;
-  const correctionField = correction ? { correction } : {};
+  const correctionField = { ...(correction ? { correction } : {}), ...(hasCourses ? { coursework: readCoursework(item.coursework, clock.day) } : {}) };
   const majorId = id(item.majorId, 'academics.majorId');
   const major = getAcademicMajor(majorId);
   if (!major) return invalid('academics.majorId');
@@ -828,7 +846,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     const points = number(item.points, 'academics.points', 0, MAX_ACADEMIC_POINTS);
     subjects.push(...major.subjects.map(subject => ({ subjectId: subject.id, points: subject.id === subjectId ? points : 0 })));
   } else {
-    if (!Array.isArray(item.subjects) || item.subjects.length < 3 || item.subjects.length > 24) return invalid('academics.subjects');
+    if (!Array.isArray(item.subjects) || item.subjects.length < 3 || item.subjects.length > academicMajors.reduce((sum, m) => sum + m.subjects.length, 0)) return invalid('academics.subjects');
     for (const [index, raw] of item.subjects.entries()) {
       const path = `academics.subjects[${index}]`;
       const entry = object(raw, ['subjectId', 'points'], path);
@@ -1232,6 +1250,11 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
         ...(hasSummary ? { summary: parseSavedTurnSummary(item.summary, `${path}.summary`) } : {}) };
     })),
   };
+  if (!result.interior && result.scene) {
+    const previous = previousUniversityArea(result.scene.x,result.scene.z,result.scene.areaId);
+    if (previous && sceneLocationId(previous) === result.locationId)
+      result.locationId = sceneLocationId(result.scene.areaId);
+  }
   if (result.scene?.areaId === 'construction-site' && result.locationId === 'neighborhood') result.locationId = 'construction-site';
   if (!result.interior && result.locationId === 'city-roads' &&
       (result.scene?.areaId === budokan.id || result.scene?.areaId === marketStreet.id)) result.locationId = result.scene.areaId;
@@ -1490,7 +1513,8 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         const subject = getAcademicSubjectById(action.subjectId)!;
         if (!next.academics) throw new Error('请先选择专业，再开始学习。');
         const readingVenue = bookReadingVenueAt(next);
-        const channel = readingVenue ? 'bookshop' : next.locationId;
+        const building = universityRoomIndex.get(next.locationId)?.building;
+        const channel = readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
         if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
         const crossMajor = !getAcademicSubject(next.academics.majorId, action.subjectId);
         if (channel === 'classroom' && crossMajor) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');
@@ -1880,7 +1904,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       for (const entry of retained) {
         if (!subjects.some(subject => subject.subjectId === entry.subjectId)) subjects.push({ ...entry });
       }
-      next.academics = { majorId: major.id, subjects, lastGain: null, correction: { previousMajorId: previous.majorId, keepProgress: action.keepProgress } };
+      next.academics = { majorId: major.id, subjects, ...(previous.coursework ? { coursework: previous.coursework } : {}), lastGain: null, correction: { previousMajorId: previous.majorId, keepProgress: action.keepProgress } };
       // A previous confusion receipt refers to lastGain, intentionally removed above.
       if (next.interior?.lastStudy) {
         next.interior.lastStudy = null;
@@ -2243,6 +2267,18 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         if (!venue.isOpen || (venue.minutesUntilClose !== null && interaction.minutes > venue.minutesUntilClose)) throw new Error('这项活动无法在咖啡馆打烊前完成。');
       }
       if (Math.hypot(next.interior.x - interaction.x, next.interior.z - interaction.z) > INTERIOR_INTERACTION_RANGE) throw new Error('请先走到对应设施附近再交互。');
+      const practice = independentStudySubject(next,interaction.id);
+      if (practice || courseAction(interaction.id)) {
+        const course = campusCourseQuote(presenceState,interaction.id);
+        if (course && (!course.task || course.reason)) throw new Error(course.reason ?? '当前无法参加。');
+        const task = course?.task;
+        const settled = applyLegacyStoryActions(next, [{ type:'study', subjectId: task?.record.subjectId ?? practice!, minutes: task?.minutes ?? interaction.minutes }],
+          'university-course', worldAuthority, equipmentOwner);
+        if (task) (settled.academics!.coursework ??= []).push(task.record);
+        settled.interior!.activityId = interaction.id;
+        note(settled, task ? task.label + '。' : interaction.result);
+        return parseStateCore(settled, true);
+      }
       if (interaction.id === 'dorm-rest') throw new Error('请选择休息时长。');
       if (isStudyInteraction(interaction.id)) throw new Error('请选择学习时长。');
       if (interaction.id === 'livehouse-booking' || interaction.id === 'livehouse-create-band') {

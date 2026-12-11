@@ -1,3 +1,4 @@
+import { universityBuildings, universityRoomIndex, universityPlazas } from './university-campus';
 import { canVisitHomeRoom, homeRoom, homeFloorNeighbors, isHiddenHomeRoom } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import { novelScenePlaces, getCampusInterior } from './campus-interiors';
@@ -15,6 +16,9 @@ export interface AdjacentLocation {
 
 /** Undirected connections between the existing reachable outdoor landmarks. */
 const outdoorLinks: readonly (readonly [string, string])[] = [
+  ...universityPlazas.map(b => [b.parent, b.y < -40 ? 'teaching' : 'promenade'] as const),
+  ...universityPlazas.flatMap(b => universityBuildings.filter(other => other !== b && Math.hypot(b.x-other.x,b.y-other.y) <= 38)
+    .map(other => [b.parent, other.parent] as const)),
   ['gate', 'library'], ['gate', 'cafe'], ['gate', 'junction'], ['gate', 'bus-stop'],
   ['gate', 'promenade'], ['promenade', 'library'], ['promenade', 'cafe'], ['promenade', 'dorm'], ['promenade', 'sports'],
   ['library', 'teaching'], ['library', 'dorm'], ['library', 'cafe'],
@@ -59,7 +63,8 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     }
     return result;
   }
-  novelScenePlaces.filter(item => item.parentLocationId === origin && !isHiddenHomeRoom(item.id)).forEach(item => add(item.id, 'enter'));
+  novelScenePlaces.filter(item => item.parentLocationId === origin && !isHiddenHomeRoom(item.id) &&
+    (!universityRoomIndex.has(item.id) || universityRoomIndex.get(item.id)!.building.address === item.id)).forEach(item => add(item.id, 'enter'));
   for (const [from, to] of outdoorLinks) {
     if (from === origin) add(to, 'nearby');
     if (to === origin) add(from, 'nearby');

@@ -1,6 +1,5 @@
 import type { WorldState } from '../frontend/types';
 import { getAcademicMajor } from './academics';
-import { TAE } from './edogawa';
 import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
 import { allResidentCast } from './npc-cast';
 
@@ -23,7 +22,7 @@ const starter = (): NpcProfessions => ({
   people: Object.fromEntries(npcResidents.map(person => [
     person.id,
     { majorId: person.majorId, careerId: person.careerId,
-      qualification: person.qualification === 'trainee' ? 'trainee' : null,
+      qualification: person.qualification === 'trainee' ? 'trainee' : person.campusYear ? 'student' : null,
       careerExperience: 0 },
   ])),
 });
@@ -59,10 +58,10 @@ export function parseNpcProfessions(value: unknown): NpcProfessions {
     if (typeof careerExperience !== 'number' || !Number.isSafeInteger(careerExperience) ||
       careerExperience < 0 || careerExperience > 10_000_000) throw new Error('NPC职业存档无效：经验');
     defaults.people[id] = {
-      // Early workshop saves included Tae before her university major was set.
-      majorId: id === TAE && majorId === null ? defaults.people[id].majorId : majorId as string | null,
+      // Existing choices take precedence over newly authored enrollment defaults.
+      majorId: majorId as string | null ?? defaults.people[id].majorId,
       careerId: careerId as string | null,
-      qualification: qualification as NpcProfessionRecord['qualification'],
+      qualification: qualification as NpcProfessionRecord['qualification'] ?? defaults.people[id].qualification,
       careerExperience,
     };
   }

@@ -11,7 +11,7 @@ import { airportDistrict, airportLegacyBounds, airportLegacyCenter } from './air
 export const MAP_DISTRICT_IDS = ['campus', 'home', 'commercial', 'downtown', 'city-park', 'grand-commercial', 'takao-mountain', 'circle', 'haneda-airport', 'asukayama-park', 'highland'] as const;
 export type MapDistrictId = typeof MAP_DISTRICT_IDS[number];
 export type LocalMapScope = 'city' | MapDistrictId;
-export const campusDetailBounds = { minX: -74, maxX: 74, minZ: -64, maxZ: 94 };
+export const campusDetailBounds = { minX: -101, maxX: 74, minZ: -99, maxZ: 94 };
 
 export const mapDistricts = [
   { id: 'campus', name: '高田／西早稻田校园', shortName: '校园与南门', description: '校园、南门街区与周边现有地点。', x: 0, z: 15 },

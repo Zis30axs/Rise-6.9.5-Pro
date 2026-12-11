@@ -5,6 +5,7 @@ import { PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } f
 import { activeProtagonist, otherProtagonists, personState, protagonistName, protagonistNames, type PersonalState } from './protagonist-world';
 import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, isSameScenePlace, residentEncounterPerson, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
 import { allResidentCast, residentPresence } from './npc-cast';
+import { courseAction, prepareCoursework } from './university-coursework';
 import { getCampusInterior, sakikoPianoPractice } from './campus-interiors';
 import { activeOtherSideNpcLocation } from './other-side';
 import { isNpcUnderCourtRestriction } from './court-legal-effects';
@@ -78,8 +79,8 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
   // Once a resident has a personal save, only that save may position her.
   const hidden = state.protagonists ? PROTAGONIST_PERSON_ID_LIST : [];
   const people: WorldScenePerson[] = state.interior
-    ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hidden)
-    : scene ? getScenePeople(scene, state.contacts, state.clock, hidden) : [];
+    ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hidden, state.npcProfessions)
+    : scene ? getScenePeople(scene, state.contacts, state.clock, hidden, state.npcProfessions) : [];
   // Story-created people stand where the narrative placed them, until they leave.
   people.push(...storyNpcPeople(state, scene));
   // Emma's standing legal partner also attends the actual court when retained
@@ -152,7 +153,7 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
           ?? { x: room.spawn.x, z: room.spawn.z }
         : null;
       // Keep the resident at their real scheduled anchor if the override did not move them.
-      const scheduled = residentPresence(resident.id, state.clock);
+      const scheduled = residentPresence(resident.id, state.clock, state.npcProfessions?.people[resident.id]?.majorId);
       const original = scenePersonAnchors.find(anchor => anchor.id === scheduled?.anchorId);
       const originalArea = original && getSceneArea(original.x, original.z);
       const retained = original && originalArea && sceneLocationId(originalArea.id) === override.locationId
@@ -255,6 +256,17 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
     });
   }
   return people.filter(person => !isNpcUnderCourtRestriction(state,person.id,state.clock.day,state.clock.hour));
+}
+
+/** Use the same live participants for the place panel, the floor plan and settlement. */
+export function campusCourseQuote(state: WorldState, id: string, population?: readonly WorldScenePerson[]) {
+  if (!courseAction(id)) return null;
+  try {
+    const peer = id === 'uni-group' ? worldSceneRoster(state, population ? [...population] : undefined)
+      .find(({person,canTalk}) => canTalk && (person.tags.includes('大学生') || person.protagonistId || /同学|大学生/.test(person.identity))) : null;
+    const task = prepareCoursework(state,id,peer?.person);
+    return { task, label: task.record.kind === 'exam' ? task.label.split('，')[0] : task.label, reason: state.player.energy < Math.ceil(task.minutes / 6) ? '精力不足，先休息一会儿。' : null };
+  } catch (error) { return { task:null, reason:error instanceof Error ? error.message : '当前无法参加。' }; }
 }
 
 /** Apply room-specific restrictions to the visible and executable action list. */
@@ -402,10 +414,10 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
         description = agenda.detail;
       } else if (contact) {
         const override = activeOtherSideNpcLocation(state, resident.id);
-        const scheduled = residentPresence(resident.id, state.clock);
+        const scheduled = residentPresence(resident.id, state.clock, state.npcProfessions?.people[resident.id]?.majorId);
         if (override) {
           locationId = override.locationId;
-          pt = resolveAnchorPoint(scheduled?.anchorId, override.locationId);
+          pt = resolveAnchorPoint(null, override.locationId);
           description = override.status;
         } else if (scheduled?.available) {
           locationId = scheduled.locationId;

@@ -1,3 +1,4 @@
+import { universityPins, universityStreetId } from './university-campus';
 import { shopPin } from './edogawa';
 import map from '../frontend/flat-map/data.json';
 import { budokanPins } from './budokan';
@@ -90,15 +91,15 @@ export function getTransitRoutes(stopId: string, vehicleId: TransitVehicleId = '
 }
 
 /** Catchment is for walking to the stop, not for boarding from a landmark. */
-const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin].map(p => [p.id, p]));
+const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins].map(p => [p.id, p]));
 export function busMapDistance(a: string, b: string): number {
-  const from = tokyoBusPins.get(a), to = tokyoBusPins.get(b);
+  const from = tokyoBusPins.get(universityStreetId(a)), to = tokyoBusPins.get(universityStreetId(b));
   return from && to ? Math.hypot(from.x - to.x, from.y - to.y) : Infinity;
 }
 export function nearbyTokyoBusStop(locationId: string): TransitStop | undefined {
   const exact = transitStops.find(stop => stop.locationId === locationId);
   if (exact) return exact;
-  if (tokyoBusPins.get(locationId)?.group === '校园与南门') return transitStops[0];
+  if (tokyoBusPins.get(universityStreetId(locationId))?.group === '校园与南门') return transitStops[0];
   return transitStops.filter(stop => stop.id !== 'takao-mountain' && busMapDistance(locationId, stop.locationId) <= 90)
     .sort((a,b) => busMapDistance(locationId,a.locationId) - busMapDistance(locationId,b.locationId))[0];
 }

@@ -1,3 +1,5 @@
+import { universityWalk } from '../../runtime/university-walks';
+import { universityPins, universityStreetId } from '../../runtime/university-campus';
 import { shopPin } from '../../runtime/edogawa';
 import data from './data.json';
 import { budokanPins } from '../../runtime/budokan';
@@ -45,7 +47,7 @@ export const sheets: Record<Region, MapSheet> = {
         const anchor = tokyoPinAnchors[pin.id];
         return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
       }),
-      ...budokanPins, shopPin,
+      ...budokanPins, shopPin, ...universityPins,
     ],
   },
 };
@@ -58,7 +60,7 @@ for (const region of regions) {
     if (pin.kind === 'place') position.set(pin.id, { region, pin });
   }
 }
-export const positionOf = (id: string) => position.get(id);
+export const positionOf = (id: string) => position.get(universityStreetId(id));
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 export const CAT_COLORS: Record<string, string> = {
@@ -136,6 +138,15 @@ export function labels(
 }
 
 export function solveRoutePath(region: Region, fromId: string, toId: string): number[][] {
+  const campus = region === 'tokyo' && universityWalk(fromId,toId);
+  if (campus) return campus;
+  if (region === 'tokyo' && fromId !== 'gate' && toId !== 'gate') {
+    const leaving = universityWalk(fromId,'gate'), entering = universityWalk('gate',toId);
+    if (leaving || entering) {
+      const streets = solveRoutePath(region,leaving ? 'gate' : fromId,entering ? 'gate' : toId);
+      return streets.length ? [...(leaving?.slice(0,-1) ?? []),...streets,...(entering?.slice(1) ?? [])] : [];
+    }
+  }
   const sheet = sheets[region];
   const fp = sheet.pins.find((p) => p.id === fromId);
   const tp = sheet.pins.find((p) => p.id === toId);

@@ -10,8 +10,8 @@ import { advancePlayerNutrition, getInventoryCatalog, getStoreItem } from './con
 import { deliveryListings, deliveryStoreStatus } from './phone-commerce';
 import { appiePayBalance, applyCardTransaction, FICTIONAL_CARDS, type ProtagonistId } from './dual-protagonists';
 import { getAcademicTimetable } from './academics';
-import { gameWeekday, hasStartedAcademicWeek } from './game-calendar';
-import { isJapanesePublicHoliday } from './japan-calendar-events';
+import { gameWeekday } from './game-calendar';
+import { universityTeachingDay } from './university-term';
 import { applyStoryActions, getNovelTravelQuote, reduceState } from './model';
 import { activeProtagonist, enabledProtagonists, protagonistSlots, gameMinute, legacyView, otherProtagonists, personalState, personState, protagonistNearby, protagonistNames, protagonistsNearby, reduceProtagonistAction, settlePhoneTime, type PersonalState, type PhoneCommand } from './protagonist-world';
 import { protagonistSceneId, protagonistsInTalkingRange } from './world-presence';
@@ -192,7 +192,7 @@ function appointments(state: WorldState, owner: ProtagonistId, at: number): Appo
   const schedule: Appointment[] = personal.schedule.filter(event => !event.done).map(event => ({
     key: `schedule:${stamp(JSON.stringify(event))}`, title: event.title, locationId: event.locationId, start: day * 1440 + toMinutes(event.time), duration: 30, source: 'schedule', shared: sharedName(event.title),
   }));
-  const academic: Appointment[] = getAcademicTimetable(personal.academics).filter(slot => hasStartedAcademicWeek(day + 1) && !isJapanesePublicHoliday(day + 1) && slot.weekday === gameWeekday(day + 1)).map(slot => ({
+  const academic: Appointment[] = getAcademicTimetable(personal.academics).filter(slot => universityTeachingDay(day + 1) && slot.weekday === gameWeekday(day + 1)).map(slot => ({
     key: `academic:${slot.id}:${day}`, title: slot.subjectName, locationId: slot.locationId, start: day * 1440 + toMinutes(slot.start), duration: toMinutes(slot.end) - toMinutes(slot.start), source: 'academic', subjectId: slot.subjectId, shared: false,
   }));
   // Existing playable-background planner follows the invited protagonist's
@@ -290,8 +290,8 @@ function complete(state: WorldState, owner: ProtagonistId, activity: BackgroundA
       personal.player.morale = Math.max(0, Math.min(100, personal.player.morale + (item.effects.morale ?? 0)));
       personal.player.foodEnergy = Math.min(3000, personal.player.foodEnergy + item.kcal);
     } else if (activity.kind === 'study') {
-      if (appointment?.source !== 'academic' || appointment.subjectId !== activity.target || activity.start < appointment.start || activity.due > appointment.start + appointment.duration) throw new Error('学习安排与本人课表不一致');
-      const outcome = applyStoryActions(ownedView(state, owner, activity.start), [{ type: 'study', subjectId: activity.target, minutes }], activity.id, owner);
+      if (appointment?.source !== 'academic' || appointment.subjectId !== activity.target || activity.start < appointment.start || activity.due !== appointment.start + appointment.duration || activity.start > appointment.start + 15 || appointment.locationId !== personal.locationId) throw new Error('学习安排与本人课表不一致');
+      const outcome = applyStoryActions(ownedView(state, owner, activity.start), [{ type: 'interact', interactionId: 'uni-attend' }], activity.id, owner);
       // Nutrition has already advanced through this interval, once, below.
       const { foodEnergy, satiety } = personal.player;
       personal.player = { ...outcome.player, foodEnergy, satiety };
@@ -414,7 +414,7 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
       return;
     } else if (at >= appointment.start) {
       seen(appointment.key);
-      if (appointment.source === 'academic' && appointment.subjectId && personal.locationId === appointment.locationId && at < appointment.start + appointment.duration && personal.player.energy >= Math.ceil((appointment.start + appointment.duration - at) / 6)) {
+      if (appointment.source === 'academic' && appointment.subjectId && personal.locationId === appointment.locationId && at <= appointment.start + 15 && personal.player.energy >= Math.ceil((appointment.start + appointment.duration - at) / 6)) {
         plan('study', appointment.start + appointment.duration - at, `按自己的课表学习${appointment.title}`, appointment.subjectId, appointment.key);
       } else {
         record(state, owner, { id: id('calendar'), at, kind: 'calendar', text: `日程「${appointment.title}」已到时${personal.locationId === appointment.locationId ? '，本人在安排的地点' : '，本人尚未到达安排的地点'}；具体行动留待本人决定。` });

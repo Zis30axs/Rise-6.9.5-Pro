@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { universityRoomIndex } from '../runtime/university-campus';
 import { homeFloorNeighbors, homeFloorRoute, homeRoom } from '../runtime/home-floor-plan';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 
@@ -79,7 +80,24 @@ function roomStyle([x, y, w, h]: number[]) {
       <div class="floor-scroll" :class="{ enlarged }">
       <div class="floor-drawing" :style="{ aspectRatio: (current.plan.extent[0] + 30) + '/' + (current.plan.extent[1] + 48) }"
         role="group" :aria-label="current.plan.name + ' ' + floor.id + ' 平面图'">
-        <div class="floor-art" aria-hidden="true" v-html="drawing"></div>
+        <svg v-if="!drawing" class="floor-art university-floor-art" :viewBox="[-15,-14,current.plan.extent[0]+30,current.plan.extent[1]+48].join(' ')" aria-hidden="true">
+          <g v-for="(space, i) in floor.rooms" :key="space.id" :transform="'translate('+space.rect[0]+','+space.rect[1]+')'">
+            <rect :width="space.rect[2]" :height="space.rect[3]" fill="#eae4d5" stroke="#5e665b" stroke-width="3"/>
+            <path d="M12,0h32" stroke="#94b9b8" stroke-width="4"/>
+            <svg x="8" y="8" :width="space.rect[2]-16" :height="space.rect[3]-16" viewBox="0 0 140 100" preserveAspectRatio="none"
+              v-if="space.id === 'uni-gym' || space.id === 'faculty-music-studio' || space.id === 'faculty-law-studio' || space.id === 'study-room' || space.id.startsWith('uni-library-') || space.id.endsWith('-seminar')">
+              <g v-if="space.id === 'uni-gym'" stroke="#f7f4e5" fill="#9baea3"><rect x="5" y="6" width="130" height="88"/><path d="M70 6v88M5 26h23v48H5m130-48h-23v48h23" fill="none"/><circle cx="70" cy="50" r="13"/></g>
+              <g v-else-if="space.id === 'faculty-music-studio'" fill="#9a8c78"><path d="M6 6h32q13 2 10 12t-22 9v10H6Z"/><rect x="7" y="29" width="19" height="5" fill="#f9f5e7"/><path d="M65 24l8-4 4 8-8 4Zm26 12 9-1 1 9-9 1Zm-50 9 7-6 6 7-7 6Z"/></g>
+              <g v-else-if="space.id === 'study-room' || space.id.startsWith('uni-library-')" stroke="#aca188" fill="#d2c6ae"><rect v-for="n in 5" :key="n" :x="5+n*20" y="12" width="8" height="52"/></g>
+              <g v-else-if="space.id === 'faculty-law-studio'" fill="#bca98d" stroke="#92816c"><path d="M36 6h68v9H36Z M10 32h26v9H10Z M104 32h26v9h-26Z M22 64h96v5H22Z M22 80h96v5H22Z"/></g>
+              <g v-else fill="#c8b99f" stroke="#a9987e"><ellipse cx="70" cy="35" rx="34" ry="16"/><path d="M45 12h13m20 0h13M45 57h13m20 0h13" fill="none" stroke-width="4"/></g>
+            </svg>
+            <g v-else-if="i === 0" fill="#d2c6ae" stroke="#a49781"><rect v-for="n in 6" :key="n" :x="9+(n%3)*space.rect[2]/4" :y="14+Math.floor((n-1)/3)*17" :width="space.rect[2]/7" height="8" rx="2"/></g>
+            <g v-else fill="none" stroke="#92978a" :transform="'translate('+(space.rect[2]-33)+','+(space.rect[3]-38)+')'"><rect width="27" height="32"/><path v-for="n in 5" :key="n" :d="'M0,'+(n*5)+'h27'"/></g>
+            <path :d="'M0,'+(space.rect[3]*.68)+'v17'" stroke="#eae4d5" stroke-width="5"/>
+          </g>
+        </svg>
+        <div v-else class="floor-art" aria-hidden="true" v-html="drawing"></div>
         <div v-for="target in targets" :key="target.room.id" class="floor-region"
           :data-here="target.here || undefined" :style="roomStyle(target.room.rect)">
           <button type="button" class="room-target" :data-floor-room="target.room.id" :disabled="target.disabled"
@@ -97,8 +115,9 @@ function roomStyle([x, y, w, h]: number[]) {
       <footer>
         <div class="floor-location">
           <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2></div>
-          <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">离开住宅 ↗</button>
+          <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">{{ universityRoomIndex.has(roomId) ? '走出大楼' : '离开住宅' }} ↗</button>
         </div>
+        <slot v-if="onCurrentFloor"></slot>
         <p class="floor-room-description">{{ current.room.detail }}</p>
         <div v-if="onCurrentFloor && (activities?.length || canCook)" class="floor-activities">
           <button v-for="activity in activities" :key="activity.id" type="button" :data-floor-activity="activity.id"

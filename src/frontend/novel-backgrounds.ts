@@ -57,6 +57,7 @@ import parkNight from '../../assets/backgrounds/park-night.webp?inline';
 import commercialDay from '../../assets/backgrounds/commercial-day.webp?inline';
 import commercialDusk from '../../assets/backgrounds/commercial-dusk.webp?inline';
 import commercialNight from '../../assets/backgrounds/commercial-night.webp?inline';
+import { universityPlazas } from '../runtime/university-campus';
 import classroomDay from '../../assets/backgrounds/classroom-day.webp?inline';
 import classroomDusk from '../../assets/backgrounds/classroom-dusk.webp?inline';
 import classroomNight from '../../assets/backgrounds/classroom-night.webp?inline';
@@ -222,6 +223,7 @@ const hanedaAirportBackgrounds: Readonly<Record<NovelBackgroundPhase, string>> =
 
 /** Illustrative reuse only; these pictures do not create or rename world locations. */
 export const novelBackgroundLocations: Readonly<Record<string, BackgroundFamily>> = Object.freeze({
+  ...Object.fromEntries(universityPlazas.flatMap(b => [[b.parent,'park'],[b.address,b.id === 'uni-dining' ? 'commercial' : 'classroom']] as [string,BackgroundFamily][])),
   gate: 'street', 'south-gate': 'street',
   library: 'park', teaching: 'park',
   dorm: 'street', residences: 'street',

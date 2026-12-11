@@ -1,3 +1,4 @@
+import { universityPlazas } from '../runtime/university-campus';
 import { highland, highlandStop } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
 import { budokan } from '../runtime/budokan';
@@ -12,6 +13,7 @@ export interface ScenePath { x: number; z: number; width: number; depth: number;
 
 // First match wins: named destinations precede the wider campus and street areas.
 export const sceneAreas: SceneArea[] = [
+  ...universityPlazas.map(b => ({ id: b.parent, label: b.name + '门前', minX: b.x - 3, maxX: b.x + 3, minZ: b.y - 3, maxZ: b.y + 3 })),
   { id: 'library', label: '图书馆前庭', minX: -14, maxX: 14, minZ: -20, maxZ: -6 },
   { id: 'teaching', label: '教学楼广场', minX: -23, maxX: 23, minZ: -58, maxZ: -30 },
   { id: 'residences', label: '宿舍院落', minX: -63, maxX: -28, minZ: -39, maxZ: 6 },
@@ -38,14 +40,25 @@ export const sceneAreas: SceneArea[] = [
   { ...highland, label: highland.name },
   { ...asukayamaPark, label: '飞鸟山公园·王子站侧入口' },
   { id: budokan.id, label: budokan.name, ...budokan.area },
-  { id: 'campus', label: '高田·西早稻田校园', minX: -70, maxX: 70, minZ: -60, maxZ: 27 },
+  { id: 'campus', label: '高田·西早稻田校园', minX: -96, maxX: 70, minZ: -95, maxZ: 27 },
   { id: 'neighborhood', label: '高田校园南门街区', minX: -70, maxX: 70, minZ: 27, maxZ: 90 },
   { id: marketStreet.id, label: marketStreet.name, ...marketStreet.area },
   { id: 'city-roads', label: '城市连接道路', ...sceneBounds },
 ];
 
+const newUniversityPlazas = new Set(universityPlazas.map(b => b.parent));
+/** Named courtyards now occupy ground that older saves called sports, residences or city roads. */
+export function previousUniversityArea(x: number, z: number, current: string): string | undefined {
+  if (current !== 'campus' && !newUniversityPlazas.has(current)) return;
+  const old = sceneAreas.find(area => !newUniversityPlazas.has(area.id) &&
+    (area.id !== 'campus' || (x >= -70 && x <= 70 && z >= -60 && z <= 27)) &&
+    x >= area.minX && x <= area.maxX && z >= area.minZ && z <= area.maxZ);
+  return old?.id;
+}
+
 // These are reachable outdoor arrival points, never building centers or teleport destinations.
 export const sceneLandmarks: SceneLandmark[] = [
+  ...universityPlazas.map(b => ({ id: b.parent, label: b.name + '门前', x: b.x, z: b.y })),
   { id: 'library', label: '图书馆', x: 0, z: -6 },
   { id: 'promenade', label: '林荫步道', x: 0, z: 15 },
   { id: 'teaching', label: '教学楼', x: 0, z: -36 },

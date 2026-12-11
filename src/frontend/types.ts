@@ -94,7 +94,17 @@ export interface AcademicGain {
   /** Recorded stationery used for this completed study session. */
   equipmentId?: string;
 }
+export interface CourseRecord {
+  subjectId: string;
+  day: number;
+  kind: 'class' | 'practical' | 'homework' | 'group' | 'exam';
+  partner?: { id: string; name: string };
+  /** Class date for homework. */
+  assigned?: number;
+  score?: number;
+}
 export interface AcademicState {
+  coursework?: CourseRecord[];
   majorId: string;
   /** Explicit legacy major correction; allows retained earned points without a fabricated last gain. */
   correction?: { previousMajorId: string; keepProgress: boolean };

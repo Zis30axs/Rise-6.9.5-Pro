@@ -1,3 +1,5 @@
+import { universityWalk } from './university-walks';
+import { universityPins, universityStreetId } from './university-campus';
 import { shopPin } from './edogawa';
 import data from '../frontend/flat-map/data.json';
 import { budokanPins } from './budokan';
@@ -5,7 +7,7 @@ import { marketStreetPin } from './market-street';
 
 type Point = readonly [number, number];
 const tokyo = data.tokyo;
-const pinById = new Map([...tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin].map(p => [p.id, [p.x, p.y] as Point]));
+const pinById = new Map([...tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins].map(p => [p.id, [p.x, p.y] as Point]));
 pinById.set('city-park', [156.1, -107.2]);
 pinById.set('tsukinomori-gate', [187.2, -111.2]);
 pinById.set('asukayama-park', [278.4, -60.4]);
@@ -42,12 +44,24 @@ const WALK_UNITS_PER_MINUTE = 5.5;
 const TRAM_UNITS_PER_MINUTE = 24;
 const streetMinutesCache = new Map<string, number>();
 export function tokyoStreetWalkMinutes(from: string, to: string): number | undefined {
-  const a = pinById.get(from), b = pinById.get(to);
+  const a = pinById.get(universityStreetId(from)), b = pinById.get(universityStreetId(to));
   if (!a || !b) return undefined;
   if (from === to) return 0;
   const key = from < to ? from + ':' + to : to + ':' + from;
   const cached = streetMinutesCache.get(key);
   if (cached !== undefined) return cached;
+  const campus = universityWalk(from,to);
+  if (campus) {
+    const distance = campus.reduce((sum,p,i) => sum + (i ? len(p,campus[i-1]) : 0),0);
+    return Math.max(1, Math.ceil(distance / WALK_UNITS_PER_MINUTE));
+  }
+  if (from !== 'gate' && to !== 'gate' && (universityWalk(from,'gate') || universityWalk('gate',to))) {
+    const first = tokyoStreetWalkMinutes(from,'gate'), second = tokyoStreetWalkMinutes('gate',to);
+    if (first !== undefined && second !== undefined) {
+      streetMinutesCache.set(key, first + second);
+      return first + second;
+    }
+  }
   const path = pathBetween(a, b, false);
   // A few outlying streets are separate pieces of the drawn network.
   let distance = len(a, b);

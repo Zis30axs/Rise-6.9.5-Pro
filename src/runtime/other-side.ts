@@ -79,7 +79,7 @@ function npcAt(state: WorldState, id: string): { locationId: string; kind: strin
   if (validOverride) {
     const locationId = validOverride.locationId;
     if (getCampusInterior(locationId)) return { locationId, kind: 'room', x: 0, z: 0 };
-    const presence = residentPresence(id, state.clock);
+    const presence = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
     const oldAnchor = scenePersonAnchors.find(point => point.id === presence?.anchorId);
     const oldArea = oldAnchor && getSceneArea(oldAnchor.x, oldAnchor.z);
     if (oldAnchor && oldArea && sceneLocationId(oldArea.id) === locationId)
@@ -87,7 +87,7 @@ function npcAt(state: WorldState, id: string): { locationId: string; kind: strin
     const landmark = sceneLandmarks.find(p => sceneLocationId(p.id) === locationId);
     return landmark ? { locationId, kind: 'outdoor', x: landmark.x, z: landmark.z } : null;
   }
-  const present = residentPresence(id, state.clock);
+  const present = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
   if (!present || !present.available) return null;
   if (!present.anchorId) return { locationId: present.locationId, kind: 'room', x: 0, z: 0 };
   const anchor = scenePersonAnchors.find(p => p.id === present.anchorId);

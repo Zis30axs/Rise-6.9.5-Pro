@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {computed,ref,toRaw} from 'vue';
 import {getAcademicMajor,getAcademicProgress,getAcademicSubjectById,getAcademicTimetable} from '../../runtime/academics';
-import {gameWeekday,hasStartedAcademicWeek} from '../../runtime/game-calendar';
+import {courseStanding} from '../../runtime/university-coursework';
+import {universityTeachingDay} from '../../runtime/university-term';
+import {gameWeekday} from '../../runtime/game-calendar';
 import {getLocationStatus,locationServiceCatalog} from '../../runtime/location-services';
 import {currentLawCase,lawOwner,LAW_OFFICE_ID} from '../../runtime/law-career';
 import {livehousePhoneView} from '../../runtime/livehouse';
@@ -23,7 +25,8 @@ const major=computed(()=>studying.value?getAcademicMajor(majorId.value!):null);
 const band=computed(()=>props.app==='music' && livehousePhoneView(state.value,owner.value).canManage);
 const today=computed(()=>gameWeekday(state.value.clock.day));
 const lessons=computed(()=>major.value?getAcademicTimetable(major.value.id):[]);
-const lecturesStarted=computed(()=>hasStartedAcademicWeek(state.value.clock.day));
+const lecturesStarted=computed(()=>universityTeachingDay(state.value.clock.day));
+const transcript=computed(()=>state.value.academics && courseStanding(state.value.academics,state.value.clock.day));
 const progress=computed(()=>major.value?major.value.subjects.map(s=>getAcademicProgress(state.value.academics,s.id)).filter(p=>!!p):[]);
 const progressRows=computed(()=>progress.value.filter((p):p is NonNullable<typeof p>=>!!p));
 /** Runs a tool and keeps its message instead of throwing into the page. */
@@ -66,13 +69,13 @@ const fieldSpots=['asukayama','aquarium','takao-mountain','city-park'];
 const bpm=ref(120),tempo=computed(()=>attempt(()=>tempoTable(bpm.value)));
 </script>
 <template><div class="hs-page mj" :class="{'ct-page':studying && app==='code'}" :data-major-app="app">
-<CodeTerminal v-if="major && app==='code'" :major="major" :lessons="lessons" :today="today" :started="lecturesStarted" :progress="progressRows" :jobs="jobRows"/>
+<CodeTerminal v-if="major && app==='code'" :major="major" :lessons="lessons" :today="today" :started="lecturesStarted" :progress="progressRows" :jobs="jobRows" :credits="transcript?.credits" />
 <template v-else-if="major">
   <section class="hs-card mj-head"><small>星见丘大学 · 主修</small><strong>{{major.name}}</strong><p>{{major.description}}</p></section>
   <h3>本周课表</h3>
-  <p v-if="!lecturesStarted" class="hs-empty">还没开始上课，报到后的第一周起按这张课表上课。</p>
-  <div class="ms-list mj-list"><div v-for="l in lessons" :key="l.id" class="mj-row" :data-today="l.weekday===today||undefined"><b>{{l.weekdayLabel}}</b><span>{{l.start}}–{{l.end}} · {{l.subjectName}}</span><small>{{l.locationName}}</small></div></div>
-  <h3>课程进度</h3>
+  <p v-if="!lecturesStarted" class="hs-empty">今天没有常规课。</p>
+  <div class="ms-list mj-list"><div v-for="l in lessons" :key="l.id" class="mj-row" :data-today="lecturesStarted && l.weekday===today||undefined"><b>{{l.weekdayLabel}}</b><span>{{l.start}}–{{l.end}} · {{l.subjectName}}</span><small>{{l.locationName}}</small></div></div>
+  <h3>课程进度 · {{transcript?.credits ?? 0}} 学分</h3>
   <article v-for="p in progress" :key="p!.subject.id" class="hs-card mj-course"><header><strong>{{p!.subject.name}}</strong><span class="hs-tag">{{p!.stageLabel}}</span></header>
     <div class="mj-track" role="progressbar" :aria-label="p!.subject.name+'阶段进度'" :aria-valuenow="p!.percent" aria-valuemin="0" aria-valuemax="100"><span :style="{width:p!.percent+'%'}"></span></div>
     <p>{{formatGameNumber(p!.points)}} 学习点<template v-if="p!.nextTarget!==null"> / 下一阶段 {{p!.nextTarget}}</template> · {{p!.goal}}</p></article>

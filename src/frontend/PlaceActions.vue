@@ -12,7 +12,7 @@ import { getAdjacentLocations } from '../runtime/location-links';
 import { getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import { getNovelTravelQuote } from '../runtime/model';
-import { isInteriorInteractionAvailable } from '../runtime/world-presence';
+import { campusCourseQuote, isInteriorInteractionAvailable } from '../runtime/world-presence';
 import { formatGameNumber } from './format-game-number';
 import type { ShellModel } from './types';
 
@@ -37,6 +37,8 @@ const kitchen = computed(() => kitchenAt(props.model.state));
 const atStationery = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
 const atBookshop = computed(() => !!bookReadingVenueAt(props.model.state));
 const activityBlockedReason = (id: string): string | null => {
+  const course = campusCourseQuote(props.model.state,id);
+  if (course) return course.reason;
   if (id === 'livehouse-booking' || id === 'livehouse-create-band') {
     const who = activeProtagonist(props.model.state);
     const check = canManageLivehouseAndBand(props.model.state, who);
@@ -65,7 +67,7 @@ const activityDisabled = (id: string) => {
         <button v-for="{ service, quote } in services" :key="service.id" type="button" :data-quick-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" :title="service.reveal ? service.description : quote.blockedReason ?? service.description" @click="emit('service', service.id)"><span>{{ service.label }}</span><small>{{ service.reveal ? '两人招聘 · 点击查看完整条件' : quote.blockedReason ? (status && !status.isOpen ? `开放 ${status.hoursLabel}` : quote.blockedReason) : service.id === PRO200_RESELL_SERVICE_ID ? `收购 ¥${formatGameNumber(service.payout ?? 0)} · 精力 −${-service.effects.energy} · ${quote.minutes} 分钟` : service.payout ? `工资 ¥${formatGameNumber(service.payout)} · 精力 −${-service.effects.energy} · ${quote.minutes} 分钟` : `${quote.price ? `¥${formatGameNumber(quote.price)}` : '免费'} · ${quote.minutes} 分钟` }}</small></button>
         <button v-for="{ service, quote } in takeaways" :key="`pack-${service.id}`" type="button" :data-quick-package-service="service.id" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? '含打包费，放入背包；稍后可使用或送人'" @click="emit('package', service.id)"><span>{{ quote.item?.name }}</span><small>{{ quote.blockedReason ?? `¥${formatGameNumber(quote.totalPrice)} · 含打包费 ¥${quote.packagingFee}` }}</small></button>
         <button v-if="kitchen" type="button" data-place-cook :disabled="model.busy" title="指针来回摆，看准再停" @click="emit('cook')"><span>下厨</span><small>指针来回摆，看准再停</small></button>
-        <button v-for="activity in roomInteractions" :key="activity.id" type="button" :data-place-activity="activity.id" :disabled="activityDisabled(activity.id)" :title="activityBlockedReason(activity.id) ?? activity.description" @click="emit('activity', activity.id)"><span>{{ activity.label }}</span><small>{{ activityBlockedReason(activity.id) ?? (activity.id === 'dorm-rest' ? '选择休息时长' : isStudyInteraction(activity.id) ? '选择科目与时长' : `${activity.minutes} 分钟${activity.energyDelta < 0 ? ` · 精力 ${activity.energyDelta}` : ''}${activity.balanceDelta ? ` · ¥+${formatGameNumber(activity.balanceDelta)}` : ''}${!activity.energyDelta && !activity.balanceDelta ? ' · 免费' : ''}`) }}</small></button>
+        <button v-for="activity in roomInteractions" :key="activity.id" type="button" :data-place-activity="activity.id" :disabled="activityDisabled(activity.id)" :title="activityBlockedReason(activity.id) ?? activity.description" @click="emit('activity', activity.id)"><span>{{ campusCourseQuote(model.state,activity.id)?.label ?? activity.label }}</span><small>{{ activityBlockedReason(activity.id) ?? (activity.id === 'dorm-rest' ? '选择休息时长' : isStudyInteraction(activity.id) ? '选择科目与时长' : `${campusCourseQuote(model.state,activity.id)?.task?.minutes ?? activity.minutes} 分钟${activity.energyDelta < 0 ? ` · 精力 ${activity.energyDelta}` : ''}${activity.balanceDelta ? ` · ¥+${formatGameNumber(activity.balanceDelta)}` : ''}${!activity.energyDelta && !activity.balanceDelta ? ' · 免费' : ''}`) }}</small></button>
         <button v-if="!room && model.state.locationId === 'courthouse'" type="button" data-place-court-enter :disabled="model.busy || !status?.isOpen" @click="emit('enter', 'court-hearing')"><span>进入公开法庭</span><small>{{ status?.isOpen ? '旁听席 · 法庭论证' : status?.hoursLabel }}</small></button>
         <button v-if="room?.id === LAW_OFFICE_ID" type="button" data-place-law @click="emit('law')"><span>案件卷宗与法庭</span><small>调查证据 · 当庭质证 · 雪莉协助</small></button>
         <button v-if="atBookshop" type="button" data-place-books data-book-reading-entry :disabled="model.busy || !status?.isOpen" :title="status?.hoursLabel" @click="emit('books')"><span>选书阅读</span><small>{{ status?.isOpen ? '选择科目与时长' : `开放 ${status?.hoursLabel}` }}</small></button>

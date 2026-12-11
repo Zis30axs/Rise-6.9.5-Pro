@@ -46,6 +46,8 @@ import { getTransitContext } from './transit';
 import { getStoreAvailability, getStationeryAvailability, getStoreItem, PACKAGING_FEE, retailCatalog, stationeryCatalog } from './convenience-store';
 import { EQUIPMENT_SLOTS, equippedItem } from './equipment';
 import { cookingLlmPayload } from './cooking';
+import { courseStanding } from './university-coursework';
+import { universityRoomIndex } from './university-campus';
 import { academicMajors, getAcademicOverview, getAcademicTimetable } from './academics';
 import { SOCIAL_PERSONALITY, socialSkillOverview } from './social-skills';
 import { hereResidentialDoor, residentialDoorLabel } from './residential-doors';
@@ -213,7 +215,7 @@ const STORY_PROTOCOL_PARTS = [
   `角色之间的资金往来必须使用显式转账行动：{"type":"transfer","from":"付款方ID","to":"收款方ID","cents":5000,"reason":"本轮转账依据"}。from和to逐字使用主角ID或contacts里的联系人ID，两者不能相同；cents为整数1–${STORY_ACTION_LIMITS.transferCents}（单笔最高十万日元），程序双边同时扣款与入账，总金额守恒。只有本轮明确发生金钱交付时才转账；他人给玩家的钱不得用activity的balance冒充，必须走transfer。付款方余额不足时整轮不保存，转账前先核对。`,
   '【结算与历史】承接已发生的正文及结算记录；仅对本轮新增的实际行动提交 world_actions，同一事件结算一次，随机结果、时间、余额、库存与身心数值由程序计算。journal、scene.lastInteraction、cooking、lastGain、transit.lastRide、preparedInteraction 是已结算的历史。',
   "【角色状态】energy 是精力，morale 是精神，stress 越高压力越大，health 越低健康越差，satiety 是饱腹，foodEnergy 是食物能量（kcal）。",
-  "academics 为当前专业和各科实际进度，timetable 是课表而非出勤记录；lastGain 为最近一次学习结果，缺失字段不推断。仅为真实学习提交 study，学业选择由玩家决定。",
+  "正文优先。校园课表和日常去向供安排场景，可创造课堂插曲、新同学、讨论题和临时约定。自主温习用 study，正式上课或期末考核、交作业、小组研讨分别用 interact 的 uni-attend、uni-homework、uni-group。成绩单和日记承接已经发生的事。",
   "出行不因精力不足而阻止移动；学习等耗能活动须符合当前资源。",
   COURT_OBSERVATION_ENTRY_RULE,
   '根据 illnesses 中的实际症状和严重程度描写身体状态；不适时可按玩家意愿休息、补充饮食、用药或就医，可用服务见当前目录。',
@@ -760,7 +762,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const namedHomes = new Set(allResidentCast.filter(person => requestText.includes(person.name)
         || (person.name.length >= 3 && requestText.includes(person.name.slice(-2))))
         .map(person => housingForPerson(person.id)?.interiorId).filter(Boolean));
-      const listedRoom = (id: string) => !isHiddenHomeRoom(id) || sameHome(snapshot.interior?.roomId, id) || reachable.has(id);
+      const listedRoom = (id: string) => {
+        if (sameHome(snapshot.interior?.roomId,id) || reachable.has(id)) return true;
+        const place = universityRoomIndex.get(id);
+        if (place && place.building.address !== id) return topics.study && (place.building.major === snapshot.academics?.majorId ||
+          requestText.includes(place.building.name) || requestText.includes(place.building.rooms[place.index][0]));
+        return !isHiddenHomeRoom(id);
+      };
       const pointedRooms = new Set(campusInteriors.filter(row => listedRoom(row.id)).filter(row => row.id === snapshot.interior?.roomId
         || row.id === protagonistHomeRooms[activeProtagonist(snapshot)] || namedHomes.has(row.id)
         || (row.id === 'court-hearing' && courtTurn)
@@ -823,11 +831,17 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         // Only residents in the protagonist's current city: nobody else can be met face to face.
         residentPositionHints: catalogLines(allResidentCast.filter(person =>
           !PROTAGONIST_PERSON_ID_LIST.includes(person.id) && !residentEncounterCityBlock(snapshot, person.id)).map(person => {
-          const presence = residentPresence(person.id, snapshot.clock);
+          const presence = residentPresence(person.id, snapshot.clock, snapshot.npcProfessions?.people[person.id]?.majorId);
           const locationId = residentCurrentLocationId(snapshot, person.id) ?? person.home;
           const activity = locationId === (presence?.locationId ?? person.home) ? presence?.activity : null;
           return [person.id, `${person.name}@${locationId}${activity ? `|${activity.slice(0, 72)}` : ''}`];
         })),
+        ...(universityRoomIndex.has(snapshot.locationId) ? {
+          campusPeople: allResidentCast.filter(person => (person.campusYear || person.campusRole) &&
+            residentCurrentLocationId(snapshot,person.id) === snapshot.locationId)
+            .map(person => ({name:person.name, year:person.campusYear || undefined, club:person.campusClub || undefined,
+              department:npcProfession(snapshot,person.id)?.majorId ?? person.teaches, role:person.campusRole})),
+        } : {}),
         currentCity: protagonistCity(snapshot).name,
         // Only residents with something on record; everyone else has no major or career.
         residentProfessions: catalogLines(allResidentCast.flatMap(person => {
@@ -848,7 +862,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
               points: progress.points, stage: progress.stageLabel, goal: progress.goal, nextTarget: progress.nextTarget,
               remaining: progress.remaining, isMajorSubject: progress.isMajorSubject })),
             totalPoints: overview.totalPoints, lastGain: overview.lastGain,
-            timetable: topics.study ? getAcademicTimetable(snapshot.academics) : [] } : null;
+            ...((topics.study || universityRoomIndex.has(snapshot.locationId)) && snapshot.academics ? (() => {
+              const {term,credits,subjects} = courseStanding(snapshot.academics,snapshot.clock.day);
+              return { semester:term, credits, coursework:subjects.map(s => ({ course:s.name, attendance:s.classes, practicals:s.practicals,
+                pending:s.pending.length, groups:s.groups, lastPartner:s.lastPartner, exam:s.score })), latest:snapshot.academics.coursework?.slice(-2) };
+            })() : {}),
+            timetable: topics.study || universityRoomIndex.has(snapshot.locationId) ? getAcademicTimetable(snapshot.academics) : [] } : null;
         })(),
         equipment: equipmentContext(snapshot),
         ...((!options?.kind || options.kind === 'interaction_event') && snapshot.storyItems?.length ? {

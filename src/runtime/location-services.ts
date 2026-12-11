@@ -68,6 +68,7 @@ interface Venue {
 
 /** Authored prototype hours describe services at an existing outdoor location. */
 export const venues: readonly Venue[] = [
+  ...['uni-dining','uni-dining-desk','uni-dining-studio'].map(locationId => ({ locationId, label: '学生食堂', hoursLabel: '07:30–19:30', opens: 450, closes: 1170, outdoor: false, description: '窗口供应主菜、米饭和味噌汤。' })),
   { locationId: 'cafe', label: '街角咖啡店', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '露台旁设有外带窗口，可点饮品或甜点，在露台享用。' },
   { locationId: 'street-cafe', label: '玛格咖啡馆', hoursLabel: '10:00–次日 02:00', opens: 10 * 60, closes: 2 * 60, outdoor: false, description: '宝生玛格经营的街边咖啡馆营业到次日凌晨两点，提供咖啡、茶与当日甜点；可在露台享用，也可从店门进入馆内。' },
   { locationId: 'commercial', label: '城市商业区', hoursLabel: '10:00–22:00', opens: 10 * 60, closes: 22 * 60, outdoor: false, description: '商业街的外带餐点窗口供应简餐和热汤面，取餐后在街边用餐区吃完。' },
@@ -204,6 +205,7 @@ const effects = (changes: Partial<LocationServiceEffects>): Readonly<LocationSer
 
 /** One action pays, spends time, and consumes the service; no inventory is created. */
 const authoredLocationServices: readonly LocationService[] = Object.freeze([
+  { id: 'uni-set-meal', locationIds: ['uni-dining','uni-dining-desk','uni-dining-studio'], label: '吃今日定食', description: '端一份当天的主菜、米饭和汤，到长桌边坐下。', minutes: 25, price: 380, effects: effects({ energy: 12, morale: 3, satiety: 42, foodEnergy: 580 }) },
   ...marketSnacks.map(dish => ({
     id: dish.id, locationIds: [marketStreet.id], label: `${dish.kind === '饮品' ? '喝' : '吃'}${dish.name}`,
     description: dish.description, price: dish.price, minutes: dish.minutes, effects: effects(dish.effects),
@@ -385,7 +387,7 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
 }
 
 /** Rooms whose own services are listed; other rooms only offer their room activities. */
-const roomsWithServices = new Set<string>([GYM_ID, MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'legal-office', 'livehouse', 'aquarium', 'asukayama',
+const roomsWithServices = new Set<string>(['uni-dining','uni-dining-desk','uni-dining-studio',GYM_ID, MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'legal-office', 'livehouse', 'aquarium', 'asukayama',
   'otsuka-diner', 'matcha-shop', 'book-cafe', 'observation-roof', 'manten-planetarium', 'sunshine-shopping',
   'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music']);
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {

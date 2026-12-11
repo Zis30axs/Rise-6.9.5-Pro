@@ -1,3 +1,4 @@
+import { facultySlots } from './university-term';
 import { academicEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import type { AcademicGain, AcademicState, WorldState } from '../frontend/types';
@@ -59,7 +60,7 @@ export const academicMajors: readonly AcademicMajor[] = Object.freeze([
     subject('music-history', '音乐史', '通过作品认识音乐风格的变化。', ['建立主要时期与体裁的框架', '比较不同作品的风格特征', '联系历史背景分析作品表达']),
     subject('music-composition', '作曲基础', '练习组织旋律与简单音乐结构。', ['构思短动机与旋律线条', '发展乐句并配置基础和声', '完成并修改一段结构清晰的小作品']),
   ]),
-  major('law', '法学', '学习法律基础、证据分析和庭审论证；学习进度不等于律师执业资格。', [
+  major('law', '法学', '从法律基础和证据分析入手，在模拟法庭练习质证与陈述。', [
     subject('law-foundations', '法律基础', '理解法律规范、权利义务和程序正义。', ['认识法律规范的适用条件', '辨析权利义务与诉讼程序', '在具体情境中说明法律依据']),
     subject('law-evidence', '证据法与事实认定', '理解证据真实性、关联性与证明力。', ['区分证言与客观记录', '检查时间线、来源和交叉印证', '建立经得起反驳的证据链']),
     subject('law-advocacy', '法庭论证', '练习从证据出发提出清晰、审慎的论证。', ['识别证言中的关键主张', '针对矛盾选择适合的证据', '完整陈述结论与合理限度']),
@@ -177,20 +178,12 @@ export function getAcademicStudyQuote(state: WorldState, request: AcademicStudyR
     maxMinutes: option?.maxMinutes ?? 0, maxEnergyCost, outcomes, blockedReason };
 }
 
-/** A derived repeating week; it never changes the player's one-off schedule. Day 1 is Monday. */
+const timeLabel = (minutes: number) => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2,'0');
 export function getAcademicTimetable(academics: AcademicState | string | null) {
   const major = academics && getAcademicMajor(typeof academics === 'string' ? academics : academics.majorId);
   if (!major) return [];
-  const slots = [
-    { weekday: 1, start: '08:30', end: '10:00', subject: 0, locationId: 'classroom' },
-    { weekday: 2, start: '10:30', end: '12:00', subject: 1, locationId: 'classroom' },
-    { weekday: 3, start: '14:00', end: '15:30', subject: 2, locationId: 'classroom' },
-    { weekday: 4, start: '08:30', end: '10:00', subject: 0, locationId: 'study-room' },
-    { weekday: 5, start: '10:30', end: '12:00', subject: 1, locationId: 'study-room' },
-    { weekday: 5, start: '14:00', end: '15:30', subject: 2, locationId: 'study-room' },
-  ];
-  return slots.map((slot, index) => ({ id: `${major.id}-weekly-${index + 1}`, weekday: slot.weekday,
-    weekdayLabel: ['周一', '周二', '周三', '周四', '周五'][slot.weekday - 1], start: slot.start, end: slot.end,
-    subjectId: major.subjects[slot.subject].id, subjectName: major.subjects[slot.subject].name,
-    locationId: slot.locationId, locationName: getCampusInterior(slot.locationId)!.label }));
+  return facultySlots(major.id).map(slot => ({ ...slot, id: major.id + '-weekly-' + (slot.index + 1),
+    weekdayLabel: ['周一','周二','周三','周四','周五'][slot.weekday - 1],
+    start: timeLabel(slot.startMinute), end: timeLabel(slot.endMinute),
+    subjectId: major.subjects[slot.subject].id, subjectName: major.subjects[slot.subject].name }));
 }
