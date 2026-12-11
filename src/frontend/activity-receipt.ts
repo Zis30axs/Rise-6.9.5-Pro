@@ -8,7 +8,7 @@ import { formatGameNumber } from './format-game-number';
  */
 export type ReceiptTone = 'good' | 'bad' | 'neutral';
 export interface ReceiptChip { label: string; text: string; tone: ReceiptTone }
-export interface ActivityReceipt { title: string; chips: ReceiptChip[]; details: string[] }
+export interface ActivityReceipt { title: string; chips: ReceiptChip[]; details: string[]; illustration?: string }
 /** 纯文字提示（如“已放入背包”）保持字符串，渲染时原样显示。 */
 export type ReceiptContent = string | ActivityReceipt;
 
@@ -47,6 +47,7 @@ export interface ActivityReceiptInput {
   stats?: Partial<Record<ReceiptStatKey, number>>;
   /** 只放进详情的补充说明，例如结束时间、累计值。 */
   details?: string[];
+  illustration?: string;
 }
 
 export function buildActivityReceipt(input: ActivityReceiptInput): ActivityReceipt {
@@ -56,6 +57,7 @@ export function buildActivityReceipt(input: ActivityReceiptInput): ActivityRecei
   const { primary, secondary } = activityStatSummary(input.stats, MAX_RECEIPT_CHIPS - chips.length);
   return {
     title, chips: [...chips, ...primary],
+    ...(input.illustration ? { illustration: input.illustration } : {}),
     details: [...overflow, ...secondary.map(chip => `${chip.label} ${chip.text}`), ...(input.details ?? [])],
   };
 }

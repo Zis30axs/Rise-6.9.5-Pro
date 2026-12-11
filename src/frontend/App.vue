@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { courseAction, independentStudySubject, isCampusStudyActivity } from '../runtime/university-coursework';
+import { universityCompletionCg } from './university-completion-cg';
 import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
@@ -1163,12 +1164,13 @@ async function prepareAction(text: string) {
   await nextTick(); composer.value?.focus({ preventScroll: true });
 }
 function clockMinutes() { const clock = props.model.state.clock; return clock.day * 1440 + clock.hour * 60 + clock.minute; }
-function localActivityResult(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = []) {
+function localActivityResult(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = [], illustration?: string) {
   const after = props.model.state.player;
   return buildActivityReceipt({
     title: `${label}完成`,
     minutes,
     highlights,
+    illustration,
     stats: playerStatDeltas(before, after),
     details: [...details, `当前精力 ${formatGameNumber(after.energy)}`, `结束于${civilDateLabel.value} ${time.value}`],
   });
@@ -1279,6 +1281,7 @@ async function quickRoomActivity(interactionId: string) {
   const isStudioPractice = interactionId === studioPracticeId || !!campusEffect?.instrument || interactionId === 'faculty-music-studio-practice';
   const skillBefore = isSakikoPiano || isStudioPractice ? instrumentSkill(props.model.state) : 0;
   const scope = props.model.memoryScope;
+  const activityOwner = currentProtagonist.value;
   pendingSceneActivity = !!homeActivity || isSakikoPiano;
   try {
     if (!await runInteraction(props.model, props.actions, { type: 'interior_interact', interactionId })) return;
@@ -1322,11 +1325,14 @@ async function quickRoomActivity(interactionId: string) {
     return;
   }
   if (courseAction(interactionId) || facultyPractice) {
+    if (unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== activityOwner ||
+      currentRoom.value?.id !== originRoomId || props.model.state.interior?.activityId !== interactionId) return;
     const gain = props.model.state.academics?.lastGain;
     const subject = gain ? getAcademicSubjectById(gain.subjectId) : null;
     localActivityReceipt.value = localActivityResult(interaction.label,clockMinutes()-started,playerBefore,
       [...(gain && subject ? [studyPointsChip(subject.name,gain.points)] : []), ...(isStudioPractice ? [{ label:'乐器熟练度', text:signedReceiptNumber(instrumentSkill(props.model.state)-skillBefore), tone:'good' as const }] : [])],
-      [gain && subject ? subject.name + '累计 ' + gain.totalPoints + ' 学习点' : '', ...(facultyPractice && gain ? [studyOutcome(gain.outcome)] : []), props.model.state.journal.at(-1)?.text ?? interaction.label].filter(Boolean));
+      [gain && subject ? subject.name + '累计 ' + gain.totalPoints + ' 学习点' : '', ...(facultyPractice && gain ? [studyOutcome(gain.outcome)] : []), props.model.state.journal.at(-1)?.text ?? interaction.label].filter(Boolean),
+      gain ? universityCompletionCg(gain.subjectId) : undefined);
     return;
   }
   if (interaction.minutes > 0) {
