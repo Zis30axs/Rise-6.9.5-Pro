@@ -1,4 +1,4 @@
-import { EDOGAWA, fittedStoreItem, musicShelf } from './edogawa';
+import { EDOGAWA, fittedStoreItem, musicShelf, soyoBassItem } from './edogawa';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { bookCatalog } from './book-reading';
 import { cookingDishItems, cookingIngredientItems } from './cooking-catalog';
@@ -156,7 +156,7 @@ export const sceneGiftItems = [
 ] as const;
 
 export function getInventoryCatalog(owner?: Pick<WorldState, 'storyItems'> & Partial<Pick<WorldState, 'inventory'>>): readonly StoreItem[] {
-  return [...storeCatalog, ...goodsCatalog, ...musicShelf.filter(item => !GUITAR_ITEM_IDS.includes(item.id)), ...(owner?.inventory ?? []).flatMap(row => fittedStoreItem(row.itemId) ?? []), ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog,
+  return [soyoBassItem, ...storeCatalog, ...goodsCatalog, ...musicShelf.filter(item => !GUITAR_ITEM_IDS.includes(item.id)), ...(owner?.inventory ?? []).flatMap(row => fittedStoreItem(row.itemId) ?? []), ...onlineShopGoods, ...stationeryCatalog, ...bookCatalog,
     ...takeawayProducts.filter(product => !product.stockedItemId).map(product => getServiceTakeawayItem(product.serviceId)!),
     ...cafeInventoryItems(), ...cookingDishItems(), pro200GameItem, ...mysteryVisitorItems, ...secondMysteryVisitorItems, ...npcTraitGiftItems, ...sceneGiftItems, ...(owner?.storyItems ?? []).map(storyInventoryItem)];
 }

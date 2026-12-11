@@ -38,14 +38,14 @@ describe('CRYCHIC photo equipment', () => {
     const old = structuredClone(s);
     s = roundTrip(s);
     expect(old.inventory).toEqual([]);
-    for (const id of ['soyo','sakiko'] as const) expect(personState(s,id).inventory).toEqual([{ ...photo, quantity: 1 }]);
+    for (const id of ['soyo','sakiko'] as const) expect(personState(s,id).inventory.filter(row => row.itemId === photo.itemId)).toEqual([{ ...photo, quantity: 1 }]);
     for (const id of ['emma','renako'] as const) expect(personState(s,id).inventory).toEqual([]);
     expect(roundTrip(s)).toEqual(s);
   });
   it('does not change time, body, quantity, or cause random events when equipping; repeats are idempotent', () => {
     const s = fresh(), result = worn(s);
     expect(result.clock).toEqual(s.clock); expect(result.player).toEqual(s.player);
-    expect(result.inventory).toEqual([{ ...photo, quantity: 1, equipped: true }]);
+    expect(result.inventory).toEqual(s.inventory.map(row => row.itemId === photo.itemId ? { ...row, equipped: true } : row));
     expect(worn(result)).toEqual(result);
     expect(isGameplayInteraction({type:'equip_item',...photo})).toBe(false);
     expect(isGameplayInteraction({type:'unequip_item',...photo})).toBe(false);

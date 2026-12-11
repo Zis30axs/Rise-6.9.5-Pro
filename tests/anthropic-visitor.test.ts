@@ -49,7 +49,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
     expect(secondMysteryVisitorPresent(received)).toBe(false);
     expect(parseState(JSON.parse(JSON.stringify(received)))).toEqual(received);
     expect(() => reduceState(received, { type: 'claim_second_mystery_gift' })).toThrow(/神秘访客/);
-    expect(original.inventory).toEqual([{ itemId: 'crychic-photo', quantity: 1 }]);
+    expect(original.inventory).toEqual(createInitialState().inventory);
   });
 
   it('preserves claimant isolation and refuses unearned rewards', () => {

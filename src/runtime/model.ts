@@ -1,4 +1,4 @@
-import { EDOGAWA, isGiftInstrument, changeInstrument, inventoryInstrument, parseBass, shopIsOpen, workshopQuote } from './edogawa';
+import { EDOGAWA, SOYO_BASS, isGiftInstrument, changeInstrument, inventoryInstrument, parseBass, shopIsOpen, workshopQuote } from './edogawa';
 import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
@@ -13,7 +13,7 @@ import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { parseSavedTurnSummary } from './turn-summary';
 import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_TRAVEL_MULTIPLIER, gymTrainingProgress, parseGymTraining, recordGymTraining } from './neighborhood-gym';
-import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalKeepsake, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
+import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalBelongings, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
 import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter, recordStoryTexts, seedOpeningPhone } from './npc-phone';
@@ -71,7 +71,7 @@ import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { detectIllnessTransition, getIllnessDebuffs } from './illness';
 import { initialLawCareer, parseLawCareerState, quoteLawCase, settleLawCase } from './law-career';
 import { activeProtagonistId, getGameWeek, parseFengjinClinicState, recordFengjinCounseling } from './fengjin-clinic';
-import { settleBassPractice, settleInstrumentPractice } from './bass-practice';
+import { playBass, settleBassPractice, settleInstrumentPractice } from './bass-practice';
 import { applyLivehouseVisit, parseLivehouseVisit } from './livehouse-visit';
 import { initialNpcProfessions, parseNpcProfessions } from './npc-professions';
 import { initialCourtroom, parseCourtroom, courtAction, courtStoryAction, abandonTrialOnSwitch, deliverCourtRecap, isCourtInSession, acknowledgeCourtTransfers } from './courtroom';
@@ -599,7 +599,7 @@ export function createInitialState(): WorldState {
     livehouse: createInitialLivehouse(),
     player: { energy: 80, balance: 6560, ...initialPlayerNeeds },
     storyItems: [],
-    inventory: [{ itemId: 'crychic-photo', quantity: 1 }],
+    inventory: [{ itemId: 'crychic-photo', quantity: 1 }, { itemId: SOYO_BASS, quantity: 1 }],
     academics: null,
     phone: [],
     contacts: soyoInitialContacts(protagonistNames.sakiko),
@@ -992,7 +992,7 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
   for (const owner of state.protagonists ? enabledProtagonists(state) : [ownerOverride ?? 'soyo'] as ProtagonistId[]) {
     const personal = state.protagonists ? personState(state, owner) : state;
     validatePersonalEquipment(personal, owner);
-    ensurePersonalKeepsake(personal, owner);
+    ensurePersonalBelongings(personal, owner);
   }
   for (const view of state.protagonists ? protagonistViews(state) : [state]) {
     const encounterId = view.scene?.encounterId;
@@ -1465,7 +1465,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
           : `${giver}在今日初次见面时递来 ${quantity} ${item.useUnit}${item.name}：${action.reason}`);
         break;
       }
-      case 'use': next = reduceLegacyState(next, { type: 'use_item', itemId: action.itemId }); break;
+      case 'use': next = reduceLegacyState(next, { type: 'use_item', itemId: action.itemId }, worldAuthority, ownerOverride); break;
       case 'interact':
         if (action.interactionId === 'dorm-rest' || isStudyInteraction(action.interactionId)) throw new Error('休息或学习请使用包含明确分钟数的剧情行动。');
         next = reduceLegacyState(next, { type: 'novel_approach', interactionId: action.interactionId });
@@ -1928,6 +1928,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       break;
     }
     case 'gift_item': {
+      if (action.itemId === SOYO_BASS) throw new Error('素世要留着这把贝斯练习和演出。');
       const item = getStoreItem(action.itemId, next);
       const contact = next.contacts.find(contact => contact.id === action.npcId);
       if (!item || !contact) throw new Error('不存在的礼物或收礼人。');
@@ -1959,6 +1960,11 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       advance(next, quote.minutes);
       next.player = applyWeatherForElapsedDays(quote.playerAfter, startDay, next.clock.day);
       if (quote.item.category !== 'tool') next.inventory = next.inventory.flatMap(entry => entry.itemId !== action.itemId ? [entry] : entry.quantity > 1 ? [{ ...entry, quantity: entry.quantity - 1 }] : []);
+      if (action.itemId === SOYO_BASS) {
+        const { gain, total } = playBass(next, worldAuthority ?? next, equipmentOwner, 'fingering', quote.minutes);
+        note(next, `用${quote.item.name}练习了 ${quote.minutes} 分钟指法。乐器熟练度 +${gain}，累计 ${total}。`);
+        break;
+      }
       const played = inventoryInstrument(action.itemId);
       if (played && (played.id !== played.base || played.base.startsWith('edogawa-')) && played.condition > 0) changeInstrument(next, played, played.build, played.condition - 1);
       const labels = { energy: '精力', health: '健康', morale: '精神', stress: '压力', satiety: '饱腹', foodEnergy: '食物能量' } as const;

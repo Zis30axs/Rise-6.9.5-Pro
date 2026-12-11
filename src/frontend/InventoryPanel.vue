@@ -8,7 +8,7 @@ import { bookReadingProgress, bookRewardText } from '../runtime/book-reading';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { getUseItemQuote, getInventoryCatalog } from '../runtime/convenience-store';
-import { isGiftInstrument } from '../runtime/edogawa';
+import { SOYO_BASS, describeBassSetup, isGiftInstrument } from '../runtime/edogawa';
 import { worldSceneRoster } from '../runtime/world-presence';
 import { BICYCLE_ITEM_ID } from '../runtime/online-shop';
 import type { ShellActions, ShellModel } from './types';
@@ -81,6 +81,10 @@ async function useItem(itemId: string) {
   if (props.model.busy || quote.blockedReason || !quote.item) return;
   receipt.value = '';
   if (!await runInteraction(props.model, props.actions, { type: 'use_item', itemId })) return;
+  if (itemId === SOYO_BASS) {
+    receipt.value = `练完了 ${quote.minutes} 分钟指法，素世把贝斯收回了琴包。`;
+    return;
+  }
   receipt.value = `已使用 1 ${quote.item.useUnit}${quote.item.name}。`;
 }
 </script>
@@ -104,6 +108,7 @@ async function useItem(itemId: string) {
       </article>
       <article v-for="{ item, reading, quote } in entries" :key="item.id" class="inventory-item" :data-inventory-product="item.id">
         <div class="inventory-item-heading"><StoreProductImage :item-id="item.id" :name="item.name" class="inventory-product-image" /><div class="inventory-item-title"><small>{{ item.brand }}</small><h3>{{ item.name }}</h3></div><span class="inventory-owned" data-inventory-quantity>{{ quote.owned }} {{ item.useUnit }}</span></div>
+        <p v-if="item.id === SOYO_BASS" class="inventory-serving" data-bass-setup>琴况　{{ describeBassSetup(model.state.soyoBass) }}</p>
         <p v-if="item.description" class="inventory-serving">{{ item.description }}</p>
         <template v-if="reading">
           <p class="inventory-serving" data-book-reading>阅读进度 {{ reading.hours }}/{{ reading.item.readingHours }}h · {{ reading.complete ? '已读完' : reading.equipped ? '阅读中' : '装备后阅读' }}</p>
@@ -129,6 +134,11 @@ async function useItem(itemId: string) {
             @click="changeEquipment(item.id, slotId)">{{ equippedSlot(item.id) === slotId ? '使用中' : `装备至${slotLabels[slotId]}` }}</button>
           <button v-if="equippedSlot(item.id)" type="button" class="inventory-use" data-unequip-item
             :disabled="model.busy || model.switchingProtagonist" @click="changeEquipment(item.id, null)">卸下</button>
+        </div>
+        <div v-else-if="item.id === SOYO_BASS" class="inventory-use-row">
+          <small>{{ quote.blockedReason ?? '乐器熟练度随练习提升' }}</small>
+          <button type="button" class="inventory-use" :disabled="model.busy || model.switchingProtagonist || !!quote.blockedReason"
+            @click="useItem(item.id)">练习指法</button>
         </div>
         <div v-else-if="item.category !== 'ingredient'" class="inventory-use-row"><small v-if="quote.blockedReason" class="inventory-blocked">{{ quote.blockedReason }}</small><small v-else>使用 1 {{ item.useUnit }}</small><button type="button" class="inventory-use" :aria-label="`使用${item.name}`" :disabled="model.busy || !!quote.blockedReason" @click="useItem(item.id)">使用<span aria-hidden="true"> ↗</span></button></div>
       </article>

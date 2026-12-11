@@ -1,3 +1,5 @@
+import { SOYO_BASS } from '../runtime/edogawa';
+import soyoBass from './instruments/art/bass.webp?inline';
 // CRYCHIC keepsake provenance and processing are documented in assets/equipment/README.md.
 import crychicPhoto from '../../assets/equipment/crychic-photo.webp?inline';
 // Lossy WebP derivatives (the folder name is historical); original PNGs stay alongside.
@@ -21,7 +23,7 @@ const images = Object.freeze({
   'snack-basic': snackBasic, 'snack-standard': snackStandard, 'snack-premium': snackPremium,
   'drink-basic': drinkBasic, 'drink-standard': drinkStandard, 'drink-premium': drinkPremium, 'drink-mango-juice': mangoJuice,
   'cigarette-basic': cigaretteBasic, 'cigarette-standard': cigaretteStandard, 'cigarette-premium': cigarettePremium,
-  'crychic-photo': crychicPhoto,
+  'crychic-photo': crychicPhoto, [SOYO_BASS]: soyoBass,
   ...cafeProductImages,
 });
 

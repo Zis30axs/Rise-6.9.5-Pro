@@ -7,7 +7,7 @@ import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_T
 import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
 import { applyTrainingRecovery } from './neighborhood-gym';
 import { savedOutingLocation } from './legacy-outing-places';
-import { ensurePersonalKeepsake } from './equipment';
+import { ensurePersonalBelongings } from './equipment';
 import { parseBandInviteCommand, sendBandInvitation, musicPersonId, performanceMemberIds, type BandInviteCommand } from './livehouse';
 import { appendPeekChat, applyNpcPhoneCommand, parseNpcPhone, parseNpcPhoneCommand, retireControlledNpcThreads, type NpcPhoneCommand, type NpcPhoneState } from './npc-phone';
 import type { StoryAction, WorldState, WorldAction } from '../frontend/types';
@@ -282,7 +282,7 @@ export function enableProtagonists(s: WorldState): WorldState {
     for (const owner of enabledProtagonists(next)) {
       const device = p.devices[owner];
       if (Array.isArray(device.chatGpt)) device.chatGpt = parseChatHistory(device.chatGpt);
-      ensurePersonalKeepsake(personState(next, owner), owner);
+      ensurePersonalBelongings(personState(next, owner), owner);
     }
     p.strategy ??= createGameStrategyState(gameMinute(next));
     p.society ??= createSocietyState();
@@ -303,7 +303,7 @@ export function enableProtagonists(s: WorldState): WorldState {
     devices: { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() } as ProtagonistWorld['devices'], orders: [], operations: [], conversations: [] } };
   next.protagonists!.backgroundLife = initializeBackgroundLife(next);
   next.protagonists!.weeklyMemory = createWeeklyMemory(gameMinute(next));
-  for (const owner of PROTAGONISTS) ensurePersonalKeepsake(personState(next, owner), owner);
+  for (const owner of PROTAGONISTS) ensurePersonalBelongings(personState(next, owner), owner);
   next.protagonists!.strategy = createGameStrategyState(gameMinute(next));
   next.protagonists!.society = createSocietyState();
   next.protagonists!.factionFocuses = createFactionFocusState(gameMinute(next));

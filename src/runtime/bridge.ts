@@ -1,4 +1,4 @@
-import { EDOGAWA, benchInstruments, setupKey, slots } from './edogawa';
+import { EDOGAWA, SOYO_BASS, describeBassSetup, benchInstruments, setupKey, slots } from './edogawa';
 import { isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { equipmentContext, getEquipmentItem } from './equipment';
 import { INNER_THOUGHT_INSTRUCTION } from './inner-thoughts';
@@ -865,6 +865,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           if (gear) return { itemId: gear.id, name: gear.name, quantity: entry.quantity, unit: gear.unit, equipped: entry.equipped === true };
           const item = getStoreItem(entry.itemId, snapshot)!;
           return { itemId: item.id, name: item.name, brand: item.brand, tier: item.tier,
+            ...(item.id === SOYO_BASS ? { setup: describeBassSetup(snapshot.soyoBass) } : {}),
             ...(item.description ? { description: item.description, category: item.category, useMinutes: item.useMinutes, kcal: item.kcal, effects: item.effects } : {}), quantity: entry.quantity, unit: item.useUnit, equipped: entry.equipped ?? null };
         }),
         equipmentSlots: EQUIPMENT_SLOTS.map(slot => ({ slot, itemId: equippedItem(snapshot, slot) })),

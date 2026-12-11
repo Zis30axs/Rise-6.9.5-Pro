@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import InventoryPanel from '../src/frontend/InventoryPanel.vue';
+import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import InstrumentBench from '../src/frontend/instruments/InstrumentBench.vue';
 import {
   EDOGAWA,
@@ -78,6 +80,39 @@ describe('江户川乐器店', () => {
     expect(() => reduceState({ ...at, clock: { ...at.clock, hour: 19, minute: 29 } }, work)).toThrow(
       /营业时间/,
     );
+  });
+  it('keeps one playable signature bass through practice, care, refits and reloads', async () => {
+    const at = visit();
+    const stocked = reduceState(at, { type: 'buy_item', itemId: 'edogawa-bass', quantity: 1 });
+    const fitted = reduceState(stocked, order(stocked, SOYO_BASS, '6000', true));
+    const played = applyStoryActions(fitted, [{ type: 'use', itemId: SOYO_BASS }]);
+    const again = parseState(JSON.parse(JSON.stringify(reduceState(played, { type: 'use_item', itemId: SOYO_BASS }))));
+    expect(again.inventory).toEqual(stocked.inventory);
+    expect(again.soyoBass).toEqual({ build: '6000', condition: 1 });
+    expect(again.livehouseVisit!.skill.soyo).toBeGreaterThan(played.livehouseVisit!.skill.soyo!);
+    expect(benchInstruments(again, 'soyo').find(row => row.id === SOYO_BASS)).toMatchObject(again.soyoBass!);
+    expect(musicShelf.some(item => item.id === SOYO_BASS)).toBe(false);
+    expect(() => reduceState(again, { type: 'gift_item', itemId: SOYO_BASS, quantity: 1,
+      npcId: TAE, affinityDelta: 0, reason: '送给多惠。' })).toThrow(/素世/);
+    const html = await renderToString(createSSRApp(InventoryPanel, { model: { state: again } as ShellModel, actions: {} as ShellActions }));
+    const panel = document.createElement('div');
+    panel.innerHTML = html;
+    const card = panel.querySelector('[data-inventory-product="soyo-gb"]')!;
+    expect(card.querySelector('[data-bass-setup]')?.textContent).toMatch(/已磨合.*厚声双线圈/);
+    expect(card.querySelector('[data-inventory-quantity]')?.textContent).toContain('1 把');
+    expect(card.querySelector('button')?.textContent).toBe('练习指法');
+  });
+  it('restores an older fitted bass only to Soyo while she is inactive', () => {
+    const old = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'sakiko' });
+    old.soyoBass = { build: '4000', condition: 1 };
+    const bag = personState(old, 'soyo');
+    bag.inventory = bag.inventory.filter(row => row.itemId !== SOYO_BASS);
+    const restored = parseState(JSON.parse(JSON.stringify(old)));
+    expect(benchInstruments(restored, 'sakiko').some(row => row.id === SOYO_BASS)).toBe(false);
+    const soyo = reduceState(restored, { type: 'switch_protagonist', target: 'soyo' });
+    expect(soyo.inventory.filter(row => row.itemId === SOYO_BASS)).toEqual([{ itemId: SOYO_BASS, quantity: 1 }]);
+    expect(benchInstruments(soyo, 'soyo')[0]).toMatchObject({ id: SOYO_BASS, build: '4000', condition: 1 });
+    expect(benchInstruments({ inventory: [], soyoBass: old.soyoBass }, 'soyo')).toEqual([]);
   });
   it('replaces only one instrument in a stack and keeps the configuration in its gift item ID', () => {
     const state = reduceState(visit(), { type: 'buy_item', itemId: 'edogawa-bass', quantity: 2 });

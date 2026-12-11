@@ -125,6 +125,11 @@ function product(id: string, name: string, price: number, unit: string, descript
     effects: { energy: -3, morale: 5, stress: -4, satiety: 0, health: 0 },
   };
 }
+export const soyoBassItem: StoreItem = {
+  ...product(SOYO_BASS, '素世的 ESP GB Soyo', 0, '把', '素世随身带的四弦贝斯。她常用它练习指法，也会带去江户川乐器店换零件、做保养。'),
+  brand: 'ESP',
+};
+
 export const musicShelf = [
   ...onlineShopGoods.filter((item) => GUITAR_ITEM_IDS.includes(item.id)),
   product(
@@ -154,6 +159,9 @@ export const gradeNames = ['标准', '精调', '演出级'] as const;
 export function partLabel(index: number, digit: number) {
   const name = slots[index].voices[Math.floor(digit / 3)].name;
   return digit % 3 ? name + '（' + gradeNames[digit % 3] + '）' : name;
+}
+export function describeBassSetup({ build, condition }: BassState = initialBass) {
+  return [conditionLabels[condition], ...slots.map((_, index) => partLabel(index, Number(build[index])))].join(' · ');
 }
 export function toneStats(build: string, condition: number) {
   const stats = { clarity: 57, warmth: 61, sustain: 60, tuning: 63, feel: 62 };
@@ -216,11 +224,11 @@ export function benchInstruments(
   owner: string,
 ): Instrument[] {
   const list = state.inventory.flatMap((row) => inventoryInstrument(row.itemId) ?? []);
-  if (owner === 'soyo')
+  if (owner === 'soyo' && state.inventory.some(row => row.itemId === SOYO_BASS))
     list.unshift({
       id: SOYO_BASS,
       base: SOYO_BASS,
-      name: '素世的 ESP GB Soyo',
+      name: soyoBassItem.name,
       ...(state.soyoBass ?? initialBass),
     });
   return list;

@@ -282,7 +282,7 @@ function complete(state: WorldState, owner: ProtagonistId, activity: BackgroundA
       Object.assign(personal, copy({ locationId: arrival.locationId, scene: arrival.scene, interior: arrival.interior, transit: arrival.transit }));
     } else if (activity.kind === 'meal') {
       const item = getStoreItem(activity.target, personal), owned = personal.inventory.find(row => row.itemId === activity.target);
-      if (!item || item.category === 'cigarette' || !owned?.quantity || personal.player.health < -item.effects.health || minutes !== item.useMinutes) throw new Error('原食物已不可用');
+      if (!item || item.category === 'cigarette' || item.category === 'tool' || !owned?.quantity || personal.player.health < -item.effects.health || minutes !== item.useMinutes) throw new Error('原食物已不可用');
       personal.inventory = personal.inventory.flatMap(row => row !== owned ? [row] : row.quantity > 1 ? [{ ...row, quantity: row.quantity - 1 }] : []);
       personal.player.energy = adjustEnergy(personal.player.energy, item.effects.energy);
       for (const key of ['satiety', 'health', 'stress'] as const) personal.player[key] = Math.max(0, Math.min(100, personal.player[key] + item.effects[key]));

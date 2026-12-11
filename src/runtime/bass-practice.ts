@@ -6,18 +6,24 @@ import { BASS_SCORE_THEORY_POINTS, soyoBassPractice, type BassPracticeMode, type
 import { applyLivehouseVisit, instrumentPracticeGain } from './livehouse-visit';
 import { advisorModifierMultiplier } from './npc-traits';
 
-/** The room interaction has already charged the time and physical effects. */
-export function settleBassPractice(state: WorldState, authority: WorldState, owner: ProtagonistId, mode: BassPracticeMode, before: PlayerState): string {
+/** Room and backpack practice share the instrument, skill and wear. */
+export function playBass(state: WorldState, authority: WorldState, owner: ProtagonistId, mode: BassPracticeMode, minutes: number) {
   const skillBefore = state.livehouseVisit?.skill[owner] ?? 0;
   const rate = advisorModifierMultiplier(authority, owner, 'practice_skill_rate');
   const bass = state.soyoBass ?? initialBass;
   const stats = toneStats(bass.build, bass.condition);
   const response = mode === 'score' ? (stats.clarity + stats.tuning) / 120 : (stats.feel + stats.sustain) / 122;
-  const gain = instrumentPracticeGain(skillBefore, soyoBassPractice.minutes, false, owner === 'soyo' ? rate * response : rate);
+  const gain = instrumentPracticeGain(skillBefore, minutes, false, owner === 'soyo' ? rate * response : rate);
   if (owner === 'soyo') state.soyoBass = { ...bass, condition: Math.max(0, bass.condition - 1) };
   applyLivehouseVisit(state, { type: 'practice', owner, skillBefore, gain, partners: [] });
+  return { gain, total: skillBefore + gain };
+}
+
+/** The room interaction has already charged the time and physical effects. */
+export function settleBassPractice(state: WorldState, authority: WorldState, owner: ProtagonistId, mode: BassPracticeMode, before: PlayerState): string {
+  const { gain, total } = playBass(state, authority, owner, mode, soyoBassPractice.minutes);
   const technique = mode === 'score' ? '对着谱子校准了节奏和音高' : '反复练习了换弦和指法';
-  const result = `在长崎家的音乐角${technique}。乐器熟练度 +${gain}，累计 ${skillBefore + gain}。`;
+  const result = `在长崎家的音乐角${technique}。乐器熟练度 +${gain}，累计 ${total}。`;
   const academics = state.academics;
   if (mode !== 'score' || !academics) return result;
 

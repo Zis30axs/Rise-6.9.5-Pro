@@ -1,6 +1,7 @@
 import type { StoryAction, WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
 import { getStoreItem, R27ET1_ITEM_ID } from './convenience-store';
+import { SOYO_BASS } from './edogawa';
 import { BICYCLE_ITEM_ID } from './online-shop';
 
 export const CRYCHIC_PHOTO = 'crychic-photo';
@@ -50,15 +51,19 @@ export function historicalAcademicMultiplier(profileId: unknown, majorId: string
   return subjectId.startsWith('music-') ? profile.music : isMajorSubject ? profile.major : 1;
 }
 
-/** Only the canonical owner may receive a keepsake; compatibility views never guess an owner. */
-export function ensurePersonalKeepsake(state: Pick<WorldState, 'inventory'>, owner: ProtagonistId): void {
+/** Restore starting belongings only after the owner of the inventory is known. */
+export function ensurePersonalBelongings(state: Pick<WorldState, 'inventory'>, owner: ProtagonistId): void {
   if ((owner === 'soyo' || owner === 'sakiko') && !state.inventory.some(row => row.itemId === CRYCHIC_PHOTO))
     state.inventory.push({ itemId: CRYCHIC_PHOTO, quantity: 1 });
+  if (owner === 'soyo' && !state.inventory.some(row => row.itemId === SOYO_BASS))
+    state.inventory.push({ itemId: SOYO_BASS, quantity: 1 });
 }
 export function validatePersonalEquipment(state: EquipmentView, owner: ProtagonistId): void {
   let special = 0;
   const slots = new Set<EquipmentSlot>();
   for (const row of state.inventory) {
+    if (row.itemId === SOYO_BASS && (owner !== 'soyo' || row.quantity !== 1))
+      throw new Error('这把贝斯属于长崎素世。');
     const item = getEquipmentItem(row.itemId);
     if (item) {
       if (!item.owners.includes(owner) || row.quantity !== 1) throw new Error('合照不属于当前人物。');
