@@ -18,7 +18,7 @@ import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
 import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter, recordStoryTexts, seedOpeningPhone } from './npc-phone';
 import { openingNetworkPosts } from './network-posts';
-import { addCustomProtagonist, enabledProtagonists, protagonistSlots, protagonistName, activeProtagonist, enableProtagonists, settleEquippedReading, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
+import { addCustomProtagonist, enabledProtagonists, protagonistSlots, protagonistName, activeProtagonist, enableProtagonists, settleEquippedReading, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, notifyNewPersonalSpirits, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
 import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, isProtagonistId } from './dual-protagonists';
 import { initializeBackgroundLife } from './background-life';
 import { createWeeklyMemory } from './weekly-memory';
@@ -2761,7 +2761,7 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   }
   if (action?.type === 'strategy') {
     const prepared = enableProtagonists(before);
-    return parseState(commitStrategyCommand(prepared, action.requestId, action.command));
+    return notifyNewPersonalSpirits(prepared, parseState(commitStrategyCommand(prepared, action.requestId, action.command)));
   }
   if (action?.type === 'society') {
     const prepared = enableProtagonists(before);
@@ -3029,8 +3029,8 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
     const entry = withGiftDaily.story.find(row => row.id === ids.assistantId && row.role === 'assistant');
     if (entry) entry.summary = turnSummary;
   }
-  return parseState(commitWardrobeUpdates(seedWardrobe(withGiftDaily, alreadyCommitted ? undefined : wardrobeBootstrap),
-    alreadyCommitted ? [] : wardrobeUpdates ?? [], ids.assistantId));
+  return notifyNewPersonalSpirits(turnStart, parseState(commitWardrobeUpdates(seedWardrobe(withGiftDaily, alreadyCommitted ? undefined : wardrobeBootstrap),
+    alreadyCommitted ? [] : wardrobeUpdates ?? [], ids.assistantId)));
 }
 
 

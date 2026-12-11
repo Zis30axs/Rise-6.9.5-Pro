@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { phoneNoticeRows, phoneNoticeSource, phoneNoticeUnread } from '../src/frontend/phone/notification-center';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
-import { activeProtagonist, enableProtagonists, gameMinute, type PhoneCommand } from '../src/runtime/protagonist-world';
+import { activeProtagonist, enableProtagonists, gameMinute, notifyNewPersonalSpirits, type PhoneCommand } from '../src/runtime/protagonist-world';
 import type { WorldState } from '../src/frontend/types';
 
 const base = () => enableProtagonists(createInitialState());
@@ -26,6 +26,21 @@ describe('handset notification center', () => {
     expect(phoneNoticeUnread(soyo, 'mail')).toBe(1);
     expect(phoneNoticeSource(soyo[0]!.id).label).toBe('Appie Pay');
     expect(phoneNoticeSource('book-reading:copy').label).toBe('阅读');
+  });
+
+  it('notifies only the owner of a newly acquired personal spirit and never on refresh', () => {
+    const before = base(), after = structuredClone(before), at = gameMinute(before);
+    after.protagonists!.strategy!.people.sakiko.spirits.push({ id: 'fragile_resolve', grantedAt: at, expiresAt: null });
+    notifyNewPersonalSpirits(before, after);
+    expect(phoneNoticeRows(after.protagonists!.devices.sakiko.notifications)).toEqual([
+      expect.objectContaining({ id: 'spirit:fragile_resolve:' + at, text: expect.stringContaining('动摇的决心'), read: false }),
+    ]);
+    expect(phoneNoticeSource('spirit:fragile_resolve:0').label).toBe('民族精神');
+    expect(phoneNoticeRows(after.protagonists!.devices.soyo.notifications)).toEqual([]);
+    notifyNewPersonalSpirits(before, after);
+    const saved = parseState(JSON.parse(JSON.stringify(after)));
+    notifyNewPersonalSpirits(after, saved);
+    expect(phoneNoticeRows(saved.protagonists!.devices.sakiko.notifications)).toHaveLength(1);
   });
 
   it('keeps SMS receipts separate and safely acknowledges one or all retained notifications', () => {

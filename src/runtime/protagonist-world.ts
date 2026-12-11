@@ -2,7 +2,7 @@ import { isSmsPhoneNotice, phoneNoticeInbox, type PhoneNoticeInbox } from './pho
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
 import { adjustEnergy } from './energy';
-import { AFTER_RAIN_SPIRIT_TITLE, advanceBookReading, getBook, MYGO_RAIN_BOOK_ID } from './book-reading';
+import { AFTER_RAIN_SPIRIT_ID, AFTER_RAIN_SPIRIT_TITLE, advanceBookReading, getBook, MYGO_RAIN_BOOK_ID } from './book-reading';
 import { answerChatGpt, CHATGPT_HISTORY_LIMIT, CHATGPT_QUESTION_LIMIT, CHATGPT_THREAD_LIMIT, CHATGPT_TOPICS, historyFromChat, type ChatGptCommand, type ChatGptHistory, type ChatGptExchange } from './chatgpt-client';
 import { resolveWeather, weatherForDay, weatherNarrative } from './weather';
 import { applyHygieneRecovery } from './hygiene';
@@ -31,8 +31,8 @@ import { captureNewJournalEvidence, createWeeklyMemory, parseWeeklyMemory, settl
 import { createSocialSkills, parseSocialSkills, type SocialSkillState } from './social-skills';
 import { parseSocialInvitations, protagonistHomeRooms, type SocialInvitation } from './natural-interactions';
 import { settleSocialAgendas } from './social-agenda';
-import { createGameStrategyState, parseStrategyState, type StrategyState } from './strategy';
-import { settleStrategyWorld } from './strategy-world';
+import { createGameStrategyState, parseStrategyState, SPIRIT_CATALOG, formatStrategyModifier, type StrategyState } from './strategy';
+import { projectReadingSpirits, settleStrategyWorld } from './strategy-world';
 import { settleSocietyWorld } from './society-world';
 import { createSocietyState, parseSocietyState, type SocietyState } from './society';
 import { createFactionFocusState, parseFactionFocusState, type FactionFocusWorldState } from './faction-focus';
@@ -624,6 +624,8 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   settlePhoneTime(next);
   settleStockWorld(before,next);
   settleEquippedReading(before, next);
+  projectReadingSpirits(next);
+  notifyNewPersonalSpirits(before, next);
   settleStockDividends({
     minuteBefore: gameMinute(before),
     minuteAfter: gameMinute(next),
@@ -739,6 +741,29 @@ function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, a
   // Source times and a stable tie-break keep delayed reminders independent of step size.
   const index=d.notifications.findIndex(n=>n.at>at || n.at===at && n.id>id);
   d.notifications.splice(index<0?d.notifications.length:index,0,{id,text,at,read:isSmsPhoneNotice(id)});
+}
+/** Compare committed spirit ownership; loading a save never creates a notification. */
+export function notifyNewPersonalSpirits(before: WorldState, after: WorldState): WorldState {
+  const previous = before.protagonists?.strategy, current = after.protagonists?.strategy;
+  if (!previous || !current) return after;
+  for (const owner of enabledProtagonists(after)) {
+    const device = after.protagonists!.devices[owner];
+    if (!device) continue;
+    const old = previous.people[owner]?.spirits ?? [];
+    for (const spirit of current.people[owner]?.spirits ?? []) {
+      if (old.some(row => row.id === spirit.id)) continue;
+      if (spirit.grantedAt > gameMinute(after) || (spirit.expiresAt !== null && spirit.expiresAt <= gameMinute(after))) continue;
+      if (spirit.id === AFTER_RAIN_SPIRIT_ID && device.notifications.some(row => row.id === 'book-reading:' + MYGO_RAIN_BOOK_ID && row.at === spirit.grantedAt)) continue;
+      const definition = SPIRIT_CATALOG.find(row => row.id === spirit.id);
+      if (!definition) continue;
+      const id = 'spirit:' + spirit.id + ':' + spirit.grantedAt;
+      const effect = definition.modifiers.map(formatStrategyModifier).join('、');
+      const message = '获得民族精神「' + definition.title + '」' + (effect ? '：' + effect : '') + '。';
+      if (device.notifications.length >= 200 && !device.notifications.some(row => row.read)) continue;
+      notify(after, owner, id, message.slice(0, 240), spirit.grantedAt);
+    }
+  }
+  return after;
 }
 /** Foreground time is accrued at each action; unchanged background equipment follows the same interval. */
 export function settleEquippedReading(before: WorldState, next: WorldState): void {

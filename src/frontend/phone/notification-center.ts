@@ -10,6 +10,7 @@ const noticeSources = {
   order: { label: '订单', glyph: 'receipt' },
   'stock-div': { label: '东都证券', glyph: 'card' },
   'book-reading': { label: '阅读', glyph: 'book' },
+  spirit: { label: '民族精神', glyph: 'bell' },
 } as const;
 
 const systemSource = { label: '系统', glyph: 'bell' } as const;

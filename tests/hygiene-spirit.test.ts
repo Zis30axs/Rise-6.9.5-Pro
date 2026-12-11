@@ -28,8 +28,12 @@ it('counts completed actions, persists progress and unlocks a permanent spirit o
   const { grantedAt } = hygieneProgress(state, 'soyo');
   expect(grantedAt).not.toBeNull();
   expect(state.protagonists!.strategy!.people.soyo.spirits).toContainEqual({ id: CLEANLINESS_GUARD_ID, grantedAt, expiresAt: null });
+  const notices = () => state.protagonists!.devices.soyo.notifications.filter(row => row.id.startsWith('spirit:cleanliness_guard:'));
+  expect(notices()).toEqual([expect.objectContaining({ text: expect.stringContaining('清洁卫士'), read: false })]);
   state = applyStoryActions(state, [{ type: 'interact', interactionId: wc + '-hands' }]);
   expect(hygieneProgress(state, 'soyo').count).toBe(25);
+  expect(notices()).toHaveLength(1);
+  expect(state.protagonists!.devices.sakiko.notifications.some(row => row.id.startsWith('spirit:cleanliness_guard:'))).toBe(false);
   expect(hygieneProgress(state, 'sakiko').count).toBe(0);
   expect(parseState(JSON.parse(JSON.stringify(state))).hygiene).toEqual(state.hygiene);
 });
