@@ -11,10 +11,15 @@ const practiceSubjects: Record<string, [string,string]> = {
   'chinese-literature':['literature-modern','literature-classical'], design:['design-visual','design-interaction'],
   music:['music-theory','music-composition'],
 };
-export function independentStudySubject(state: WorldState, action: string) {
-  const place = universityRoomIndex.get(state.locationId), major = place?.building.major;
-  if (!major || state.academics?.majorId !== major || action !== state.locationId + '-practice') return;
+export function facultyPracticeSubject(action: string): string | undefined {
+  if (!action.endsWith('-practice')) return;
+  const place = universityRoomIndex.get(action.slice(0, -'-practice'.length)), major = place?.building.major;
+  if (!major || !place || (place.index !== 0 && place.index !== 2)) return;
   return practiceSubjects[major]?.[place.index === 2 ? 1 : 0];
+}
+export function independentStudySubject(state: WorldState, action: string) {
+  if (action !== state.locationId + '-practice') return;
+  return facultyPracticeSubject(action);
 }
 export const courseAction = (id: string) => ['uni-attend','uni-homework','uni-group'].includes(id);
 const isClass = (r: CourseRecord) => r.kind === 'class' || r.kind === 'practical';

@@ -7,7 +7,7 @@ import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, same
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { universityRoomIndex } from './university-campus';
-import { courseAction, independentStudySubject, readCoursework } from './university-coursework';
+import { courseAction, facultyPracticeSubject, independentStudySubject, readCoursework } from './university-coursework';
 import { planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
@@ -919,9 +919,10 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     return { majorId, subjects, lastGain: { subjectId, minutes, points, totalPoints, at,
       outcome, channel, interactionId, energyConsumed, moraleChange, stressChange }, ...correctionField };
   }
-  if (channel === 'bookshop' ? interactionId !== null : !getCampusInterior(channel)!.interactions.some(item => item.id === interactionId && isStudyInteraction(item.id))) return invalid('academics.lastGain.interactionId');
+  const isFacultyPractice = channel === 'classroom' && interactionId !== null && facultyPracticeSubject(interactionId) === subjectId;
+  if (!isFacultyPractice && (channel === 'bookshop' ? interactionId !== null : !getCampusInterior(channel)!.interactions.some(item => item.id === interactionId && isStudyInteraction(item.id)))) return invalid('academics.lastGain.interactionId');
   const crossMajor = !getAcademicSubject(majorId, subjectId);
-  if ((!crossMajor && outcome !== 'normal') || (crossMajor && channel === 'classroom')) return invalid('academics.lastGain 学习渠道或结果不一致');
+  if ((!crossMajor && outcome !== 'normal') || (crossMajor && channel === 'classroom' && !isFacultyPractice)) return invalid('academics.lastGain 学习渠道或结果不一致');
   const multiplier = outcome === 'inspiration' ? 3 : outcome === 'confusion' ? 1 : 2;
   const energyConsumed = number(gain.energyConsumed, 'academics.lastGain.energyConsumed', 0, 100);
   const equipmentMultiplier = hasEquipment ? historicalAcademicMultiplier(gain.equipmentProfile, majorId, subjectId, !crossMajor) : 1;
@@ -1314,7 +1315,7 @@ function npcPersonBag(state: WorldState, personId: string): string | null {
 }
 
 /** Apply a validated sequence on a private clone; the caller alone persists it. */
-function applyLegacyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', worldAuthority?: WorldState, ownerOverride?: ProtagonistId, evidence?: { input: string; reply: GeneratedStory }): WorldState {
+function applyLegacyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', worldAuthority?: WorldState, ownerOverride?: ProtagonistId, evidence?: { input: string; reply: GeneratedStory }, facultyPracticeId?: string): WorldState {
   const owner = worldAuthority?.protagonists?.accounts.active ?? ownerOverride ?? activeProtagonist(state);
   let next = parseStateCore(state, true);
   // The legacy view omits the four-protagonist account owner. The court's
@@ -1518,7 +1519,8 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         const channel = readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
         if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
         const crossMajor = !getAcademicSubject(next.academics.majorId, action.subjectId);
-        if (channel === 'classroom' && crossMajor) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');
+        const facultyPractice = facultyPracticeId && independentStudySubject(next, facultyPracticeId) === action.subjectId;
+        if (channel === 'classroom' && crossMajor && !facultyPractice) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');
         if (channel === 'bookshop') {
           const venue = getLocationStatus(readingVenue!, next.clock)!;
           if (!venue.isOpen) throw new Error(`${venue.label}已打烊，营业时间 ${venue.hoursLabel}。`);
@@ -1548,7 +1550,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         progress.points += points;
         const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
         next.academics.lastGain = { ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: action.subjectId, minutes: action.minutes, points, totalPoints: progress.points, at, outcome, channel,
-          interactionId: channel === 'bookshop' ? null : channel === 'classroom' ? 'classroom-notes' : 'study-focus',
+          interactionId: facultyPractice ? facultyPracticeId! : channel === 'bookshop' ? null : channel === 'classroom' ? 'classroom-notes' : 'study-focus',
           energyConsumed, moraleChange: next.player.morale - before.morale, stressChange: next.player.stress - before.stress };
         clearInteriorActivity();
         note(next, `学习${subject.name} ${action.minutes} 分钟，进度 +${points}，累计 ${progress.points} 点。${crossMajor ? `跨专业阅读结果：${{ inspiration: '灵感', confusion: '困惑', normal: '普通' }[outcome]}。` : ''}${activityChangeNote(before, next.player)}`);
@@ -2274,7 +2276,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         if (course && (!course.task || course.reason)) throw new Error(course.reason ?? '当前无法参加。');
         const task = course?.task;
         const settled = applyLegacyStoryActions(next, [{ type:'study', subjectId: task?.record.subjectId ?? practice!, minutes: task?.minutes ?? interaction.minutes }],
-          'university-course', worldAuthority, equipmentOwner);
+          'university-course', worldAuthority, equipmentOwner, undefined, practice ? interaction.id : undefined);
         if (task) (settled.academics!.coursework ??= []).push(task.record);
         settled.interior!.activityId = interaction.id;
         note(settled, task ? task.label + '。' : interaction.result);

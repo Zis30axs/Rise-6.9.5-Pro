@@ -100,6 +100,18 @@ describe('在星见丘读书', () => {
     expect(parseState(old).academics?.subjects).toEqual(work.academics!.subjects);
     expect(parseState(old).academics?.coursework).toBeUndefined();
   });
+  it('学部自主实践提升对应学科，本专业和跨专业均有实际收益', () => {
+    const room = 'faculty-music-studio', action = room + '-practice';
+    const music = reduceState(createInitialState(),{type:'choose_academics',majorId:'music'});
+    const own = interact(travel(music,room),action);
+    expect(own.academics!.lastGain).toMatchObject({subjectId:'music-composition',points:20,interactionId:action});
+    expect(parseState(JSON.parse(JSON.stringify(own))).academics!.lastGain).toEqual(own.academics!.lastGain);
+    const cross = interact(travel(monday(),room),action);
+    expect(cross.academics!.lastGain).toMatchObject({subjectId:'music-composition',interactionId:action});
+    expect(cross.academics!.lastGain!.points).toBeGreaterThan(0);
+    expect(parseState(cross).academics!.subjects.find(s=>s.subjectId==='music-composition')!.points).toBeGreaterThan(0);
+    expect(()=>interact(travel(createInitialState(),room),action)).toThrow(/选择专业/);
+  });
   it('实践、期末考核、假期和既有工作班次各自按日历生效', () => {
     let s = travel(monday(),'faculty-computer-science-studio');
     s.clock = {day:gameDayFromISO('2025-09-11'),hour:8,minute:30};

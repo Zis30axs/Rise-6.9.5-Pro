@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { courseAction } from '../runtime/university-coursework';
+import { courseAction, independentStudySubject } from '../runtime/university-coursework';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
 import { homeRoom, homeFloorRoute, sameHome } from '../runtime/home-floor-plan';
@@ -564,6 +564,12 @@ const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCou
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : hereLocationStatus.value?.label ?? currentLocation.value.name);
 const hereAdjacent = computed(() => getAdjacentLocations(props.model.state).map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
 function hereActivityBlockedReason(id: string): string | null {
+  const practice = independentStudySubject(props.model.state, id);
+  if (practice) {
+    if (!props.model.state.academics) return '请先选择专业';
+    const activity = currentRoom.value?.interactions.find(item => item.id === id);
+    if (activity && props.model.state.player.energy < getStudyEnergyCost(activity.minutes)) return '精力不足';
+  }
   const course = campusCourseQuote(props.model.state,id,scenePeople.value);
   if (course) return course.reason;
   if (id === 'livehouse-booking' || id === 'livehouse-create-band') {
@@ -1264,6 +1270,7 @@ async function quickRoomActivity(interactionId: string) {
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   const originRoomId = currentRoom.value?.id;
+  const facultyPractice = independentStudySubject(props.model.state, interactionId);
   const homeActivity = currentProtagonist.value === 'soyo' && homeRoom(originRoomId)?.plan.address === 'soyo-house' &&
     isSoyoHomeActivity(interactionId) ? interactionId : null;
   const isSakikoPiano = currentProtagonist.value === 'sakiko' && currentRoom.value?.id === 'toyokawa-house' &&
@@ -1313,11 +1320,12 @@ async function quickRoomActivity(interactionId: string) {
     };
     return;
   }
-  if (courseAction(interactionId)) {
+  if (courseAction(interactionId) || facultyPractice) {
     const gain = props.model.state.academics?.lastGain;
+    const subject = gain ? getAcademicSubjectById(gain.subjectId) : null;
     localActivityReceipt.value = localActivityResult(interaction.label,clockMinutes()-started,playerBefore,
-      gain ? [studyPointsChip(getAcademicSubjectById(gain.subjectId)!.name,gain.points)] : [],
-      [props.model.state.journal.at(-1)?.text ?? interaction.label]);
+      gain && subject ? [studyPointsChip(subject.name,gain.points)] : [],
+      [gain && subject ? subject.name + '累计 ' + gain.totalPoints + ' 学习点' : '', ...(facultyPractice && gain ? [studyOutcome(gain.outcome)] : []), props.model.state.journal.at(-1)?.text ?? interaction.label].filter(Boolean));
     return;
   }
   if (interaction.minutes > 0) {
