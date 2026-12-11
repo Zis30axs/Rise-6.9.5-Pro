@@ -1,6 +1,6 @@
 import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
-import { homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
+import { furnishingRooms, homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
 import { allHousings } from './majo-housing';
 import { wakabaEntrance } from './highland';
 import venues from './affinity-venues.json' with { type: 'json' };
@@ -695,18 +695,34 @@ const campusInteriorRooms: readonly CampusInterior[] = [
 ];
 
 const existingInteriors = new Map(campusInteriorRooms.map(room => [room.id, room]));
+const assignedFurnishings = new Map<string, InteriorInteraction[]>();
+for (const room of campusInteriorRooms) {
+  for (const activity of room.interactions) {
+    const destination = furnishingRooms[activity.id];
+    if (!destination) continue;
+    const list = assignedFurnishings.get(destination) ?? [];
+    list.push(activity);
+    assignedFurnishings.set(destination, list);
+  }
+}
 for (const place of homeRooms.values()) {
   const { plan, floor, room } = place;
   const address = existingInteriors.get(plan.address)!;
   const interior = existingInteriors.get(room.id) ?? {
     id: room.id, label: plan.name + ' · ' + room.name,
-    description: plan.name + ' ' + floor.id + ' 的' + room.name + '。',
+    description: plan.name + ' ' + floor.id + ' 的' + room.name + '。' + (room.detail ? room.detail + '。' : ''),
     parentLocationId: address.parentLocationId, entrance: address.entrance,
     outdoors: room.finish === 'deck', bounds, spawn, obstacles: [], interactions: [],
   };
-  existingInteriors.set(room.id, { ...interior, interactions: [
-    ...interior.interactions, ...(relocatedHomeActivities[room.id] ?? []), ...homeRoomActivities(place),
-  ] });
+  const activities = [
+    ...interior.interactions.filter(item => !furnishingRooms[item.id]),
+    ...(assignedFurnishings.get(room.id) ?? []), ...(relocatedHomeActivities[room.id] ?? []),
+  ];
+  // New floor plans retain their established lounge, gaming and bed-rest choices at the original address.
+  if (plan.id !== plan.address || room.id !== plan.address || !activities.some(item => item.minutes > 0)) {
+    activities.push(...homeRoomActivities(place));
+  }
+  existingInteriors.set(room.id, { ...interior, interactions: activities });
 }
 export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions([...existingInteriors.values()]);
 

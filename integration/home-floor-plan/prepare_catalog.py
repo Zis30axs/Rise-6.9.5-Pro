@@ -1,7 +1,10 @@
 """从设计原稿生成游戏使用的轻量索引及美术对照表。"""
 from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import csv
 import json
+from residences import residences
+from draw_residences import write_drawings
 
 ROOT = Path(__file__).resolve().parent
 plans = json.loads((ROOT / 'plans/templates.json').read_text(encoding='utf-8'))
@@ -27,7 +30,9 @@ notes = {
 columns = ['户型', '户型键', '住宅地点ID', '楼层', '空间', '房间键', '游戏房间ID', '制作类别', '日景文件', '画面要点']
 index = []
 rows = []
-for p in plans:
+extra = list(residences(plans))
+write_drawings(ROOT, extra, plans)
+for p in [*plans, *extra]:
     address = p.get('locationId', '')
     plan = dict(id=p['id'], name=p['name'], address=address, extent=p['extent'], floors=[], stairs=p['stairs'])
     for f in p['floors']:
@@ -35,7 +40,7 @@ for p in plans:
         for r in f['rooms']:
             key = r['id']
             world = ''
-            if address:
+            if address and r['finish'] != 'void':
                 world = r.get('worldRoomId') or (address if key == 'living' else f'{address}-{key}')
             art = f"{p['id']}/{key}"
             reuse = shared_names.get(r['name']) or shared.get(key)
@@ -48,10 +53,23 @@ for p in plans:
             kind = '可共用' if reuse else ('住宅专用' if address else '通用模板')
             if r['finish'] == 'void':
                 art, kind = '', '挑空留白'
+            fallback = ''
+            if p.get('shape') and address != world and not reuse:
+                base = p['shape']
+                if r['private'] and ('卧室' in r['name'] or key in ('guest','loft')):
+                    fallback = 'family/bed2'
+                elif base in ('studio','family','house','duplex') and r['name'] not in ('化妆拍摄间','衣装工作间','书房'):
+                    fallback = f'{base}/{key}'
+                elif key == 'kit':
+                    fallback = 'family/kit'
+                elif key == 'entry':
+                    fallback = 'family/entry'
+                elif key == 'study' or r['name'] == '书房':
+                    fallback = 'house/study'
             floor['rooms'].append(dict(key=key, name=r['name'], id=world, rect=r['rect'],
-                private=r['private'], owner=r.get('ownerPersonId', ''), art=art, finish=r['finish']))
+                private=r['private'], owner=r.get('ownerPersonId', ''), detail=r.get('detail',''), art=art, fallbackArt=fallback, finish=r['finish']))
             rows.append([p['name'], p['id'], address, f['id'], r['name'], key, world, kind,
-                         f'{art}-day.webp' if art else '', notes.get((p['id'], key), '')])
+                         f'{art}-day.webp' if art else '', r.get('detail') or notes.get((p['id'], key), '')])
         plan['floors'].append(floor)
     index.append(plan)
 (ROOT/'catalog.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':'))+'\n', encoding='utf-8')
@@ -59,3 +77,35 @@ with (ROOT/'backgrounds.csv').open('w', encoding='utf-8-sig', newline='') as out
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(columns)
     writer.writerows(rows)
+
+# Self-contained, browsable reference. No server or network access is needed.
+atlas = []
+for plan in index:
+    if not plan['address']:
+        continue
+    floors = []
+    for floor in plan['floors']:
+        file = f"{plan['id']}-{floor['id']}.svg"
+        folder = ROOT/'plans' if (ROOT/'plans'/file).exists() else ROOT/'plans'/'homes'
+        floors.append(dict(**floor, svg=(folder/file).read_text(encoding='utf-8')))
+    atlas.append(dict(name=plan['name'], address=plan['address'], floors=floors))
+template = (ROOT/'atlas_view.html').read_text(encoding='utf-8')
+payload = json.dumps(atlas, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+(ROOT/'atlas'/'all-homes.html').write_text(template.replace('__DATA__', payload), encoding='utf-8')
+
+with ZipFile(ROOT/'atlas'/'住宅户型矢量素材.zip','w') as archive:
+    def add(name, content):
+        info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+        info.compress_type = ZIP_DEFLATED
+        archive.writestr(info, content)
+    for plan in index:
+        for floor in plan['floors']:
+            file = f"{plan['id']}-{floor['id']}.svg"
+            path = ROOT/'plans'/file
+            if not path.exists():
+                path = ROOT/'plans'/'homes'/file
+            add(plan['id']+'/'+file,path.read_bytes())
+    for file in ('catalog.json','backgrounds.csv','sources.md'):
+        add(file,(ROOT/file).read_bytes())
+    add('templates.json',(ROOT/'plans'/'templates.json').read_bytes())
+    add('使用说明.txt','每处住宅一个文件夹，同名楼层 SVG 可用浏览器或矢量编辑器打开。门牌和房间 ID 见 backgrounds.csv。studio、family、house、duplex 为通用设计底图。\n')

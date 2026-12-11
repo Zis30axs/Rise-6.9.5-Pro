@@ -40,6 +40,8 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
   };
   if (room) {
     const floorRoom = homeRoom(room.id);
+    const linkedFront = ({ 'clinic-room': 'clinic', 'onigawara-laundry-home': 'onigawara-laundry' } as Record<string, string>)[floorRoom?.plan.address ?? ''];
+    if (linkedFront && (room.id === floorRoom?.plan.address || floorRoom?.room.key === 'entry')) add(linkedFront, 'exit');
     if (floorRoom) {
       if (floorRoom.room.key === 'entry') result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
       for (const id of homeFloorNeighbors(room.id)) {

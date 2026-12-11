@@ -4,6 +4,12 @@ import type { HomeRoom } from './home-floor-plan';
 type Routine = Pick<InteriorInteraction, 'label' | 'minutes' | 'energyDelta' | 'moraleDelta' | 'stressDelta' | 'result'>;
 
 const routines = {
+  breeze: { label: '坐下透透气', minutes: 10, energyDelta: 2, stressDelta: -3, result: '在外面坐了一会儿，让风吹散了身上的闷热。' },
+  lounge: { label: '坐下歇一会儿', minutes: 15, energyDelta: 4, stressDelta: -2, result: '找了个舒服的位置坐下，放松了肩膀。' },
+  makeup: { label: '调试镜前灯光', minutes: 8, energyDelta: -1, moraleDelta: 2, result: '把镜前补光灯移开一点，试好了不会遮住眼睛的角度。' },
+  dress: { label: '整理衣料和线轴', minutes: 12, energyDelta: -1, moraleDelta: 2, result: '把衣料按颜色叠好，收住松开的线头。' },
+  notes: { label: '把收藏分盒', minutes: 12, energyDelta: -1, stressDelta: -3, result: '把石头分进盒子，在笔记本上记下了它们的颜色。' },
+  score: { label: '在电脑上整理分谱', minutes: 15, energyDelta: -2, moraleDelta: 3, result: '戴上耳机，把两段谱子的换拍位置标清楚。' },
   nap: { label: '盖上薄被小睡', minutes: 25, energyDelta: 9, stressDelta: -3, result: '拉好窗帘，盖上薄被睡了一小觉。' },
   bed: { label: '换枕套、铺床', minutes: 8, energyDelta: -1, moraleDelta: 2, result: '把床单四角抻平，给枕头换上干净的枕套。' },
   bath: { label: '泡个热水澡', minutes: 20, energyDelta: 4, stressDelta: -7, result: '放了热水，泡到肩膀松下来才起身擦干。' },
@@ -36,8 +42,37 @@ const activitiesByRoom: Record<string, (keyof typeof routines)[]> = {
 
 export const studioPracticeId = 'residential-mutsumi-studio-strings';
 
-export function homeRoomActivities({ room }: HomeRoom): InteriorInteraction[] {
-  const keys = activitiesByRoom[room.id] ?? activitiesByRoom[room.key] ?? [];
+// Original observations keep their IDs and effects when the furnishing gets its own room.
+export const furnishingRooms: Readonly<Record<string, string>> = {
+  'residential-tomori-observe': 'residential-tomori-entry',
+  'residential-rana-observe': 'residential-rana-engawa',
+  'residential-nyamu-observe': 'residential-nyamu-bed2',
+  'residential-marina-observe': 'residential-marina-kit',
+  'residential-margo-observe': 'residential-margo-kit',
+  'residential-arisa-observe': 'residential-arisa-entry',
+  'residential-leia-observe': 'residential-leia-deck',
+  'koko-stream-corner': 'koko-old-house-study',
+  'nikaido-garden-view': 'nikaido-house-engawa',
+  'nikaido-katana-observe': 'nikaido-house-tatami',
+  'nikaido-kendo-practice': 'nikaido-house-tatami',
+  'ouzuka-dress-observe': 'ouzuka-residence-salon',
+  'sena-kitchen-help': 'sena-family-home-kit',
+  'koyanagi-cos-observe': 'koyanagi-home-bed2',
+};
+
+const furnishingRoutines: Record<string, (keyof typeof routines)[]> = {
+  'residential-nyamu-bed2': ['makeup'], 'koyanagi-home-bed2': ['dress'],
+  'residential-tomori-bed2': ['notes', 'nap'], 'residential-taki-bed1': ['score','nap'],
+};
+const roomUses: Record<string, (keyof typeof routines)[]> = {
+  entry: ['shoes'], kit: ['table'], bed1: ['nap'], bed2: ['nap'], bed3: ['nap'], guest: ['bed'], loft: ['nap'],
+  main: ['lounge'], living: ['lounge'], garden: ['breeze'], deck: ['breeze'], engawa: ['breeze'], bal: ['breeze'],
+  office: ['books'], library: ['books'], salon: ['lounge'], tatami: ['lounge'],
+};
+export function homeRoomActivities({ room, plan }: HomeRoom): InteriorInteraction[] {
+  const extra = plan.address === plan.id;
+  const keys = activitiesByRoom[room.id] ?? furnishingRoutines[room.id] ?? activitiesByRoom[room.key] ??
+    (extra && room.name === '书房' ? ['books'] as const : extra ? roomUses[room.key] : undefined) ?? [];
   return keys.map((key, index) => {
     const routine: Routine = routines[key];
     const effects = [['精力', routine.energyDelta], ['精神', routine.moraleDelta], ['压力', routine.stressDelta]] as const;

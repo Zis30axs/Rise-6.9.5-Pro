@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>未读之城 · 住宅户型图册</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f0e9;color:#30382d;font:16px "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;margin:0}
+main{max-width:850px;margin:auto;padding:clamp(16px,4vw,38px)}h1{font-size:clamp(22px,4vw,32px);margin:0 0 18px}
+header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}select,button{font:inherit;background:#fcfbf6;color:inherit;border:1px solid #b9bdaf;border-radius:6px;padding:9px 12px;max-width:100%}
+nav{margin:14px 0}button[aria-pressed=true]{background:#414d40;color:white}figure{margin:0;background:#e8e4d8;border:1px solid #d4d4c9;border-radius:7px;overflow:auto}
+figure svg{width:100%;max-height:65vh;display:block}figure.zoom svg{width:160%;min-width:570px;max-height:none}
+aside{margin:16px 0;display:flex;flex-wrap:wrap;gap:6px}aside button{font-size:14px}output{display:block;min-height:2em;font-size:15px}
+</style><main><h1>住宅户型图册</h1><header><label>住宅 <select id="homes"></select></label><button id="zoom" aria-pressed="false">放大图纸</button></header><nav aria-label="楼层"></nav><figure></figure><aside aria-label="本层房间"></aside><output aria-live="polite"></output></main>
+<script id="sheets" type="application/json">__DATA__</script><script>
+const plans=JSON.parse(document.querySelector('#sheets').textContent);
+const $=id=>document.querySelector(id),home=$('#homes'),nav=$('nav'),fig=$('figure'),rooms=$('aside'),note=$('output');
+for(const p of plans)home.add(new Option(p.name,p.address));
+function showFloor(index){
+  const p=plans[home.selectedIndex],f=p.floors[index];
+  nav.replaceChildren();rooms.replaceChildren();note.textContent='';
+  for(const [i,v] of p.floors.entries()){
+    const b=document.createElement('button');b.textContent=v.id+' '+v.title;b.setAttribute('aria-pressed',i===index);b.onclick=()=>showFloor(i);nav.append(b);
+  }
+  fig.innerHTML=f.svg;
+  function select(room){
+    note.textContent=[room.name,room.detail].filter(Boolean).join(' · ');
+    for(const b of rooms.children)b.setAttribute('aria-pressed',b.dataset.key===room.key);
+  }
+  for(const room of f.rooms.filter(r=>r.id)){
+    const b=document.createElement('button');b.textContent=room.name;b.dataset.key=room.key;b.onclick=()=>select(room);rooms.append(b);
+  }
+  const picture=fig.querySelector('svg');
+  picture.onclick=e=>{
+    const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(picture.getScreenCTM().inverse());
+    const r=f.rooms.find(({id,rect:[x,y,w,h]})=>id&&point.x>=x&&point.x<=x+w&&point.y>=y&&point.y<=y+h);
+    if(r)select(r);
+  };
+}
+home.onchange=()=>showFloor(0);$('#zoom').onclick=e=>{const z=fig.classList.toggle('zoom');e.target.setAttribute('aria-pressed',z);e.target.textContent=z?'还原图纸':'放大图纸'};showFloor(0);
+</script></html>

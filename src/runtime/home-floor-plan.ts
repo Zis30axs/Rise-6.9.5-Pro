@@ -46,7 +46,7 @@ export function canVisitHomeRoom(id: string, owner: ProtagonistId): boolean {
   const place = homeRoom(id);
   if (!place) return false;
   if (!place.room.private) return true;
-  if (place.room.owner) return place.room.owner === protagonistPersonId(owner);
+  if (place.room.owner) return place.room.owner === protagonistPersonId(owner) || place.room.owner === 'protagonist-' + owner;
   return (owner === 'soyo' && place.plan.id === 'nagasaki') || (owner === 'renako' && place.plan.id === 'amaori');
 }
 

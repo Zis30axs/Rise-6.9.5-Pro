@@ -285,7 +285,7 @@ const homeArt = import.meta.glob<string>('../../assets/backgrounds/home-plans/*/
 function getHomeArt(place: HomeRoom, hour: number): NovelBackground | undefined {
   const phase = novelBackgroundPhase(hour);
   const phases = [...new Set([phase, 'day', 'dusk', 'night'] as const)];
-  const keys = new Set([place.plan.id + '/' + place.room.key, place.room.art]);
+  const keys = new Set([place.plan.id + '/' + place.room.key, place.room.art, place.room.fallbackArt].filter(Boolean));
   for (const key of keys) for (const imagePhase of phases) {
     const src = homeArt['../../assets/backgrounds/home-plans/' + key + '-' + imagePhase + '.webp'];
     if (src) return { id: 'home-' + key + '-' + imagePhase, src, imagePhase, phase, source: 'user-art' };

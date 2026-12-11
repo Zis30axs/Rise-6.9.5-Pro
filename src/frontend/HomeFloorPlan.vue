@@ -13,17 +13,22 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; street: []; move: [roomId: string]; activity: [id: string]; cook: []; exit: [] }>();
 // Authored SVGs ship with the interface, including in the asset-free browser preview.
-const drawings = import.meta.glob<string>('../../integration/home-floor-plan/plans/{wakaba,chihaya,nagasaki,amaori}-*.svg',
+const drawings = import.meta.glob<string>('../../integration/home-floor-plan/plans/**/*.svg',
   { eager: true, query: '?raw', import: 'default' });
 const current = computed(() => homeRoom(props.roomId));
 const level = ref('');
 const showPeople = ref(false);
+const enlarged = ref(false);
 watch(() => props.roomId, () => {
   level.value = current.value?.floor.id ?? '';
   showPeople.value = false;
 }, { immediate: true });
 const floor = computed(() => current.value?.plan.floors.find(item => item.id === level.value));
-const drawing = computed(() => drawings['../../integration/home-floor-plan/plans/' + current.value?.plan.id + '-' + level.value + '.svg']);
+const drawing = computed(() => {
+  const filename = current.value?.plan.id + '-' + level.value + '.svg';
+  return drawings['../../integration/home-floor-plan/plans/' + filename] ??
+    drawings['../../integration/home-floor-plan/plans/homes/' + filename];
+});
 const onCurrentFloor = computed(() => level.value === current.value?.floor.id);
 
 function linkedStairs(id: string) {
@@ -35,7 +40,7 @@ function linkedStairs(id: string) {
   });
 }
 const currentStairs = computed(() => linkedStairs(props.roomId));
-const targets = computed(() => (floor.value?.rooms ?? []).map(room => {
+const targets = computed(() => (floor.value?.rooms ?? []).filter(room => room.id && room.finish !== 'void').map(room => {
   const stairs = linkedStairs(room.id);
   // A two-way landing (e.g. Wakaba 1F) lets the player choose either flight on arrival.
   const destination = stairs.length === 1 ? stairs[0] : undefined;
@@ -71,6 +76,7 @@ function roomStyle([x, y, w, h]: number[]) {
         <button v-for="f in current.plan.floors" :key="f.id" type="button" :aria-pressed="f.id === level"
           @click="level = f.id; showPeople = false">{{ f.id }} {{ f.title.replace(/^户内/, '') }}</button>
       </nav>
+      <div class="floor-scroll" :class="{ enlarged }">
       <div class="floor-drawing" :style="{ aspectRatio: (current.plan.extent[0] + 30) + '/' + (current.plan.extent[1] + 48) }"
         role="group" :aria-label="current.plan.name + ' ' + floor.id + ' 平面图'">
         <div class="floor-art" aria-hidden="true" v-html="drawing"></div>
@@ -86,10 +92,11 @@ function roomStyle([x, y, w, h]: number[]) {
           </button>
         </div>
       </div>
-      <p class="floor-legend"><span><i v-if="onCurrentFloor"></i>{{ onCurrentFloor ? '你的位置' : '正在查看 ' + level }}</span><span>点击房间移动</span></p>
+      </div>
+      <p class="floor-legend"><span><i v-if="onCurrentFloor"></i>{{ onCurrentFloor ? '你的位置' : '正在查看 ' + level }}</span><span>点击房间移动</span><button type="button" :aria-pressed="enlarged" @click="enlarged = !enlarged">{{ enlarged ? '还原图纸' : '放大图纸' }}</button></p>
       <footer>
         <div class="floor-location">
-          <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2></div>
+          <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2><small v-if="current.room.detail">{{ current.room.detail }}</small></div>
           <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">离开住宅 ↗</button>
         </div>
         <div v-if="onCurrentFloor && (activities?.length || canCook)" class="floor-activities">

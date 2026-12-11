@@ -321,6 +321,11 @@ export function kitchenResidences(): readonly KitchenResidence[] {
     if (found.some(item => item.roomId === housing.interiorId)) continue;
     found.push({ housingId: housing.id, roomId: housing.interiorId, label: housing.label });
   }
+  for (const address of floorPlanKitchens) {
+    if (!found.some(kitchen => kitchen.roomId === address)) {
+      found.push({ housingId: address, roomId: address, label: homeRoom(address)!.plan.name });
+    }
+  }
   return found;
 }
 

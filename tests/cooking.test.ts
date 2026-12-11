@@ -18,7 +18,7 @@ function pantry(quantity = 2): WorldState['inventory'] {
   return cookingIngredientItems.map(item => ({ itemId: item.id, quantity }));
 }
 
-function atKitchen(state: WorldState, roomId = 'emma-yuki-home', inventory = pantry()): WorldState {
+function atKitchen(state: WorldState, roomId = 'emma-yuki-home-kit', inventory = pantry()): WorldState {
   const room = getCampusInterior(roomId)!;
   return {
     ...state, locationId: roomId, inventory,
@@ -91,7 +91,7 @@ describe('cooking settlement', () => {
 
     const ingredients = [{ itemId: 'ingredient-rice', quantity: 1 }, { itemId: 'ingredient-egg', quantity: 1 },
       { itemId: 'ingredient-vegetable', quantity: 1 }, { itemId: 'ingredient-soy', quantity: 1 }];
-    const short = atKitchen(bought, 'emma-yuki-home', ingredients);
+    const short = atKitchen(bought, 'emma-yuki-home-kit', ingredients);
     const start = { type: 'cook_begin', recipeId: 'egg-fried-rice' } as const;
     const option = cookingRecipeOptions(short).find(recipe => recipe.id === start.recipeId)!;
     expect(option.ingredients).toContainEqual({ id: 'ingredient-egg', name: '鸡蛋', owned: 1, needed: 2 });
@@ -118,7 +118,7 @@ describe('cooking settlement', () => {
   });
 
   it('refuses to start without ingredients and consumes nothing', () => {
-    const state = atKitchen(createInitialState(), 'emma-yuki-home', [{ itemId: 'ingredient-miso', quantity: 1 }]);
+    const state = atKitchen(createInitialState(), 'emma-yuki-home-kit', [{ itemId: 'ingredient-miso', quantity: 1 }]);
     expect(cookingRecipeOptions(state).find(recipe => recipe.id === 'miso-soup')?.blockedReason).toMatch(/食材/);
     expect(() => reduceState(state, { type: 'cook_begin', recipeId: 'miso-soup' })).toThrow(/食材/);
     expect(state.inventory).toEqual([{ itemId: 'ingredient-miso', quantity: 1 }]);
@@ -268,7 +268,8 @@ describe('cooking entry', () => {
       'emma-yuki-home', 'nanoka-honoka-home', 'majo-studio', 'majo-highrise-home', 'amaori-family-home', 'sena-family-home',
     ]));
     for (const roomId of ['nikaido-house', 'toyokawa-house', 'dorm-room', 'koko-old-house', 'koto-apartment']) {
-      expect(rooms).not.toContain(roomId);
+      if (roomId === 'dorm-room') expect(rooms).not.toContain(roomId);
+      else expect(rooms).toContain(roomId);
       expect(kitchenAt({ interior: { roomId, x: 0, z: 0, yaw: 0, activityId: null, lastRest: null, lastStudy: null } })).toBeNull();
     }
     expect(kitchenAt({ interior: null })).toBeNull();

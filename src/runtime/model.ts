@@ -2,7 +2,7 @@ import { EDOGAWA, isGiftInstrument, changeInstrument, inventoryInstrument, parse
 import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
-import { relocatedHomeActivities, studioPracticeId } from './home-room-activities';
+import { furnishingRooms, relocatedHomeActivities, studioPracticeId } from './home-room-activities';
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
@@ -731,6 +731,7 @@ function parseInteriorPresence(value: unknown, version: '1.3.0' | '1.4.0' | '1.5
   // Past activities stay in the journal; only clear a receipt that belonged to the old layout.
   const obsoleteReceipt = savedActivityId && (
     (roomId === 'toyokawa-house' && savedActivityId === 'toyokawa-piano-observe') ||
+    homeRoom(furnishingRooms[savedActivityId])?.plan.address === roomId ||
     (homeRoom(roomId)?.plan.address === roomId && Object.entries(relocatedHomeActivities).some(([destination, activities]) =>
       homeRoom(destination)?.plan.address === roomId && activities.some(activity => activity.id === savedActivityId)))
   );

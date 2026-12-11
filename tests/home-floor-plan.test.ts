@@ -3,7 +3,7 @@ import { createApp, h, nextTick, reactive, toRaw } from 'vue';
 import HomeFloorPlan from '../src/frontend/HomeFloorPlan.vue';
 import { districtMapPlaces } from '../src/frontend/map-districts';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeFloorRoute, homeRooms } from '../src/runtime/home-floor-plan';
-import { getCampusInterior } from '../src/runtime/campus-interiors';
+import { campusInteriors, getCampusInterior } from '../src/runtime/campus-interiors';
 import { getAdjacentLocations } from '../src/runtime/location-links';
 import { applyStoryActions, createInitialState, getNovelTravelQuote, getNovelWalkQuote, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
@@ -48,12 +48,22 @@ describe('长崎家室内平面', () => {
     expect(hereResidentialDoor(out)?.id).toBe(SOYO_HOME);
   });
 
+  it('所有住宅入口和学生宿舍都绑定到完整的房间图', () => {
+    const expected = campusInteriors.filter(room => room.privateHome || room.id === 'dorm-room').map(room => room.id).sort();
+    expect([...new Set([...homeRooms.values()].map(place => place.plan.address))].sort()).toEqual(expected);
+    expect(homeFloorRoute('toyokawa-house', 'toyokawa-house-bed1', 'sakiko')).toBeTruthy();
+    expect(homeFloorRoute('kiyoaki-house', 'kiyoaki-house-bed2', 'sakiko')).toBeTruthy();
+    expect(homeFloorRoute('kiyoaki-house', 'kiyoaki-house-bed1', 'sakiko')).toBeNull();
+    expect(homeFloorRoute('emma-yuki-home', 'emma-yuki-home-bed1', 'emma')).toBeTruthy();
+    expect(homeFloorRoute('residential-uika', 'residential-uika-loft', 'sakiko')).toBeTruthy();
+  });
+
   it('每个功能房间都有实质活动，厨房只在对应的房间开放', () => {
     const interior = enter().interior!;
     for (const { plan, room } of homeRooms.values()) {
       const kitchen = kitchenAt({ interior: { ...interior, roomId: room.id } });
       expect(kitchen?.roomId ?? null).toBe(room.finish === 'kitchen' ? plan.address : null);
-      if (/楼梯|走廊|过厅|梯厅|内廊/.test(room.name)) continue;
+      if (room.finish === 'stair' || ['hall','hall2','landing','gallery'].includes(room.key)) continue;
       expect(kitchen || getCampusInterior(room.id)!.interactions.some(item => item.minutes > 0)).toBeTruthy();
     }
   });
