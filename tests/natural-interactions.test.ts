@@ -194,20 +194,20 @@ describe('自然输入与面板操作共用真实状态', () => {
     const home = reduceState(foyer, { type: 'novel_travel', locationId: 'soyo-house' });
     expect(home.locationId).toBe('soyo-house');
     expect(home.interior?.roomId).toBe('soyo-house');
-    expect(kitchenAt(home)?.roomId).toBe('soyo-house');
+    expect(kitchenAt(home)).toBeNull();
+    const kitchen = reduceState(home, { type: 'novel_travel', locationId: 'soyo-house-kitchen' });
+    expect(kitchenAt(kitchen)?.roomId).toBe('soyo-house');
 
     const room = getCampusInterior('soyo-house');
     expect(room?.parentLocationId).toBe('downtown');
     expect(room?.interactions.map(item => item.id)).toEqual([
       'soyo-bass-practice',
-      'soyo-brew-tea',
       'soyo-mother-note',
       'soyo-mother-chat',
       'soyo-sofa-rest',
-      'soyo-window-view',
     ]);
 
-    let current = home;
+    let current = { ...home, clock: { ...home.clock, hour: 18, minute: 0 } };
     for (const item of room!.interactions) {
       current = reduceState(current, { type: 'novel_approach', interactionId: item.id });
       current = reduceState(current, { type: 'interior_interact', interactionId: item.id });

@@ -1,4 +1,4 @@
-import { homeRoom } from './home-floor-plan';
+import { homeRoom, homeRooms } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import type { StoreItem } from './convenience-store';
 import type { ProtagonistId } from './dual-protagonists';
@@ -301,6 +301,8 @@ export function cookingDishItems(): readonly StoreItem[] {
   return dishItems;
 }
 
+const floorPlanKitchens = new Set(Array.from(homeRooms.values())
+  .filter(place => place.room.finish === 'kitchen').map(place => place.plan.address));
 const KITCHEN_WORD = /厨房|料理/;
 
 export interface KitchenResidence {
@@ -315,7 +317,7 @@ export function kitchenResidences(): readonly KitchenResidence[] {
     const interior = getCampusInterior(housing.interiorId);
     const described = KITCHEN_WORD.test(`${housing.description} ${interior?.description ?? ''}`);
     const obstacle = interior?.obstacles.some(item => item.id.includes('kitchen')) ?? false;
-    if (!described && !obstacle) continue;
+    if (!floorPlanKitchens.has(housing.interiorId) && !described && !obstacle) continue;
     if (found.some(item => item.roomId === housing.interiorId)) continue;
     found.push({ housingId: housing.id, roomId: housing.interiorId, label: housing.label });
   }
@@ -326,6 +328,7 @@ export function kitchenAt(state: Pick<WorldState, 'interior'>): KitchenResidence
   const roomId = state.interior?.roomId;
   if (!roomId) return null;
   const place = homeRoom(roomId);
-  const address = place?.room.finish === 'kitchen' ? place.plan.address : roomId;
+  if (place && place.room.finish !== 'kitchen') return null;
+  const address = place?.plan.address ?? roomId;
   return kitchenResidences().find(item => item.roomId === address) ?? null;
 }

@@ -125,7 +125,7 @@
   },
   {
     "characterId": "bang-mutsumi",
-    "places": ["residential-mutsumi"],
+    "places": ["residential-mutsumi-bal"],
     "sceneCondition": "wakaba-gardening",
     "occasion": "到高原住宅区的若叶家做客，陪睦照料阳台花箱里的黄瓜",
     "reactions": [

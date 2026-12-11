@@ -118,6 +118,7 @@ import { isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, w
 import type { PlayerState, ShellActions, ShellModel } from './types';
 import type { CustomProtagonistProfile } from '../runtime/custom-protagonist-profile';
 import { type ProtagonistId } from '../runtime/dual-protagonists';
+import { studioPracticeId } from '../runtime/home-room-activities';
 import { instrumentSkill } from '../runtime/livehouse-visit';
 import { sakikoPianoPractice, soyoBassPractice, type BassPracticeMode, bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
@@ -543,6 +544,9 @@ function useHomeDoor() {
 }
 const availableRoomInteractions = computed(() => (currentRoom.value?.interactions ?? [])
   .filter(item => isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
+const floorActivities = computed(() => availableRoomInteractions.value.map(item => ({
+  id: item.id, label: item.label, minutes: item.minutes, disabled: hereActivityDisabled(item.id),
+})));
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const academicProgress = computed(() => getAcademicProgress(props.model.state.academics, studySubjectId.value));
 const bookReadingAvailable = computed(() => !!bookReadingVenueAt(props.model.state));
@@ -1069,7 +1073,10 @@ function onStoryScroll() {
   if (followsLatest.value) hasNewContent.value = false;
 }
 watch(() => props.model.memoryScope, closePhonePerspective);
-watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { soyoScene.value = null; lastSoyoHomeLine.tea = ''; lastSoyoHomeLine.sofa = ''; lastSakikoPianoLine = ''; }, { flush: 'sync' });
+watch([() => props.model.memoryScope, currentProtagonist], () => {
+  lastSoyoHomeLine.tea = ''; lastSoyoHomeLine.sofa = ''; lastSakikoPianoLine = '';
+}, { flush: 'sync' });
+watch([() => props.model.memoryScope, currentProtagonist, () => currentRoom.value?.id], () => { soyoScene.value = null; }, { flush: 'sync' });
 watch(activeWindow, panel => { if (panel && soyoScene.value?.phase !== 'playing') soyoScene.value = null; });
 function jumpToLatest() {
   const list = storyList.value;
@@ -1249,11 +1256,13 @@ async function quickRoomActivity(interactionId: string) {
   }
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
-  const homeActivity = currentProtagonist.value === 'soyo' && currentRoom.value?.id === 'soyo-house' &&
+  const originRoomId = currentRoom.value?.id;
+  const homeActivity = currentProtagonist.value === 'soyo' && homeRoom(originRoomId)?.plan.address === 'soyo-house' &&
     isSoyoHomeActivity(interactionId) ? interactionId : null;
   const isSakikoPiano = currentProtagonist.value === 'sakiko' && currentRoom.value?.id === 'toyokawa-house' &&
     interactionId === sakikoPianoPractice.id;
-  const skillBefore = isSakikoPiano ? instrumentSkill(props.model.state) : 0;
+  const isStudioPractice = interactionId === studioPracticeId;
+  const skillBefore = isSakikoPiano || isStudioPractice ? instrumentSkill(props.model.state) : 0;
   const scope = props.model.memoryScope;
   pendingSceneActivity = !!homeActivity || isSakikoPiano;
   try {
@@ -1281,7 +1290,7 @@ async function quickRoomActivity(interactionId: string) {
   }
   if (homeActivity) {
     if (unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== 'soyo' ||
-      currentRoom.value?.id !== 'soyo-house' || props.model.state.interior?.activityId !== homeActivity) return;
+      currentRoom.value?.id !== originRoomId || props.model.state.interior?.activityId !== homeActivity) return;
     dismissActivityReceipt();
     novelHistory.value = false;
     if (mobileSnap.value === 'peek') mobileSnap.value = 'half';
@@ -1298,7 +1307,12 @@ async function quickRoomActivity(interactionId: string) {
     return;
   }
   if (interaction.minutes > 0) {
-    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore);
+    const highlights: ReceiptChip[] = [];
+    if (isStudioPractice) {
+      const gain = instrumentSkill(props.model.state) - skillBefore;
+      highlights.push({ label: '乐器熟练度', text: signedReceiptNumber(gain), tone: gain ? 'good' : 'neutral' });
+    }
+    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore, highlights);
     return;
   }
   localActivityReceipt.value = interaction.result;
@@ -1874,6 +1888,7 @@ onBeforeUnmount(() => {
         <HomeFloorPlan v-else-if="activeWindow === 'map' && currentRoom && homeRoom(currentRoom.id) && !showStreetMap"
           :room-id="currentRoom.id" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
           :people="sceneRoster.map(({ person }) => ({ id: person.id, name: personLabel(person) }))"
+          :activities="floorActivities" :can-cook="!!kitchenAvailable" @activity="quickRoomActivity" @cook="openCooking"
           :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" />
 
         <template v-else-if="activeWindow === 'map'">

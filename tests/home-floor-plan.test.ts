@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createApp, h, nextTick, reactive, toRaw } from 'vue';
 import HomeFloorPlan from '../src/frontend/HomeFloorPlan.vue';
 import { districtMapPlaces } from '../src/frontend/map-districts';
-import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeFloorRoute } from '../src/runtime/home-floor-plan';
+import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeFloorRoute, homeRooms } from '../src/runtime/home-floor-plan';
+import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { getAdjacentLocations } from '../src/runtime/location-links';
 import { applyStoryActions, createInitialState, getNovelTravelQuote, getNovelWalkQuote, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
@@ -33,7 +34,8 @@ describe('长崎家室内平面', () => {
     expect(getNovelTravelQuote(foyer, SOYO_BEDROOM).blockedReason).toBeNull();
     expect(kitchenAt(foyer)).toBeFalsy();
     const living = travel(foyer, SOYO_HOME);
-    expect(kitchenAt(living)?.roomId).toBe(SOYO_HOME);
+    expect(kitchenAt(living)).toBeNull();
+    expect(kitchenAt(travel(living, 'soyo-house-kitchen'))?.roomId).toBe(SOYO_HOME);
     expect(getNovelWalkQuote(living, SOYO_BEDROOM)).toMatchObject({ minutes: 0, fare: 0, energyCost: 0, blockedReason: null });
     const bed = parseState(travel(living, SOYO_BEDROOM));
     expect(bed.interior?.roomId).toBe(SOYO_BEDROOM);
@@ -44,6 +46,29 @@ describe('长崎家室内平面', () => {
     expect(out.interior).toBeNull();
     expect(out.scene).toEqual(street.scene);
     expect(hereResidentialDoor(out)?.id).toBe(SOYO_HOME);
+  });
+
+  it('每个功能房间都有实质活动，厨房只在对应的房间开放', () => {
+    const interior = enter().interior!;
+    for (const { plan, room } of homeRooms.values()) {
+      const kitchen = kitchenAt({ interior: { ...interior, roomId: room.id } });
+      expect(kitchen?.roomId ?? null).toBe(room.finish === 'kitchen' ? plan.address : null);
+      if (/楼梯|走廊|过厅|梯厅|内廊/.test(room.name)) continue;
+      expect(kitchen || getCampusInterior(room.id)!.interactions.some(item => item.minutes > 0)).toBeTruthy();
+    }
+  });
+
+  it('旧档保留泡茶后的时间和状态，新活动只能在厨房结算', () => {
+    const living = travel(enter(), SOYO_HOME);
+    const action = { type: 'interact', interactionId: 'soyo-brew-tea' } as const;
+    const saved = { ...living, interior: { ...living.interior!, activityId: action.interactionId } };
+    const restored = parseState(saved);
+    expect(restored.interior).toEqual(living.interior);
+    expect(restored.player).toEqual(living.player);
+    expect(restored.clock).toEqual(living.clock);
+    expect(() => applyStoryActions(restored, [action])).toThrow();
+    const kitchen = travel(restored, 'soyo-house-kitchen');
+    expect(parseState(applyStoryActions(kitchen, [action])).interior?.activityId).toBe(action.interactionId);
   });
 
   it('访客能进入客餐厅，但 UI、步行和剧情都不能擅入卧室', () => {
@@ -77,6 +102,9 @@ describe('长崎家室内平面', () => {
         const interior = data.state.interior;
         return interior && h(HomeFloorPlan, {
           roomId: interior.roomId, busy: false, protagonist: 'soyo', people,
+          activities: getCampusInterior(interior.roomId)!.interactions.map(item => ({ ...item, disabled: false })),
+          canCook: !!kitchenAt(data.state),
+          onActivity: (interactionId: string) => { data.state = applyStoryActions(toRaw(data.state), [{ type: 'interact', interactionId }]); },
           onMove: (id: string) => { data.state = travel(toRaw(data.state), id); },
           onStreet: () => { data.street = true; },
           onExit: () => { data.state = travel(toRaw(data.state), 'downtown'); },
@@ -100,10 +128,18 @@ describe('长崎家室内平面', () => {
       await nextTick();
       expect(data.state.interior?.roomId).toBe(SOYO_HOME);
       expect(root.querySelector('.floor-people')).toBeNull();
+      expect(root.querySelector('[data-floor-activity="soyo-brew-tea"]')).toBeNull();
+      root.querySelector<HTMLButtonElement>('[data-floor-room="soyo-house-kitchen"]')!.click();
+      await nextTick();
+      expect(root.querySelector('[data-floor-cook]')).toBeTruthy();
+      root.querySelector<HTMLButtonElement>('[data-floor-activity="soyo-brew-tea"]')!.click();
+      await nextTick();
+      expect(data.state.interior?.activityId).toBe('soyo-brew-tea');
       const upper = Array.from(root.querySelectorAll<HTMLButtonElement>('nav button')).find(b => b.textContent?.includes('2F'))!;
       upper.click();
       await nextTick();
-      expect(data.state.interior?.roomId).toBe(SOYO_HOME);
+      expect(data.state.interior?.roomId).toBe('soyo-house-kitchen');
+      expect(root.querySelector('[data-floor-activity], [data-floor-cook]')).toBeNull();
       const bedroom = root.querySelector<HTMLButtonElement>(`[data-floor-room="${SOYO_BEDROOM}"]`)!;
       bedroom.click();
       await nextTick();

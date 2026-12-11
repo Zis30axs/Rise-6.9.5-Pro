@@ -1,5 +1,6 @@
 import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
+import { homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
 import { allHousings } from './majo-housing';
 import { wakabaEntrance } from './highland';
 import venues from './affinity-venues.json' with { type: 'json' };
@@ -105,7 +106,7 @@ const residentialRooms: CampusInterior[] = allHousings.flatMap(home => {
     privateHome: true, id: home.interiorId, label: home.label, description: home.description,
     parentLocationId: home.parentLocationId, entrance: { x, z, yaw: 0 }, bounds, spawn,
     obstacles: [{ id: home.id + '-table', kind: 'desk', minX: -3.5, maxX: -1.8, minZ: -2, maxZ: -.9 }],
-    interactions: [{
+    interactions: home.id === 'residential-anon' ? [] : [{
       id: home.id + '-observe', label: '看看' + feature, description: detail,
       x: -2.5, z: .4, minutes: 0, energyDelta: 0, result: detail, prompt: detail,
     }],
@@ -125,15 +126,11 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     entrance: { x: 173, z: 135, yaw: 0 }, bounds, spawn, obstacles: [], interactions: [],
   },
   {
-    privateHome: true, doorLabel: '若叶家', id: 'residential-mutsumi', label: '若叶家·起居室与阳台', parentLocationId: 'highland',
+    privateHome: true, doorLabel: '若叶家', id: 'residential-mutsumi', label: '若叶家·起居室', parentLocationId: 'highland',
     description: '沿玄关进入起居室，推拉窗外是朝南的阳台。木栏杆下的花箱搭着黄瓜架，几朵小黄花藏在叶子里。',
     entrance: wakabaEntrance, bounds, spawn,
     obstacles: [{ id: 'wakaba-planters', kind: 'shelf', minX: -2.8, maxX: 2.8, minZ: -4.6, maxZ: -3.7 }],
-    interactions: [{
-      id: 'wakaba-tend-vines', label: '照料阳台的黄瓜架', description: '沿着竹架扶好藤蔓，给花箱浇水。',
-      x: 0, z: -2.6, minutes: 10, energyDelta: -1, result: '给若叶家阳台的黄瓜浇了水，扶正垂下的藤蔓。',
-      prompt: '照料花箱已经花去十分钟。睦是否正在身旁、是否愿意递来黄瓜，以本轮在场与赠礼记录为准。',
-    }],
+    interactions: [],
   },
   {
     id: MARGO_CAFE_ROOM_ID, label: '玛格咖啡馆', parentLocationId: MARGO_CAFE_LOCATION_ID,
@@ -216,10 +213,6 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
     interactions: [
       soyoBassPractice,
-      { id: 'soyo-brew-tea', label: '冲泡伯爵红茶与香氛放松', description: '在开放式岛台冲泡温热的伯爵红茶并点亮木质调香氛（20 分钟），精力 +8，精神 +10，压力 -12，健康 +2。',
-        x: 3.8, z: -1.4, minutes: 20, energyDelta: 8, moraleDelta: 10, stressDelta: -12, healthDelta: 2,
-        result: '在开放式料理岛台前冲泡了香气舒缓的伯爵红茶，伴着淡雅的木质香氛小口慢饮，紧绷的神经渐渐柔和下来。',
-        prompt: '你在长崎家高层公寓冲泡了红茶并伴随香氛放松了二十分钟，程序已推进 20 分钟并恢复精力与心情。' },
       { id: 'soyo-mother-note', label: '查看妈妈留下的便签与家计簿', description: '在原木餐桌旁查看母亲长崎夫人留下的手写便签、家用信封与花瓶插花（10 分钟），精神 +5，压力 -4。',
         x: 1.6, z: 2.2, minutes: 10, energyDelta: 0, moraleDelta: 5, stressDelta: -4,
         result: '翻看了原木餐桌上母亲留下的娟秀便签与整齐备好的生活费信封，字里行间满是忙碌却温柔的叮嘱。',
@@ -232,10 +225,6 @@ const campusInteriorRooms: readonly CampusInterior[] = [
         x: -3.4, z: -0.8, minutes: 30, energyDelta: 12, moraleDelta: 6, stressDelta: -8,
         result: '在柔软的米白色转角沙发上安静小憩了半小时，疲惫消散了不少。',
         prompt: '你在长崎家高层公寓的转角沙发上休息了半小时，程序已推进 30 分钟并恢复精力。' },
-      { id: 'soyo-window-view', label: '落地窗前俯瞰都市天际线', description: '站在挑高落地窗前俯瞰目白台与池袋交织的街景，不消耗时间或精力。',
-        x: 0.0, z: -3.8, minutes: 0, energyDelta: 0,
-        result: '站在高层公寓宽阔的落地窗前，静静俯瞰脚下流淌的都市车流与远方天际线。',
-        prompt: '你站在长崎家高层公寓的落地窗前俯瞰都市街景，未消耗时间或精力。' },
     ],
   },
   {
@@ -418,11 +407,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
     interactions: [
       { id: 'amaori-sofa-game', label: '在客厅打会儿游戏', description: '在沙发上打 30 分钟家用机游戏，消耗 2 点精力并放松心情。',
-        x: -3.4, z: -0.8, minutes: 30, energyDelta: -2, result: '在甘织家客厅沙发上打了半小时游戏。', prompt: '你在甘织家客厅沙发上打了半小时游戏，程序已推进 30 分钟并扣除 2 点精力。请根据在场人物与日常氛围继续叙述。' },
-      { id: 'amaori-tea-rest', label: '在餐桌旁喝茶休息', description: '休息 25 分钟，恢复至多 6 点精力。',
-        x: 1.5, z: -0.4, minutes: 25, energyDelta: 6, result: '在甘织家餐桌旁喝茶休息了一会儿。', prompt: '你在甘织家餐桌旁喝茶休息了二十五分钟，程序已推进 25 分钟并恢复至多 6 点精力。' },
-      { id: 'amaori-mirror-check', label: '检查今日穿搭与发夹', description: '在玄关镜前整理发型与交叉发夹，不消耗时间或精力。',
-        x: 4, z: -1.4, minutes: 0, energyDelta: 0, result: '在镜前整理了衣领与发夹。', prompt: '你在甘织家镜前检查了穿搭与发夹，未消耗时间或精力。' },
+        x: -3.4, z: -0.8, minutes: 30, energyDelta: -2, moraleDelta: 5, result: '在甘织家客厅沙发上打了半小时游戏。', prompt: '你在甘织家客厅沙发上打了半小时游戏，程序已推进 30 分钟并扣除 2 点精力。请根据在场人物与日常氛围继续叙述。' },
     ],
   },
   {
@@ -710,18 +695,20 @@ const campusInteriorRooms: readonly CampusInterior[] = [
 ];
 
 const existingInteriors = new Map(campusInteriorRooms.map(room => [room.id, room]));
-const floorInteriors: CampusInterior[] = [];
-for (const { plan, floor, room } of homeRooms.values()) {
-  if (existingInteriors.has(room.id)) continue;
+for (const place of homeRooms.values()) {
+  const { plan, floor, room } = place;
   const address = existingInteriors.get(plan.address)!;
-  floorInteriors.push({
+  const interior = existingInteriors.get(room.id) ?? {
     id: room.id, label: plan.name + ' · ' + room.name,
     description: plan.name + ' ' + floor.id + ' 的' + room.name + '。',
     parentLocationId: address.parentLocationId, entrance: address.entrance,
     outdoors: room.finish === 'deck', bounds, spawn, obstacles: [], interactions: [],
-  });
+  };
+  existingInteriors.set(room.id, { ...interior, interactions: [
+    ...interior.interactions, ...(relocatedHomeActivities[room.id] ?? []), ...homeRoomActivities(place),
+  ] });
 }
-export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions([...campusInteriorRooms, ...floorInteriors]);
+export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions([...existingInteriors.values()]);
 
 // Novel destinations share the save, travel and appointment machinery. Their access
 // landmarks are transfer points in the schematic city, not coordinates of the actual venues.

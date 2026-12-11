@@ -7,9 +7,11 @@ const props = defineProps<{
   roomId: string;
   busy: boolean;
   protagonist: ProtagonistId;
+  activities?: { id: string; label: string; minutes: number; disabled: boolean }[];
+  canCook?: boolean;
   people?: { id: string; name: string }[];
 }>();
-const emit = defineEmits<{ close: []; street: []; move: [roomId: string]; exit: [] }>();
+const emit = defineEmits<{ close: []; street: []; move: [roomId: string]; activity: [id: string]; cook: []; exit: [] }>();
 // Authored SVGs ship with the interface, including in the asset-free browser preview.
 const drawings = import.meta.glob<string>('../../integration/home-floor-plan/plans/{wakaba,chihaya,nagasaki,amaori}-*.svg',
   { eager: true, query: '?raw', import: 'default' });
@@ -89,6 +91,13 @@ function roomStyle([x, y, w, h]: number[]) {
         <div class="floor-location">
           <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2></div>
           <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">离开住宅 ↗</button>
+        </div>
+        <div v-if="onCurrentFloor && (activities?.length || canCook)" class="floor-activities">
+          <button v-for="activity in activities" :key="activity.id" type="button" :data-floor-activity="activity.id"
+            :disabled="busy || activity.disabled" @click="emit('activity', activity.id)">
+            {{ activity.label }}<small v-if="activity.minutes">{{ activity.minutes }} 分钟</small>
+          </button>
+          <button v-if="canCook" type="button" data-floor-cook :disabled="busy" @click="emit('cook')">下厨</button>
         </div>
         <p v-if="!onCurrentFloor" class="floor-note">你仍在 {{ current.floor.id }}，点击房间即可前往。</p>
         <div v-if="currentStairs.length > 1" class="floor-flights">

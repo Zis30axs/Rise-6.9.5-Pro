@@ -34,7 +34,7 @@ function explicitlyNamed(input: string, name: string): boolean {
 }
 
 function outingActivity(state: WorldState, characterId: string) {
-  if (characterId === 'bang-mutsumi' && state.interior?.roomId === 'residential-mutsumi'
+  if (characterId === 'bang-mutsumi' && state.interior?.roomId === 'residential-mutsumi-bal'
     && state.interior.activityId === 'wakaba-tend-vines') return 'wakaba-gardening';
   if (characterId !== 'protagonist-sakiko' || !state.protagonists) return;
   const sakiko = personState(state, 'sakiko');

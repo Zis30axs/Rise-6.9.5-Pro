@@ -2,6 +2,7 @@ import { EDOGAWA, isGiftInstrument, changeInstrument, inventoryInstrument, parse
 import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
+import { relocatedHomeActivities, studioPracticeId } from './home-room-activities';
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
@@ -70,7 +71,7 @@ import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { detectIllnessTransition, getIllnessDebuffs } from './illness';
 import { initialLawCareer, parseLawCareerState, quoteLawCase, settleLawCase } from './law-career';
 import { activeProtagonistId, getGameWeek, parseFengjinClinicState, recordFengjinCounseling } from './fengjin-clinic';
-import { settleBassPractice, settleSakikoPiano } from './bass-practice';
+import { settleBassPractice, settleInstrumentPractice } from './bass-practice';
 import { applyLivehouseVisit, parseLivehouseVisit } from './livehouse-visit';
 import { initialNpcProfessions, parseNpcProfessions } from './npc-professions';
 import { initialCourtroom, parseCourtroom, courtAction, courtStoryAction, abandonTrialOnSwitch, deliverCourtRecap, isCourtInSession, acknowledgeCourtTransfers } from './courtroom';
@@ -727,9 +728,13 @@ function parseInteriorPresence(value: unknown, version: '1.3.0' | '1.4.0' | '1.5
   if (!room) return invalid('interior.roomId');
   const coordinates = interiorCoordinates(roomId, item.x, item.z, item.yaw);
   const savedActivityId = item.activityId === null ? null : id(item.activityId, 'interior.activityId');
-  // Old observation had no effects; drop only its active receipt without reinterpreting it as practice.
-  const activityId = roomId === 'toyokawa-house' && savedActivityId === 'toyokawa-piano-observe'
-    ? null : savedActivityId;
+  // Past activities stay in the journal; only clear a receipt that belonged to the old layout.
+  const obsoleteReceipt = savedActivityId && (
+    (roomId === 'toyokawa-house' && savedActivityId === 'toyokawa-piano-observe') ||
+    (homeRoom(roomId)?.plan.address === roomId && Object.entries(relocatedHomeActivities).some(([destination, activities]) =>
+      homeRoom(destination)?.plan.address === roomId && activities.some(activity => activity.id === savedActivityId)))
+  );
+  const activityId = obsoleteReceipt ? null : savedActivityId;
   if (activityId && !getInteriorActivity(room, activityId)) return invalid('interior.activityId');
   if (activityId === 'study-reading' && version !== '1.10.0' && version !== '1.11.0') return invalid('旧版 interior.activityId');
   let lastRest: InteriorPresence['lastRest'] = null;
@@ -2260,7 +2265,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const transitionNote = transition.transitionNote ? ` ${transition.transitionNote}` : '';
       const result = interaction.id === soyoBassPractice.id
         ? settleBassPractice(next, worldAuthority ?? next, equipmentOwner, action.practiceMode ?? 'fingering', playerBefore)
-        : interaction.id === sakikoPianoPractice.id ? settleSakikoPiano(next, worldAuthority ?? next)
+        : interaction.id === sakikoPianoPractice.id || interaction.id === studioPracticeId
+          ? settleInstrumentPractice(next, worldAuthority ?? next, equipmentOwner, interaction)
         : formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result;
       note(next, `${result}${interaction.minutes ? `耗时 ${interaction.minutes} 分钟，${interaction.energyDelta > 0 ? `恢复至多 ${interaction.energyDelta}` : `消耗 ${-interaction.energyDelta}`} 点精力。${balanceNote}${activityChangeNote(playerBefore, next.player)}` : (balanceNote ? ` ${balanceNote}${activityChangeNote(playerBefore, next.player)}` : '未消耗时间或精力。')}${transitionNote}`);
       break;

@@ -141,6 +141,8 @@ it('两种茶歇共用插画，沙发小憩用独立插画，且每次只结算�
     let previousImage: string | null | undefined;
     let previousLine: string | null | undefined;
     for (const [id, minutes] of [['soyo-brew-tea', 20], ['soyo-mother-chat', 25]] as const) {
+      dispatch({ type: 'novel_travel', locationId: id === 'soyo-brew-tea' ? 'soyo-house-kitchen' : 'soyo-house' });
+      await nextTick();
       const before = minute();
       const button = root.querySelector<HTMLButtonElement>(`[data-here-strip] [data-place-activity="${id}"]`)!;
       button.click(); button.click();
@@ -205,7 +207,7 @@ it('妈妈离开客餐厅就移除两处茶歇入口，文字与直接动作也�
   try {
     app.mount(reader); place.mount(catalog);
     for (const root of [reader, catalog]) {
-      expect(root.querySelector('[data-place-activity="soyo-brew-tea"]')).toBeTruthy();
+      expect(root.querySelector('[data-place-activity="soyo-brew-tea"]')).toBeNull();
       expect(root.querySelector('[data-place-activity="soyo-mother-chat"]')).toBeNull();
     }
     model.state = present; await nextTick();
