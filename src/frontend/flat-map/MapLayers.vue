@@ -112,11 +112,12 @@ const palette = computed(() => props.theme === 'day' ? {
     </template>
 
     <path v-for="area in areas" :key="area.id" :data-map-area="area.id" :d="area.boundary"
-          :fill="area.kind === 'school' ? palette.school : palette.park"
+          :fill="(theme === 'dark' ? area.tintDark : area.tint) ?? (area.kind === 'school' ? palette.school : palette.park)"
           :stroke="area.kind === 'school' ? palette.schoolEdge : palette.parkEdge"
           stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
     <template v-if="tokyo">
-      <g v-for="area in areas.filter(a => detail || a.id === 'hoshimigaoka')" :key="area.id" :data-map-area-detail="detail ? area.id : undefined">
+      <g v-for="area in areas.filter(a => detail || a.id === 'hoshimigaoka' || a.tint)" :key="area.id" :data-map-area-detail="detail ? area.id : undefined">
+        <path v-if="area.approach" :d="area.approach" fill="none" :stroke="palette.walk" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
         <path v-if="area.walk" :d="area.walk" fill="none" :stroke="palette.walk" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
         <path v-if="area.surface" :d="area.surface" :fill="palette.walk"/>
         <path v-if="area.garden" :d="area.garden" fill-rule="evenodd" :fill="palette.park" :stroke="palette.parkEdge" stroke-width="0.55" vector-effect="non-scaling-stroke"/>

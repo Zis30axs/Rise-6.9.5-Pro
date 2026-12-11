@@ -1,3 +1,4 @@
+import { schoolRoomById } from '../runtime/high-schools';
 import edogawaBackground from '../../assets/backgrounds/edogawa-music.webp?inline';
 import { homeRoom, type HomeRoom } from '../runtime/home-floor-plan';
 import { housingForInterior, type MajoHousingType } from '../runtime/majo-housing';
@@ -66,6 +67,8 @@ import livehouseBg from '../../assets/backgrounds/livehouse.webp?inline';
 import ktvBg from '../../assets/backgrounds/ktv.webp?inline';
 import mlmOfficeBg from '../../assets/backgrounds/mlm-office.webp?inline';
 import constructionDayBg from '../../assets/backgrounds/construction-day.avif?inline';
+import hanasakigawaGateDay from '../../assets/backgrounds/hanasakigawa-gate-day.webp?inline';
+import haneokaGateDay from '../../assets/backgrounds/haneoka-gate-day.webp?inline';
 import tsukinomoriGateDay from '../../assets/backgrounds/tsukinomori-gate-day.webp?inline';
 import courthouseExteriorDay from '../../assets/backgrounds/courthouse-exterior-day.webp?inline';
 import wakabaHomeExteriorDay from '../../assets/backgrounds/wakaba-home-exterior-day.webp?inline';
@@ -296,6 +299,13 @@ function getHomeArt(place: HomeRoom, hour: number): NovelBackground | undefined 
 
 /** Pure selection from bundled resources. No clock mutation, weather inference or network. */
 export function getNovelBackground(locationId: string, hour: number, scene?: { x: number; z: number } | null): NovelBackground {
+  const schoolRoom = schoolRoomById.get(locationId);
+  if (schoolRoom) {
+    const family = schoolRoom.key==='garden' || schoolRoom.key==='field' ? 'park' : 'classroom';
+    const variants = backgrounds[family], phase = novelBackgroundPhase(hour);
+    const imagePhase = variants[phase] ? phase : 'day';
+    return {id:locationId+'-'+imagePhase,src:variants[imagePhase]!,phase,imagePhase,source:'legacy'};
+  }
   const place = homeRoom(locationId);
   if (place) {
     const art = getHomeArt(place, hour);
@@ -316,8 +326,10 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
     return { id: 'toyokawa-executive-' + (night ? 'night' : 'day'), src: night ? towerNight : towerDay,
       phase, imagePhase: night ? 'night' : 'day', source: 'model-render' };
   }
-  if (locationId === 'tsukinomori-gate') {
-    return { id: 'tsukinomori-gate-day', src: tsukinomoriGateDay,
+  const schoolGateArt: Record<string,string> = { 'hanasakigawa-gate':hanasakigawaGateDay,'haneoka-gate':haneokaGateDay,
+    'tsukinomori-gate':tsukinomoriGateDay,'tsukinomori-campus':tsukinomoriGateDay };
+  if (schoolGateArt[locationId]) {
+    return { id: locationId+'-day', src: schoolGateArt[locationId],
       phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   }
   if (locationId === budokan.id || locationId === budokanHall.id) {

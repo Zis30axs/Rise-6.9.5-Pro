@@ -1,3 +1,4 @@
+import { highSchoolBuildings } from './high-schools';
 import { universityBuildings, universityRoomIndex, roomIds } from './university-campus';
 import catalog from '../../integration/home-floor-plan/catalog.json' with { type: 'json' };
 import { protagonistPersonId, type ProtagonistId } from './dual-protagonists';
@@ -34,6 +35,24 @@ const campusPlans: Plan[] = universityBuildings.map(building => {
       }), doors: [[keys[level * 2], keys[level * 2 + 1]]],
     })), stairs: [['desk', 'seminar']] };
 });
+const highSchoolPlans: Plan[] = highSchoolBuildings.map(b => {
+  const floors = [b.rooms.slice(0,2), b.rooms.slice(2)].filter(rooms => rooms.length);
+  return { id:b.address, name:b.school.name+' · '+b.name, address:b.address, extent:[320,150],
+    floors:floors.map((rooms,i) => {
+      const hall = 'hall-'+(i+1);
+      const key = (r:typeof rooms[number],j:number) => !i && !j ? 'entry' : r.key;
+      const transverse = b.school.id==='haneoka' && i===1;
+      return {id:i ? '2F' : '1F', title:i ? '教学与活动层' : '入口与活动层',
+        rooms:[...rooms.map((r,j)=>({
+          ...r,key:key(r,j),art:'',fallbackArt:'',finish:r.key==='field'||r.key==='garden'?'stone':'wood',private:false,owner:'',
+          rect:transverse ? (rooms.length===1 ? [0,0,240,150] : [0,j*75,240,75])
+            : rooms.length===1 ? [0,0,320,116] : j ? [b.split,0,320-b.split,116] : [0,0,b.split,116],
+        })), { key:hall,id:b.address+'-'+hall,name:i?'楼梯厅':'走廊',detail:'走廊连接每间教室，楼梯底下留着一块活动公告板。',art:'',fallbackArt:'',finish:'stone',private:false,owner:'',
+          rect:transverse ? [240,0,80,150] : [0,116,320,34] }],
+        doors:rooms.map((r,j)=>[hall,key(r,j)]) };
+    }),
+    stairs:b.rooms.length<3 ? [] : [['hall-1','hall-2']] };
+});
 const dorm = catalog.find(p => p.address === 'dorm-room')!;
 const dormExtension = campusPlans.find(p => p.address === dorm.address)!;
 const upperRooms = dormExtension.floors.flatMap(f => f.rooms).slice(1).map((room,i) => ({
@@ -42,7 +61,7 @@ const upperRooms = dormExtension.floors.flatMap(f => f.rooms).slice(1).map((room
 const extendedDorm = { ...dorm, floors: [...dorm.floors, { id:'2F', title:'公共生活层', rooms:upperRooms,
   doors:[['desk','studio'],['desk','seminar']] }], stairs:[['hall','desk']] };
 const residentialIds = new Set(catalog.flatMap(p => p.floors.flatMap(f => f.rooms.map(r => r.id))));
-for (const plan of [...catalog.filter(p => p.address && p !== dorm), extendedDorm, ...campusPlans.filter(p => p !== dormExtension)]) {
+for (const plan of [...catalog.filter(p => p.address && p !== dorm), extendedDorm, ...campusPlans.filter(p => p !== dormExtension), ...highSchoolPlans]) {
   const byKey = new Map<string, string>();
   for (const floor of plan.floors) for (const room of floor.rooms) {
     if (!room.id || room.finish === 'void') continue;

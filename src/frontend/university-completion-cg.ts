@@ -1,3 +1,7 @@
+// Future specialty illustrations are keyed to successful room activities.
+const schoolCgs: Readonly<Partial<Record<string, string>>> = {};
+export const schoolCompletionCg = (interactionId: string) => schoolCgs[interactionId];
+
 import { academicMajors } from '../runtime/academics';
 import type { AcademicGain } from './types';
 import art0 from '../../assets/story-cg/university/computer-science.webp?inline';

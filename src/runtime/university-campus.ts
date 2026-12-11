@@ -1,3 +1,5 @@
+import { schoolActivityEffects } from './high-schools';
+
 /** Entrances on the Tokyo street sheet. Rooms on upper floors use the same street address. */
 type RoomSpec = readonly [name: string, detail: string, activity: string];
 export interface UniversityBuilding {
@@ -111,6 +113,7 @@ export interface CampusActivityEffect {
   moraleDelta?: number; stressDelta?: number; healthDelta?: number; training?: boolean; instrument?: boolean;
 }
 export const campusActivityEffects: Readonly<Record<string, CampusActivityEffect>> = {
+  ...Object.fromEntries(schoolActivityEffects),
   'uni-admin-desk-activity': {"minutes":10,"energyDelta":-1,"moraleDelta":2,"stressDelta":-3},
   'uni-admin-studio-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":3,"stressDelta":-4},
   'uni-admin-seminar-activity': {"minutes":15,"energyDelta":-2,"moraleDelta":2,"stressDelta":-3},

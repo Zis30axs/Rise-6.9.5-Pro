@@ -1,3 +1,4 @@
+import { highSchoolAt, highSchoolPins, highSchoolStopPins, highSchoolStops, highSchoolStreetId } from './high-schools';
 import { universityPins, universityStreetId } from './university-campus';
 import { shopPin } from './edogawa';
 import map from '../frontend/flat-map/data.json';
@@ -13,7 +14,7 @@ export const TRANSIT_STOP_RANGE = 6;
 export const TRANSIT_SEQUENCE_LIMIT = 1_000_000_000;
 
 export interface TransitStop {
-  id: 'campus' | 'home' | 'commercial' | 'city-park' | 'downtown' | 'grand-commercial' | 'takao-mountain' | 'asukayama-park' | 'highland';
+  id: 'campus' | 'home' | 'commercial' | 'city-park' | 'downtown' | 'grand-commercial' | 'takao-mountain' | 'asukayama-park' | 'highland' | 'hanasakigawa-stop' | 'haneoka-stop';
   label: string;
   locationId: string;
   x: number;
@@ -31,6 +32,7 @@ export const transitStops: readonly TransitStop[] = [
   { id: 'grand-commercial', label: '新宿／大型商业区站', locationId: 'grand-commercial', x: -180, z: -150, yaw: 0 },
   { id: highland.id, label: '高原住宅区坡脚站', locationId: highland.id, ...highlandStop, yaw: 0 },
   { id: asukayamaPark.id, label: '王子站·飞鸟山公园口', locationId: asukayamaPark.id, x: asukayamaPark.x, z: asukayamaPark.z, yaw: 0 },
+  ...highSchoolStops.map(s=>({id:s.id,label:s.name,locationId:s.id,x:s.x,z:s.z,yaw:0})),
   { id: 'takao-mountain', label: '高尾山风景区站', locationId: 'takao-mountain', x: 0, z: -175, yaw: 0 },
 ];
 
@@ -48,6 +50,8 @@ const cityRoutes = [
   { stopId: 'grand-commercial', minutes: 20, fare: 220 },
   { stopId: highland.id, minutes: 24, fare: 220 },
   { stopId: asukayamaPark.id, minutes: 28, fare: 220 },
+  { stopId:'hanasakigawa-stop',minutes:8,fare:170 },
+  { stopId:'haneoka-stop',minutes:14,fare:190 },
   { stopId: 'takao-mountain', minutes: 25, fare: 260 },
 ] as const;
 
@@ -70,6 +74,7 @@ const crossTownBus = [
   ['home', 'downtown', 10, 180],
   ['downtown', 'commercial', 12, 180],
   ['commercial', 'city-park', 15, 200],
+  ['commercial','hanasakigawa-stop',9,170], ['haneoka-stop','city-park',10,180], ['commercial','haneoka-stop',8,170],
   ['city-park', 'asukayama-park', 13, 190],
   ['asukayama-park', 'highland', 14, 200],
   ['grand-commercial', 'takao-mountain', 18, 230],
@@ -91,16 +96,18 @@ export function getTransitRoutes(stopId: string, vehicleId: TransitVehicleId = '
 }
 
 /** Catchment is for walking to the stop, not for boarding from a landmark. */
-const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins].map(p => [p.id, p]));
+const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins].map(p => [p.id, p]));
 export function busMapDistance(a: string, b: string): number {
-  const from = tokyoBusPins.get(universityStreetId(a)), to = tokyoBusPins.get(universityStreetId(b));
+  const from = tokyoBusPins.get(highSchoolStreetId(universityStreetId(a))), to = tokyoBusPins.get(highSchoolStreetId(universityStreetId(b)));
   return from && to ? Math.hypot(from.x - to.x, from.y - to.y) : Infinity;
 }
 export function nearbyTokyoBusStop(locationId: string): TransitStop | undefined {
   const exact = transitStops.find(stop => stop.locationId === locationId);
   if (exact) return exact;
+  const school = highSchoolAt(locationId);
+  if (school) return transitStops.find(stop=>stop.locationId===school.bus);
   if (tokyoBusPins.get(universityStreetId(locationId))?.group === '校园与南门') return transitStops[0];
-  return transitStops.filter(stop => stop.id !== 'takao-mountain' && busMapDistance(locationId, stop.locationId) <= 90)
+  return transitStops.filter(stop => stop.id !== 'takao-mountain' && !highSchoolStops.some(s=>s.id===stop.id) && busMapDistance(locationId, stop.locationId) <= 90)
     .sort((a,b) => busMapDistance(locationId,a.locationId) - busMapDistance(locationId,b.locationId))[0];
 }
 

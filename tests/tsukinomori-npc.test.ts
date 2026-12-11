@@ -23,7 +23,8 @@ describe('月之森学生立绘', () => {
 
   it('校门使用独立场景，三张图分别固定，搭话状态经存档往返仍有效', () => {
     const base = createInitialState();
-    const outside = { ...base, locationId: 'city-park', scene: null, interior: null };
+    const outside = reduceState(base, { type:'novel_travel', locationId:'city-park', mode:'walk' });
+    outside.clock = { day:1,hour:17,minute:20 };
     const atGate = reduceState(outside, { type: 'enter_interior', roomId: TSUKINOMORI_GATE_ID });
     const people = getInteriorPeople(TSUKINOMORI_GATE_ID, [], atGate.clock);
     expect(new Set(people.map(p => p.portraitId))).toEqual(new Set(tsukinomoriPortraitIds));

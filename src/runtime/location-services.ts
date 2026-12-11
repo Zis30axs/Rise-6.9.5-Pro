@@ -1,3 +1,4 @@
+import { highSchoolAt, highSchoolHours, schoolRoomById } from './high-schools';
 import { EDOGAWA, shopHours, shopDescription } from './edogawa';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
@@ -130,7 +131,15 @@ export function getCourtClosureReason(clock: WorldState['clock']): string | null
 }
 
 export function getLocationStatus(locationId: string, clock: WorldState['clock']): LocationStatus | null {
-  const venue = venues.find(item => item.locationId === cafeServiceLocation(locationId));
+  const schoolHours = highSchoolHours(locationId);
+  const formatHour = (m: number) => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+  const schoolRoom = schoolRoomById.get(locationId);
+  const school = highSchoolAt(locationId);
+  const venue: Venue | undefined = schoolHours && school ? {
+    locationId, label:schoolRoom?.name ?? school.name, description:schoolRoom?.detail ?? school.detail,
+    hoursLabel:'平日 '+schoolHours.map(formatHour).join('–'), opens:schoolHours[0],closes:schoolHours[1],
+    outdoor:!schoolRoom || schoolRoom.key==='field' || schoolRoom.key==='garden', workdaysOnly:true,
+  } : venues.find(item => item.locationId === cafeServiceLocation(locationId));
   if (!venue) return null;
   // The world keeps one clock; only venue opening hours use California's local time.
   const local = isCaliforniaLocalLocation(locationId) ? californiaLocalClock(clock) : clock;
@@ -159,7 +168,7 @@ export function getLocationStatus(locationId: string, clock: WorldState['clock']
 const timedTravelLocations = new Set(venues.filter(venue => venue.timedEntry).map(venue => venue.locationId));
 
 export function isTimedTravelDestination(locationId: string): boolean {
-  return timedTravelLocations.has(locationId);
+  return timedTravelLocations.has(locationId) || locationId === 'tsukinomori-campus';
 }
 
 /** Check only opted-in destinations at the actual arrival time. */

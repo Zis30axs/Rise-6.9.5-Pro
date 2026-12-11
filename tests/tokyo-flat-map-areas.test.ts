@@ -18,7 +18,9 @@ it('joins the existing pedestrian approach at the Tokyo bridge and uses separate
   expect(gate.kind).toBe('place');
   expect(school.kind).toBe('sight');
   expect(tsukinomoriFootpath[0]).toEqual([gate.x, gate.y]);
-  expect(tsukinomoriFootpath.at(-1)).toEqual([school.x, school.y]);
+  const riverside = pins.find(p => p.id==='city-park')!;
+  expect(tsukinomoriFootpath.at(-1)).toEqual([riverside.x,riverside.y]);
+  expect([school.x,school.y]).not.toEqual([gate.x,gate.y]);
   const entrance = pins.find(p => p.id === 'asukayama-park')!;
   const fountain = pins.find(p => p.id === 'asukayama')!;
   expect([entrance.x, entrance.y]).not.toEqual([fountain.x, fountain.y]);
@@ -34,7 +36,7 @@ it('keeps campus overview readable but preserves selected, current and filtered 
   }
   expect(showCampusPin('library', 2.8, false, '', '')).toBe(true);
   expect(tokyoAreaLabels.find(l => l.text === '星见丘大学')?.minScale).toBeUndefined();
-  expect(tokyoAreaLabels.find(l => l.text === '玫瑰庭院')?.minScale).toBeGreaterThan(3);
+  expect(tokyoAreaLabels.find(l => l.text === '园艺庭院')?.minScale).toBeGreaterThan(3);
 });
 
 it('renders Tokyo area outlines in both themes and adds detail only when requested', () => {
@@ -43,10 +45,10 @@ it('renders Tokyo area outlines in both themes and adds detail only when request
     const app = createApp({render: () => h('svg', [h(MapLayers, { sheet: sheets.tokyo, theme, detail, streets: detail })])});
     app.mount(el);
     try {
-      expect(el.querySelectorAll('[data-map-area]')).toHaveLength(4);
-      expect(el.querySelectorAll('[data-map-area-detail]')).toHaveLength(detail ? 4 : 0);
+      expect(el.querySelectorAll('[data-map-area]')).toHaveLength(6);
+      expect(el.querySelectorAll('[data-map-area-detail]')).toHaveLength(detail ? 6 : 0);
       expect(!!el.querySelector('[data-map-campus-footpath]')).toBe(detail);
-      expect(el.querySelector('[data-map-area="tsukinomori"]')?.getAttribute('fill')).toBe(theme === 'day' ? '#cee4d4' : '#254c43');
+      expect(el.querySelector('[data-map-area="tsukinomori"]')?.getAttribute('fill')).toBe(theme === 'day' ? '#dbc5ae' : '#5b454a');
     } finally {
       app.unmount();
     }

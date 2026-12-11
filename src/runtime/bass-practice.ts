@@ -48,10 +48,10 @@ export function settleBassPractice(state: WorldState, authority: WorldState, own
   return result + `基础乐理 +${points}，累计 ${subject.points} 点。`;
 }
 
-export function settleInstrumentPractice(state: WorldState, authority: WorldState, owner: ProtagonistId, activity: InteriorInteraction): string {
+export function settleInstrumentPractice(state: WorldState, authority: WorldState, owner: ProtagonistId, activity: InteriorInteraction, efficiency = 1): string {
   const skillBefore = state.livehouseVisit?.skill[owner] ?? 0;
   const rate = advisorModifierMultiplier(authority, owner, 'practice_skill_rate');
-  const gain = instrumentPracticeGain(skillBefore, activity.minutes, false, rate);
+  const gain = instrumentPracticeGain(skillBefore, activity.minutes, false, rate * efficiency);
   applyLivehouseVisit(state, { type: 'practice', owner, skillBefore, gain, partners: [] });
   return `${activity.result}乐器熟练度 +${gain}，累计 ${skillBefore + gain}。`;
 }

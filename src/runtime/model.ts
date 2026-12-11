@@ -3,6 +3,7 @@ import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReadi
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
 import { normalizeTurnSummary } from './turn-summary';
 import { furnishingRooms, relocatedHomeActivities, studioPracticeId, isHygieneInteraction } from './home-room-activities';
+import { highSchoolAt, highSchoolStudy, schoolRoomById, schoolCorridors, schoolIsOpen } from './high-schools';
 import { SOYO_HOME, SOYO_FOYER, homeRoom, homeFloorRoute, isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { hereResidentialDoor, isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
@@ -282,11 +283,14 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       quote.blockedReason = homeRoom(locationId)?.room.name.includes('卧') ? '这里是私人卧室。' : '无法经过私人空间。';
       return { next, quote };
     }
+    if ((schoolRoomById.has(locationId) || schoolCorridors.has(locationId)) && !schoolIsOpen(locationId, next.clock, homeRoom(fromRoom)?.floor === homeRoom(locationId)?.floor ? 1 : 2)) {
+      return {next,quote:{...quote,blockedReason:'该教室现在未开放。'}};
+    }
     const room = getCampusInterior(locationId)!;
     next.locationId = room.id;
     next.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
     if (next.scene) next.scene.encounterId = null;
-    if (universityRoomIndex.has(locationId)) {
+    if (universityRoomIndex.has(locationId) || schoolRoomById.has(locationId) || schoolCorridors.has(locationId)) {
       quote.minutes = homeRoom(fromRoom)?.floor === homeRoom(locationId)?.floor ? 1 : 2;
       advance(next, quote.minutes);
       quote.foodEnergyCost = departure.foodEnergy - next.player.foodEnergy;
@@ -384,7 +388,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     // Stop-to-stop service stays on corridors. Start/end away from a stop on foot.
     const circleOnFoot = (from === 'grand-commercial' && target === 'circle')
       || (from === 'circle' && target === 'grand-commercial');
-    const shortWalk = (universityRoomIndex.has(locationId) && originStop?.id === targetStop?.id) || busMapDistance(origin,locationId) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
+    const shortWalk = (!!highSchoolAt(origin) && highSchoolAt(origin) === highSchoolAt(locationId)) || (universityRoomIndex.has(locationId) && originStop?.id === targetStop?.id) || busMapDistance(origin,locationId) <= 38 && target !== 'takao-mountain' && from !== 'takao-mountain';
     const vehicle = transitVehicles.find(item => item.id === vehicleId)!;
     let lastWalkOrigin = origin;
     if (!circleOnFoot && !shortWalk && originStop && targetStop) {
@@ -1508,7 +1512,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       }
       case 'use': next = reduceLegacyState(next, { type: 'use_item', itemId: action.itemId }, worldAuthority, ownerOverride); break;
       case 'interact':
-        if (studyEfficiency(next) === STUDY_EFFICIENCY_MIN && (isCampusStudyActivity(action.interactionId) || courseAction(action.interactionId) || isStudyInteraction(action.interactionId) || action.interactionId === soyoBassPractice.id && action.practiceMode === 'score')) throw new Error(STUDY_EXHAUSTED);
+        if (studyEfficiency(next) === STUDY_EFFICIENCY_MIN && (highSchoolStudy(action.interactionId) || isCampusStudyActivity(action.interactionId) || courseAction(action.interactionId) || isStudyInteraction(action.interactionId) || action.interactionId === soyoBassPractice.id && action.practiceMode === 'score')) throw new Error(STUDY_EXHAUSTED);
         if (action.interactionId === 'dorm-rest' || isStudyInteraction(action.interactionId)) throw new Error('休息或学习请使用包含明确分钟数的剧情行动。');
         next = reduceLegacyState(next, { type: 'novel_approach', interactionId: action.interactionId });
         next = reduceLegacyState(next, { ...action, type: 'interior_interact' }, worldAuthority, ownerOverride);
@@ -2226,6 +2230,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (room.privateHome && hereResidentialDoor(next)?.id !== room.id) {
         throw new Error('请先到这处住宅的门口。');
       }
+      if (!schoolIsOpen(room.id,next.clock)) throw new Error('这处学校设施现在未开放。');
       if (room.id === GYM_ID) {
         const status = getLocationStatus(GYM_ID, next.clock);
         if (!status?.isOpen) throw new Error(`健身房已关闭，开放时间 ${status?.hoursLabel ?? '未设定'}。`);
@@ -2288,6 +2293,11 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         if (!venue.isOpen || (venue.minutesUntilClose !== null && interaction.minutes > venue.minutesUntilClose)) throw new Error('这项活动无法在咖啡馆打烊前完成。');
       }
       if (Math.hypot(next.interior.x - interaction.x, next.interior.z - interaction.z) > INTERIOR_INTERACTION_RANGE) throw new Error('请先走到对应设施附近再交互。');
+      if (!schoolIsOpen(room.id,next.clock,interaction.minutes)) throw new Error('学校设施即将关闭或已关闭，无法完成这项活动。');
+      const schoolMusic = highSchoolStudy(interaction.id) && !isCampusStudyActivity(interaction.id);
+      if (schoolMusic && (!next.academics || studyEfficiency(next) === STUDY_EFFICIENCY_MIN))
+        throw new Error(next.academics ? STUDY_EXHAUSTED : '请先选择专业，再开始练习。');
+      const musicEfficiency = schoolMusic ? quoteStudyEfficiency(next,interaction.minutes) : null;
       if (isCampusStudyActivity(interaction.id) && !next.academics) throw new Error('请先选择专业，再开始学习。');
       const practice = independentStudySubject(next,interaction.id);
       if (practice || courseAction(interaction.id)) {
@@ -2325,6 +2335,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       if (interaction.healthDelta) next.player.health = Math.max(0, Math.min(100, next.player.health + interaction.healthDelta));
       if (interaction.stressDelta) next.player.stress = Math.max(0, Math.min(100, next.player.stress + interaction.stressDelta));
       if (interaction.moraleDelta) next.player.morale = Math.max(0, Math.min(100, next.player.morale + interaction.moraleDelta));
+      if (musicEfficiency && next.academics) recordStudyEfficiency(next.academics,musicEfficiency);
       const campusEffect = campusActivityEffects[interaction.id];
       let campusTrainingNote = '';
       if (campusEffect?.training) {
@@ -2349,7 +2360,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const result = interaction.id === soyoBassPractice.id
         ? settleBassPractice(next, worldAuthority ?? next, equipmentOwner, action.practiceMode ?? 'fingering', playerBefore)
         : interaction.id === sakikoPianoPractice.id || interaction.id === studioPracticeId || campusEffect?.instrument
-          ? settleInstrumentPractice(next, worldAuthority ?? next, equipmentOwner, interaction)
+          ? settleInstrumentPractice(next, worldAuthority ?? next, equipmentOwner, interaction, musicEfficiency ? musicEfficiency.weight / (interaction.minutes*100) : 1)
         : formalLivehouse ? livehouseReceipt(worldAuthority ? { ...next, protagonists: worldAuthority.protagonists } : next, action) : interaction.result + campusTrainingNote;
       note(next, `${result}${interaction.minutes ? `耗时 ${interaction.minutes} 分钟，${interaction.energyDelta > 0 ? `恢复至多 ${interaction.energyDelta}` : `消耗 ${-interaction.energyDelta}`} 点精力。${balanceNote}${activityChangeNote(playerBefore, next.player)}` : (balanceNote ? ` ${balanceNote}${activityChangeNote(playerBefore, next.player)}` : '未消耗时间或精力。')}${transitionNote}`);
       break;

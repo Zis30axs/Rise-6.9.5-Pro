@@ -1,5 +1,7 @@
 import schoolLore from '../worldbook/hoshimigaoka-university.json' with { type: 'json' };
 import { campusRoutine } from './university-routines';
+import highSchoolLore from '../worldbook/high-schools.json' with { type: 'json' };
+import { highSchoolRoutine } from './high-school-routines';
 import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
 import { EDOGAWA, TAE, shopIsOpen } from './edogawa';
 import lore from '../worldbook/majo-residents.json' with { type: 'json' };
@@ -12,40 +14,48 @@ import { housingForPerson, residentOutfit } from './majo-housing';
 import { cafeVisitForPerson, isMargoCafeOpen, MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import { CIRCLE_CAFE_ROOM_ID, CIRCLE_CLOSES, CIRCLE_OPENS, CIRCLE_STAFF_ID } from './circle-venue';
 
-function mapWorldbookResidents(entries: typeof lore.entries) {
-  return entries.filter(entry => entry.extensions.personId).map(entry => {
-    const profession = entry.extensions as typeof entry.extensions & {
-      campusYear?: number; campusClub?: string; teaches?: string; campusRole?: string;
-      majorId?: string | null; careerId?: string | null; qualification?: string | null;
-    };
-    const aliases = entry.extensions.personId === 'majo-meruru'
+interface ResidentBookEntry {
+  name: string; keys: string[]; content: string;
+  extensions?: {
+    personId?: string; publicProfile?: string; anchor?: string; home?: string;
+    campusYear?: number; campusClub?: string; teaches?: string; campusRole?: string;
+    majorId?: string | null; careerId?: string | null; qualification?: string | null;
+  };
+}
+
+function mapWorldbookResidents(entries: readonly ResidentBookEntry[]) {
+  return entries.flatMap(entry => {
+    const profession = entry.extensions;
+    if (!profession?.personId || !profession.anchor || !profession.home || !profession.publicProfile) return [];
+    const aliases = profession.personId === 'majo-meruru'
       ? ['冰上梅露露', '梅露露', '\u6c37\u4e0a\u30e1\u30eb\u30eb', '\u30e1\u30eb\u30eb', 'Meruru']
       : entry.keys;
-    return {
-      id: entry.extensions.personId!, name: entry.name, aliases,
-      profile: entry.content, publicProfile: entry.extensions.publicProfile!,
-      anchor: entry.extensions.anchor!, home: entry.extensions.home!,
+    return [{
+      id: profession.personId, name: entry.name, aliases,
+      profile: entry.content, publicProfile: profession.publicProfile,
+      anchor: profession.anchor, home: profession.home,
       /** Every NPC has a professional slot; null is an actual undecided choice. */
       majorId: profession.majorId ?? null,
       campusYear: profession.campusYear ?? 0, campusClub: profession.campusClub ?? '',
       teaches: profession.teaches ?? '', campusRole: profession.campusRole ?? (profession.campusYear ? '大学生' : ''),
       careerId: profession.careerId ?? null,
       qualification: profession.qualification ?? null,
-    };
+    }];
   });
 }
 
 /** Person IDs outlive phone ownership and playable-character assignments. */
 export const residentCast = mapWorldbookResidents(lore.entries);
-export const watanareResidentCast = mapWorldbookResidents(watanareLore.entries as typeof lore.entries);
+export const watanareResidentCast = mapWorldbookResidents(watanareLore.entries);
 /** MyGO!!!!! and Ave Mujica members registered on the existing canon worldbook. Soyo and Sakiko stay protagonists. */
-export const bangResidentCast = mapWorldbookResidents(bandLore.entries.filter(entry => entry.extensions?.personId?.startsWith('bang-')) as typeof lore.entries);
-export const bangFamilyCast = mapWorldbookResidents(bandLore.entries.filter(entry => entry.extensions?.personId && !entry.extensions.personId.startsWith('bang-')) as typeof lore.entries);
-export const circleStaffCast = mapWorldbookResidents(circleLore.entries.filter(entry => entry.extensions?.personId) as typeof lore.entries);
-const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries.filter(entry => entry.extensions.home) as typeof lore.entries);
+export const bangResidentCast = mapWorldbookResidents(bandLore.entries.filter(entry => entry.extensions?.personId?.startsWith('bang-')));
+export const bangFamilyCast = mapWorldbookResidents(bandLore.entries.filter(entry => entry.extensions?.personId && !entry.extensions.personId.startsWith('bang-')));
+export const circleStaffCast = mapWorldbookResidents(circleLore.entries);
+const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries);
 export const toyokawaMizuhoCast = toyokawaResidents.filter(person => person.id === 'toyokawa-mizuho');
-const clinicResidents = mapWorldbookResidents(clinicLore.entries as typeof lore.entries);
-export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries.filter(e => e.extensions.personId) as unknown as typeof lore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries.filter(e => e.extensions.personId) as typeof lore.entries), ...clinicResidents]);
+const clinicResidents = mapWorldbookResidents(clinicLore.entries);
+const highSchoolResidents = mapWorldbookResidents(highSchoolLore.entries);
+export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents]);
 
 export const MAJO_GROUP_ID = 'majo-circle';
 export const MAJO_GROUP_NAME = '大家的日常';
@@ -154,7 +164,7 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
   ],
   'watanare-satsuki': [{ from: 16 * 60 + 30, until: 19 * 60, anchorId: 'library-west', activity: '抱着刚刚借出的参考书从图书馆前庭走出来' }],
   'watanare-kaho': [{ from: 16 * 60 + 30, until: 19 * 60, anchorId: 'home-lane', activity: '傍晚在杂司谷住宅区小道轻快地散步顺便放松肩膀' }],
-  'watanare-haruna': [{ from: 16 * 60 + 30, until: 18 * 60 + 30, anchorId: 'sports-east', activity: '和同好结束轻度活动，站在运动场边沿聊着回家路' }],
+  'watanare-haruna': [{ from: 18 * 60 + 15, until: 19 * 60 + 15, anchorId: 'home-lane', activity: '背着球拍包沿杂司谷的住宅小路回家' }],
   'watanare-miyoko': [{ from: 16 * 60, until: 18 * 60 + 30, anchorId: 'convenience-west', activity: '拎着便利店购物袋在街口看今晚采购清单' }],
   'watanare-hiroki': [{ from: 16 * 60, until: 18 * 60, anchorId: 'park-east', activity: '在口袋公园一边绕圈跑步一边留意时间' }],
   'watanare-kippei': [
@@ -204,7 +214,7 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
     { from: 16 * 60 + 30, until: 19 * 60 + 30, anchorId: 'commercial-plaza', activity: '在池袋商业广场门口挑选乐队穿搭与发饰' },
   ],
   'bang-taki': [{ from: 14 * 60, until: 16 * 60, anchorId: 'bus-west', activity: '去 Live House 上班前在高田接驳站候车，顺手整理鼓棒与歌单' }],
-  'bang-rana': [{ from: 16 * 60, until: 19 * 60, anchorId: 'park-west', activity: '晃悠到口袋公园长椅边和野猫打招呼，顺便找抹茶甜点' }],
+  'bang-rana': [{ from: 17 * 60 + 20, until: 19 * 60, anchorId: 'park-west', activity: '晃悠到口袋公园长椅边和野猫打招呼，顺便找抹茶甜点' }],
   'bang-mutsumi': [{ from: 15 * 60, until: 18 * 60 + 30, anchorId: 'city-park-bank', activity: '安静站在神田川沿岸绿荫下看着水面发会儿呆' }],
   'bang-uika': [
     { from: 13 * 60, until: 15 * 60 + 30, anchorId: 'commercial-plaza', activity: '趁行程空档戴着帽子在池袋街区稍作买物' },
@@ -316,7 +326,9 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   };
   const campus = campusRoutine(person,clock,savedMajor);
   if (campus) return { ...campus, anchorId: null, available: true, housing: housing?.id ?? null, district: 'campus', outfit: residentOutfit(id) };
-  if (id.startsWith('uni-') || id === TAE) return { anchorId: null, locationId: person.home,
+  const highSchool = !person.campusYear && !savedMajor ? highSchoolRoutine(id, clock) : null;
+  if (highSchool) return { ...highSchool, available: true, housing: housing?.id ?? null, district: 'campus', outfit: highSchool.outfit ?? residentOutfit(id) };
+  if (id.startsWith('uni-') || id.startsWith('hs-') || id === TAE) return { anchorId: null, locationId: person.home,
     activity: '处理私人事务', available: false, housing: null, district: null, outfit: residentOutfit(id) };
   const cafeVisit = cafeVisitForPerson(id, clock);
   if (id === MARGO_CAFE_OWNER_ID || cafeVisit) {

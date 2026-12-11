@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { highSchoolStudy } from '../runtime/high-schools';
+import { STUDY_EXHAUSTED, STUDY_EFFICIENCY_MIN, studyEfficiency } from '../runtime/study-efficiency';
 import { computed } from 'vue';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
 import { PRO200_RESELL_SERVICE_ID } from '../runtime/california';
@@ -37,6 +39,10 @@ const kitchen = computed(() => kitchenAt(props.model.state));
 const atStationery = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
 const atBookshop = computed(() => !!bookReadingVenueAt(props.model.state));
 const activityBlockedReason = (id: string): string | null => {
+  if (highSchoolStudy(id)) {
+    if (!props.model.state.academics) return '请先选择专业';
+    if (studyEfficiency(props.model.state) === STUDY_EFFICIENCY_MIN) return STUDY_EXHAUSTED;
+  }
   const course = campusCourseQuote(props.model.state,id);
   if (course) return course.reason;
   if (id === 'livehouse-booking' || id === 'livehouse-create-band') {

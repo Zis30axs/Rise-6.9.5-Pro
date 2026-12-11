@@ -1,3 +1,4 @@
+import { highSchools, highSchoolPins, highSchoolStopPins, highSchoolStreetId, highSchoolWalk, schoolStreetLeg } from '../../runtime/high-schools';
 import { universityWalk } from '../../runtime/university-walks';
 import { universityPins, universityStreetId } from '../../runtime/university-campus';
 import { shopPin } from '../../runtime/edogawa';
@@ -34,6 +35,7 @@ const baseSheets = data as unknown as Record<Region, MapSheet>;
 // These are map-only anchors; place IDs, world coordinates, and travel costs are unchanged.
 const tokyoPinAnchors: Readonly<Record<string, readonly [number, number]>> = {
   'tsukinomori-gate': tokyoCampusExterior,
+  tsukinomori: [203,-125],
   'city-park': kandaRiversideEntrance,
   'asukayama-park': asukayamaWestEntrance,
 };
@@ -47,7 +49,7 @@ export const sheets: Record<Region, MapSheet> = {
         const anchor = tokyoPinAnchors[pin.id];
         return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
       }),
-      ...budokanPins, shopPin, ...universityPins,
+      ...budokanPins, shopPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins,
     ],
   },
 };
@@ -60,7 +62,7 @@ for (const region of regions) {
     if (pin.kind === 'place') position.set(pin.id, { region, pin });
   }
 }
-export const positionOf = (id: string) => position.get(universityStreetId(id));
+export const positionOf = (id: string) => position.get(highSchoolStreetId(universityStreetId(id)));
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 export const CAT_COLORS: Record<string, string> = {
@@ -138,13 +140,20 @@ export function labels(
 }
 
 export function solveRoutePath(region: Region, fromId: string, toId: string): number[][] {
-  const campus = region === 'tokyo' && universityWalk(fromId,toId);
+  const campus = region === 'tokyo' && (highSchoolWalk(fromId,toId) ?? universityWalk(fromId,toId));
   if (campus) return campus;
   if (region === 'tokyo' && fromId !== 'gate' && toId !== 'gate') {
     const leaving = universityWalk(fromId,'gate'), entering = universityWalk('gate',toId);
     if (leaving || entering) {
       const streets = solveRoutePath(region,leaving ? 'gate' : fromId,entering ? 'gate' : toId);
       return streets.length ? [...(leaving?.slice(0,-1) ?? []),...streets,...(entering?.slice(1) ?? [])] : [];
+    }
+  }
+  if (region === 'tokyo') {
+    const from = schoolStreetLeg(fromId), to = schoolStreetLeg(toId);
+    if (from || to) {
+      const mid = solveRoutePath(region,from?.gate ?? fromId,to?.gate ?? toId);
+      return mid.length ? [...(from?.points.slice(1).reverse() ?? []),...mid,...(to?.points.slice(1) ?? [])] : [];
     }
   }
   const sheet = sheets[region];
@@ -168,7 +177,8 @@ export function solveRoutePath(region: Region, fromId: string, toId: string): nu
       }
       return b;
     };
-    const s = nearest(fp.x, fp.y), e = nearest(tp.x, tp.y);
+    const anchor = (p: Pin) => highSchools.find(s=>s.id+'-gate'===p.id)?.street ?? [p.x,p.y] as const;
+    const s = nearest(...anchor(fp)), e = nearest(...anchor(tp));
     const dist = new Float64Array(nodes.length).fill(Infinity);
     const prev = new Int32Array(nodes.length).fill(-1);
     const vis = new Uint8Array(nodes.length);

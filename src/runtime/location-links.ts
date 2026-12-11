@@ -1,3 +1,4 @@
+import { highSchools } from './high-schools';
 import { universityBuildings, universityRoomIndex, universityPlazas } from './university-campus';
 import { canVisitHomeRoom, homeRoom, homeFloorNeighbors, isHiddenHomeRoom } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
@@ -16,6 +17,7 @@ export interface AdjacentLocation {
 
 /** Undirected connections between the existing reachable outdoor landmarks. */
 const outdoorLinks: readonly (readonly [string, string])[] = [
+  ...highSchools.map(s=>[s.anchor,s.bus] as const),
   ...universityPlazas.map(b => [b.parent, b.y < -40 ? 'teaching' : 'promenade'] as const),
   ...universityPlazas.flatMap(b => universityBuildings.filter(other => other !== b && Math.hypot(b.x-other.x,b.y-other.y) <= 38)
     .map(other => [b.parent, other.parent] as const)),
@@ -55,6 +57,7 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
       return result;
     }
     add(room.parentLocationId, 'exit');
+    if (room.id === 'tsukinomori-gate') add('tsukinomori-campus','nearby');
     if (hanedaWalkLeg(room.id, 'haneda-airport')) add('haneda-airport', 'nearby');
     // These doors connect two rooms in a single building.
     for (const [front, back] of [['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio']]) {

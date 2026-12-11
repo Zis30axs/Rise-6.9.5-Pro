@@ -2,6 +2,8 @@ import { EDOGAWA, TAE } from './edogawa';
 import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence, WorldState } from '../frontend/types';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
 import { universityRoomIndex, universityPlazas } from './university-campus';
+import { highSchoolAt, schoolGates, schoolRoomById } from './high-schools';
+import { schoolResidentIdentity, tsukinomoriGateStudentsPresent } from './high-school-routines';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { housingForInterior, housingForPerson, residentOutfit } from './majo-housing';
 import { PROTAGONIST_PERSON_IDS } from './dual-protagonists';
@@ -80,10 +82,13 @@ export interface ScenePerson {
   contactId: string | null;
   isMain: boolean;
 }
-export interface ScenePersonAnchor { id: string; locationId: string; x: number; z: number; schoolWeighted: boolean }
+export interface ScenePersonAnchor { id: string; locationId: string; x: number; z: number; schoolWeighted: boolean; residentOnly?: true }
 
 /** Fixed accessible meeting points keep the same people across rendering, saving and generation. */
 export const scenePersonAnchors: readonly ScenePersonAnchor[] = [
+  ...schoolGates.map(gate => ({
+    id: gate.id, locationId: gate.id, x: gate.x, z: gate.z, schoolWeighted: true, residentOnly: true as const,
+  })),
   { id: 'avenue-west', locationId: 'promenade', x: -2, z: 15, schoolWeighted: true },
   { id: 'avenue-east', locationId: 'promenade', x: 2, z: 20, schoolWeighted: true },
   { id: 'library-west', locationId: 'library', x: -3, z: -10, schoolWeighted: true },
@@ -225,6 +230,18 @@ export const hiddenProtagonistPersons = (state: { protagonists?: { accounts?: { 
 };
 /** Static identity/position authority for stored encounters; never a live population. */
 export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
+  const schoolRoom = schoolRoomById.get(roomId);
+  if (schoolRoom) return allResidentCast.flatMap((resident, i) => {
+    const role = schoolResidentIdentity(resident.id);
+    if (!role || role.school !== schoolRoom.building.school.id) return [];
+    const npcType = role.student && role.school === 'tsukinomori' ? TSUKINOMORI_STUDENT_TYPE : undefined;
+    return [{
+      id: resident.id, name: resident.name, candidateName: resident.name, locationId: roomId,
+      identity: role.role, tags: [schoolRoom.building.school.name, role.role], description: resident.publicProfile,
+      x: (i % 5 - 2) * 1.1, z: 0.8 + (i % 3) * 1.1, color: 0x798ca5,
+      ...(npcType ? { npcType } : {}), portraitId: characterForPerson(resident.id, npcType), contactId: null, isMain: false,
+    }];
+  });
   if (universityRoomIndex.has(roomId)) return allResidentCast.filter(r => r.campusRole).map((r,i) => ({
     id:r.id, name:r.name, candidateName:r.name, locationId:roomId, identity:r.campusRole,
     tags:[r.campusRole,r.campusClub].filter(Boolean), description:r.publicProfile,
@@ -320,13 +337,16 @@ export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
 export function getInteriorPeople(roomId: string, contacts: readonly CharacterContact[] = [], clock?: { hour: number; minute: number; day?: number }, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions']): ScenePerson[] {
   if (!clock) return [];
   if (roomId === 'court-hearing') return getInteriorPeopleForValidation(roomId);
+  if (roomId === TSUKINOMORI_GATE_ID && !tsukinomoriGateStudentsPresent(clock)) return [];
   return getInteriorPeopleForValidation(roomId).flatMap(person => {
     if (hiddenPersonIds.includes(person.id)) return [];
     const gateStudent = roomId === TSUKINOMORI_GATE_ID && person.npcType === TSUKINOMORI_STUDENT_TYPE;
     const presence = gateStudent ? null : residentPresence(person.id, clock, professions?.people[person.id]?.majorId);
     if (!gateStudent && (!presence?.available || presence.locationId !== roomId)) return [];
     const contact = contacts.find(contact => contact.sourcePersonId === person.id || contact.id === person.id);
-    return [{ ...person, locationId: roomId, description: presence ? `${person.description}${presence.activity}。` : person.description, ...(contact ? { name: contact.name, description: contact.summary, portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : {}) }];
+    const summary = contact?.summary ?? person.description;
+    const description = presence && (!contact || schoolRoomById.has(roomId)) ? `${summary}${presence.activity}。` : summary;
+    return [{ ...person, locationId: roomId, description, ...(contact ? { name: contact.name, portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : {}) }];
   });
 }
 
@@ -385,7 +405,7 @@ export function residentEncounterPerson(
 export function getScenePeople(scene: ScenePresence, contacts: readonly CharacterContact[] = [], clock?: {hour: number; minute: number; day?: number}, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions']): ScenePerson[] {
   const hidden = new Set(hiddenPersonIds);
   const names = new Set<string>();
-  const people = scenePersonAnchors.map(anchor => {
+  const people = scenePersonAnchors.filter(anchor => !anchor.residentOnly).map(anchor => {
     const person = sampleScenePerson(scene.seed, anchor);
     const start = hashString(`unique-name|${scene.seed}|${anchor.id}`) % (surnames.length * givenNames.length);
     for (let offset = 0; names.has(person.name); offset++) {
@@ -405,10 +425,16 @@ export function getScenePeople(scene: ScenePresence, contacts: readonly Characte
     const anchorId = !clock && resident.id === MARGO_CAFE_OWNER_ID ? 'junction-west' : presence?.anchorId ?? resident.anchor;
     const anchor = scenePersonAnchors.find(a => a.id === anchorId);
     if (!anchor) continue;
+    if (clock && anchor.residentOnly && sceneLocationId(scene.areaId) !== anchor.locationId) continue;
     const coords = offsetInsideAnchor(anchor, resident.id);
-    people.push({id:resident.id,name:resident.name,candidateName:resident.name,identity:'常驻居民',tags:['常驻人物'],
-      description:resident.publicProfile,x:coords.x,z:coords.z,locationId:anchor.locationId,color:0x859c6d,
-      portraitId:characterForPerson(resident.id),contactId:null,isMain:false});
+    const role = anchor.residentOnly ? schoolResidentIdentity(resident.id, clock?.day) : null;
+    const school = role ? highSchoolAt(anchor.locationId) : undefined;
+    const npcType = role?.student && role.school === 'tsukinomori' ? TSUKINOMORI_STUDENT_TYPE : undefined;
+    people.push({id:resident.id,name:resident.name,candidateName:resident.name,identity:role?.role ?? '常驻居民',
+      tags:school && role ? [school.name, role.role] : ['常驻人物'],
+      description:school && presence ? `${resident.publicProfile}${presence.activity}。` : resident.publicProfile,
+      x:coords.x,z:coords.z,locationId:anchor.locationId,color:0x859c6d,
+      ...(npcType ? { npcType } : {}), portraitId:characterForPerson(resident.id,npcType),contactId:null,isMain:false});
   }
   const occupied = new Set(contacts.map(contact => contact.name));
   return people.map(person => {
@@ -419,7 +445,9 @@ export function getScenePeople(scene: ScenePresence, contacts: readonly Characte
       person.name = surnames[Math.floor(index / givenNames.length)]! + givenNames[index % givenNames.length]!;
     }
     occupied.add(contact?.name ?? person.name);
-    return contact ? { ...person, name: contact.name, description: contact.summary, portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : person;
+    return contact ? { ...person, name: contact.name,
+      description: person.locationId && highSchoolAt(person.locationId) ? person.description : contact.summary,
+      portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain } : person;
   });
 }
 

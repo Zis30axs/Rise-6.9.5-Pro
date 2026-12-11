@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { STUDY_EXHAUSTED, STUDY_EFFICIENCY_MIN, studyEfficiency } from '../runtime/study-efficiency';
+import { highSchoolCgKey, highSchoolStudy } from '../runtime/high-schools';
 import { courseAction, independentStudySubject, isCampusStudyActivity } from '../runtime/university-coursework';
-import { universityCompletionCg } from './university-completion-cg';
+import { schoolCompletionCg, universityCompletionCg } from './university-completion-cg';
 import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
@@ -566,8 +568,9 @@ const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCou
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : hereLocationStatus.value?.label ?? currentLocation.value.name);
 const hereAdjacent = computed(() => getAdjacentLocations(props.model.state).map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
 function hereActivityBlockedReason(id: string): string | null {
-  if (isCampusStudyActivity(id)) {
+  if (isCampusStudyActivity(id) || highSchoolStudy(id)) {
     if (!props.model.state.academics) return '请先选择专业';
+    if (highSchoolStudy(id) && studyEfficiency(props.model.state) === STUDY_EFFICIENCY_MIN) return STUDY_EXHAUSTED;
     const activity = currentRoom.value?.interactions.find(item => item.id === id);
     if (activity && props.model.state.player.energy < getStudyEnergyCost(activity.minutes)) return '精力不足';
   }
@@ -1332,7 +1335,7 @@ async function quickRoomActivity(interactionId: string) {
     localActivityReceipt.value = localActivityResult(interaction.label,clockMinutes()-started,playerBefore,
       [...(gain && subject ? [studyPointsChip(subject.name,gain.points)] : []), ...(isStudioPractice ? [{ label:'乐器熟练度', text:signedReceiptNumber(instrumentSkill(props.model.state)-skillBefore), tone:'good' as const }] : [])],
       [gain && subject ? subject.name + '累计 ' + gain.totalPoints + ' 学习点' : '', ...(facultyPractice && gain ? [studyOutcome(gain.outcome)] : []), props.model.state.journal.at(-1)?.text ?? interaction.label].filter(Boolean),
-      gain ? universityCompletionCg(gain.subjectId) : undefined);
+      highSchoolCgKey(interactionId) ? schoolCompletionCg(interactionId) : gain ? universityCompletionCg(gain.subjectId) : undefined);
     return;
   }
   if (interaction.minutes > 0) {
@@ -1341,7 +1344,7 @@ async function quickRoomActivity(interactionId: string) {
       const gain = instrumentSkill(props.model.state) - skillBefore;
       highlights.push({ label: '乐器熟练度', text: signedReceiptNumber(gain), tone: gain ? 'good' : 'neutral' });
     }
-    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore, highlights, campusEffect?.training ? [props.model.state.journal.at(-1)?.text ?? '完成训练'] : []);
+    localActivityReceipt.value = localActivityResult(interaction.label, clockMinutes() - started, playerBefore, highlights, campusEffect?.training ? [props.model.state.journal.at(-1)?.text ?? '完成训练'] : [], schoolCompletionCg(interactionId));
     return;
   }
   localActivityReceipt.value = interaction.result;

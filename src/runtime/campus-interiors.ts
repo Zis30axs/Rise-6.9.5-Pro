@@ -1,3 +1,4 @@
+import { schoolCorridors, schoolRoomById } from './high-schools';
 import { campusActivityEffects, universityBuildings, roomIds } from './university-campus';
 import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
@@ -731,6 +732,28 @@ for (const building of universityBuildings) {
     existingInteriors.set(id, { bounds, spawn, obstacles: [], ...original, id, parentLocationId: building.parent,
       label: building.name + ' · ' + name, description: detail, entrance, interactions: activities });
   }
+}
+for (const room of schoolRoomById.values()) {
+  const { building, label, detail, effect } = room;
+  const minutes = effect === 'training' || effect === 'study' ? 24 : effect === 'music' ? 20 : effect === 'rest' ? 12 : 15;
+  const energyDelta = effect === 'training' ? -5 : effect === 'study' || effect === 'music' ? -getStudyEnergyCost(minutes) : effect === 'rest' ? 4 : -1;
+  const outcomes = effect === 'training' ? { healthDelta:2, moraleDelta:2, stressDelta:-3 }
+    : effect === 'rest' ? { moraleDelta:2, stressDelta:-5 }
+    : effect === 'social' ? { moraleDelta:4, stressDelta:-3 }
+    : { moraleDelta:2, stressDelta:-2 };
+  const [x,z] = building.scene;
+  existingInteriors.set(room.id, {
+    id:room.id, label:building.school.name+' · '+room.name, description:detail, parentLocationId:building.school.anchor,
+    outdoors:room.key==='field'||room.key==='garden', entrance:{x,z,yaw:0}, bounds, spawn,
+    obstacles:[], interactions:[{ id:room.id+'-activity', label, description:detail, x:0,z:2.5,minutes,energyDelta,...outcomes,
+      result:'完成'+label+'。',prompt:'' }],
+  });
+}
+for (const [id,{building,level}] of schoolCorridors) {
+  const [x,z]=building.scene;
+  existingInteriors.set(id, {id,label:building.school.name+' · '+(level?'楼梯厅':'走廊'),
+    description:'楼梯拐角贴着今日的值日安排，走廊连到各间教室。',
+    parentLocationId:building.school.anchor,entrance:{x,z,yaw:0},bounds,spawn,obstacles:[],interactions:[]});
 }
 const assignedFurnishings = new Map<string, InteriorInteraction[]>();
 for (const room of campusInteriorRooms) {

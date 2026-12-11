@@ -1,3 +1,4 @@
+import { schoolActivityById } from './high-schools';
 import type { AcademicState, CourseRecord, WorldState } from '../frontend/types';
 import { getAcademicMajor, getAcademicSubjectById, getAcademicTimetable } from './academics';
 import { gameCalendar } from './game-calendar';
@@ -18,14 +19,16 @@ export function facultyPracticeSubject(action: string): string | undefined {
   return practiceSubjects[major]?.[place.index === 2 ? 1 : 0];
 }
 export function campusPracticeSubject(action: string, majorId?: string): string | undefined {
-  const subject = campusActivityEffects[action]?.subject;
+  const school = schoolActivityById.get(action);
+  const subject = school?.effect === 'study' ? (school.key === 'observatory' ? 'math-probability' : 'major') : campusActivityEffects[action]?.subject;
   if (subject === 'major') return majorId ? getAcademicMajor(majorId)?.subjects[0]?.id : undefined;
   return subject ?? facultyPracticeSubject(action);
 }
 export function isCampusStudyActivity(action: string): boolean {
-  return !!campusActivityEffects[action]?.subject || !!facultyPracticeSubject(action);
+  return schoolActivityById.get(action)?.effect === 'study' || !!campusActivityEffects[action]?.subject || !!facultyPracticeSubject(action);
 }
 export function independentStudySubject(state: WorldState, action: string) {
+  if (schoolActivityById.has(action)) return schoolActivityById.get(action)?.id === state.locationId ? campusPracticeSubject(action,state.academics?.majorId) : undefined;
   if (!universityRoomIndex.has(state.locationId)) return;
   if (facultyPracticeSubject(action) && action !== state.locationId + '-practice') return;
   return campusPracticeSubject(action, state.academics?.majorId);

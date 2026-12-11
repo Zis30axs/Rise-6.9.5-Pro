@@ -1,0 +1,238 @@
+{
+  "name": "花咲川、羽丘与三校日常",
+  "description": "花咲川和羽丘的校内生活，以及三所高中的学生、老师和值班人员。",
+  "entries": [
+    {
+      "name": "花咲川女子学园 · 高等部",
+      "comment": "花咲川女子学园 · 高等部",
+      "keys": [
+        "花咲川女子学园",
+        "花咲川高中",
+        "花咲川高等部",
+        "花咲川校服",
+        "花咲川轻音活动室"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "正门内的开阔前庭一早就有人穿过，教学楼与社团栋沿院子两侧排开。花咲川高等部的水手领校服配格纹裙。放学后，轻音活动室的音箱先试响一声，学生会的人沿走廊收回钥匙。要乐奈读高三时会在音乐教室听一会儿琴，偶尔自己也弹一段；出了校门常去找抹茶芭菲。椎名立希、八幡海铃和三角初华过去在这里同班，如今都在星见丘大学。"
+    },
+    {
+      "name": "羽丘女子学园 · 高等部",
+      "comment": "羽丘女子学园 · 高等部",
+      "keys": [
+        "羽丘女子学园",
+        "羽丘高中",
+        "羽丘高等部",
+        "羽丘校服",
+        "羽丘天文部"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "校门后的直路通向教学楼，西装外套与格纹裙是羽丘的校服。图书室的自然科学书架到放学时还常有人翻书；实验课老师和天文部的学生会在课外活动楼对着星图商量何时观测，遇到阴天就先在室内练习。学生会负责排定各社团借场时间。高松灯和千早爱音在羽丘同班，丰川祥子也曾在这里上学；三人后来升入星见丘大学。"
+    },
+    {
+      "name": "鹤见瑞希",
+      "comment": "鹤见瑞希",
+      "keys": [
+        "鹤见瑞希"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "鹤见瑞希在月之森教国语。她会让同一段古文读两遍：一次照着标注，一次让读的人自己选在哪里停。学生下课后举着讲义追来，她会翻到空白处记下问题。",
+      "extensions": {
+        "personId": "hs-tsukinomori-mizuki",
+        "publicProfile": "月之森高等部国语老师，常用对读讲古典文学。",
+        "anchor": "tsukinomori-campus",
+        "home": "downtown",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "白石绫香",
+      "comment": "白石绫香",
+      "keys": [
+        "白石绫香"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "白石绫香是月之森学生会的值日生。她把场地钥匙按楼栋穿在不同颜色的绳上，午休有空也去园艺庭院帮同学照看苗盆。头一回接待来问借场的人时，她会先问活动需要多大的地方。",
+      "extensions": {
+        "personId": "hs-tsukinomori-ayaka",
+        "publicProfile": "月之森学生会值日生，管活动室借用登记。",
+        "anchor": "tsukinomori-campus",
+        "home": "home",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "花泽诗织",
+      "comment": "花泽诗织",
+      "keys": [
+        "花泽诗织"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "花泽诗织读月之森高等部，吹奏乐部的低音声部常找她核对分谱。她在音符上方写起拍，听谁跟不上就陪着走一遍；说话时绷得很直，一碰到喜欢的乐句就忘了看时间。",
+      "extensions": {
+        "personId": "hs-tsukinomori-shiori",
+        "publicProfile": "月之森吹奏乐部部员，负责合奏前分谱。",
+        "anchor": "tsukinomori-campus",
+        "home": "home",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "宫原千寻",
+      "comment": "宫原千寻",
+      "keys": [
+        "宫原千寻"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "宫原千寻在月之森保健室值班。她习惯先递一杯温水，问清学生是训练时扭到，还是头一天没有睡好，再决定该叫谁过来。",
+      "extensions": {
+        "personId": "hs-tsukinomori-chihiro",
+        "publicProfile": "月之森保健室老师，柜门后贴着学生画的冰袋示意。",
+        "anchor": "tsukinomori-campus",
+        "home": "downtown",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "大岛有纪",
+      "comment": "大岛有纪",
+      "keys": [
+        "大岛有纪"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "大岛有纪教花咲川高等部的音乐课。她用铅笔轻敲琴盖找节拍，能从一群人里听出谁早进了半拍。有人想借琴练自己的曲子，她先看看今天哪节课会用到音乐教室。",
+      "extensions": {
+        "personId": "hs-hanasakigawa-yuki",
+        "publicProfile": "花咲川音乐老师，喜欢让全班轮流打节拍。",
+        "anchor": "hanasakigawa-gate",
+        "home": "home",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "折原日和",
+      "comment": "折原日和",
+      "keys": [
+        "折原日和"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "折原日和在花咲川保健室值班。薄荷茶放在温水壶旁，她给来休息的学生留下安静的一张椅子，等她们喘口气再问姓名和班级。",
+      "extensions": {
+        "personId": "hs-hanasakigawa-hiyori",
+        "publicProfile": "花咲川保健室老师，认真记下学生什么时候开始不舒服。",
+        "anchor": "hanasakigawa-gate",
+        "home": "home",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "安西真琴",
+      "comment": "安西真琴",
+      "keys": [
+        "安西真琴"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "安西真琴是花咲川高等部轻音部员，书包里有一小卷缠乐器线的胶带。她认得走廊上几间不同的琴声，第一次听到陌生人弹琴，会先在门边等一小节结束才开口。",
+      "extensions": {
+        "personId": "hs-hanasakigawa-makoto",
+        "publicProfile": "花咲川轻音部部员，常留下来盘好音箱导线。",
+        "anchor": "hanasakigawa-gate",
+        "home": "home",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "井上梨子",
+      "comment": "井上梨子",
+      "keys": [
+        "井上梨子"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "井上梨子在花咲川学生会负责器材登记。她说话快，常一手拎着钥匙串、一手在登记簿上写时间。有人来帮忙清点，她会先把最容易认错的两件器材摆到桌上。",
+      "extensions": {
+        "personId": "hs-hanasakigawa-riko",
+        "publicProfile": "花咲川学生会器材委员，记得每把钥匙借给了谁。",
+        "anchor": "hanasakigawa-gate",
+        "home": "home",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "岸田律子",
+      "comment": "岸田律子",
+      "keys": [
+        "岸田律子"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "岸田律子在羽丘教理科，兼任天文部指导老师。她爱把没有写答案的观察纸留到最后再收。部员报错了星名，她就把星图转回原来的方向，让对方沿着亮星重新找。",
+      "extensions": {
+        "personId": "hs-haneoka-ritsuko",
+        "publicProfile": "羽丘高等部理科老师，也是天文部指导老师。",
+        "anchor": "haneoka-gate",
+        "home": "commercial",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "长谷川遥",
+      "comment": "长谷川遥",
+      "keys": [
+        "长谷川遥"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "长谷川遥在羽丘保健室值班。走廊最闹时她会把门虚掩一些，替头晕的学生把书包靠好；等人能坐稳了，才向班里说明她们为什么没回来。",
+      "extensions": {
+        "personId": "hs-haneoka-haruka",
+        "publicProfile": "羽丘保健室老师，午间也在窗边的小桌旁值班。",
+        "anchor": "haneoka-gate",
+        "home": "commercial",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "小泉绫乃",
+      "comment": "小泉绫乃",
+      "keys": [
+        "小泉绫乃"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "小泉绫乃是羽丘天文部的部员，常把天气、方位和用到的器材抄在同一本活页夹里。有人问今晚抬头能看到什么，她会把那张纸转过来，让对方先选一颗最容易找到的星。",
+      "extensions": {
+        "personId": "hs-haneoka-ayano",
+        "publicProfile": "羽丘天文部部员，习惯在校门口贴更新后的观测预报。",
+        "anchor": "haneoka-gate",
+        "home": "commercial",
+        "networkAccount": false
+      }
+    },
+    {
+      "name": "朝比奈夏实",
+      "comment": "朝比奈夏实",
+      "keys": [
+        "朝比奈夏实"
+      ],
+      "constant": false,
+      "enabled": true,
+      "content": "朝比奈夏实在羽丘跑步社练中距离，常在运动包上系一条浅色毛巾。她不爱在人多时讲话，课后绕操场放松时会主动叫慢下来的队友一起走最后一圈。",
+      "extensions": {
+        "personId": "hs-haneoka-natsumi",
+        "publicProfile": "羽丘跑步社部员，负责把借出的秒表和锥桶收回去。",
+        "anchor": "haneoka-gate",
+        "home": "commercial",
+        "networkAccount": false
+      }
+    }
+  ]
+}

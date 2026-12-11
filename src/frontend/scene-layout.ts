@@ -1,3 +1,4 @@
+import { schoolGates, highSchoolStops } from '../runtime/high-schools';
 import { universityPlazas } from '../runtime/university-campus';
 import { highland, highlandStop } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
@@ -13,6 +14,8 @@ export interface ScenePath { x: number; z: number; width: number; depth: number;
 
 // First match wins: named destinations precede the wider campus and street areas.
 export const sceneAreas: SceneArea[] = [
+  ...schoolGates.map(g => ({ id:g.id, label:g.label, minX:g.x-5, maxX:g.x+5, minZ:g.z-3, maxZ:g.z+3 })),
+  ...highSchoolStops.map(g=>({id:g.id,label:g.name,minX:g.x-2,maxX:g.x+2,minZ:g.z-2,maxZ:g.z+2})),
   ...universityPlazas.map(b => ({ id: b.parent, label: b.name + '门前', minX: b.x - 3, maxX: b.x + 3, minZ: b.y - 3, maxZ: b.y + 3 })),
   { id: 'library', label: '图书馆前庭', minX: -14, maxX: 14, minZ: -20, maxZ: -6 },
   { id: 'teaching', label: '教学楼广场', minX: -23, maxX: 23, minZ: -58, maxZ: -30 },
@@ -46,7 +49,7 @@ export const sceneAreas: SceneArea[] = [
   { id: 'city-roads', label: '城市连接道路', ...sceneBounds },
 ];
 
-const newUniversityPlazas = new Set(universityPlazas.map(b => b.parent));
+const newUniversityPlazas = new Set([...universityPlazas.map(b => b.parent), ...schoolGates.map(g=>g.id), ...highSchoolStops.map(s=>s.id)]);
 /** Named courtyards now occupy ground that older saves called sports, residences or city roads. */
 export function previousUniversityArea(x: number, z: number, current: string): string | undefined {
   if (current !== 'campus' && !newUniversityPlazas.has(current)) return;
@@ -58,6 +61,8 @@ export function previousUniversityArea(x: number, z: number, current: string): s
 
 // These are reachable outdoor arrival points, never building centers or teleport destinations.
 export const sceneLandmarks: SceneLandmark[] = [
+  ...schoolGates,
+  ...highSchoolStops.map(s=>({...s,label:s.name})),
   ...universityPlazas.map(b => ({ id: b.parent, label: b.name + '门前', x: b.x, z: b.y })),
   { id: 'library', label: '图书馆', x: 0, z: -6 },
   { id: 'promenade', label: '林荫步道', x: 0, z: 15 },

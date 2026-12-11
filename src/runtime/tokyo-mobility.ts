@@ -1,3 +1,4 @@
+import { highSchoolAt, highSchoolPins, highSchoolStopPins, highSchoolStreetId, highSchoolWalk, schoolStreetLeg, highSchools } from './high-schools';
 import { universityWalk } from './university-walks';
 import { universityPins, universityStreetId } from './university-campus';
 import { shopPin } from './edogawa';
@@ -7,7 +8,7 @@ import { marketStreetPin } from './market-street';
 
 type Point = readonly [number, number];
 const tokyo = data.tokyo;
-const pinById = new Map([...tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins].map(p => [p.id, [p.x, p.y] as Point]));
+const pinById = new Map([...tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins].map(p => [p.id, [p.x, p.y] as Point]));
 pinById.set('city-park', [156.1, -107.2]);
 pinById.set('tsukinomori-gate', [187.2, -111.2]);
 pinById.set('asukayama-park', [278.4, -60.4]);
@@ -38,24 +39,33 @@ function streetPath(start: number, goal: number, road: boolean) {
   for (let i = goal; i >= 0; i = parent[i]) points.unshift(nodes[i]);
   return { points, distance: cost[goal] };
 }
-const pathBetween = (a: Point, b: Point, road: boolean) => streetPath(closest(a, road), closest(b, road), road);
+const schoolStreets = new Map(highSchools.map(s => [s.point.join(','),s.street]));
+const pathBetween = (a: Point, b: Point, road: boolean) =>
+  streetPath(closest(schoolStreets.get(a.join(',')) ?? a, road), closest(schoolStreets.get(b.join(',')) ?? b, road), road);
 // The Tokyo sheet uses game-map units. Include the path from each pin to the street.
 const WALK_UNITS_PER_MINUTE = 5.5;
 const TRAM_UNITS_PER_MINUTE = 24;
 const streetMinutesCache = new Map<string, number>();
 export function tokyoStreetWalkMinutes(from: string, to: string): number | undefined {
-  const a = pinById.get(universityStreetId(from)), b = pinById.get(universityStreetId(to));
+  const a = pinById.get(highSchoolStreetId(universityStreetId(from))), b = pinById.get(highSchoolStreetId(universityStreetId(to)));
   if (!a || !b) return undefined;
   if (from === to) return 0;
   const key = from < to ? from + ':' + to : to + ':' + from;
   const cached = streetMinutesCache.get(key);
   if (cached !== undefined) return cached;
-  const campus = universityWalk(from,to);
+  const school = highSchoolWalk(from,to);
+  const campus = school ?? universityWalk(from,to);
   if (campus) {
     const distance = campus.reduce((sum,p,i) => sum + (i ? len(p,campus[i-1]) : 0),0);
     return Math.max(1, Math.ceil(distance / WALK_UNITS_PER_MINUTE));
   }
-  if (from !== 'gate' && to !== 'gate' && (universityWalk(from,'gate') || universityWalk('gate',to))) {
+  const leaving = schoolStreetLeg(from), entering = schoolStreetLeg(to);
+  if (leaving || entering) {
+    const street = tokyoStreetWalkMinutes(leaving?.gate ?? from, entering?.gate ?? to);
+    const inside = (points: number[][]) => points.reduce((sum,p,i) => sum + (i ? len(p,points[i-1]) : 0),0);
+    if (street !== undefined) return Math.max(1,street + Math.ceil((inside(leaving?.points ?? [])+inside(entering?.points ?? []))/WALK_UNITS_PER_MINUTE));
+  }
+  if (from !== 'gate' && to !== 'gate'  && (universityWalk(from,'gate') || universityWalk('gate',to))) {
     const first = tokyoStreetWalkMinutes(from,'gate'), second = tokyoStreetWalkMinutes('gate',to);
     if (first !== undefined && second !== undefined) {
       streetMinutesCache.set(key, first + second);
@@ -126,7 +136,7 @@ export const tokyoRailGeometry = tokyoTramLines.map(r => {
 });
 
 const walkGeometry = (...ids: string[]) => ids.flatMap((id,i) => i ? [pin(ids[i-1]),...(pathBetween(pin(ids[i-1]),pin(id),false)?.points ?? []),pin(id)] : []);
-const tokyoBridge: Point[] = [[156.1,-107.2],[164.3,-88.9],[173.1,-64.5],[201.7,-67.3],[193,-91.3],[187.2,-111.2]];
+export const tokyoBridge: Point[] = [[156.1,-107.2],[164.3,-88.9],[173.1,-64.5],[201.7,-67.3],[193,-91.3],[187.2,-111.2]];
 const takaoTrail: Point[] = [[0,-108],[0,-103],[2,-99],[-25,-99],[-32,-130],[-47,-158],[-41,-182],[12,-187],[12,-192]];
 const asukaTrail: Point[] = [[278.4,-60.4],[284.3,-61],[290.7,-59.6],[293,-60]];
 export const tokyoWalkGeometry = [
@@ -148,6 +158,12 @@ const gates: readonly WalkOnly[] = [
 ];
 export function tokyoWalkRestriction(from: string, to: string) {
   if (from === to) return null;
+  if (from === 'tsukinomori-gate' && highSchoolAt(to)?.id === 'tsukinomori' || to === 'tsukinomori-gate' && highSchoolAt(from)?.id === 'tsukinomori') {
+    const points = highSchoolWalk(from,to) ?? [];
+    const distance = points.reduce((sum,p,i)=>sum+(i ? len(p,points[i-1]) : 0),0);
+    return { name:'月之森校门步道', minutes:Math.max(1,Math.ceil(distance/WALK_UNITS_PER_MINUTE)), entrance:'tsukinomori-gate',
+      label:'月之森正门',canWalk:true,message:'月之森校门步道仅限步行。',points };
+  }
   const group = gates.find(g => (Object.hasOwn(g.members,from)&&from!==g.entrance) || (Object.hasOwn(g.members,to)&&to!==g.entrance));
   if (!group) return null;
   const canWalk = Object.hasOwn(group.members,from) && Object.hasOwn(group.members,to);
@@ -169,9 +185,16 @@ function takaoFootBetween(from:string,to:string):Point[] {
 }
 
 const accessCache = new Map<string, {id:TokyoTramStopId; minutes:number; points:Point[]} | null>();
-function access(id:string){
+function access(id:string): {id:TokyoTramStopId; minutes:number; points:Point[]} | null {
   if (accessCache.has(id)) return accessCache.get(id)!;
-  const p=pinById.get(id);
+  const leg = schoolStreetLeg(id);
+  if (leg) {
+    const gateAccess = access(leg.gate);
+    return gateAccess ? {...gateAccess,
+      minutes:gateAccess.minutes+Math.ceil(leg.points.reduce((sum,p,i)=>sum+(i ? len(p,leg.points[i-1]) : 0),0)/WALK_UNITS_PER_MINUTE),
+      points:[...[...leg.points].reverse().map(([x,y])=>[x,y] as Point),...gateAccess.points] } : null;
+  }
+  const p=pinById.get(highSchoolStreetId(id));
   if (!p) return null;
   const exact=tokyoTramStops.find(s=>s.at===id);
   if (exact) {
