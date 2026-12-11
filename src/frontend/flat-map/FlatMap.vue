@@ -20,6 +20,8 @@ import { getNovelBackground } from '../novel-backgrounds';
 import { travelLocalClock } from '../../runtime/california';
 import { beijingLocalTime, isBeijingLocation } from '../../runtime/beijing';
 import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-doors';
+import { protagonistHomeRooms } from '../../runtime/natural-interactions';
+import { activeProtagonist } from '../../runtime/protagonist-world';
 import { getLocationStatus, isTimedTravelDestination } from '../../runtime/location-services';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
@@ -34,6 +36,7 @@ const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
 const here = computed(() => props.model.state.interior?.roomId || hereResidentialDoor(props.model.state)?.id || props.model.state.locationId);
 const actual = computed(() => positionOfMapPresence(props.model.state));
 const herePin = computed(() => actual.value?.pin.id ?? here.value);
+const homeAddress = computed(() => protagonistHomeRooms[activeProtagonist(props.model.state)]);
 const choices = computed(() => props.tokyoOnly ? (['tokyo'] as Region[]) : regions);
 const region = ref<Region>(props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo');
 const sheet = computed(() => sheets[region.value]);
@@ -292,6 +295,11 @@ function locatePlace(locationId: string) {
   setRegion(position.region);
   focus(position.pin);
 }
+function locateHome() {
+  catOpen.value = false;
+  sheetExpanded.value = false;
+  locatePlace(homeAddress.value);
+}
 function togglePersonSearch() {
   if (directory.value === 'people') return closePersonSearch();
   query.value = '';
@@ -528,6 +536,7 @@ const catChips = [
                   @click="mobilityPanel = !mobilityPanel">线路</button>
           <button ref="personSearchButton" type="button" class="fm-bar-btn" :class="{ active: directory === 'people' }"
                   :aria-expanded="directory === 'people'" @click="togglePersonSearch">找人物</button>
+          <button type="button" class="fm-bar-btn" title="在地图上定位住处" @click="locateHome">回家</button>
           <button type="button" class="fm-locate" :disabled="!actual" @click="locate">⊿ 我的位置</button>
         </div>
       </div>

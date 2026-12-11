@@ -206,6 +206,9 @@
   .fm-here-people li{width:48px}
   .fm-here-people .cms-avatar-face{width:36px;height:36px}
 }
+@media (max-width:420px){
+  .fm .fm-transit-mobile{left:8px;bottom:52px}
+}
 /* Very narrow phones: buttons go under the place name so the title and the people strip stay readable in the folded sheet. */
 @media (max-width:360px){
   .fm-detail-head{flex-direction:column;align-items:stretch;gap:6px}

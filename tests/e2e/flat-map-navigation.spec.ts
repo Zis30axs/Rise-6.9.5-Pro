@@ -57,5 +57,12 @@ for (const width of [320, 390, 1440]) {
     await map.getByRole('button', { name: '切换日夜主题' }).click();
     await expect(map).toHaveAttribute('data-fm-theme', 'day');
     await expect(map.locator('canvas')).toHaveCount(0);
+
+    const currentPlace = await page.locator('.tb-loc').innerText();
+    await map.getByRole('button', { name: '回家', exact: true }).click();
+    await expect(map).toHaveAttribute('data-flat-region', 'tokyo');
+    await expect(map.locator('.fm-mark.is-chosen')).toHaveAttribute('data-pin', 'soyo-house');
+    await expect(map.locator('.fm-detail h3')).toHaveText('长崎家高层公寓');
+    await expect(page.locator('.tb-loc')).toHaveText(currentPlace, { useInnerText: true });
   });
 }
