@@ -1,4 +1,5 @@
 import { characterForPerson } from './character-appearance';
+import { isCampusPortraitId } from './campus-portrait-ids';
 
 /**
  * Narration and pre-dialogue rows carry no speaker. The standing portrait in
@@ -45,12 +46,13 @@ export function resolveNovelNpcPortrait(speaker: string, context: NovelNpcPortra
     const contact = matches[0];
     identities.push({ ids: new Set([person.id, ...(contact ? [contact.id] : [])]),
       names: new Set([person.name.trim(), person.candidateName?.trim() ?? '', ...(contact ? [contact.name.trim()] : [])].filter(Boolean)),
-      portraitId: contact?.portraitId ?? person.portraitId ?? characterForPerson(person.id), encounter: person.id === context.encounterId });
+      portraitId: isCampusPortraitId(person.id) ? person.id : contact?.portraitId ?? person.portraitId ?? characterForPerson(person.id), encounter: person.id === context.encounterId });
   }
   for (const person of context.contacts) {
     if (!person.id.trim() || !person.name.trim() || identities.some(identity => identity.ids.has(person.id))) continue;
+    const sourceId = person.sourcePersonId ?? person.id;
     identities.push({ ids: new Set([person.id, ...(person.sourcePersonId ? [person.sourcePersonId] : [])]), names: new Set([person.name.trim()]),
-      portraitId: person.portraitId ?? characterForPerson(person.sourcePersonId ?? person.id), encounter: false });
+      portraitId: isCampusPortraitId(sourceId) ? sourceId : person.portraitId ?? characterForPerson(sourceId), encounter: false });
   }
   const ids = identities.filter(identity => identity.ids.has(name));
   if (ids.length) return ids.length === 1 ? ids[0].portraitId : null;

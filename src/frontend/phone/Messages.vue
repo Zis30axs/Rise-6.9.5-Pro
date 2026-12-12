@@ -5,6 +5,7 @@ import {isProtagonistPerson} from '../../runtime/dual-protagonists';
 import {livehousePhoneView} from '../../runtime/livehouse';
 import {gameMinute} from '../../runtime/protagonist-world';
 import {characterForPerson} from '../character-appearance';
+import {isCampusPortraitId} from '../campus-portrait-ids';
 import {worldScenePeople} from '../../runtime/world-presence';
 import {staticNpcPortraitSource} from '../novel-npc-atlases';
 import type {ShellActions,ShellModel,ContactProfileDraft} from '../types';
@@ -27,7 +28,11 @@ const typing=computed(()=>!!props.model.phoneReplyFor&&rows.value.some(r=>r.outg
 const latest=computed(()=>[...rows.value].reverse().find(r=>r.outgoing && r.reply && !music.value.invitations.some(i=>i.messageId===r.id&&i.status==='cancelled')));
 const profile=ref<ContactProfileDraft>({name:'',summary:'',portraitId:'deepseek'}), drafts=ref<Record<string,string>>({}), box=ref<HTMLElement>();
 const authoredAvatarOf=(t:HandsetThread)=>t.id.startsWith('group:')?handsetGroupAvatar(t.id,art.avatars):art.avatars[t.id.slice(t.id.indexOf(':')+1)];
-const portraitAvatarOf=(t:HandsetThread)=>staticNpcPortraitSource(state.value.contacts.find(c=>c.id===t.contactId)?.portraitId);
+const portraitAvatarOf=(t:HandsetThread)=>{
+  const contact=state.value.contacts.find(c=>c.id===t.contactId);
+  const personId=contact?.sourcePersonId??(t.id.startsWith('npc:')?t.id.slice(4):t.contactId);
+  return staticNpcPortraitSource(isCampusPortraitId(personId)?personId:contact?.portraitId);
+};
 const avatarOf=(t:HandsetThread)=>authoredAvatarOf(t)??portraitAvatarOf(t);
 const usesFullSprite=(t:HandsetThread)=>!authoredAvatarOf(t)&&!!portraitAvatarOf(t);
 const unreadOf=(t:HandsetThread)=>props.model.phoneContactUnread.find(row=>row.npcId===t.contactId)?.unread;
@@ -53,7 +58,8 @@ const divider=(i:number)=>{const row=rows.value[i]!,prior=rows.value[i-1];
   return !prior||row.at-prior.at>=30||Math.floor(row.at/1440)!==Math.floor(prior.at/1440)?`${dayLabel(row.at,gameMinute(state.value))} ${minuteLabel(row.at)}`:'';};
 function startEditor(id='') {const c=state.value.contacts.find(c=>c.id===id||c.sourcePersonId===id), s=state.value;
  const nearby=id&&!c?worldScenePeople(s).find(p=>p.id===id):null;
- profile.value=c?{id:c.id,name:c.name,summary:c.summary,portraitId:c.portraitId,sourcePersonId:c.sourcePersonId}:{name:nearby?.name??'',summary:nearby?.description??'',portraitId:nearby?.portraitId??(id?characterForPerson(id):'deepseek'),sourcePersonId:nearby?.id??null};editing.value=true;}
+ const personId=c?.sourcePersonId??c?.id??nearby?.id??id;
+ profile.value=c?{id:c.id,name:c.name,summary:c.summary,portraitId:isCampusPortraitId(personId)?personId:c.portraitId,sourcePersonId:c.sourcePersonId}:{name:nearby?.name??'',summary:nearby?.description??'',portraitId:nearby?.portraitId??(id?characterForPerson(id):'deepseek'),sourcePersonId:nearby?.id??null};editing.value=true;}
 if(props.editor)startEditor(props.target);
 /** 群设置：新建（groupId 为空）或查看当前群。只有自建群能改名、加人、移出成员。 */
 const groupForm=ref<{groupId:string|null;name:string;picked:string[];leaving:boolean}|null>(null);
@@ -87,7 +93,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 <template><div ref="root" class="hs-page ms" :class="{'ms-chat':thread&&!editing}"><p v-if="error" role="alert">{{error}} <button v-if="receiptIds.length" @click="markVisible">重试已读</button></p>
 <form v-if="editing" class="hs-form hs-card" @submit.prevent="run(()=>{actions.savePhoneContact!(profile);editing=false})">
   <div class="ms-editor-head"><Avatar :name="profile.name||'新'"/><h3>人物名片</h3></div>
-  <label>姓名<input v-model="profile.name" required maxlength="40"></label><label>形象<select v-model="profile.portraitId"><option value="deepseek">形象一</option><option value="xiaoyang">形象二</option><option value="claude">形象三</option><option value="busin">下班职员</option><option value="elder">散步老人</option><option value="teene">休闲装青年</option><option value="woman">拎菜居民</option><option value="tsukinomori-short">月之森 · 短发</option><option value="tsukinomori-ponytail">月之森 · 马尾</option><option value="tsukinomori-medium">月之森 · 中长发</option></select></label><label>介绍<textarea v-model="profile.summary" rows="4" maxlength="500"/></label>
+  <label>姓名<input v-model="profile.name" required maxlength="40"></label><label>形象<select v-model="profile.portraitId" :disabled="isCampusPortraitId(profile.portraitId)"><option v-if="isCampusPortraitId(profile.portraitId)" :value="profile.portraitId">专属立绘</option><option value="deepseek">形象一</option><option value="xiaoyang">形象二</option><option value="claude">形象三</option><option value="busin">下班职员</option><option value="elder">散步老人</option><option value="teene">休闲装青年</option><option value="woman">拎菜居民</option><option value="tsukinomori-short">月之森 · 短发</option><option value="tsukinomori-ponytail">月之森 · 马尾</option><option value="tsukinomori-medium">月之森 · 中长发</option></select></label><label>介绍<textarea v-model="profile.summary" rows="4" maxlength="500"/></label>
   <button type="button" :disabled="model.busy||working" @click="run(async()=>{profile.summary=await actions.generatePhoneIntro!(profile)})">写一段介绍</button><button class="hs-primary" :disabled="model.busy||working">保存名片</button></form>
 
 <form v-else-if="groupForm" class="hs-form hs-card ms-group" @submit.prevent="formGroup?renameGroup():createGroup()">

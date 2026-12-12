@@ -1,0 +1,46 @@
+/* Stable identities for the portraits in assets/npc-portraits/campus-originals. */
+export const campusPortraitHeights = {
+  'oc-sukhoi': 580,
+  'oc-saturn': 580,
+  'oc-mikoyan': 580,
+  'oc-avic': 580,
+  'oc-messerschmitt': 580,
+  'oc-mercedes': 580,
+  'oc-t90': 614,
+  'oc-2s38': 545,
+  'oc-rhein': 580,
+  'oc-abrams': 614,
+  'oc-norinco': 580,
+  'oc-hongqi': 607,
+  'oc-eliza': 580,
+  'oc-gpt': 580,
+  'oc-claude': 580,
+  'oc-hydrogen': 580,
+  'oc-carbon': 580,
+  'oc-neon': 580,
+  'oc-nvidia': 580,
+  'oc-amd': 580,
+  'oc-eagle': 580,
+  'oc-kaiser': 580,
+  'oc-deutschland': 580,
+  'oc-dropout': 580,
+  'oc-france': 580,
+  'oc-england': 580,
+  'oc-austria': 580,
+  'oc-hungary': 580,
+  'oc-polska': 580,
+  'oc-russia': 580,
+  'oc-norge': 580,
+  'oc-finland': 531,
+  'oc-canada': 580,
+  'oc-aim7': 580,
+  'oc-aim54': 608,
+  'oc-aim120': 580,
+  'oc-aim9': 580,
+  'oc-liu67': 580,
+} as const;
+export type CampusPortraitId = keyof typeof campusPortraitHeights;
+export const campusPortraitIds = Object.keys(campusPortraitHeights) as CampusPortraitId[];
+export function isCampusPortraitId(id: unknown): id is CampusPortraitId {
+  return typeof id === 'string' && Object.hasOwn(campusPortraitHeights, id);
+}

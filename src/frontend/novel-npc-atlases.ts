@@ -9,6 +9,7 @@ import busin from '../../assets/npc-portraits/street/busin.webp?inline';
 import elder from '../../assets/npc-portraits/street/elder.webp?inline';
 import teene from '../../assets/npc-portraits/street/teene.webp?inline';
 import woman from '../../assets/npc-portraits/street/woman.webp?inline';
+import { campusPortraitIds, campusPortraitHeights, isCampusPortraitId, type CampusPortraitId } from './campus-portrait-ids';
 import type { NovelNpcEmotion } from './novel-npc-emotions';
 import type { NovelNpcPortraitId } from './novel-npc-portraits';
 
@@ -22,6 +23,19 @@ function frames(columns: readonly number[], rows: readonly number[], width: numb
   }])) as Record<NovelNpcEmotion, PortraitFrame>;
 }
 
+const campusFiles = import.meta.glob<string>('../../assets/npc-portraits/campus-originals/*.webp',
+  { eager: true, query: '?inline', import: 'default' });
+function campusSource(id: CampusPortraitId) {
+  return campusFiles['../../assets/npc-portraits/campus-originals/' + id + '.webp'];
+}
+export function campusPortraitAvatar(id: string | null | undefined) {
+  if (!isCampusPortraitId(id)) return undefined;
+  const src = campusSource(id);
+  if (!src) return undefined;
+  return { kind: 'atlas' as const, src, x: 88, y: 626 - campusPortraitHeights[id],
+    width: 144, height: 144, atlasWidth: 320, atlasHeight: 640 };
+}
+
 export const staticNpcPortraitArt = {
   busin, elder, teene, woman,
   'tsukinomori-short': tsukinomoriShort,
@@ -29,6 +43,7 @@ export const staticNpcPortraitArt = {
   'tsukinomori-medium': tsukinomoriMedium,
 };
 export function staticNpcPortraitSource(id: NovelNpcPortraitId | null | undefined): string | undefined {
+  if (isCampusPortraitId(id)) return campusSource(id);
   return id && Object.hasOwn(staticNpcPortraitArt, id) ? staticNpcPortraitArt[id as keyof typeof staticNpcPortraitArt] : undefined;
 }
 
@@ -39,6 +54,10 @@ function staticPortrait(source: string, width = 512, height = 1024): PortraitAtl
 // Image-tool output is not an exact equal grid. These inspected view rectangles
 // select the original pixels without repainting, scaling or merging the assets.
 export const novelNpcAtlases: Record<NovelNpcPortraitId, PortraitAtlas> = {
+  ...Object.fromEntries(campusPortraitIds.flatMap(id => {
+    const source = campusSource(id);
+    return source ? [[id, staticPortrait(source, 320, 640)]] : [];
+  })) as Record<CampusPortraitId, PortraitAtlas>,
   busin: staticPortrait(busin, 444, 887),
   elder: staticPortrait(elder, 444, 887),
   teene: staticPortrait(teene, 444, 887),

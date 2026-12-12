@@ -17,7 +17,7 @@ import { isUmiriSpeaker, resolveUmiriExpressionPortrait } from './umiri-art';
 import { isNyamuSpeaker, resolveNyamuExpressionPortrait } from './nyamu-art';
 import { majoExpressionFor, resolveMajoSpeaker } from './majo-art';
 import { watanareExpressionFor } from './watanare-art';
-import { novelNpcAtlases, staticNpcPortraitSource } from './novel-npc-atlases';
+import { campusPortraitAvatar, novelNpcAtlases, staticNpcPortraitSource } from './novel-npc-atlases';
 
 
 // Only generated map crops are considered headshots. Other existing full-body art
@@ -195,6 +195,8 @@ export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHe
     const art = getNagasakiMotherArt(downtownArtPack, { speaker: motherSpeaker, expression: 'neutral' });
     return art ? { kind: 'sprite', src: art.src } : null;
   }
+  const campusArt = campusPortraitAvatar(person.personId) ?? campusPortraitAvatar(person.portraitId);
+  if (campusArt) return campusArt;
   const staticArt = staticNpcPortraitSource(person.portraitId);
   if (staticArt) {
     if (isStreetNpcType(person.portraitId)) {
