@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { mapPersonDirectory, mapPersonMatches } from './map-person-directory';
+import { mapPersonDirectory, mapPersonResults } from './map-person-directory';
 import { worldMapRadarPeople } from '../runtime/world-presence';
 import type { WorldState } from './types';
 
@@ -12,8 +12,10 @@ const emit = defineEmits<{ locate: [locationId: string]; close: [] }>();
 const query = ref('');
 const input = ref<HTMLInputElement>();
 
-const people = computed(() => mapPersonDirectory(props.state, worldMapRadarPeople(props.state), props.resolveLocation));
-const matches = computed(() => people.value.filter(person => mapPersonMatches(person, query.value)));
+const radar = computed(() => worldMapRadarPeople(props.state));
+const people = computed(() => mapPersonDirectory(props.state, radar.value, props.resolveLocation));
+const hasQuery = computed(() => Boolean(query.value.trim()));
+const matches = computed(() => mapPersonResults(props.state, radar.value, people.value, query.value));
 onMounted(() => input.value?.focus({ preventScroll: true }));
 </script>
 
@@ -23,6 +25,7 @@ onMounted(() => input.value?.focus({ preventScroll: true }));
       <input ref="input" v-model="query" type="search" placeholder="输入人物姓名" aria-label="搜索人物姓名">
       <button type="button" aria-label="关闭人物搜索" @click="emit('close')">关闭</button>
     </div>
+    <small v-if="!hasQuery && matches.length">附近与已认识的人 · 输入姓名可查找其他人</small>
     <ul v-if="matches.length" class="map-person-results" aria-label="人物搜索结果">
       <li v-for="person in matches" :key="person.id">
         <button v-if="person.locationId" type="button" @click="emit('locate', person.locationId)">
@@ -32,6 +35,6 @@ onMounted(() => input.value?.focus({ preventScroll: true }));
         <div v-else class="map-person-busy"><strong>{{ person.name }}</strong><small>繁忙中</small></div>
       </li>
     </ul>
-    <p v-else role="status">{{ people.length ? '没有找到这个名字。' : '此刻没有可定位的人物。' }}</p>
+    <p v-else role="status">{{ hasQuery ? '没有找到这个名字。' : '这里暂无推荐人物。可以输入姓名查找。' }}</p>
   </section>
 </template>

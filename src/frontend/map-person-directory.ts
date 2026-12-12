@@ -52,11 +52,38 @@ export function mapPersonDirectory(state: DirectoryState, radar: Radar, resolveL
   return [...rows.values()];
 }
 
-export const mapPersonMatches = (row: MapDirectoryEntry, query: string) => {
-  const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '');
-  const term = normalize(query);
-  return [row.name, ...row.aliases].some(name => normalize(name).includes(term));
-};
+const normalizePersonQuery = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '');
+
+function mapPersonMatchRank(row: MapDirectoryEntry, term: string) {
+  const names = [row.name, ...row.aliases].map(normalizePersonQuery);
+  if (names.includes(term)) return 0;
+  if (names.some(name => name.startsWith(term))) return 1;
+  return names.some(name => name.includes(term)) ? 2 : Infinity;
+}
+
+export const mapPersonMatches = (row: MapDirectoryEntry, query: string) =>
+  Number.isFinite(mapPersonMatchRank(row, normalizePersonQuery(query)));
+
+/** Start with a short local/known list; a name query searches the entire directory. */
+export function mapPersonResults(state: DirectoryState, radar: Radar, rows: readonly MapDirectoryEntry[], query: string) {
+  const term = normalizePersonQuery(query);
+  if (term) {
+    return rows.map(row => ({ row, rank: mapPersonMatchRank(row, term) }))
+      .filter(({ rank }) => Number.isFinite(rank))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ row }) => row);
+  }
+
+  const byId = new Map(rows.map(row => [row.id, row]));
+  const ids = new Set([
+    ...radar.filter(row => row.atCurrentPlace && row.kind === 'person')
+      .sort((a, b) => a.distance - b.distance)
+      .map(row => row.person.id),
+    ...rows.filter(row => row.locationId && residentContact(state, row.id)).map(row => row.id),
+    ...state.contacts.flatMap(contact => [contact.sourcePersonId ?? contact.id, contact.id]),
+  ]);
+  return [...ids].flatMap(id => byId.has(id) ? [byId.get(id)!] : []).slice(0, 10);
+}
 
 /** A resident of this address is not necessarily present. Never use these rows in the scene or radar. */
 export function busyHouseholdResidents(state: DirectoryState, locationId: string, seen: ReadonlySet<string>) {

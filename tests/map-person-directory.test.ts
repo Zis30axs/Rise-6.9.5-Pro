@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { busyHouseholdResidents, mapPersonDirectory, mapPersonMatches } from '../src/frontend/map-person-directory';
+import { busyHouseholdResidents, mapPersonDirectory, mapPersonMatches, mapPersonResults } from '../src/frontend/map-person-directory';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { residentPresence } from '../src/runtime/npc-cast';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
-import { getInteriorPeople } from '../src/runtime/scene-context';
+import { getInteriorPeople, getInteriorPeopleForValidation } from '../src/runtime/scene-context';
 
 const haruna = 'watanare-haruna';
 const miyoko = 'watanare-miyoko';
@@ -23,9 +23,25 @@ describe('map person directory', () => {
   });
 
   it('preserves an existing map position without duplicating the name', () => {
-    const person = getInteriorPeople(home, [], time(8, 30)).find(row => row.id === haruna)!;
+    const person = getInteriorPeopleForValidation(home).find(row => row.id === haruna)!;
     const rows = mapPersonDirectory(state(), [{person,locationId:home,placeId:'home',atCurrentPlace:true,kind:'person',canTalk:true,distance:1}], id=>id==='home'?'杂司谷':undefined);
     expect(rows.filter(row => row.id===haruna)).toEqual([expect.objectContaining({locationId:'home',place:'杂司谷'})]);
+  });
+
+  it('limits the default list to ten nearby or known people but searches all registered names and aliases', () => {
+    const s = state();
+    const person = getInteriorPeopleForValidation(home).find(row => row.id === haruna)!;
+    const radar = [{person,locationId:home,placeId:home,atCurrentPlace:true,kind:'person' as const,canTalk:true,distance:1}];
+    const rows = mapPersonDirectory(s, radar, () => '家');
+    const featured = mapPersonResults(s, radar, rows, '  ');
+    expect(featured[0]?.id).toBe(haruna);
+    expect(featured.length).toBeLessThanOrEqual(10);
+    const crowded = [{...radar[0]}, ...rows.filter(row => row.id !== haruna).slice(0, 15)
+      .map((row, index) => ({...radar[0], distance:index+2, person:{ ...person, id:row.id }}))];
+    expect(mapPersonResults(s, crowded, rows, '')).toHaveLength(10);
+    expect(featured.some(row => row.id === 'oc-sukhoi')).toBe(false);
+    expect(mapPersonResults(s, radar, rows, ' 苏 霍 伊 ')[0]).toMatchObject({id:'oc-sukhoi', name:'苏霍伊'});
+    expect(mapPersonResults(s, radar, rows, 'Sukhoi')[0]?.id).toBe('oc-sukhoi');
   });
 
   it('keeps family on the household card while busy, without changing who is really in the room', () => {
@@ -38,7 +54,7 @@ describe('map person directory', () => {
       expect(busy.map(row=>row.id)).toEqual(expect.arrayContaining([haruna,miyoko]));
       expect(busy.every(row => row.busy && row.where==='繁忙中')).toBe(true);
     }
-    const presentAfter = getInteriorPeople(home, [], time(12)).map(p=>p.id);
+    const presentAfter = getInteriorPeople(home, [], {day:3,hour:12,minute:0}).map(p=>p.id);
     expect(presentAfter).toEqual(expect.arrayContaining([haruna,miyoko]));
     expect(busyHouseholdResidents(s, home, new Set(presentAfter)).find(row=>row.id===haruna)).toBeUndefined();
     expect(busyHouseholdResidents(s, 'sports', new Set())).toEqual([]);
@@ -72,6 +88,8 @@ it('renders busy residents in the real 2D map and offers no fake locate action',
     [...root.querySelectorAll('button')].find(el=>el.textContent==='找人物')!.click();
     await nextTick();
     const input = root.querySelector<HTMLInputElement>('[aria-label="搜索人物姓名"]')!;
+    expect(root.querySelectorAll('.map-person-results li').length).toBeLessThanOrEqual(10);
+    expect(root.querySelector('.map-person-search')?.textContent).not.toContain('苏霍伊');
     input.value = '喵梦';
     input.dispatchEvent(new Event('input'));
     await nextTick();
