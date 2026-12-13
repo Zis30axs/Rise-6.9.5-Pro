@@ -7,6 +7,9 @@ import { positionOfMapPresence } from './presence';
 import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
+import RegionalAnnotations from './RegionalAnnotations.vue';
+import { regionalIcon } from './regional-art';
+import type { ControlRect, RegionalView } from './regional-layout';
 import TokyoMobilityLayers from './TokyoMobilityLayers.vue';
 import { planTokyoTram, tokyoWalkRestriction } from '../../runtime/tokyo-mobility';
 import { showCampusPin, tokyoAreaLabels } from './tokyo-areas';
@@ -18,7 +21,6 @@ import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
 import { travelLocalClock } from '../../runtime/california';
-import { beijingLocalTime, isBeijingLocation } from '../../runtime/beijing';
 import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-doors';
 import { protagonistHomeRooms } from '../../runtime/natural-interactions';
 import { activeProtagonist } from '../../runtime/protagonist-world';
@@ -40,6 +42,13 @@ const homeAddress = computed(() => protagonistHomeRooms[activeProtagonist(props.
 const choices = computed(() => props.tokyoOnly ? (['tokyo'] as Region[]) : regions);
 const region = ref<Region>(props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo');
 const sheet = computed(() => sheets[region.value]);
+const regional = computed(() => !!sheet.value.atlasLayers);
+const routeFrom = ref('');
+// A separately chosen origin is a drawing aid, never the player's position or a trip quote.
+const previewOnly = computed(() => regional.value && !!routeFrom.value);
+const atlasRail = ref(true), atlasLabels = ref(true), atlasPins = ref(true);
+const hasAtlasRail = computed(() => sheet.value.atlasLayers?.some(layer => layer.type === 'rail'));
+const controlRects = ref<ControlRect[]>([]);
 const selected = ref(''), query = ref(''), group = ref(''), cat = ref(''), sending = ref(false);
 const directory = ref<'places' | 'people' | null>(null);
 const personSearchButton = ref<HTMLButtonElement>();
@@ -61,9 +70,18 @@ const stage = ref<HTMLElement>(), svg = ref<SVGSVGElement>(), size = ref({ w: 68
 const center = ref({ x: 0, y: 0 }), zoom = ref(1);
 const fit = (box: number[]) => Math.min((size.value.w - 38) / (box[2] - box[0]), (size.value.h - 44) / (box[3] - box[1]));
 const home = computed(() => sheet.value.view || sheet.value.bounds);
-const scale = computed(() => fit(home.value) * zoom.value);
-/** A sheet wider than its opening frame can zoom out until all of it fits. */
-const minZoom = computed(() => Math.min(0.8, fit(sheet.value.bounds) / fit(home.value)));
+const openingScale = computed(() => {
+  if (!regional.value) return fit(home.value);
+  const [x, y, right, bottom] = home.value, { w, h } = size.value;
+  return Math.max(w / (right - x) * (w <= 560 ? .94 : .82), h / (bottom - y) * (w <= 560 ? .77 : .9));
+});
+const scale = computed(() => openingScale.value * zoom.value);
+/** A regional sheet can fit its full extent, including distant airports and schools. */
+const fullZoom = computed(() => {
+  const [x, y, right, bottom] = sheet.value.bounds, { w, h } = size.value;
+  return Math.min(Math.max(80, w - 112) / (right - x), Math.max(55, h - 154) / (bottom - y)) / openingScale.value;
+});
+const minZoom = computed(() => regional.value ? Math.min(.8, fullZoom.value) : Math.min(.8, fit(sheet.value.bounds) / openingScale.value));
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
 const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
@@ -79,11 +97,11 @@ const chosenBg = computed(() => {
   const view = cardViews[chosen.value.id];
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
-const quote = computed(() => chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
-const walk = computed(() => chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
-const tram = computed(() => chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
-const footOnly = computed(() => chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
-const bike = computed(() => chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
+const quote = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
+const walk = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
+const tram = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
+const footOnly = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
+const bike = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
 const timedHighlights = computed(() => new Set(sheet.value.pins
   .filter(pin => isTimedTravelDestination(pin.id) && getLocationStatus(pin.id, props.model.state.clock)?.isOpen)
   .map(pin => pin.id)));
@@ -98,14 +116,14 @@ const opening = computed(() => {
 const localTime = computed(() => {
   if (chosen.value?.kind !== 'place') return '';
   const clock = props.model.state.clock, id = chosen.value.id;
-  const local = isBeijingLocation(id) ? beijingLocalTime(clock) : travelLocalClock(id, clock);
+  const local = travelLocalClock(id, clock);
   return local.hour === clock.hour && local.minute === clock.minute ? ''
     : `当地 ${String(local.hour).padStart(2, '0')}:${String(local.minute).padStart(2, '0')}`;
 });
 /** Airports, stations and other long-distance stops list what leaves from here. */
-const departures = computed(() => chosen.value?.kind === 'place' && chosen.value.id === here.value
+const departures = computed(() => !previewOnly.value && chosen.value?.kind === 'place' && chosen.value.id === here.value
   ? mapDepartures(props.model.state.locationId).map(leg => ({ ...leg, name: positionOf(leg.to)?.pin.name ?? leg.to })) : []);
-const legToChosen = computed(() => chosen.value?.kind === 'place'
+const legToChosen = computed(() => !previewOnly.value && chosen.value?.kind === 'place'
   ? mapDepartures(props.model.state.locationId).find(leg => leg.to === chosen.value!.id) : undefined);
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
@@ -113,8 +131,14 @@ const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, ''
 const available = computed(() => sheet.value.pins.filter(p =>
   (!group.value || p.group === group.value) &&
   (!cat.value || p.cat === cat.value) &&
-  (!query.value || normalize(p.name + p.id + p.group + (p.sub || '')).includes(normalize(query.value)))
+  (!query.value || normalize(p.name + p.id + p.group + (p.sub || '') + (p.short || '')).includes(normalize(query.value)))
 ));
+
+const atlasView = computed<RegionalView>(() => ({
+  sheet: sheet.value, pins: available.value, center: center.value, size: size.value, scale: scale.value,
+  zoom: zoom.value, chosen: selected.value, here: herePin.value, origin: routeFrom.value, controls: controlRects.value,
+  showLabels: atlasLabels.value, showRail: atlasRail.value, showPins: atlasPins.value || !!(query.value || cat.value),
+}));
 
 const dots = computed(() => {
   const { w, h } = size.value, c = center.value, s = scale.value, seen = new Set<string>(), out = [];
@@ -230,19 +254,41 @@ const screenRoads = computed(() => {
   return out.slice(0, 18);
 });
 
-/** Browsing only: a route may be previewed from another place, the trip itself still leaves from here. */
-const routeFrom = ref('');
-const routeOrigin = computed(() => routeFrom.value && positionOf(routeFrom.value)?.region === region.value ? positionOf(routeFrom.value) : actual.value);
-const routeSvgPath = computed(() => {
+const routeOrigin = computed(() => {
+  // Sights deliberately have no global travel position. Resolve them on this sheet only.
+  if (previewOnly.value) {
+    const pin = sheet.value.pins.find(p => p.id === routeFrom.value);
+    return pin ? { region: region.value, pin } : undefined;
+  }
+  return routeFrom.value && positionOf(routeFrom.value)?.region === region.value ? positionOf(routeFrom.value) : actual.value;
+});
+const canSetOrigin = computed(() => regional.value
+  ? sheet.value.routeGraph?.some(edge => edge.from === selected.value || edge.to === selected.value)
+  : chosen.value?.kind === 'place');
+const routePoints = computed(() => {
   const origin = routeOrigin.value;
-  if (!chosen.value || !origin || origin.region !== region.value || chosen.value.id === origin.pin.id || (!routeFrom.value && chosen.value.id === here.value)) return '';
+  if (!chosen.value || !origin || origin.region !== region.value || chosen.value.id === origin.pin.id || (!routeFrom.value && chosen.value.id === here.value)) return [];
+  if (regional.value && !previewOnly.value && (!legToChosen.value || !quote.value || quote.value.blocked)) return [];
   const restriction = region.value === 'tokyo' ? tokyoWalkRestriction(origin.pin.id, chosen.value.id) : null;
-  if (restriction && !restriction.canWalk) return '';
+  if (restriction && !restriction.canWalk) return [];
   const rail = region.value === 'tokyo' && previewTram.value ? planTokyoTram(origin.pin.id, chosen.value.id) : null;
-  const pts = restriction?.points ?? rail?.points ?? solveRoutePath(region.value, origin.pin.id, chosen.value.id);
+  return restriction?.points ?? rail?.points ?? solveRoutePath(region.value, origin.pin.id, chosen.value.id);
+});
+const routeSvgPath = computed(() => {
+  const pts = routePoints.value;
   if (pts.length < 2) return '';
   return 'M' + pts.map(([x, y]) => `${(x - center.value.x) * scale.value + size.value.w / 2},${(y - center.value.y) * scale.value + size.value.h / 2}`).join(' L');
 });
+function fitRoute() {
+  if (!regional.value || routePoints.value.length < 2) return;
+  const xs = routePoints.value.map(p => p[0]), ys = routePoints.value.map(p => p[1]);
+  const left = Math.min(...xs), top = Math.min(...ys), right = Math.max(...xs), bottom = Math.max(...ys);
+  const { w, h } = size.value;
+  const scaleToFit = Math.min(Math.max(80, w - 142) / Math.max(1, right - left),
+    Math.max(55, h - 174) / Math.max(1, bottom - top));
+  zoom.value = clamp(scaleToFit / openingScale.value, minZoom.value, 36);
+  bounded((left + right) / 2, (top + bottom) / 2);
+}
 
 /** Always listed under the place name: named people first, then passers-by, the ones within talking range first. */
 const nearby = computed(() => {
@@ -264,19 +310,21 @@ function bounded(x: number, y: number) {
   const [a, b, c, d] = sheet.value.bounds;
   center.value = { x: clamp(x, a, c), y: clamp(y, b, d) };
 }
-function reset() {
-  const [a, b, c, d] = home.value;
-  zoom.value = region.value === 'tokyo' ? 1.4 : 1;
+function reset(all = false) {
+  const full = all && regional.value;
+  const [a, b, c, d] = full ? sheet.value.bounds : home.value;
+  zoom.value = region.value === 'tokyo' ? 1.4 : full ? fullZoom.value : 1;
   bounded((a + c) / 2, (b + d) / 2);
 }
 function setRegion(r: Region) {
   if (!choices.value.includes(r)) return;
-  region.value = r; regionOpen.value = false; mobilityPanel.value = false; previewTram.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
+  region.value = r; regionOpen.value = false; catOpen.value = false; mobilityPanel.value = false; previewTram.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
 }
 function focus(pin: Pin) {
   selected.value = pin.id; previewTram.value = false; bounded(pin.x, pin.y);
-  zoom.value = Math.max(zoom.value, region.value === 'world' ? 1.1 : region.value === 'tokyo' ? 3.2 : 2.1);
+  zoom.value = Math.max(zoom.value, region.value === 'world' ? 1.1 : region.value === 'tokyo' ? 3.2 : regional.value ? 1.55 : 2.1);
   directory.value = null; query.value = '';
+  if (regional.value) { catOpen.value = false; mobilityPanel.value = false; }
 }
 function personLocationLabel(id: string) {
   const position = positionOf(id);
@@ -331,7 +379,7 @@ function choose(p: Pin) {
 }
 async function depart(mode?: 'walk' | 'bike' | 'tram') {
   const p = chosen.value;
-  if (!p || p.kind !== 'place' || sending.value || props.model.busy) return;
+  if (!p || p.kind !== 'place' || previewOnly.value || sending.value || props.model.busy) return;
   const option = mode === 'tram' ? tram.value : mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
   if (!option || option.blocked) return;
   sending.value = true;
@@ -378,6 +426,20 @@ function wheel(e: WheelEvent) {
   changeZoom(Math.exp(-clamp(e.deltaY, -180, 180) * 0.003), p.x, p.y);
 }
 
+// Keep text and route signs clear of the actual floating controls, including small phones.
+// Only measure when their layout changes; panning never needs a DOM read here.
+function measureControls() {
+  const el = stage.value;
+  if (!el || !regional.value) return;
+  const frame = el.getBoundingClientRect();
+  const rects: ControlRect[] = [];
+  for (const tool of el.querySelectorAll('.fm-head, .fm-cats, .fm-zoom, .fm-transit-mobile, .fm-location-tools, .fm-north, .fm-mobility-panel')) {
+    const r = tool.getBoundingClientRect();
+    if (r.width && r.height) rects.push([r.left - frame.left, r.top - frame.top, r.right - frame.left, r.bottom - frame.top]);
+  }
+  controlRects.value = rects;
+}
+watch([region, catOpen, mobilityPanel], measureControls, { flush: 'post' });
 let observer: ResizeObserver | undefined;
 reset();
 if (actual.value?.region === region.value) focus(actual.value.pin);
@@ -386,6 +448,7 @@ onMounted(() => {
   const measure = () => {
     const r = el.getBoundingClientRect();
     if (r.width > 50 && r.height > 50) size.value = { w: r.width, h: r.height };
+    measureControls();
   };
   measure();
   const R = el.ownerDocument.defaultView?.ResizeObserver;
@@ -405,9 +468,15 @@ const catChips = [
   { id: 'park', label: '公园' },
   { id: 'transit', label: '交通' },
 ];
+const visibleChips = computed(() => {
+  if (!regional.value) return catChips;
+  const categories = new Set(sheet.value.pins.map(p => p.cat));
+  return [...catChips, { id: 'landmark', label: '地标' }, { id: 'office', label: '办公' }]
+    .filter(c => !c.id || categories.has(c.id));
+});
 </script>
 <template>
-  <section class="fm" :data-flat-region="region" :data-fm-theme="theme" aria-label="平面地图">
+  <section class="fm" :class="{ 'fm-regional': regional }" :data-flat-region="region" :data-fm-theme="theme" aria-label="平面地图">
     <div class="fm-body">
       <div ref="stage" class="fm-stage" :class="{ ocean: region === 'world' || region === 'california', day: theme === 'day' }">
         <!-- Single Unified Compact Map Bar -->
@@ -423,7 +492,8 @@ const catChips = [
                 <option v-for="r in choices" :key="r" :value="r">{{ sheets[r].name }}</option>
               </select>
             </label>
-            <div v-if="regionOpen" class="fm-region-drawer">
+            <div v-if="regionOpen" class="fm-region-drawer"
+                 :style="regional ? { maxHeight: Math.max(96, Math.min(420, size.h - 60)) + 'px' } : undefined">
               <div v-for="mg in macroGroups" :key="mg.id" class="fm-macro-group">
                 <button type="button" class="fm-macro-head" @click="openMacro[mg.id] = !openMacro[mg.id]">
                   <span>{{ mg.label }}</span><i>{{ openMacro[mg.id] ? '▾' : '▸' }}</i>
@@ -456,22 +526,30 @@ const catChips = [
         </div>
 
         <div v-if="catOpen" class="fm-cats" role="group" aria-label="分类筛选">
-          <button v-for="c in catChips" :key="c.id" type="button" :class="['fm-cat', { active: cat === c.id }]" @click="cat = cat === c.id ? '' : c.id">{{ c.label }}</button>
+          <button v-for="c in visibleChips" :key="c.id" type="button" :class="['fm-cat', { active: cat === c.id }]" @click="cat = cat === c.id ? '' : c.id">{{ c.label }}</button>
         </div>
 
-        <svg ref="svg" class="fm-svg" :viewBox="'0 0 ' + size.w + ' ' + size.h" role="img" :aria-label="sheet.name + '地点图'"
+        <svg ref="svg" class="fm-svg" :style="regional ? { background: theme === 'day' ? sheet.base : '#253446' } : undefined" :viewBox="'0 0 ' + size.w + ' ' + size.h" :role="regional ? 'group' : 'img'" :aria-label="sheet.name + '地点图'"
              @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel">
-          <MapLayers :sheet="sheet" :theme="theme" :show-buildings="showBuildings" :streets="campusLink && !showFoot" :detail="scale >= 1.7" :transform="matrix"/>
+          <MapLayers :sheet="sheet" :scale="scale" :show-atlas-rail="atlasRail" :theme="theme" :show-buildings="showBuildings" :streets="campusLink && !showFoot" :detail="scale >= 1.7" :transform="matrix"/>
 
           <TokyoMobilityLayers v-if="region === 'tokyo'"
                                :day="theme === 'day'" :rail="showRail" :walk="showFoot" :scale="scale" :transform="matrix"/>
 
           <!-- Active Route Polyline -->
-          <g v-if="routeSvgPath" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+          <g v-if="regional && routeSvgPath" data-atlas-route fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+            <path :d="routeSvgPath" stroke="#768dad88" stroke-width="11" />
+            <path :d="routeSvgPath" stroke="#fff" stroke-width="9" />
+            <path :d="routeSvgPath" stroke="#316ce1" stroke-width="5.6" />
+            <path :d="routeSvgPath" stroke="#73aafc" stroke-width="1.7" />
+          </g>
+          <g v-else-if="routeSvgPath" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
             <path :d="routeSvgPath" stroke="rgba(231,197,132,0.34)" stroke-width="9"/>
             <path :d="routeSvgPath" :stroke="previewTram ? '#e794b9' : '#e7c584'" stroke-width="3.6" stroke-dasharray="6 5"/>
           </g>
 
+          <RegionalAnnotations v-if="regional" :view="atlasView" :timed="timedHighlights" @choose="choose" />
+          <template v-else>
           <!-- Angled Street Labels -->
           <g v-for="(rd, idx) in screenRoads" :key="'rd-' + idx" pointer-events="none"
              :transform="`translate(${rd.x} ${rd.y}) rotate(${rd.ang})`">
@@ -510,6 +588,7 @@ const catChips = [
           <g v-for="p in captions" :key="'cap-' + p.pin.id" :data-pin="p.pin.id">
             <text :x="p.tx" :y="p.y + 4" :text-anchor="p.anchor" :class="['fm-label', p.pin.cat || '', { 'is-here': p.pin.id === herePin, 'is-timed-open': timedHighlights.has(p.pin.id) }]">{{ p.pin.name }}</text>
           </g>
+          </template>
         </svg>
 
         <!-- Compass Dial -->
@@ -525,13 +604,20 @@ const catChips = [
           <button type="button" aria-label="开关建筑轮廓" title="显示/隐藏建筑轮廓" @click="showBuildings = !showBuildings">▤</button>
           <button type="button" aria-label="放大地图" @click="changeZoom(1.5)">＋</button>
           <button type="button" aria-label="缩小地图" @click="changeZoom(1 / 1.5)">−</button>
-          <button type="button" aria-label="全图" title="全图" @click="filterGroup(''); reset()">⛶</button>
+          <button type="button" aria-label="全图" title="全图" @click="filterGroup(''); reset(true)">⛶</button>
         </div>
         <div v-if="region === 'tokyo' && mobilityPanel" class="fm-mobility-panel" aria-label="地图线路">
           <button type="button" :aria-pressed="showRail" @click="showRail = !showRail">轻轨详情</button>
           <button type="button" :aria-pressed="showFoot" @click="showFoot = !showFoot">步行线</button>
         </div>
+        <div v-if="regional && mobilityPanel" class="fm-mobility-panel" aria-label="区域图层">
+          <button type="button" :aria-pressed="atlasLabels" @click="atlasLabels = !atlasLabels">路名与街区</button>
+          <button type="button" :aria-pressed="atlasPins" @click="atlasPins = !atlasPins">地标</button>
+          <button v-if="hasAtlasRail" type="button" :aria-pressed="atlasRail" @click="atlasRail = !atlasRail">铁路</button>
+        </div>
         <div class="fm-location-tools">
+          <button v-if="regional" type="button" class="fm-bar-btn" :aria-expanded="mobilityPanel"
+                  @click="mobilityPanel = !mobilityPanel">图层</button>
           <button v-if="region === 'tokyo'" type="button" class="fm-bar-btn" :aria-expanded="mobilityPanel"
                   @click="mobilityPanel = !mobilityPanel">线路</button>
           <button ref="personSearchButton" type="button" class="fm-bar-btn" :class="{ active: directory === 'people' }"
@@ -556,7 +642,8 @@ const catChips = [
           <div class="fm-results">
             <template v-if="query">
               <button v-for="p in available" :key="p.id" type="button" :data-place="p.id" @click="choose(p)">
-                <i :style="{ background: pinColor(p) }">{{ glyph(p) }}</i>
+                <img v-if="regional" class="fm-atlas-thumb" :src="regionalIcon(p)" alt="" />
+                <i v-else :style="{ background: pinColor(p) }">{{ glyph(p) }}</i>
                 <span>{{ p.name }}<small>{{ [p.group, p.sub].filter(Boolean).join(' · ') }}</small></span>
                 <b>›</b>
               </button>
@@ -569,7 +656,8 @@ const catChips = [
                 </button>
                 <div v-show="openGroupFold[g] ?? gi < 2">
                   <button v-for="p in available.filter(x => !x.group || x.group === g)" :key="p.id" type="button" :data-place="p.id" @click="choose(p)">
-                    <i :style="{ background: pinColor(p) }">{{ glyph(p) }}</i>
+                    <img v-if="regional" class="fm-atlas-thumb" :src="regionalIcon(p)" alt="" />
+                    <i v-else :style="{ background: pinColor(p) }">{{ glyph(p) }}</i>
                     <span>{{ p.name }}<small>{{ p.sub || p.group }}</small></span>
                     <b>›</b>
                   </button>
@@ -589,7 +677,13 @@ const catChips = [
                 :data-closed="openingStatus && !openingStatus.isOpen ? 'true' : undefined">
                 {{ [opening, localTime].filter(Boolean).join(' · ') }}
               </p>
-              <p v-if="quote" class="fm-quote" role="status">
+              <p v-if="previewOnly" data-atlas-preview class="fm-quote" role="status">
+                地图预览 · {{ routeFrom === chosen.id ? '请选择终点' : routeSvgPath ? '从' + (routeOrigin?.pin.short || routeOrigin?.pin.name) + '出发' : '暂无连通路线' }}
+              </p>
+              <p v-else-if="regional && legToChosen && quote && !quote.blocked" class="fm-quote" role="status">
+                <span data-trip-method>{{ legToChosen.method }}</span> · {{ quote.minutes }} 分钟 · ¥{{ quote.fare }} · 精力 −{{ formatGameNumber(quote.energy) }}
+              </p>
+              <p v-else-if="quote" class="fm-quote" role="status">
                 {{ quote.blocked || ('约 ' + quote.minutes + ' 分钟 · 精力 −' + formatGameNumber(quote.energy) + (quote.fare ? ' · ¥' + quote.fare : '')) }}
               </p>
               <p v-else class="fm-quote">观景地标 · 仅供浏览</p>
@@ -606,7 +700,8 @@ const catChips = [
               </p>
             </div>
             <div class="fm-detail-cta">
-              <button v-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
+              <button v-if="previewOnly" type="button" class="fm-route-preview" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
+              <button v-else-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
                 {{ chosen.id === here ? '当前在此' : residentialDoor(chosen.id) ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
@@ -627,6 +722,12 @@ const catChips = [
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>
             </div>
+          </div>
+
+          <div v-if="regional && (canSetOrigin || routeSvgPath)" class="fm-siblings fm-atlas-plan">
+            <button v-if="routeFrom !== chosen.id && canSetOrigin" type="button" data-route-origin @click="routeFrom = chosen.id">设为起点</button>
+            <button v-if="routeSvgPath" type="button" data-atlas-fit @click="fitRoute">查看全程</button>
+            <button v-if="previewOnly && routeFrom === chosen.id" type="button" @click="directory = 'places'">选择终点</button>
           </div>
 
           <section v-if="quote" class="fm-here-people" data-here-people aria-label="此处人物">
@@ -652,7 +753,7 @@ const catChips = [
             </p>
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
 
-            <p v-if="legToChosen" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>
+            <p v-if="legToChosen && !regional" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>
             <p v-if="quote?.costs" class="fm-desc" data-trip-costs>{{ quote.costs }}</p>
             <p v-for="event in quote?.events" :key="event.title" class="fm-desc" data-trip-event>路况 · {{ event.title }}：{{ event.description }}</p>
             <details v-if="quote?.energyNote" class="fm-energy">
@@ -664,7 +765,7 @@ const catChips = [
               <span>从这里出发</span>
               <button v-for="leg in departures" :key="leg.to" type="button" :data-departure="leg.to" @click="locatePlace(leg.to)">{{ leg.name }} · {{ leg.method }} · {{ leg.minutes }} 分钟 · ¥{{ leg.fare }}</button>
             </div>
-            <div v-if="chosen.kind === 'place'" class="fm-siblings">
+            <div v-if="!regional && chosen.kind === 'place'" class="fm-siblings">
               <span>路线起点</span>
               <button v-if="routeOrigin?.pin.id !== chosen.id" type="button" data-route-origin @click="routeFrom = chosen.id">设为起点</button>
               <template v-if="routeFrom"><b>{{ routeOrigin?.pin.name }}</b><button type="button" data-route-origin-reset @click="routeFrom = ''">改回当前位置</button></template>
@@ -681,7 +782,10 @@ const catChips = [
             <div class="fm-detail-titles">
               <small>{{ region === 'world' ? '世界图集' : '地点导航' }}</small>
               <h3>{{ region === 'world' ? '选择一座城市' : '探索' + sheet.name }}</h3>
-              <p class="fm-desc">点选地图上的彩色地标，或在上方搜索框查找地点与路线。</p>
+              <p v-if="previewOnly" class="fm-desc" data-atlas-preview>地图预览 · 从{{ routeOrigin?.pin.name }}出发，选择终点。</p>
+              <p v-else-if="regional" class="fm-desc">{{ region === 'california' ? '全州公路图 · 旧金山湾区' : sheet.subtitle }}</p>
+              <p v-else class="fm-desc">点选地图上的彩色地标，或在上方搜索框查找地点与路线。</p>
+              <button v-if="previewOnly" type="button" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
             </div>
           </div>
         </div>

@@ -50,18 +50,28 @@ it('pans before the switch commits; ascent and descent zoom around the two real 
   } finally { app.unmount(); }
 });
 
-it('uses world pins between different local sheets and descends onto the airport pin', async () => {
-  const { app, frame } = mountSwitch('cdg-airport');
-  const tokyo = sheets.world.pins.find(p => p.id === 'tokyo')!, paris = sheets.world.pins.find(p => p.id === 'paris')!;
+it.each([
+  ['paris', 'cdg-airport'],
+  ['beijing', 'beijing-beijing-station'],
+  ['california', 'sfo-airport'],
+] as const)('uses the world sheet before descending into %s at %s', async (region, id) => {
+  const { app, frame, el } = mountSwitch(id);
+  const tokyo = sheets.world.pins.find(p => p.id === 'tokyo')!;
+  const destination = sheets.world.pins.find(p => p.id === region)!;
+  const pin = positionOf(id)!.pin;
   try {
     expect((await frame('ascent', 0)).region).toBe('tokyo');
     const mid = await frame('traverse', .5);
     expect(mid.region).toBe('world');
-    expect(mid.x).toBeCloseTo((tokyo.x + paris.x) / 2);
-    expect((await frame('waiting', 0, true)).x).toBeCloseTo(paris.x);
+    expect(mid.x).toBeCloseTo((tokyo.x + destination.x) / 2);
+    expect(mid.y).toBeCloseTo((tokyo.y + destination.y) / 2);
+    expect(el.querySelector('[data-atlas-layers]')).toBeNull();
+    expect((await frame('waiting', 0, true)).x).toBeCloseTo(destination.x);
     const landed = await frame('descent', 1, true);
-    expect(landed.region).toBe('paris');
-    expect(landed.x).toBeCloseTo(positionOf('cdg-airport')!.pin.x);
+    expect(landed.region).toBe(region);
+    expect(landed.x).toBeCloseTo(pin.x);
+    expect(landed.y).toBeCloseTo(pin.y);
+    expect(el.querySelector('[data-atlas-layers]')).not.toBeNull();
   } finally { app.unmount(); }
 });
 

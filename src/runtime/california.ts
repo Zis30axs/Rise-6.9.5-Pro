@@ -2,6 +2,7 @@ import type { WorldState } from '../frontend/types';
 import type { StoreItem } from './convenience-store';
 import type { ProtagonistId } from './dual-protagonists';
 import { isParisLocation, parisLocalClock, parisPlaces, parisTravelLegs } from './paris';
+import { beijingLocalTime, isBeijingLocation } from './beijing';
 import { gameCalendar } from './game-calendar';
 
 /** Small fictional overseas extension. No foreign coordinate is placed on the Tokyo 3D map. */
@@ -113,6 +114,10 @@ export function californiaLocalClock(clock: WorldState['clock']) {
 
 export function travelLocalClock(locationId: string, clock: WorldState['clock']): WorldState['clock'] {
   if (isCaliforniaLocalLocation(locationId)) return californiaLocalClock(clock);
+  if (isBeijingLocation(locationId)) {
+    const local = beijingLocalTime(clock);
+    return { ...local, day: local.hour > clock.hour ? clock.day - 1 : clock.day };
+  }
   return isParisLocation(locationId) ? parisLocalClock(clock) : clock;
 }
 

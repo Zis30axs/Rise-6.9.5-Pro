@@ -6,6 +6,7 @@ import { novelScenePlaces, getCampusInterior } from './campus-interiors';
 import { isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
 import { novelDestinations } from './model';
 import { hanedaWalkLeg, internationalConnections } from './california';
+import { beijingConnections } from './beijing';
 import { getTransitRoutes, transitStops } from './transit';
 import { budokan } from './budokan';
 
@@ -74,7 +75,7 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
   }
   const stop = transitStops.find(stop => stop.locationId === origin);
   if (stop) for (const route of getTransitRoutes(stop.id)) add(route.stop.locationId, 'transit');
-  for (const leg of internationalConnections(origin)) {
+  for (const leg of [...internationalConnections(origin), ...beijingConnections(origin)]) {
     const walk = leg.fare === 0 && leg.method.endsWith('步行');
     add(leg.to, leg.method.includes('航班') ? 'flight' : walk ? 'nearby' : 'transit');
   }

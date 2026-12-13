@@ -13,6 +13,6 @@
 
 封面、手机源码、角色资料、费用规则及存档格式均不在本次修改范围。
 
-2D 平面地图的加州图层（海岸、河流、林地农田、城镇、街道与公路）由 `node scripts/california-flat-map.mjs` 从 `sandbox.json` 和本模型生成，写入 `src/frontend/flat-map/data.json` 的加州部分；地点、区域、行程路线与地标轮廓保持不动。`shore` 里除第一条外的轮廓是局部裁切形状，不要直接叠画成陆地。CA-1、I-280 和几条市内道路模型里没有，按脚本中的折线补画。
+加州二维地图在 `src/frontend/flat-map/data.json` 单独维护。`atlasLayers` 的绘制顺序、地点坐标和路线折线使用同一套二维坐标，不能混入立体沙盘坐标。`scripts/california-flat-map.mjs` 只适用于旧地图，遇到新版图层会退出，避免覆盖。
 
 `sfo-aerial.webp`（960×540，SHA-256 `8d26779c89f4d73818d408392e21476e7d2e4b211e012311e364bc5eacdeabc6`）是 2026-12-01 在浏览器里用本模型近景渲染的旧金山机场俯瞰图，只用于平面地图的地点卡片；剧情场景背景不变。

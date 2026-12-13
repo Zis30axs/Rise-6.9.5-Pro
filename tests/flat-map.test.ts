@@ -57,6 +57,11 @@ it('opens every region, previews blocked trips and exhibits, and locates the sam
   el.querySelector<HTMLButtonElement>('[data-place="'+id+'"]')!.click();await nextTick();
   expect(el.querySelector('.fm-detail h3')?.textContent).not.toBe('');
   if (['beijing','california','london','moscow','paris'].includes(region)) {
+    expect(el.querySelector('[data-atlas-layers] [data-atlas-layer="block"] path')).not.toBeNull();
+    const marker = el.querySelector('[data-atlas-annotations] .fm-mark.is-chosen');
+    expect(marker?.getAttribute('data-pin')).toBe(id);
+    expect(marker?.querySelector('image')?.getAttribute('href')).toMatch(/^data:image\/svg\+xml/);
+    expect(el.querySelector('.fm-detail')?.textContent).not.toMatch(/LLM|Agent|世界状态|前端|后端|工程说明|测试用例|游戏时间结算|novel_travel/);
     const image = el.querySelector<HTMLImageElement>('.fm-bg-preview img');
     expect(image?.getAttribute('src')).toMatch(/(?:\.webp|data:image\/webp)/);
     expect(image?.alt).toContain(el.querySelector('.fm-detail h3')!.textContent);

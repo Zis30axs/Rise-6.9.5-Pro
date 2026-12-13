@@ -1,3 +1,5 @@
+import { beijingTravelLeg } from '../../runtime/beijing';
+import { internationalLeg } from '../../runtime/california';
 import { highSchools, highSchoolPins, highSchoolStopPins, highSchoolStreetId, highSchoolWalk, schoolStreetLeg } from '../../runtime/high-schools';
 import { universityWalk } from '../../runtime/university-walks';
 import { universityPins, universityStreetId } from '../../runtime/university-campus';
@@ -10,13 +12,22 @@ export type Region = keyof typeof data;
 export type Pin = {
   id: string; name: string; x: number; y: number;
   group: string; kind: string; cat?: string; sub?: string; desc?: string; visitPlaceId?: string;
+  icon?: string; priority?: number; short?: string;
 };
-export type RoadLabel = { name: string; pts: number[][]; tier: string; minZoom?: number };
+export type RoadLabel = { name: string; pts: number[][]; tier: string; minZoom?: number; code?: string };
 export type RoadShield = { code: string; x: number; y: number; kind: string };
 export type DistrictMark = { id: string; name: string; x: number; y: number };
 export type RouteEdge = { from: string; to: string; minutes: number; method: string; pts: number[][] };
+export type AtlasLayer = {
+  type: string; d: string; color?: string; rule?: 'nonzero' | 'evenodd'; width?: number;
+};
 export type MapSheet = {
   name: string;
+  subtitle?: string;
+  base?: string;
+  water?: string;
+  /** Ordered passes matter: islands cut through water, then bridges cross it. */
+  atlasLayers?: AtlasLayer[];
   /** Everything the sheet draws; panning stays inside it. */
   bounds: number[];
   /** Opening frame when it differs from bounds, e.g. Paris opens on the city and pans out to the airport. */
@@ -31,7 +42,31 @@ export type MapSheet = {
   routeGraph?: RouteEdge[];
   graph?: { nodes: number[][]; edges: number[][] };
 };
-const baseSheets = data as unknown as Record<Region, MapSheet>;
+type AtlasSource = Omit<MapSheet, 'layers' | 'routeGraph'> & {
+  atlasLayers: AtlasLayer[];
+  routeGraph: (Pick<RouteEdge, 'from' | 'to' | 'pts'> & Partial<Pick<RouteEdge, 'minutes' | 'method'>>)[];
+};
+
+function regionalSheet(source: AtlasSource): MapSheet {
+  // Keep the native layer dictionary for consumers that don't paint individual passes.
+  const layers: Record<string, string> = {};
+  for (const { type, d } of source.atlasLayers) {
+    const key = type === 'park' ? 'green' : type;
+    layers[key] = (layers[key] ?? '') + d;
+  }
+
+  // Playable edges carry geometry only. Never turn map coordinates or preview
+  // timings into prices, permissions or settlement; those belong to the runtime.
+  const exhibits = source.pins.every(pin => pin.kind === 'sight');
+  const routeGraph = source.routeGraph.flatMap(edge => {
+    const { from, to, pts } = edge;
+    const leg = exhibits ? edge : beijingTravelLeg(from, to) ?? internationalLeg(from, to);
+    if (leg?.minutes == null || !leg.method) return [];
+    return [{ from, to, pts, minutes: leg.minutes, method: leg.method }];
+  });
+  return { ...source, layers, routeGraph };
+}
+
 // These are map-only anchors; place IDs, world coordinates, and travel costs are unchanged.
 const tokyoPinAnchors: Readonly<Record<string, readonly [number, number]>> = {
   'tsukinomori-gate': tokyoCampusExterior,
@@ -40,11 +75,16 @@ const tokyoPinAnchors: Readonly<Record<string, readonly [number, number]>> = {
   'asukayama-park': asukayamaWestEntrance,
 };
 export const sheets: Record<Region, MapSheet> = {
-  ...baseSheets,
+  world: data.world,
+  beijing: regionalSheet(data.beijing),
+  california: regionalSheet(data.california),
+  london: regionalSheet(data.london),
+  moscow: regionalSheet(data.moscow),
+  paris: regionalSheet(data.paris),
   tokyo: {
-    ...baseSheets.tokyo,
+    ...data.tokyo,
     pins: [
-      ...baseSheets.tokyo.pins.map(pin => {
+      ...data.tokyo.pins.map(pin => {
         if (pin.id === marketStreetPin.id) return marketStreetPin;
         const anchor = tokyoPinAnchors[pin.id];
         return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
@@ -198,29 +238,52 @@ export function solveRoutePath(region: Region, fromId: string, toId: string): nu
     }
   }
 
-  if (sheet.routeGraph?.length) {
-    const adj = new Map<string, { to: string; pts: number[][] }[]>();
-    for (const r of sheet.routeGraph) {
-      if (!adj.has(r.from)) adj.set(r.from, []);
-      if (!adj.has(r.to)) adj.set(r.to, []);
-      adj.get(r.from)!.push({ to: r.to, pts: r.pts });
-      adj.get(r.to)!.push({ to: r.from, pts: [...r.pts].reverse() });
-    }
-    const q = [fromId], prev = new Map<string, { from: string; pts: number[][] } | null>([[fromId, null]]);
-    while (q.length) {
-      const u = q.shift()!;
-      if (u === toId) break;
-      for (const edge of adj.get(u) || []) {
-        if (!prev.has(edge.to)) { prev.set(edge.to, { from: u, pts: edge.pts }); q.push(edge.to); }
-      }
-    }
-    if (prev.has(toId)) {
-      const segs: number[][][] = [];
-      for (let cur = toId; prev.get(cur); cur = prev.get(cur)!.from) segs.push(prev.get(cur)!.pts);
-      segs.reverse();
-      return [[fp.x, fp.y], ...segs.flat(), [tp.x, tp.y]];
-    }
-  }
+  if (sheet.routeGraph) return regionalPath(sheet.routeGraph, fromId, toId);
 
   return [[fp.x, fp.y], [(fp.x + tp.x) / 2, fp.y * 0.35 + ((fp.y + tp.y) / 2) * 0.65], [tp.x, tp.y]];
+}
+
+/** A direct service keeps its own geometry. Multi-leg paths are for map browsing only. */
+function regionalPath(edges: RouteEdge[], from: string, to: string): number[][] {
+  const direct = edges.find(edge => edge.from === from && edge.to === to);
+  if (direct) return direct.pts;
+  const reverse = edges.find(edge => edge.from === to && edge.to === from);
+  if (reverse) return [...reverse.pts].reverse();
+
+  const adjacent = new Map<string, RouteEdge[]>();
+  function add(edge: RouteEdge) {
+    if (!adjacent.has(edge.from)) adjacent.set(edge.from, []);
+    adjacent.get(edge.from)!.push(edge);
+  }
+  for (const edge of edges) {
+    add(edge);
+    add({ ...edge, from: edge.to, to: edge.from, pts: [...edge.pts].reverse() });
+  }
+  const remaining = new Set(adjacent.keys());
+  const cost = new Map([[from, 0]]);
+  const previous = new Map<string, RouteEdge>();
+  while (remaining.size) {
+    let current: string | undefined, best = Infinity;
+    for (const id of remaining) {
+      const minutes = cost.get(id) ?? Infinity;
+      if (minutes < best) { current = id; best = minutes; }
+    }
+    if (!current || current === to) break;
+    remaining.delete(current);
+    for (const edge of adjacent.get(current)!) {
+      const next = best + edge.minutes;
+      if (!remaining.has(edge.to) || next >= (cost.get(edge.to) ?? Infinity)) continue;
+      cost.set(edge.to, next);
+      previous.set(edge.to, edge);
+    }
+  }
+  // No straight-line fallback for disconnected sights, including California exhibits.
+  const legs: number[][][] = [];
+  for (let id = to; id !== from;) {
+    const edge = previous.get(id);
+    if (!edge) return [];
+    legs.unshift(edge.pts);
+    id = edge.from;
+  }
+  return legs.flatMap((pts, i) => i ? pts.slice(1) : pts);
 }

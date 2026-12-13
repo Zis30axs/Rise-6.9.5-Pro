@@ -44,6 +44,9 @@ for (const width of [320, 390, 1440]) {
     await map.getByRole('searchbox').fill('卡尔福德学校');
     await map.locator('[data-place="london-anon-school"]').click();
     await expect(map.locator('.fm-detail')).toContainText('仅供浏览');
+    await expect(map.locator('.fm-go')).toHaveCount(0);
+    await expect(map.locator('[data-atlas-layers] [data-atlas-layer="block"]').first()).toBeAttached();
+    await expect(map.locator('.fm-mark[data-pin="london-anon-school"] image')).toBeInViewport();
 
     // A long region name used to wrap the header and push the drawer offscreen.
     await map.locator('.fm-fold-trigger').click();
@@ -54,13 +57,18 @@ for (const width of [320, 390, 1440]) {
     expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
     await map.locator('.fm-region-opt').filter({ hasText: '巴黎' }).click();
 
+    const river = map.locator('[data-atlas-layer="water"] path').first();
+    const nightFill = await river.getAttribute('fill');
     await map.getByRole('button', { name: '切换日夜主题' }).click();
+    await expect(river).toHaveAttribute('fill', /^#/);
+    expect(await river.getAttribute('fill')).not.toBe(nightFill);
     await expect(map).toHaveAttribute('data-fm-theme', 'day');
     await expect(map.locator('canvas')).toHaveCount(0);
 
     const currentPlace = await page.locator('.tb-loc').innerText();
     await map.getByRole('button', { name: '回家', exact: true }).click();
     await expect(map).toHaveAttribute('data-flat-region', 'tokyo');
+    await expect(map.locator('[data-atlas-layers]')).toHaveCount(0);
     await expect(map.locator('.fm-mark.is-chosen')).toHaveAttribute('data-pin', 'soyo-house');
     await expect(map.locator('.fm-detail h3')).toHaveText('长崎家高层公寓');
     await expect(page.locator('.tb-loc')).toHaveText(currentPlace, { useInnerText: true });

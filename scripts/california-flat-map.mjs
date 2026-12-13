@@ -1,6 +1,4 @@
-// California layers of the 2D map, derived from the sandbox model so both maps show the same coast,
-// rivers, woods, towns and highways. `node scripts/california-flat-map.mjs` rewrites the California
-// sheet in src/frontend/flat-map/data.json and leaves the pins, districts, routes and landmarks alone.
+// Legacy 3D-derived layers use sandbox coordinates. Only rewrite sheets that still use that frame.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import polygonClipping from 'polygon-clipping';
@@ -315,8 +313,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const root = new URL('../', import.meta.url);
   const dataUrl = new URL('src/frontend/flat-map/data.json', root);
   const text = readFileSync(dataUrl, 'utf8');
+  const previous = JSON.parse(text).california;
+  if (previous.atlasLayers) {
+    throw new Error('加州二维地图已使用独立坐标，不能用旧沙盘图层覆盖。请在 flat-map/data.json 中维护地图。');
+  }
   const sandbox = JSON.parse(readFileSync(new URL('assets/california-sandbox/sandbox.json', root), 'utf8'));
-  const sheet = californiaSheet(sandbox, readFileSync(new URL('assets/california-sandbox/sandbox.glb', root)), JSON.parse(text).california);
+  const sheet = californiaSheet(sandbox, readFileSync(new URL('assets/california-sandbox/sandbox.glb', root)), previous);
   writeFileSync(dataUrl, replaceSheet(text, 'california', sheet));
   console.info(Object.entries(sheet.layers).map(([key, value]) => `${key}: ${value.length}`).join('; '));
 }

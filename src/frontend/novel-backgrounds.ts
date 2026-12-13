@@ -158,6 +158,10 @@ const cityBackgrounds: Readonly<Record<string, string>> = {
   'beijing-central-tv-tower': beijingCbdRiverBg,
   'beijing-798-art-zone': beijingArtSanlitunBg,
   'beijing-sanlitun': beijingArtSanlitunBg,
+  // Travel uses the full atlas IDs; keep the shorter art aliases below.
+  'beijing-beijing-station': beijingStationBg,
+  'beijing-beijing-west': beijingStationBg,
+  'beijing-beijing-south': beijingStationBg,
   'beijing-station': beijingStationBg,
   'beijing-west': beijingStationBg,
   'beijing-south': beijingStationBg,

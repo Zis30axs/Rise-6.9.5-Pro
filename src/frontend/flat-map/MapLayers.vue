@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import RegionalLayers from './RegionalLayers.vue';
 import { sheets, type MapSheet } from './maps';
 import { footpathD, tokyoAreas } from './tokyo-areas';
 import { takaoContourLines, takaoSlopeBands, tokyoBuildings, withoutDetailedParcels } from './tokyo-detail';
@@ -10,11 +11,15 @@ const props = withDefaults(defineProps<{
   showBuildings?: boolean;
   streets?: boolean;
   detail?: boolean;
+  scale?: number;
+  showAtlasRail?: boolean;
 }>(), {
   theme: 'dark',
   showBuildings: true,
   streets: false,
   detail: false,
+  scale: 1,
+  showAtlasRail: true,
 });
 
 const tokyo = computed(() => props.sheet === sheets.tokyo);
@@ -59,6 +64,9 @@ const palette = computed(() => props.theme === 'day' ? {
 </script>
 <template>
   <g aria-hidden="true">
+    <RegionalLayers v-if="sheet.atlasLayers" :sheet="sheet" :day="theme === 'day'" :scale="scale"
+                    :show-buildings="showBuildings" :show-rail="showAtlasRail" />
+    <template v-else>
     <path v-if="sheet.layers.land" :d="sheet.layers.land" :fill="palette.land" :stroke="palette.landStroke" stroke-width="0.9" vector-effect="non-scaling-stroke"/>
     <path v-if="sheet.layers.pavement" :d="sheet.layers.pavement" :fill="palette.pavement"/>
     <path v-if="sheet.layers.subblock" :d="sheet.layers.subblock" :fill="palette.subblock"/>
@@ -129,5 +137,6 @@ const palette = computed(() => props.theme === 'day' ? {
     <path v-if="streets && areas.length" data-map-campus-footpath :d="footpathD"
           fill="none" :stroke="palette.route" stroke-width="1.65" stroke-dasharray="3 3"
           stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    </template>
   </g>
 </template>
