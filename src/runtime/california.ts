@@ -10,7 +10,7 @@ export const californiaPlaces = [
   { id: 'haneda-airport', name: '东京羽田国际机场', subtitle: '国际航站楼', description: '前往旧金山、北京和巴黎的国际航班从这里出发，可从南门交通站乘机场接驳车；在机场附近也可步行进航站楼。' },
   { id: 'sfo-airport', name: '旧金山国际机场', subtitle: '加州 · 入境大厅', description: '旧金山湾区的国际航空门户，可以搭乘机场接驳车前往市区，也可以购票返回东京。' },
   { id: 'california-openai', name: 'OpenAI 办公地点', subtitle: '加州 · 旧金山', description: 'OpenAI 访客大厅设有专门的登记柜台，开放时可申请领取 Pro200 收藏券。' },
-  { id: 'california-anthropic', name: 'Anthropic 访客中心', subtitle: '加州 · 旧金山', description: '湾区另一家 AI 公司，设有安静的访客大厅与研究展示区。神秘研究者偶尔会在附近出现。' },
+  { id: 'california-anthropic', name: 'Anthropic 访客中心', subtitle: '加州 · 旧金山', description: '位于旧金山的人工智能研究公司 Anthropic，设有安静的访客大厅与研究展示区。神秘研究者偶尔会在附近出现。' },
   { id: 'california-market', name: '湾区二手交易市场', subtitle: '加州 · 旧金山', description: '湾区的收藏品交易市场，常有商人收购各式纪念券，其中也包括 Pro200。' },
   { id: 'apple-park', name: 'Apple Park 访客中心', subtitle: '库比蒂诺 · 苹果园区', description: '玻璃展厅里摆着环形园区的模型。举起桌边的平板，屏幕上就会显出屋顶下的空间。楼上露台望得见橄榄树后的主楼。' },
   { id: 'google-canopy', name: 'Google 访客体验中心', subtitle: '山景城 · 谷歌园区 Gradient Canopy', description: '起伏的屋顶下是访客咖啡馆。广场中央，阳光穿过白色雕塑 The Orb，在步道上投下细密的光斑。' },

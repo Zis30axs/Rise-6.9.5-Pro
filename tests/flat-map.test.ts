@@ -99,3 +99,10 @@ it('keeps Tokyo map descriptions in-world',()=>{
   expect(desc).not.toMatch(/示例室内|尚未设定|未安排|没有把室外行人|这座城市为这家店安排的/);
  }
 });
+
+it('describes the Anthropic visitor center independently of other companies',()=>{
+ const desc=sheets.california.pins.find(p=>p.id==='california-anthropic')?.desc;
+ expect(desc).toContain('Anthropic');
+ expect(desc).not.toContain('另一家');
+ expect(desc).toContain('神秘研究者');
+});
