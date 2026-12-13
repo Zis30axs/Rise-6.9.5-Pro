@@ -37,6 +37,12 @@ export const beijingServices: readonly LocationService[] = [
     minutes: 20, price: 480, effects: regionalEffects({ energy: 16, morale: 5, satiety: 42, foodEnergy: 580 }),
   },
   {
+    id: 'beijing-qianmen-douzhi', locationIds: ['beijing-qianmen'], label: '喝豆汁儿配焦圈',
+    description: '点一碗温豆汁儿、一只焦圈和一小碟咸菜丝。先抿一口，尝尝发酵后的酸味，再咬一口焦圈。',
+    completionDescription: '焦圈咬开时咔嚓一声。再抿一口豆汁儿，那股酸味好像没第一口那么冲了。',
+    minutes: 12, price: 220, effects: regionalEffects({ energy: 7, satiety: 17, foodEnergy: 220 }),
+  },
+  {
     id: 'beijing-shichahai-run', locationIds: ['beijing-shichahai'], label: '沿后海慢跑',
     description: '从银锭桥边沿后海北岸往西跑，半程折返，快到桥头时放慢脚步走回来。',
     minutes: 30, price: 0, effects: regionalEffects({ energy: -12, health: 3, morale: 6, stress: -10 }),
