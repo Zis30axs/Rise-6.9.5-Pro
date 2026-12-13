@@ -88,3 +88,23 @@ describe('rare mysterious visitor and its local gift', () => {
     expect(() => parseMysteryVisitorState({ claimedBy: { hacker: true } })).toThrow();
   });
 });
+
+it('guarantees the first OpenAI office visit, then uses the rare roll without repeating gifts', () => {
+  const state = createInitialState();
+  state.locationId = 'california-market';
+  state.scene = null;
+  state.clock = { day: 2, hour: 14, minute: 0 };
+  state.player.balance = 300_000;
+  const first = reduceState(state, { type: 'novel_travel', locationId: 'california-openai' });
+  expect(mysteryVisitorPresent(first)).toBe(true);
+  expect(mysteryVisitorPresent(parseState(JSON.parse(JSON.stringify(first))))).toBe(true);
+  const awarded = reduceState(first, { type: 'claim_mystery_gift' });
+  expect(() => reduceState(awarded, { type: 'claim_mystery_gift' })).toThrow(/神秘访客/);
+  const away = reduceState(awarded, { type: 'novel_travel', locationId: 'california-market' });
+  expect(away.mysteryVisitor?.visitedOfficeBy?.soyo).toBe(true);
+  const returned = reduceState(away, { type: 'novel_travel', locationId: 'california-openai' });
+  expect(mysteryVisitorPresent(returned)).toBe(false);
+  const rare = { ...returned, clock: { ...returned.clock, day: 1019 } };
+  expect(mysteryVisitorPresent(rare)).toBe(true);
+  expect(() => reduceState(rare, { type: 'claim_mystery_gift' })).toThrow(/神秘访客/);
+});

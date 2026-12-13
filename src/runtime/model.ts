@@ -68,7 +68,7 @@ import { californiaPlaces, travelLocalClock, isCaliforniaLocalLocation, hanedaWa
 import { isParisLocation, parisPlaces } from './paris';
 import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
-  secondMysteryVisitorPresent, MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID } from './mystery-visitor';
+  secondMysteryVisitorPresent, completeMysteryOfficeVisit, MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID } from './mystery-visitor';
 import { storyActionFingerprint, validateStoryActions } from './story-actions';
 import { emptyNpcWorld, addToNpcBag, adoptNpcStoryItem, npcBagItem, npcBagOwner, parseNpcWorld, placeStoryNpc, takeFromNpcBag } from './npc-world';
 import { CONTACT_PROFILE_LIMITS, isCharacterPortraitId, legacyCharacterProfile, validateContactProfileInput } from './characters';
@@ -1855,7 +1855,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const isSecond = action.type === 'claim_second_mystery_gift';
       const authoritative = { ...next, protagonists: worldAuthority?.protagonists };
       const present = isSecond ? secondMysteryVisitorPresent(authoritative) : mysteryVisitorPresent(authoritative);
-      if (!present) throw new Error('这位神秘访客此刻并不在附近，或者礼物已领取。');
+      const receipt = isSecond ? next.anthropicVisitor : next.mysteryVisitor;
+      if (!present || receipt?.claimedBy[owner]) throw new Error('这位神秘访客此刻并不在附近，或者礼物已领取。');
       const gifts: readonly (readonly [string, number])[] = isSecond
         ? [[MAX20X_ITEM_ID, 1], [KYC_ITEM_ID, 1], [LAST_DECISION_ITEM_ID, 1]]
         : [[FULL_RESET_ITEM_ID, MYSTERY_GIFT_RESET_COUNT], [PRO500_ITEM_ID, 1]];
@@ -1868,8 +1869,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         if (owned) owned.quantity += quantity;
         else next.inventory.push({ itemId, quantity });
       }
-      if (isSecond) next.anthropicVisitor = { claimedBy: { ...next.anthropicVisitor?.claimedBy, [owner]: true } };
-      else next.mysteryVisitor = { claimedBy: { ...next.mysteryVisitor?.claimedBy, [owner]: true } };
+      if (isSecond) next.anthropicVisitor = { ...next.anthropicVisitor, claimedBy: { ...next.anthropicVisitor?.claimedBy, [owner]: true } };
+      else next.mysteryVisitor = { ...next.mysteryVisitor, claimedBy: { ...next.mysteryVisitor?.claimedBy, [owner]: true } };
       const giftText = isSecond
         ? '达里奥·阿莫迪微笑着递来三张不同的收藏凭证：Max 20x ×1、KYC ×1、Last Decision ×1。奖励已存入背包。'
         : '山姆奥特曼把一份罕见的礼物交到你手中：Full Reset ×10，以及 Pro 500 ×1。物品已存入背包。';
@@ -2176,6 +2177,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         ? planNovelSelfPowered(next, action.locationId, vehicleId, worldAuthority, action.mode, equipmentOwner)
         : planNovelTravel(next, action.locationId, vehicleId, worldAuthority, true, equipmentOwner);
       if (planned.quote.blockedReason) throw new Error(planned.quote.blockedReason);
+      completeMysteryOfficeVisit(planned.next, state.locationId, equipmentOwner);
       return parseStateCore(planned.next, true);
     }
     case 'novel_approach': {

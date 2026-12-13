@@ -110,3 +110,20 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
     }
   });
 });
+
+it('guarantees the first Anthropic office visit independently, then uses the rare roll', () => {
+  const state = createInitialState();
+  state.locationId = 'california-market';
+  state.scene = null;
+  state.clock = { day: 2, hour: 14, minute: 0 };
+  state.player.balance = 300_000;
+  const first = reduceState(state, { type: 'novel_travel', locationId: 'california-anthropic' });
+  expect(secondMysteryVisitorPresent(first)).toBe(true);
+  expect(secondMysteryVisitorPresent(parseState(JSON.parse(JSON.stringify(first))))).toBe(true);
+  const away = reduceState(first, { type: 'novel_travel', locationId: 'california-market' });
+  expect(away.anthropicVisitor?.visitedOfficeBy?.soyo).toBe(true);
+  expect(away.mysteryVisitor?.visitedOfficeBy?.soyo).toBeUndefined();
+  const returned = reduceState(away, { type: 'novel_travel', locationId: 'california-anthropic' });
+  expect(secondMysteryVisitorPresent(returned)).toBe(false);
+  expect(secondMysteryVisitorPresent({ ...returned, clock: { ...returned.clock, day: 2830 } })).toBe(true);
+});

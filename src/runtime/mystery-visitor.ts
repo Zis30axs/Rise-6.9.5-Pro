@@ -52,18 +52,34 @@ export const secondMysteryVisitorItems: readonly StoreItem[] = Object.freeze([
 export interface MysteryVisitorState {
   /** Shared receipts, but the award belongs to one protagonist's own backpack. */
   claimedBy: Partial<Record<ProtagonistId, true>>;
+  /** Recorded on departure, so the first office visit remains available until leaving. */
+  visitedOfficeBy?: Partial<Record<ProtagonistId, true>>;
 }
 
 const owners: readonly ProtagonistId[] = ['soyo', 'sakiko', 'emma', 'renako', 'custom'];
 export function parseMysteryVisitorState(value: unknown): MysteryVisitorState {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('神秘访客记录格式无效。');
   const row = value as Record<string, unknown>;
-  if (Object.keys(row).length !== 1 || !row.claimedBy || typeof row.claimedBy !== 'object' || Array.isArray(row.claimedBy))
+  if (Object.keys(row).some(key => key !== 'claimedBy' && key !== 'visitedOfficeBy'))
     throw new Error('神秘访客领取记录格式无效。');
-  const raw = row.claimedBy as Record<string, unknown>;
-  if (Object.entries(raw).some(([key, val]) => !owners.includes(key as ProtagonistId) || val !== true))
-    throw new Error('神秘访客领取角色无效。');
-  return { claimedBy: raw as MysteryVisitorState['claimedBy'] };
+  function receipts(value: unknown): MysteryVisitorState['claimedBy'] {
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+      throw new Error('神秘访客记录格式无效。');
+    const raw = value as Record<string, unknown>;
+    if (Object.entries(raw).some(([key, val]) => !owners.includes(key as ProtagonistId) || val !== true))
+      throw new Error('神秘访客记录角色无效。');
+    return raw as MysteryVisitorState['claimedBy'];
+  }
+  return { claimedBy: receipts(row.claimedBy),
+    ...(Object.hasOwn(row, 'visitedOfficeBy') ? { visitedOfficeBy: receipts(row.visitedOfficeBy) } : {}) };
+}
+
+export function completeMysteryOfficeVisit(next: WorldState, from: string, owner: ProtagonistId): void {
+  if (next.locationId === from) return;
+  const key = from === 'california-openai' ? 'mysteryVisitor'
+    : from === 'california-anthropic' ? 'anthropicVisitor' : null;
+  if (!key || next[key]?.visitedOfficeBy?.[owner]) return;
+  next[key] = { claimedBy: {}, ...next[key], visitedOfficeBy: { ...next[key]?.visitedOfficeBy, [owner]: true } };
 }
 
 export function mysteryVisitorClaimed(state: Pick<WorldState, 'mysteryVisitor' | 'protagonists'>): boolean {
@@ -83,10 +99,12 @@ function hash(seed: string): number {
 }
 
 export function mysteryVisitorPresent(state: Pick<WorldState, 'clock' | 'locationId' | 'scene' | 'interior' | 'protagonists' | 'mysteryVisitor'>): boolean {
-  if (state.interior || mysteryVisitorClaimed(state)) return false;
-  // The Tokyo sandtable and existing international novel locations share the same rarity.
-  if (!state.scene && !isInternationalLocation(state.locationId)) return false;
+  if (state.interior) return false;
   const owner = state.protagonists?.accounts.active ?? 'soyo';
+  const atOffice = state.locationId === 'california-openai';
+  if (atOffice && !state.mysteryVisitor?.visitedOfficeBy?.[owner]) return true;
+  if (!atOffice && mysteryVisitorClaimed(state)) return false;
+  if (!state.scene && !isInternationalLocation(state.locationId)) return false;
   const seed = state.scene?.seed ?? 'overseas-v1';
   return hash(`mystery-v1|${seed}|${owner}|${state.locationId}|${state.clock.day}`) % MYSTERY_VISITOR_ONE_IN === 0;
 }
@@ -96,7 +114,9 @@ export function mysteryVisitorPresent(state: Pick<WorldState, 'clock' | 'locatio
 export function secondMysteryVisitorPresent(state: Pick<WorldState, 'clock' | 'locationId' | 'scene' | 'interior' | 'protagonists' | 'anthropicVisitor'>): boolean {
   if (state.interior) return false;
   const owner = state.protagonists?.accounts.active ?? 'soyo';
-  if (state.anthropicVisitor?.claimedBy[owner]) return false;
+  const atOffice = state.locationId === 'california-anthropic';
+  if (atOffice && !state.anthropicVisitor?.visitedOfficeBy?.[owner]) return true;
+  if (!atOffice && state.anthropicVisitor?.claimedBy[owner]) return false;
   if (!state.scene && !isInternationalLocation(state.locationId)) return false;
   return hash(`bay-visitor-v1|${state.scene?.seed ?? 'overseas-v1'}|${owner}|${state.locationId}|${state.clock.day}`) % MYSTERY_VISITOR_ONE_IN === 0;
 }

@@ -322,6 +322,8 @@ const studyDialog = ref<HTMLElement>();
 const localActivityReceipt = shallowRef<ReceiptContent | null>(null);
 const mysteryDialog = ref<null | 'original' | 'second'>(null);
 const mysteryGiftReceipt = ref('');
+const mysteryGiftClaimed = computed(() => !!(mysteryDialog.value === 'second'
+  ? props.model.state.anthropicVisitor : props.model.state.mysteryVisitor)?.claimedBy[currentProtagonist.value]);
 // Keep the complete saved population available when reading an earlier scene indoors.
 const portraitPeople = computed(() => {
   const seed = props.model.state.scene?.seed ?? 'novel-world-v1';
@@ -1423,7 +1425,7 @@ function toggleTalk(personId: string) {
   props.actions.dispatch({ type: 'end_encounter' });
 }
 function claimMysteryGift() {
-  if (props.model.busy || !mysteryDialog.value) return;
+  if (props.model.busy || !mysteryDialog.value || mysteryGiftClaimed.value) return;
   const second = mysteryDialog.value === 'second';
   const present = second ? secondMysteryVisitorPresent(props.model.state) : mysteryVisitorPresent(props.model.state);
   if (!present) return;
@@ -2020,13 +2022,14 @@ onBeforeUnmount(() => {
       <section class="mystery-visitor-panel">
         <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" :alt="mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME" draggable="false" />
         <div class="mystery-visitor-copy">
-          <small>极其罕见的相遇</small>
+          <small>偶遇</small>
           <h2>{{ mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME }}</h2>
-          <p v-if="mysteryDialog === 'second'">“Max 20x、KYC、Last Decision。今天它们是你的了。”</p>
+          <p v-if="mysteryGiftClaimed && !mysteryGiftReceipt">“又见面了。最近过得怎么样？”</p>
+          <p v-else-if="mysteryDialog === 'second'">“Max 20x、KYC、Last Decision。今天它们是你的了。”</p>
           <p v-else>“我这里有一些特别的东西。你愿意收下吗？”</p>
           <p v-if="mysteryGiftReceipt" data-mystery-gift-receipt role="status">{{ mysteryGiftReceipt }}</p>
           <div class="mystery-visitor-actions">
-            <button v-if="!mysteryGiftReceipt" type="button" data-claim-mystery-gift :disabled="model.busy" @click="claimMysteryGift">收下礼物</button>
+            <button v-if="!mysteryGiftReceipt && !mysteryGiftClaimed" type="button" data-claim-mystery-gift :disabled="model.busy" @click="claimMysteryGift">收下礼物</button>
             <button v-if="mysteryGiftReceipt" type="button" @click="mysteryDialog=null; openWindow('inventory')">查看背包</button>
             <button type="button" data-close-mystery-visitor @click="mysteryDialog=null">{{ mysteryGiftReceipt ? '离开' : '暂时告别' }}</button>
           </div>
