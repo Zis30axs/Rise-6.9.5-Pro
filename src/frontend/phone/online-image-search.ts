@@ -1,8 +1,11 @@
 /** Optional display-only media. Searches never use the story model or write to world state. */
 import { networkImageSearch } from '../../runtime/network-media';
-import { fetchFathomImages, loadImageSearchKey, readSearchText, safeThumbnail, storeImageSearchKey } from './fathom-image-search';
+import { fetchSearchImages, readSearchText, safeThumbnail } from './image-search-api';
+import {
+  loadImageSearchSettings, loadImageSearchKey, needsImageSearchKey, storeImageSearchSettings, type ImageSearchSettings,
+} from './image-search-settings';
 
-export { loadImageSearchKey, safeThumbnail, testImageSearchApi } from './fathom-image-search';
+export { safeThumbnail } from './image-search-api';
 
 export function parseBingThumbnails(html:string):string[] {
   const text=html.replace(/&quot;|&#34;|&#x22;/gi,'"').replace(/&amp;/gi,'&');
@@ -124,8 +127,8 @@ function createApiSession() {
 }
 let api = createApiSession();
 
-export function saveImageSearchKey(value: string) {
-  storeImageSearchKey(value);
+export function saveImageSearchSettings(settings: ImageSearchSettings, key?: string) {
+  storeImageSearchSettings(settings, key);
   api.controller.abort();
   api = createApiSession();
 }
@@ -133,7 +136,9 @@ export function saveImageSearchKey(value: string) {
 export function onlineImageCandidates(raw: unknown): Promise<string[]> {
   const query = networkImageSearch(raw);
   if (!query) return Promise.resolve([]);
-  if (!loadImageSearchKey()) return bingCandidates(query);
+  const settings = loadImageSearchSettings();
+  const key = loadImageSearchKey(settings);
+  if (needsImageSearchKey(settings) ? !key : !settings.custom.endpoint) return bingCandidates(query);
 
   const session = api;
   const existing = session.pending.get(query);
@@ -146,7 +151,7 @@ export function onlineImageCandidates(raw: unknown): Promise<string[]> {
   const task = schedule(async () => {
     if (signal.aborted || Date.now() < session.cooldown) return [];
     try {
-      const urls = await fetchFathomImages(query, loadImageSearchKey(), signal);
+      const urls = await fetchSearchImages(query, settings, key, signal);
       putCache(query, { until: Date.now() + (urls.length ? ttl : FAILURE_COOLDOWN_MS), urls }, session.cache);
       return urls;
     } catch {

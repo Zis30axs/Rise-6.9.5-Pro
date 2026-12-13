@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
 import ImageSearchSettings from '../src/frontend/ImageSearchSettings.vue';
-import { parseFathomThumbnails } from '../src/frontend/phone/fathom-image-search';
+import { parseFathomThumbnails, testImageSearchApi } from '../src/frontend/phone/image-search-api';
+import { loadImageSearchKey, loadImageSearchSettings } from '../src/frontend/phone/image-search-settings';
 import {
-  backupImageCandidates, loadImageSearchKey, onlineImageCandidates, saveImageSearchKey, testImageSearchApi,
+  backupImageCandidates, onlineImageCandidates, saveImageSearchSettings,
 } from '../src/frontend/phone/online-image-search';
 
+const fathom = { ...loadImageSearchSettings(), provider: 'fathom' as const };
+const saveImageSearchKey = (key: string) => saveImageSearchSettings(fathom, key);
 const apiImage = 'https://tse1.mm.bing.net/th?id=OIP.api';
 const bingImage = 'https://tse2.mm.bing.net/th?id=OIP.backup';
 const apiResponse = () => Response.json({ results: [{ thumbnail: apiImage }] });
@@ -54,7 +57,7 @@ describe('Fathom image search and the Bing fallback', () => {
     expect(init.body).toBeUndefined();
     expect(JSON.stringify(localStorage)).not.toContain(key);
     saveImageSearchKey('');
-    expect(loadImageSearchKey()).toBe('');
+    expect(loadImageSearchKey(fathom)).toBe('');
     expect(sessionStorage.getItem('unread-city:story-api-key:v1')).toBe('model-only');
   });
 
@@ -133,9 +136,9 @@ describe('Fathom image search and the Bing fallback', () => {
   it('never hides an authentication failure behind a successful fallback during a manual test', async () => {
     const fetcher = vi.fn(async () => new Response('private server details', { status: 403 }));
     vi.stubGlobal('fetch', fetcher);
-    await expect(testImageSearchApi(key, new AbortController().signal)).rejects.toThrow('密钥');
+    await expect(testImageSearchApi(fathom, key, new AbortController().signal)).rejects.toThrow('密钥');
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(loadImageSearchKey()).toBe('');
+    expect(loadImageSearchKey(fathom)).toBe('');
   });
 
   it('saves and clears a masked search key without a request or a plaintext echo', async () => {
@@ -150,15 +153,15 @@ describe('Fathom image search and the Bing fallback', () => {
       input.value = key;
       input.dispatchEvent(new Event('input'));
       await nextTick();
-      button('保存密钥').click();
+      button('保存并使用').click();
       await nextTick();
-      expect(loadImageSearchKey()).toBe(key);
+      expect(loadImageSearchKey(fathom)).toBe(key);
       expect(input.value).toBe('');
       expect(target.textContent).not.toContain(key);
       expect(target.textContent).not.toMatch(/world_actions|LLM|image_search|爬虫/);
       button('清除密钥').click();
       await nextTick();
-      expect(loadImageSearchKey()).toBe('');
+      expect(loadImageSearchKey(fathom)).toBe('');
       expect(fetcher).not.toHaveBeenCalled();
     } finally { app.unmount(); }
   });
