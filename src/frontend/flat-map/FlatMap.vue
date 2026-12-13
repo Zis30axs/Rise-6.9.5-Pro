@@ -24,7 +24,7 @@ import { travelLocalClock } from '../../runtime/california';
 import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-doors';
 import { protagonistHomeRooms } from '../../runtime/natural-interactions';
 import { activeProtagonist } from '../../runtime/protagonist-world';
-import { getLocationStatus, isTimedTravelDestination } from '../../runtime/location-services';
+import { getLocationStatus, getLocationServices, isTimedTravelDestination } from '../../runtime/location-services';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
 const props = defineProps<{
@@ -107,6 +107,11 @@ const timedHighlights = computed(() => new Set(sheet.value.pins
   .map(pin => pin.id)));
 const openingStatus = computed(() => chosen.value?.kind === 'place' && !isTimedTravelDestination(chosen.value.id)
   ? getLocationStatus(chosen.value.id, props.model.state.clock) : null);
+const regionalActivities = computed(() => {
+  const pin = chosen.value;
+  if (!regional.value || pin?.kind !== 'place') return [];
+  return getLocationServices({ locationId: pin.id, interior: null }).map(service => service.label);
+});
 const opening = computed(() => {
   const status = openingStatus.value;
   const trialBusy = (chosen.value?.id === 'courthouse' || chosen.value?.id === 'court-hearing') &&
@@ -752,6 +757,7 @@ const visibleChips = computed(() => {
               · <a :href="chosenBg.photoCredit.licenseUrl" target="_blank" rel="noopener noreferrer">{{ chosenBg.photoCredit.license }}</a> · 已裁切
             </p>
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
+            <p v-if="regionalActivities.length" class="fm-desc" data-place-activities>可做：{{ regionalActivities.join('、') }}</p>
 
             <p v-if="legToChosen && !regional" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>
             <p v-if="quote?.costs" class="fm-desc" data-trip-costs>{{ quote.costs }}</p>

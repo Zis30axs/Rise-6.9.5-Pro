@@ -3,29 +3,32 @@ import type { StoreItem } from './convenience-store';
 import type { ProtagonistId } from './dual-protagonists';
 import { isParisLocation, parisLocalClock, parisPlaces, parisTravelLegs } from './paris';
 import { beijingLocalTime, isBeijingLocation } from './beijing';
+import { isLondonLocation, londonLocalClock, londonPlaces, londonTravelLegs } from './london';
+import { isMoscowLocation, moscowLocalClock, moscowPlaces, moscowTravelLegs } from './moscow';
 import { gameCalendar } from './game-calendar';
 
 /** Small fictional overseas extension. No foreign coordinate is placed on the Tokyo 3D map. */
 export const californiaPlaces = [
-  { id: 'haneda-airport', name: '东京羽田国际机场', subtitle: '国际航站楼', description: '前往旧金山、北京和巴黎的国际航班从这里出发，可从南门交通站乘机场接驳车；在机场附近也可步行进航站楼。' },
+  { id: 'haneda-airport', name: '东京羽田国际机场', subtitle: '国际航站楼', description: '前往旧金山、北京、巴黎和伦敦的航班，以及前往莫斯科的联程航班从这里出发，可从南门交通站乘机场接驳车；在机场附近也可步行进航站楼。' },
   { id: 'sfo-airport', name: '旧金山国际机场', subtitle: '加州 · 入境大厅', description: '旧金山湾区的国际航空门户，可以搭乘机场接驳车前往市区，也可以购票返回东京。' },
   { id: 'california-openai', name: 'OpenAI 办公地点', subtitle: '加州 · 旧金山', description: '位于旧金山的人工智能研究公司 OpenAI 的办公地点。入口大厅设有访客登记柜台。' },
   { id: 'california-anthropic', name: 'Anthropic 访客中心', subtitle: '加州 · 旧金山', description: '位于旧金山的人工智能研究公司 Anthropic，设有安静的访客大厅与研究展示区。神秘研究者偶尔会在附近出现。' },
   { id: 'california-market', name: '湾区二手交易市场', subtitle: '加州 · 旧金山', description: '湾区的二手收藏品交易市场，商贩的摊位上陈列着各式纪念品、旧物和收藏券。' },
   { id: 'apple-park', name: 'Apple Park 访客中心', subtitle: '库比蒂诺 · 苹果园区', description: '玻璃展厅里摆着环形园区的模型。举起桌边的平板，屏幕上就会显出屋顶下的空间。楼上露台望得见橄榄树后的主楼。' },
   { id: 'google-canopy', name: 'Google 访客体验中心', subtitle: '山景城 · 谷歌园区 Gradient Canopy', description: '起伏的屋顶下是访客咖啡馆。广场中央，阳光穿过白色雕塑 The Orb，在步道上投下细密的光斑。' },
-  { id: 'california-sacramento', name: '萨克拉门托', subtitle: '加州 · 州府', description: '加利福尼亚州首府，萨克拉门托河与美国河交汇处的城市。' },
+  { id: 'california-sacramento', name: '萨克拉门托', subtitle: '加州 · 州府', description: '从车站步行就能到老城的铁路博物馆。沿河边的木板路走，能看见塔桥旁停泊的明轮船。' },
   { id: 'california-eureka', name: '尤里卡', subtitle: '加州 · 北海岸', description: '北海岸港城，周边分布着古老的海岸红杉森林。' },
   { id: 'california-redding', name: '雷丁', subtitle: '加州 · 北部内陆', description: '北加州内陆交通节点，可前往沙斯塔山与湖区。' },
-  { id: 'california-yosemite', name: '优胜美地国家公园', subtitle: '加州 · 内华达山脉', description: '花岗岩峭壁、瀑布与高山森林构成的国家公园。' },
+  { id: 'california-yosemite', name: '优胜美地国家公园', subtitle: '加州 · 内华达山脉', description: '谷底的两条步道都从六号站出发。一条穿过库克草甸，另一条通往下瀑布脚下的木桥。' },
   { id: 'california-fresno', name: '弗雷斯诺', subtitle: '加州 · 中央谷地', description: '中央谷地城市，通往优胜美地与塞拉山脉南段。' },
-  { id: 'california-monterey', name: '蒙特雷', subtitle: '加州 · 中央海岸', description: '太平洋海湾城市，以海岸线、渔港与水族馆闻名。' },
-  { id: 'california-los-angeles', name: '洛杉矶', subtitle: '加州 · 南部都会区', description: '南加州大型都会区，连接海岸、影视工业与山地社区。' },
+  { id: 'california-monterey', name: '蒙特雷', subtitle: '加州 · 中央海岸', description: '蒙特雷湾水族馆里长着三层楼高的巨藻。老渔人码头上，蛤蜊浓汤的香味从店铺里飘出来。' },
+  { id: 'california-los-angeles', name: '洛杉矶', subtitle: '加州 · 南部都会区', description: '好莱坞山上，格里菲斯天文台的圆顶朝着洛杉矶。门前的步道上铺着按比例缩小的太阳系。' },
   { id: 'california-death-valley', name: '死亡谷国家公园', subtitle: '加州 · 莫哈韦沙漠', description: '极端干旱的沙漠盆地、盐滩与荒漠山脉。' },
   { id: 'california-san-diego', name: '圣迭戈', subtitle: '加州 · 南部海岸', description: '南加州海滨城市，靠近美墨边境。' },
 ] as const;
 
-const foreignLocationIds: ReadonlySet<string> = new Set([...californiaPlaces, ...parisPlaces].map(place => place.id));
+export const internationalPlaces = [...californiaPlaces, ...parisPlaces, ...londonPlaces, ...moscowPlaces];
+const foreignLocationIds: ReadonlySet<string> = new Set(internationalPlaces.map(place => place.id));
 export function isInternationalLocation(locationId: string): boolean {
   return foreignLocationIds.has(locationId);
 }
@@ -33,6 +36,10 @@ export function isInternationalLocation(locationId: string): boolean {
 /** Also recognize the airport and the original Silicon Valley map marker IDs. */
 export function isCaliforniaLocalLocation(id: string): boolean {
   return id.startsWith('california-') || id === 'sfo-airport' || id === 'apple-park' || id === 'google-canopy';
+}
+
+export function isOverseasLocation(id: string): boolean {
+  return id !== 'haneda-airport' && (isInternationalLocation(id) || isBeijingLocation(id));
 }
 
 export interface InternationalLeg {
@@ -45,6 +52,8 @@ export interface InternationalLeg {
 }
 const travelLegs: readonly InternationalLeg[] = [
   ...parisTravelLegs,
+  ...londonTravelLegs,
+  ...moscowTravelLegs,
   { from: 'bus-stop', to: 'haneda-airport', minutes: 50, fare: 1200, method: '机场接驳车', mode: 'bus' },
   { from: 'haneda-airport', to: 'sfo-airport', minutes: 600, fare: 48000, method: '东京至旧金山国际航班' },
   { from: 'sfo-airport', to: 'california-openai', minutes: 65, fare: 2600, method: '湾区机场接驳车', mode: 'bus' },
@@ -118,6 +127,8 @@ export function travelLocalClock(locationId: string, clock: WorldState['clock'])
     const local = beijingLocalTime(clock);
     return { ...local, day: local.hour > clock.hour ? clock.day - 1 : clock.day };
   }
+  if (isLondonLocation(locationId)) return londonLocalClock(clock);
+  if (isMoscowLocation(locationId)) return moscowLocalClock(clock);
   return isParisLocation(locationId) ? parisLocalClock(clock) : clock;
 }
 

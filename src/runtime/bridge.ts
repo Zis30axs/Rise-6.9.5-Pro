@@ -36,7 +36,7 @@ import { MemoryProviderBusy, registerTavernMemoryProvider } from './long-term-me
 import { PROMPT_CONTEXT_LIMITS, promptTopicHints, selectPromptJournal, selectPromptPhone, selectPromptStory } from './prompt-pruning';
 import type { Bridge, GeneratedStory, StoryGenerationOptions, WorldState } from '../frontend/types';
 import { isParisLocation, parisLocalClock } from './paris';
-import { californiaLocalClock, isCaliforniaLocalLocation } from './california';
+import { californiaLocalClock, isCaliforniaLocalLocation, isOverseasLocation, travelLocalClock } from './california';
 import { createNewGameState, locations, novelDestinations, parseState, STATE_LIMITS } from './model';
 import { isInteriorInteractionAvailable, protagonistCity, residentCurrentLocationId, residentEncounterCityBlock, worldSceneContext } from './world-presence';
 import { parseGeneratedStory, STORY_ACTION_LIMITS } from './story-protocol';
@@ -143,15 +143,15 @@ export const MANDATORY_CHARACTER_SPEECH_RULE = "【正文对白】所有人物�
 // turn that has nothing to do with either; see storyProtocolForTurn.
 const LAW_CAREER_RULE = 'lawCareer 是兼容旧存档的律师职业记录；新案件以 courtroom 为准。橘雪莉保持法学专业、律师路线、见习身份，不凭空赋予正式执业资格。正常雪莉救场取得职业收益40%，主角切换中断仅得0%；不得用普通 activity、service、transfer 或其他叙事补偿。法律专业不自动等于正式律师资格。';
 const COURT_OBSERVATION_ENTRY_RULE = '唯一特殊入口是 courtObservation：即使当前位置为 courthouse 院前广场、locationServices 尚不列出室内 court-observe，也允许按上述自然语言旁听协议自动从入口进入法庭；开放与完整时长仍由程序验证。';
-const OVERSEAS_TRAVEL_RULE = '去羽田可从南门交通站乘机场接驳车，或从相邻地点步行。巴黎经羽田、戴高乐机场、CDGVAL 和 RER B 抵达；加州经羽田和旧金山机场抵达。按 adjacentLocations 逐段提交 travel；到场后使用 locationServices。OpenAI 访客大厅 openai-pro200-claim 每名主角七个游戏日可领取一张 Pro200 收藏券；湾区市场 pro200-resell 出售持有的收藏券。';
+const OVERSEAS_TRAVEL_RULE = '去羽田可从南门交通站乘机场接驳车，或从相邻地点步行。从羽田出发可到北京、旧金山、巴黎、伦敦或联程到莫斯科；只确认当前列出的班次。按 adjacentLocations 逐段提交 travel；到场后使用 locationServices。OpenAI 访客大厅 openai-pro200-claim 每名主角七个游戏日可领取一张 Pro200 收藏券；湾区市场 pro200-resell 出售持有的收藏券。';
 const COURT_EXTRA_RULES: ReadonlySet<string> = new Set([LAW_CAREER_RULE, COURT_OBSERVATION_ENTRY_RULE]);
 const OVERSEAS_PLACES = new Set(['bus-stop', 'haneda-airport', 'sfo-airport']);
-const OVERSEAS_REQUEST = /巴黎|法国|戴高乐|加州|加利福尼亚|旧金山|湾区|硅谷|南湾|萨克拉门托|苹果园|机场|羽田|航班|出国|国外|海外|签证|paris|france|california|(?:去|前往|参观|抵达|游览|飞往|旅行至|拜访|到访|访问)\s*(?:美国|Apple Park|Googleplex|Google|OpenAI|Anthropic|苹果公司|谷歌)|(?:领取|领|出售|卖|转卖)\s*Pro\s*200|Pro\s*200\s*(?:收藏券|交易市场)/iu;
+const OVERSEAS_REQUEST = /伦敦|希思罗|莫斯科|谢列梅捷沃|北京|london|heathrow|moscow|beijing|巴黎|法国|戴高乐|加州|加利福尼亚|旧金山|湾区|硅谷|南湾|萨克拉门托|优胜美地|蒙特雷|洛杉矶|格里菲斯天文台|苹果园|机场|羽田|航班|出国|国外|海外|签证|paris|france|california|(?:去|前往|参观|抵达|游览|飞往|旅行至|拜访|到访|访问)\s*(?:美国|Apple Park|Googleplex|Google|OpenAI|Anthropic|苹果公司|谷歌)|(?:领取|领|出售|卖|转卖)\s*Pro\s*200|Pro\s*200\s*(?:收藏券|交易市场)/iu;
 
 /** Whether the overseas travel rules (Paris, California, Pro200) matter this turn. */
 export function overseasTravelRelevant(state: WorldState, text: string): boolean {
   const room = state.interior?.roomId;
-  return [state.locationId, room].some(id => !!id && (OVERSEAS_PLACES.has(id) || isParisLocation(id) || isCaliforniaLocalLocation(id)))
+  return [state.locationId, room].some(id => !!id && (OVERSEAS_PLACES.has(id) || isOverseasLocation(id)))
     || OVERSEAS_REQUEST.test(text);
 }
 
@@ -356,6 +356,7 @@ function buildNotebookComposeContext(
     weather: weatherNarrative(resolveWeather(snapshot)),
     ...(options.personId === active ? {
       location: snapshot.locationId,
+      ...(isOverseasLocation(snapshot.locationId) ? { localSceneClock: travelLocalClock(snapshot.locationId, snapshot.clock) } : {}),
       ...(isParisLocation(snapshot.locationId) ? { parisLocalClock: parisLocalClock(snapshot.clock) } : {}),
       ...(isCaliforniaLocalLocation(snapshot.locationId) ? { californiaLocalClock: californiaLocalClock(snapshot.clock) } : {}),
       recentJournal: snapshot.journal.slice(-6),
@@ -801,6 +802,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         weeklyMemory: weekly,
         ...(retrievedMemory ? { retrievedMemory } : {}),
         clock: snapshot.clock, calendarDate: gameCalendar(snapshot.clock.day),
+        ...(isOverseasLocation(snapshot.locationId) ? { localSceneClock: travelLocalClock(snapshot.locationId, snapshot.clock) } : {}),
         ...(isParisLocation(snapshot.locationId) ? { parisLocalClock: parisLocalClock(snapshot.clock) } : {}),
         ...(isCaliforniaLocalLocation(snapshot.locationId) ? { californiaLocalClock: californiaLocalClock(snapshot.clock) } : {}),
         ...(chronicle ? { historicalChronicle: { timeZone: 'GMT+8', events: chronicle.events } } : {}),
@@ -1017,11 +1019,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const factionFocusInstruction = factionFocusPromptInstruction(factionFocus);
       const equipmentInstruction = equipmentStoryInstruction(snapshot, [input, retrievedMemory, options?.kind === 'interaction_event' ? options.interaction.label : ''].join('\n'));
       const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}${equipmentInstruction ? `\n${equipmentInstruction}` : ''}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}`;
-      const sceneCalendar = isParisLocation(snapshot.locationId)
-        ? 'clock 和 calendarDate 是东京存档时间。巴黎现场的日期和昼夜按 parisLocalClock 换算；weather 只描述东京，巴黎没有独立的实时天气数据。'
-        : isCaliforniaLocalLocation(snapshot.locationId)
-          ? 'clock 和 calendarDate 是东京存档时间。加州现场的昼夜按 californiaLocalClock 描写，参观时间按 venue 和 locationServices 判断。weather 只描述东京。'
-          : '所有剧情的唯一日期是权威存档 calendarDate（2025年8月28日开局）。weather 是今日东京的权威天气，正文里的天空、出行与体感必须与它一致，不得另写矛盾的天气。';
+      const sceneCalendar = isOverseasLocation(snapshot.locationId)
+        ? 'clock 和 calendarDate 是东京存档时间。现场日期和昼夜以 localSceneClock 为准；开放时间看 venue 和 locationServices。weather 仅指东京。'
+        : '所有剧情的唯一日期是权威存档 calendarDate（2025年8月28日开局）。weather 是今日东京的权威天气，正文里的天空、出行与体感必须与它一致，不得另写矛盾的天气。';
       const calendarInstruction = sceneCalendar + '按游戏时钟推进。校园学籍与报到安排见世界书、reporting、coursesStarted 和 academics；沿用已发生的剧情。';
       const calendarEventInstruction = 'todayOccasions/upcomingOccasions 提供节日、生日与日期背景；projected 表示未来预测。按场景自然选用。';
       const chronicleInstruction = chronicle ? '【全球历史纪年表】historicalChronicle.events 为已到 GMT+8 公布时间的历史事件。按自然话题与人物的信息来源选用；importance/npcReactionChance 是选题倾向，phase 区分进行中和已结束，endsAtGMT8 是预计结束时刻。' : '';

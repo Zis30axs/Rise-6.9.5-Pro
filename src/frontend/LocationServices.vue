@@ -19,8 +19,8 @@ import { MARGO_CAFE_ROOM_ID } from '../runtime/margo-cafe-venue';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import { RING_ENTRANCE_ID, RING_STUDIO_ID, isRingRoom } from '../runtime/ring-venue';
 import { LAW_OFFICE_ID } from '../runtime/law-career';
-import { isParisLocation } from '../runtime/paris';
-import { PRO200_RESELL_SERVICE_ID, isCaliforniaLocalLocation, travelLocalClock } from '../runtime/california';
+import { cityOfLocation } from '../runtime/city';
+import { PRO200_RESELL_SERVICE_ID, isOverseasLocation, travelLocalClock } from '../runtime/california';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const emit = defineEmits<{ map: []; instruments: []; store: []; counter: []; stationery: []; books: []; activities: []; law: []; enter: [roomId: string]; homeDoor: [] }>();
@@ -43,7 +43,7 @@ const { visible: receiptVisible, dismiss: dismissReceipt } = useReceipt(receipt)
 const attempted = ref(false);
 const revealingJob = ref<string | null>(null);
 const localClock = computed(() => travelLocalClock(props.model.state.locationId, props.model.state.clock));
-const localZoneLabel = computed(() => isParisLocation(props.model.state.locationId) ? '（巴黎当地）' : isCaliforniaLocalLocation(props.model.state.locationId) ? '（旧金山当地）' : '');
+const localZoneLabel = computed(() => isOverseasLocation(props.model.state.locationId) ? `（${cityOfLocation(props.model.state.locationId).name}当地）` : '');
 const time = computed(() => `${String(localClock.value.hour).padStart(2, '0')}:${String(localClock.value.minute).padStart(2, '0')}`);
 const guidance = computed(() => {
   if (room.value?.id === LAW_OFFICE_ID) return '可以翻阅委托卷宗、核对证物并在模拟庭审中质证；雪莉会协助艾玛参与案件。';
@@ -120,7 +120,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
             <button type="button" class="location-service-cancel" :data-cancel-backend-job="service.id" @click="revealingJob = null">不接了</button>
           </div>
         </div>
-        <button v-else type="button" :data-use-location-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" @click="useService(service.id)">{{ service.reveal ? '前去应聘' : service.id === PRO200_RESELL_SERVICE_ID ? '确认出售' : service.payout ? '开始打工' : /^(?:livehouse|circle|ring)-watch-/.test(service.id) ? '买票入场' : /^(?:livehouse|circle|ring)-practice-/.test(service.id) ? '租下练习室' : service.price ? '购买并享用' : '开始活动' }} <span aria-hidden="true">↗</span></button>
+        <button v-else type="button" :data-use-location-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" @click="useService(service.id)">{{ service.reveal ? '前去应聘' : service.id === PRO200_RESELL_SERVICE_ID ? '确认出售' : service.payout ? '开始打工' : /^(?:livehouse|circle|ring)-watch-/.test(service.id) ? '买票入场' : /^(?:livehouse|circle|ring)-practice-/.test(service.id) ? '租下练习室' : service.price ? (isOverseasLocation(model.state.locationId) && !service.effects.foodEnergy && !service.effects.satiety ? '确认付费' : '购买并享用') : '开始活动' }} <span aria-hidden="true">↗</span></button>
       </article>
     </div>
     <p v-if="services.some(({ service }) => !!service.payout && service.id !== 'pro200-resell')" class="location-service-note">工资在整班结束后发放；请先确认精力充足，也要在收工时间前完成。</p>

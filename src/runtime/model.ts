@@ -64,8 +64,7 @@ import { quoteStudyEfficiency, recordStudyEfficiency, studyEfficiency, studyEffi
 import { academicMajors, bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { timedTravelClosure, getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
-import { californiaPlaces, travelLocalClock, isCaliforniaLocalLocation, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
-import { isParisLocation, parisPlaces } from './paris';
+import { internationalPlaces, travelLocalClock, isOverseasLocation, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
 import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
   secondMysteryVisitorPresent, completeMysteryOfficeVisit, MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID } from './mystery-visitor';
@@ -117,9 +116,8 @@ export const locations: Location[] = [
     x: (area.minX + area.maxX) / 2, y: (area.minZ + area.maxZ) / 2,
   })),
   ...novelScenePlaces.map(room => ({ id: room.id, name: room.label, subtitle: room.outdoors ? '户外地点' : '室内地点', description: room.description, x: room.entrance.x, y: room.entrance.z })),
-  ...californiaPlaces.map(place => ({ ...place, x: 0, y: 0 })),
+  ...internationalPlaces.map(place => ({ ...place, x: 0, y: 0 })),
   ...beijingPlaces.map(place => ({ ...place, x: 0, y: 0 })),
-  ...parisPlaces.map(place => ({ ...place, x: 0, y: 0 })),
 ];
 
 /** Navigation remains limited to existing, reachable landmarks and authored rooms. */
@@ -136,9 +134,8 @@ export const novelDestinations: readonly NovelDestination[] = [
     return { id: location.id, name: location.name, description: location.description, kind: 'outdoor' as const };
   }),
   ...novelScenePlaces.filter(room => room.id !== 'court-hearing').map(room => ({ id: room.id, name: room.label, description: room.description, kind: room.outdoors ? 'outdoor' as const : 'interior' as const, parentLocationId: room.parentLocationId })),
-  ...californiaPlaces.map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
+  ...internationalPlaces.map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
   ...beijingPlaces.map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
-  ...parisPlaces.map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
 ];
 
 export interface NovelTravelQuote {
@@ -319,7 +316,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     if (isInternationalLocation(next.locationId) || isInternationalLocation(locationId) || isBeijingLocation(next.locationId) || isBeijingLocation(locationId)) {
       const airportWalk = airportWalkFrom(next, locationId);
       const leg = airportWalk ?? beijingTravelLeg(next.locationId, locationId) ?? internationalLeg(next.locationId, locationId);
-      if (!leg) throw new Error('跨城市旅行只能沿东京、北京、加州和巴黎的已开放线路逐站前往，不能直接传送。');
+      if (!leg) throw new Error('跨城市旅行只能沿已开放的交通线路逐站前往。');
       if (next.interior && !airportWalk) throw new Error('请先离开建筑，再前往机场交通站。');
       quote.minutes = leg.minutes;
       if (airportWalk) quote.airportWalk = true;
@@ -343,7 +340,7 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       note(next, `${movement}抵达${destination}，耗时 ${leg.minutes} 分钟，${airportWalk ? '无车费' : `车票 ¥${leg.fare}`}。`, undefined,
         leg.mode === 'bus' ? { bus: { from: locations.find(place => place.id === leg.from)!.name, to: destination,
           departureHour: travelLocalClock(leg.from, state.clock).hour,
-          weather: isCaliforniaLocalLocation(leg.from) ? null : resolveWeather(state).id } } : undefined);
+          weather: isOverseasLocation(leg.from) ? null : resolveWeather(state).id } } : undefined);
       return { next, quote };
     }
     // Quote the complete trip even when the real player cannot afford it. This
@@ -456,7 +453,7 @@ export function isWalkableTrip(fromId: string, toId: string): boolean {
   if (restriction) return restriction.canWalk;
   return [fromId, toId].every(id => {
     const area = walkArea(id);
-    return !isInternationalLocation(area) && !isBeijingLocation(area) && !isParisLocation(area) && !walkFarAreaIds.has(area);
+    return !isInternationalLocation(area) && !isBeijingLocation(area) && !walkFarAreaIds.has(area);
   });
 }
 

@@ -1,4 +1,6 @@
 import { californiaPlaces, isCaliforniaLocalLocation } from './california';
+import { isLondonLocation } from './london';
+import { isMoscowLocation } from './moscow';
 import { isParisLocation } from './paris';
 import { isBeijingLocation } from './beijing';
 import { getCampusInterior } from './campus-interiors';
@@ -6,6 +8,8 @@ import { getCampusInterior } from './campus-interiors';
 export interface WorldCity { id: string; name: string }
 
 const TOKYO: WorldCity = { id: 'tokyo', name: '东京' };
+const LONDON: WorldCity = { id: 'london', name: '伦敦' };
+const MOSCOW: WorldCity = { id: 'moscow', name: '莫斯科' };
 const PARIS: WorldCity = { id: 'paris', name: '巴黎' };
 const BEIJING: WorldCity = { id: 'beijing', name: '北京' };
 const BAY_AREA: WorldCity = { id: 'california-bay-area', name: '旧金山湾区' };
@@ -20,6 +24,8 @@ const bayAreaIds: ReadonlySet<string> = new Set([
  */
 export function cityOfLocation(locationId: string): WorldCity {
   const place = getCampusInterior(locationId)?.parentLocationId ?? locationId;
+  if (isLondonLocation(place)) return LONDON;
+  if (isMoscowLocation(place)) return MOSCOW;
   if (isParisLocation(place)) return PARIS;
   if (isBeijingLocation(place)) return BEIJING;
   if (bayAreaIds.has(place)) return BAY_AREA;

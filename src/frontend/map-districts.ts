@@ -4,9 +4,7 @@ import { asukayamaPark } from '../runtime/asukayama';
 import { campusInteriors, getCampusInterior } from '../runtime/campus-interiors';
 import { novelDestinations } from '../runtime/model';
 import { sceneAreas, sceneBounds } from './scene-layout';
-import { isParisLocation } from '../runtime/paris';
-import { isBeijingLocation } from '../runtime/beijing';
-import { isCaliforniaLocalLocation } from '../runtime/california';
+import { isOverseasLocation } from '../runtime/california';
 import { airportDistrict, airportLegacyBounds, airportLegacyCenter } from './airport-sandbox-layout';
 
 export const MAP_DISTRICT_IDS = ['campus', 'home', 'commercial', 'downtown', 'city-park', 'grand-commercial', 'takao-mountain', 'circle', 'haneda-airport', 'asukayama-park', 'highland'] as const;
@@ -54,6 +52,6 @@ export function districtBounds(scope: LocalMapScope) {
 /** Every place the player can travel to inside one district, including building entrances. */
 export function districtMapPlaces(scope: MapDistrictId) {
   return novelDestinations.filter(place => !isHiddenHomeRoom(place.id)
-    && !isCaliforniaLocalLocation(place.id) && !isParisLocation(place.id) && !isBeijingLocation(place.id)
+    && !isOverseasLocation(place.id)
     && locationDistrict(place.id) === scope);
 }

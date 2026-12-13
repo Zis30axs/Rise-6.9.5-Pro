@@ -1,5 +1,7 @@
 import { beijingTravelLeg } from '../../runtime/beijing';
 import { internationalLeg } from '../../runtime/california';
+import { londonPlaces } from '../../runtime/london';
+import { moscowPlaces } from '../../runtime/moscow';
 import { highSchools, highSchoolPins, highSchoolStopPins, highSchoolStreetId, highSchoolWalk, schoolStreetLeg } from '../../runtime/high-schools';
 import { universityWalk } from '../../runtime/university-walks';
 import { universityPins, universityStreetId } from '../../runtime/university-campus';
@@ -47,7 +49,12 @@ type AtlasSource = Omit<MapSheet, 'layers' | 'routeGraph'> & {
   routeGraph: (Pick<RouteEdge, 'from' | 'to' | 'pts'> & Partial<Pick<RouteEdge, 'minutes' | 'method'>>)[];
 };
 
-function regionalSheet(source: AtlasSource): MapSheet {
+function regionalSheet(source: AtlasSource, enabledPlaces?: readonly { id: string; name: string; subtitle: string; description: string }[]): MapSheet {
+  const promoted = enabledPlaces ? new Map(enabledPlaces.map(place => [place.id, place])) : null;
+  const pins = source.pins.map(pin => {
+    const place = promoted?.get(pin.id);
+    return place ? { ...pin, kind: 'place', name: place.name, sub: place.subtitle, desc: place.description } : pin;
+  });
   // Keep the native layer dictionary for consumers that don't paint individual passes.
   const layers: Record<string, string> = {};
   for (const { type, d } of source.atlasLayers) {
@@ -57,14 +64,13 @@ function regionalSheet(source: AtlasSource): MapSheet {
 
   // Playable edges carry geometry only. Never turn map coordinates or preview
   // timings into prices, permissions or settlement; those belong to the runtime.
-  const exhibits = source.pins.every(pin => pin.kind === 'sight');
   const routeGraph = source.routeGraph.flatMap(edge => {
     const { from, to, pts } = edge;
-    const leg = exhibits ? edge : beijingTravelLeg(from, to) ?? internationalLeg(from, to);
+    const leg = beijingTravelLeg(from, to) ?? internationalLeg(from, to) ?? (promoted ? edge : null);
     if (leg?.minutes == null || !leg.method) return [];
     return [{ from, to, pts, minutes: leg.minutes, method: leg.method }];
   });
-  return { ...source, layers, routeGraph };
+  return { ...source, pins, layers, routeGraph };
 }
 
 // These are map-only anchors; place IDs, world coordinates, and travel costs are unchanged.
@@ -78,8 +84,8 @@ export const sheets: Record<Region, MapSheet> = {
   world: data.world,
   beijing: regionalSheet(data.beijing),
   california: regionalSheet(data.california),
-  london: regionalSheet(data.london),
-  moscow: regionalSheet(data.moscow),
+  london: regionalSheet(data.london, londonPlaces),
+  moscow: regionalSheet(data.moscow, moscowPlaces),
   paris: regionalSheet(data.paris),
   tokyo: {
     ...data.tokyo,

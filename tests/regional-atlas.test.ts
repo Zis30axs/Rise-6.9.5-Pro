@@ -9,6 +9,8 @@ import { mapDepartures, mapTrip, submitMapTrip } from '../src/frontend/map-trave
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 import type { ShellActions, ShellModel, WorldState } from '../src/frontend/types';
 import { travelLocalClock } from '../src/runtime/california';
+import { getLocationServiceQuote } from '../src/runtime/location-services';
+import { validateStoryActions } from '../src/runtime/story-actions';
 import { getAdjacentLocations } from '../src/runtime/location-links';
 import { createInitialState, locations, novelDestinations, parseState, reduceState } from '../src/runtime/model';
 
@@ -17,8 +19,8 @@ const inventory = [
   ['beijing', 33, 0, 48],
   ['california', 15, 7, 17],
   ['paris', 8, 0, 8],
-  ['london', 0, 22, 33],
-  ['moscow', 0, 31, 49],
+  ['london', 4, 18, 33],
+  ['moscow', 5, 26, 49],
 ] as const;
 
 function savedAt(locationId: string): ShellModel {
@@ -57,7 +59,7 @@ describe('regional atlas and the existing travel ledger', () => {
     expect(interact).not.toHaveBeenCalled();
   });
 
-  it.each(inventory)('%s: every authored path meets both pins and uses the runtime timetable where playable', (region, places, _sights, count) => {
+  it.each(inventory)('%s: every authored path meets both pins and uses the runtime timetable where playable', (region, _places, _sights, count) => {
     const { pins, routeGraph = [] } = sheets[region];
     const coords = new Map(pins.map(p => [p.id, [p.x, p.y]]));
     expect(routeGraph).toHaveLength(count);
@@ -70,10 +72,9 @@ describe('regional atlas and the existing travel ledger', () => {
         expect(path[0]).toEqual(coords.get(from));
         expect(path.at(-1)).toEqual(coords.get(to));
         expect(path.every(p => p.length === 2 && p.every(Number.isFinite))).toBe(true);
-        if (places) {
-          expect(mapDepartures(from).find(leg => leg.to === to), from + ' → ' + to)
-            .toMatchObject({ minutes: edge.minutes, method: edge.method });
-        }
+        const leg = mapDepartures(from).find(route => route.to === to);
+        if (leg) expect(leg, from + ' → ' + to).toMatchObject({ minutes: edge.minutes, method: edge.method });
+        else expect(['london', 'moscow']).toContain(region);
       }
     }
   });
@@ -82,6 +83,8 @@ describe('regional atlas and the existing travel ledger', () => {
     ['haneda-airport', 'beijing-beijing-station', 330, 42000, 'flight'],
     ['haneda-airport', 'sfo-airport', 600, 48000, 'flight'],
     ['haneda-airport', 'cdg-airport', 865, 86000, 'flight'],
+    ['haneda-airport', 'london-heathrow', 895, 88000, 'flight'],
+    ['haneda-airport', 'moscow-svo', 920, 76000, 'flight'],
     ['beijing-bell-drum', 'beijing-shichahai', 12, 0, 'nearby'],
     ['sfo-airport', 'california-sacramento', 125, 4200, 'transit'],
     ['sfo-airport', 'google-canopy', 55, 1450, 'transit'],
@@ -100,6 +103,34 @@ describe('regional atlas and the existing travel ledger', () => {
     }
   });
 
+  it.each([
+    ['london', ['london-heathrow', 'london-paddington', 'london-denmark-street', 'london-covent-garden']],
+    ['moscow', ['moscow-svo', 'moscow-belorussky', 'moscow-tverskaya', 'moscow-historical-museum', 'moscow-red-square']],
+  ] as const)('keeps the %s arrival route connected and returnable', (region, stops) => {
+    const path = ['haneda-airport', ...stops, ...[...stops].slice(0, -1).reverse(), 'haneda-airport'];
+    let state = savedAt(path[0]).state;
+    for (const to of path.slice(1)) {
+      const from = state.locationId;
+      expect(validateStoryActions([{ type: 'travel', locationId: to }], state)).toMatchObject([{ type: 'travel', locationId: to }]);
+      if (from !== 'haneda-airport' && to !== 'haneda-airport') expect(solveRoutePath(region, from, to).length).toBeGreaterThan(1);
+      state = parseState(reduceState(state, { type: 'novel_travel', locationId: to }));
+      expect(state).toMatchObject({ locationId: to, scene: null, interior: null });
+    }
+    expect(state.player.balance).toBeLessThan(350_000);
+  });
+
+  it('uses Beijing local hours and the same payment in the service and its receipt', () => {
+    const { state } = savedAt('beijing-qianmen');
+    const id = 'beijing-qianmen-noodles';
+    state.clock = { day: 5, hour: 10, minute: 30 }; // 09:30 in Beijing.
+    expect(getLocationServiceQuote(state, id).blockedReason).toBeTruthy();
+    state.clock.hour = 11;
+    expect(getLocationServiceQuote(state, id)).toMatchObject({ blockedReason: null, minutes: 20, price: 480 });
+    const next = reduceState(state, { type: 'location_service', serviceId: id });
+    expect(next.player.balance).toBe(state.player.balance - 480);
+    expect(minute(next) - minute(state)).toBe(20);
+  });
+
   it('rejects fictitious lines and keeps preview-only or multi-stop journeys out of the travel transaction', async () => {
     expect(solveRoutePath('california', 'sfo-airport', 'stanford')).toEqual([]);
     expect(solveRoutePath('paris', 'cdg-airport', 'haneda-airport')).toEqual([]);
@@ -107,7 +138,7 @@ describe('regional atlas and the existing travel ledger', () => {
     expect(solveRoutePath('moscow', 'moscow-svo', 'moscow-red-square').length).toBeGreaterThan(2);
     const interact = vi.fn(async () => true);
     for (const [from, to] of [
-      ['haneda-airport', 'london-heathrow'], ['haneda-airport', 'moscow-svo'],
+      ['london-heathrow', 'london-covent-garden'], ['moscow-svo', 'moscow-red-square'],
       ['haneda-airport', 'beijing-forbidden-city'], ['sfo-airport', 'googleplex'],
       ['sfo-airport', 'california-redding'], ['cdg-airport', 'paris-louvre'],
     ]) {

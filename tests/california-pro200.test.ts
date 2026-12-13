@@ -16,6 +16,60 @@ function fundedState() {
   return state;
 }
 
+describe('California excursions beyond the Bay Area', () => {
+  it('takes the existing rail and park buses, with a choice of two loops on arrival', () => {
+    const start = fundedState();
+    start.locationId = 'sfo-airport';
+    start.clock = { day: 2, hour: 0, minute: 0 }; // 08:00 Pacific.
+    const oldTown = reduceState(start, { type: 'novel_travel', locationId: 'california-sacramento' });
+    const museum = reduceState(oldTown, { type: 'location_service', serviceId: 'sacramento-rail-museum' });
+    const valley = reduceState(museum, { type: 'novel_travel', locationId: 'california-yosemite' });
+    expect(valley.player.balance).toBe(start.player.balance - 4200 - 1800 - 5200);
+    expect(getLocationServiceQuote(valley, 'sacramento-riverboat').blockedReason).toMatch(/当前地点/);
+    valley.weather = { id: 'storm', day: valley.clock.day }; // Tokyo's storm must not drain a California hike.
+    const quick = getLocationServiceQuote(valley, 'yosemite-cooks-meadow');
+    const long = getLocationServiceQuote(valley, 'yosemite-valley-loops');
+    expect(quick).toMatchObject({ minutes: 30, changes: { energy: -6 }, blockedReason: null });
+    expect(long).toMatchObject({ minutes: 65, changes: { energy: -15 }, blockedReason: null });
+    const hiked = reduceState(valley, { type: 'location_service', serviceId: 'yosemite-valley-loops' });
+    expect(californiaLocalClock(hiked.clock)).toEqual({ day: 1, hour: 15, minute: 40 });
+    expect(hiked.player).toEqual(long.playerAfter);
+    expect(hiked.mysteryVisitor?.visitedOfficeBy?.soyo).toBeUndefined();
+    expect(hiked.anthropicVisitor?.visitedOfficeBy?.soyo).toBeUndefined();
+    expect(parseState(hiked)).toEqual(hiked);
+  });
+
+  it('allows a visit ending at closing time, and settles food separately from admission', () => {
+    const bay = fundedState();
+    bay.locationId = 'california-monterey';
+    bay.clock = { day: 2, hour: 7, minute: 30 }; // 15:30 Pacific.
+    expect(getLocationServiceQuote(bay, 'monterey-kelp-forest').blockedReason).toBeNull();
+    const lunch = reduceState(bay, { type: 'location_service', serviceId: 'monterey-clam-chowder' });
+    expect(lunch.player.balance).toBe(bay.player.balance - 1650);
+    expect(lunch.player.satiety).toBeGreaterThan(bay.player.satiety);
+    expect(getLocationServiceQuote(lunch, 'monterey-kelp-forest').blockedReason).toContain('65 分钟');
+    expect(() => reduceState(lunch, { type: 'location_service', serviceId: 'monterey-kelp-forest' })).toThrow();
+    expect(lunch.inventory).toEqual(bay.inventory);
+  });
+
+  it('keeps the Griffith exterior activities free and available to the story parser', () => {
+    const hills = fundedState();
+    hills.locationId = 'california-los-angeles';
+    hills.clock = { day: 2, hour: 14, minute: 5 }; // 22:05 Pacific.
+    hills.player.balance = 0;
+    for (const serviceId of ['griffith-planet-walk', 'griffith-west-terrace']) {
+      expect(validateStoryActions([{ type: 'service', serviceId }], hills)).toHaveLength(1);
+      const quote = getLocationServiceQuote(hills, serviceId);
+      expect(quote).toMatchObject({ blockedReason: null, price: 0 });
+      expect(quote.service?.description).not.toMatch(/沙盘|模型调用|结算|占位/);
+    }
+    const walked = reduceState(hills, { type: 'location_service', serviceId: 'griffith-planet-walk' });
+    expect(walked.journal.at(-1)?.text).toContain('海王星');
+    expect(getLocationStatus(walked.locationId, walked.clock)?.isOpen).toBe(false);
+    expect(getNovelTravelQuote(walked, 'california-fresno').blockedReason).toContain('余额不足');
+  });
+});
+
 describe('California airport and fictional Pro200 trade', () => {
   it('ships optional California worldbook entries in the offline card', () => {
     expect(californiaWorldbook.entries.map(entry => entry.name)).toContain('硅谷的苹果与谷歌访客中心');

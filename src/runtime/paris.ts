@@ -1,8 +1,7 @@
 import city from '../../assets/paris-sandbox/places.json';
 import airport from '../../assets/paris-sandbox/airport.json';
-import { gameCalendar } from './game-calendar';
+import { regionalClock } from './regional-clock';
 import type { InternationalLeg } from './california';
-import type { WorldState } from '../frontend/types';
 
 export const parisPlaces = [
   ...city.map(p => ({ id: 'paris-' + p.id, name: p.name, subtitle: p.area, description: p.description })),
@@ -25,15 +24,4 @@ export const parisTravelLegs: readonly InternationalLeg[] = [
   { from: 'paris-arc', to: 'paris-eiffel', minutes: 28, fare: 450, method: '巴黎地铁及步行接驳' },
 ];
 
-const parisCivil = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-});
-export function parisLocalClock(clock: WorldState['clock']) {
-  const date = gameCalendar(clock.day);
-  const midnight = Date.UTC(date.year, date.month - 1, date.date);
-  const instant = new Date(midnight + ((clock.hour - 9) * 60 + clock.minute) * 60_000);
-  const parts = Object.fromEntries(parisCivil.formatToParts(instant).map(p => [p.type, Number(p.value)]));
-  return { day: clock.day + (Date.UTC(parts.year, parts.month - 1, parts.day) - midnight) / 86_400_000,
-    hour: parts.hour, minute: parts.minute };
-}
+export const parisLocalClock = regionalClock('Europe/Paris');

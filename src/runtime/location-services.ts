@@ -24,8 +24,14 @@ import { getIllnessDebuffs } from './illness';
 import { getAcademicMajor, getAcademicSubjectById } from './academics';
 import { GYM_CLOSES, GYM_DESCRIPTION, GYM_HOURS, GYM_ID, GYM_LABEL, GYM_OPENS, TRAINING_EXPOSURE_MULTIPLIER, gymTrainingProgress } from './neighborhood-gym';
 import { hasUsedWeeklyCounseling, activeProtagonistId } from './fengjin-clinic';
-import { PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_RESALE_YEN, PRO200_GAME_ITEM_ID, pro200ClaimBlocked, californiaLocalClock, isCaliforniaLocalLocation } from './california';
+import { PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_RESALE_YEN, PRO200_GAME_ITEM_ID, pro200ClaimBlocked, travelLocalClock, isOverseasLocation } from './california';
 import { isLivehouseVisitService, livehouseBlockedCode, prepareLivehouseService, type LivehouseServiceFacts, type LivehouseBlockedCode } from './livehouse-visit';
+import type { RegionalVenueHours } from './regional-service-effects';
+import { beijingServices, beijingVenueHours } from './regional-venues-beijing';
+import { parisServices, parisVenueHours } from './regional-venues-paris';
+import { californiaServices, californiaVenueHours } from './regional-venues-california';
+import { londonServices, londonVenueHours } from './london';
+import { moscowServices, moscowVenueHours } from './moscow';
 import tokyoSandbox from '../../assets/models/unread-city-tokyo-sandbox-data.json';
 
 export const COURT_OBSERVE_ID = 'court-observe';
@@ -54,21 +60,15 @@ export interface LocationStatus {
   description: string;
 }
 
-interface Venue {
-  locationId: string;
-  label: string;
-  hoursLabel: string;
-  opens: number | null;
-  closes: number | null;
-  outdoor: boolean;
+interface Venue extends RegionalVenueHours {
   workdaysOnly?: boolean;
   /** Opt in only where the destination itself closes, not where services merely stop. */
   timedEntry?: true;
-  description: string;
 }
 
 /** Authored prototype hours describe services at an existing outdoor location. */
 export const venues: readonly Venue[] = [
+  ...beijingVenueHours, ...parisVenueHours, ...californiaVenueHours, ...londonVenueHours, ...moscowVenueHours,
   ...['uni-dining','uni-dining-desk','uni-dining-studio'].map(locationId => ({ locationId, label: '学生食堂', hoursLabel: '07:30–19:30', opens: 450, closes: 1170, outdoor: false, description: '窗口供应主菜、米饭和味噌汤。' })),
   { locationId: 'cafe', label: '街角咖啡店', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '露台旁设有外带窗口，可点饮品或甜点，在露台享用。' },
   { locationId: 'street-cafe', label: '玛格咖啡馆', hoursLabel: '10:00–次日 02:00', opens: 10 * 60, closes: 2 * 60, outdoor: false, description: '宝生玛格经营的街边咖啡馆营业到次日凌晨两点，提供咖啡、茶与当日甜点；可在露台享用，也可从店门进入馆内。' },
@@ -122,6 +122,8 @@ export const venues: readonly Venue[] = [
   { locationId: 'aquarium', label: '阳光水族馆', hoursLabel: '10:00–20:00', opens: 10 * 60, closes: 20 * 60, outdoor: false, description: '位于东池袋高层顶部的知名水族馆，拥有弧形全景大水槽、水母发光长廊与露天空中企鹅展区，适合散心与约会同游。' },
 ];
 
+const firstGameWeekday = gameWeekday(1);
+
 function isCourtWorkday(day: number): boolean {
   return gameWeekday(day) <= 5 && !isJapanesePublicHoliday(day);
 }
@@ -141,19 +143,27 @@ export function getLocationStatus(locationId: string, clock: WorldState['clock']
     outdoor:!schoolRoom || schoolRoom.key==='field' || schoolRoom.key==='garden', workdaysOnly:true,
   } : venues.find(item => item.locationId === cafeServiceLocation(locationId));
   if (!venue) return null;
-  // The world keeps one clock; only venue opening hours use California's local time.
-  const local = isCaliforniaLocalLocation(locationId) ? californiaLocalClock(clock) : clock;
+  // The save clock stays on Tokyo time; venues use their local date and time.
+  const local = travelLocalClock(locationId, clock);
+  const openOn = (day: number) => {
+    // West of Tokyo day 1 before midnight can legitimately map to day 0.
+    const weekday = ((firstGameWeekday + day - 2) % 7 + 7) % 7 + 1;
+    return !venue.closedWeekdays?.includes(weekday) &&
+      (!venue.workdaysOnly || (day > 0 && day <= GAME_DAY_LIMIT && isCourtWorkday(day)));
+  };
   const minute = local.hour * 60 + local.minute;
   const alwaysOpen = venue.opens === null || venue.closes === null;
-  const openToday = !venue.workdaysOnly || isCourtWorkday(clock.day);
+  const openToday = openOn(local.day);
   const isOpen = openToday && (alwaysOpen || (venue.opens! < venue.closes!
     ? minute >= venue.opens! && minute < venue.closes!
     : minute >= venue.opens! || minute < venue.closes!));
   let minutesUntilOpen = isOpen ? 0 : (venue.opens! - minute + 1440) % 1440;
-  if (venue.workdaysOnly && !isOpen) {
-    let nextDay = clock.day + (minute >= venue.opens! ? 1 : 0);
-    while (nextDay <= GAME_DAY_LIMIT && !isCourtWorkday(nextDay)) nextDay++;
-    minutesUntilOpen = (nextDay - clock.day) * 1440 + venue.opens! - minute;
+  if ((venue.workdaysOnly || venue.closedWeekdays) && !isOpen) {
+    const opens = venue.opens ?? 0;
+    let nextDay = local.day + (!openToday || minute >= opens ? 1 : 0);
+    const lastDay = venue.workdaysOnly ? GAME_DAY_LIMIT : local.day + 7;
+    while (nextDay <= lastDay && !openOn(nextDay)) nextDay++;
+    minutesUntilOpen = (nextDay - local.day) * 1440 + opens - minute;
   }
   const publicVenue = venue.outdoor || venue.workdaysOnly;
   return {
@@ -214,6 +224,7 @@ const effects = (changes: Partial<LocationServiceEffects>): Readonly<LocationSer
 
 /** One action pays, spends time, and consumes the service; no inventory is created. */
 const authoredLocationServices: readonly LocationService[] = Object.freeze([
+  ...beijingServices, ...parisServices, ...californiaServices, ...londonServices, ...moscowServices,
   { id: 'uni-set-meal', locationIds: ['uni-dining','uni-dining-desk','uni-dining-studio'], label: '吃今日定食', description: '端一份当天的主菜、米饭和汤，到长桌边坐下。', minutes: 25, price: 380, effects: effects({ energy: 12, morale: 3, satiety: 42, foodEnergy: 580 }) },
   ...marketSnacks.map(dish => ({
     id: dish.id, locationIds: [marketStreet.id], label: `${dish.kind === '饮品' ? '喝' : '吃'}${dish.name}`,
@@ -500,7 +511,7 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
   if (!blockedReason && state.player.balance < price) blockedReason = `余额不足，这项活动需要 ${price} 日元。`;
   if (!blockedReason && state.player.balance + payout - price > 20_000_000) blockedReason =
     service?.id === PRO200_RESELL_SERVICE_ID ? '余额已接近上限，暂时无法完成出售。' : '余额已接近上限，暂时无法领取这笔工资。';
-  const outdoor = !state.interior && venues.some(venue => venue.locationId === state.locationId && venue.outdoor);
+  const outdoor = !isOverseasLocation(state.locationId) && !state.interior && venues.some(venue => venue.locationId === state.locationId && venue.outdoor);
   const weatherDrain = service ? outdoorExertionDrain(resolveWeather(state).id, outdoor, service.effects.energy) : 0;
   const neededEnergy = service ? Math.max(0, -service.effects.energy) + weatherDrain : 0;
   if (!blockedReason && neededEnergy > 0 && energyUnits(state.player.energy) < energyUnits(neededEnergy)) {
