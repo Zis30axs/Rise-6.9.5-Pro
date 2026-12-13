@@ -106,3 +106,11 @@ it('describes the Anthropic visitor center independently of other companies',()=
  expect(desc).not.toContain('另一家');
  expect(desc).toContain('神秘研究者');
 });
+
+it('keeps California rewards out of map location descriptions',()=>{
+ for(const id of ['california-openai','california-market']) {
+  const desc=sheets.california.pins.find(p=>p.id===id)?.desc;
+  expect(desc).toBeTruthy();
+  expect(desc).not.toMatch(/Pro200|申请领取/);
+ }
+});
