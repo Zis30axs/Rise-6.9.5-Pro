@@ -6,7 +6,7 @@ export const parisVenueHours: readonly RegionalVenueHours[] = [
   {
     locationId: 'paris-notre-dame', label: '巴黎圣母院', outdoor: false,
     hoursLabel: '08:30–18:30', opens: 8 * 60 + 30, closes: 18 * 60 + 30,
-    description: '西岱岛上，参观的队伍沿着广场排向双塔。转过街角，面包店的玻璃柜里摆着刚夹好的法棍。',
+    description: '西岱岛上，参观的队伍沿着广场排向双塔。转过街角有卖法棍的面包店；过桥到圣米歇尔，街边小馆还供应焗蜗牛和鹅肝。',
   },
   {
     locationId: 'paris-louvre', label: '卢浮宫', outdoor: false,
@@ -37,6 +37,18 @@ export const parisServices: readonly LocationService[] = [
     description: '在面包店窗边坐下，剥开半截纸袋。薄薄的火腿折了几层，黄油一直抹到面包尖。',
     completionDescription: '咬完最后一口，纸袋底下积了一小把碎面包皮。隔着橱窗，队尾已经拐过了街角。',
     minutes: 20, price: 980, effects: regionalEffects({ energy: 18, morale: 4, satiety: 36, foodEnergy: 510 }),
+  },
+  {
+    id: 'paris-notre-dame-escargots', locationIds: ['paris-notre-dame'], label: '吃蒜香黄油焗蜗牛',
+    description: '过桥到圣米歇尔街角的小馆，点六只焗蜗牛。夹住壳，用小叉挑出蜗牛肉，再拿面包蘸盘底的蒜香黄油。',
+    completionDescription: '最后一只蜗牛没夹稳，壳在盘子里转了半圈。好在黄油全让面包接住了。',
+    minutes: 25, price: 1650, effects: regionalEffects({ energy: 9, morale: 6, satiety: 20, foodEnergy: 300 }),
+  },
+  {
+    id: 'paris-notre-dame-foie-gras', locationIds: ['paris-notre-dame'], label: '尝鹅肝配烤布里欧修',
+    description: '在同一家小馆点一份冷切鹅肝，配温热的烤布里欧修和一点无花果酱。',
+    completionDescription: '把鹅肝薄薄铺在烤面包上，再抹一小点果酱。第二口没那么腻，还能尝到面包的焦香。',
+    minutes: 30, price: 2750, effects: regionalEffects({ energy: 13, morale: 8, satiety: 26, foodEnergy: 440 }),
   },
   {
     id: 'paris-louvre-marly', locationIds: ['paris-louvre'], label: '逛黎塞留馆的马利庭院',
