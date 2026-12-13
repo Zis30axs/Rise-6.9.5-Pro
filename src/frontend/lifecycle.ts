@@ -28,6 +28,8 @@ import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
 import { interactionJourney, newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
+import { hotelForRoom } from '../runtime/hotels';
+import { hotelForService } from '../runtime/lodging';
 import { stageAutonomousSms, applyAutonomousSms } from '../runtime/autonomous-sms';
 import { dismissMargoCafeOffer, getMargoCafeOffer, stageMargoCafeOffer, type MargoCafeOffer } from '../runtime/margo-cafe';
 import { RejectedReplyError, checkPhoneText, replySource, type ReplySource } from '../runtime/rejected-reply';
@@ -204,9 +206,15 @@ export function mountShell(
     const arrivals = newTransitJourneys(before, saved).filter(ride => !displayedRideIds.includes(ride.id));
     if (arrivals.length) (model.transitArrivals ??= []).push(...arrivals);
   }
-  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = []): WorldState {
+  const hotelAction = (state: WorldState, action: WorldAction): boolean =>
+    (action.type === 'location_service' && !!hotelForService(action.serviceId))
+    || (action.type === 'enter_interior' && !!hotelForRoom(action.roomId))
+    || (action.type === 'novel_travel' && !!hotelForRoom(action.locationId))
+    || (!!hotelForRoom(state.locationId) && ['novel_travel', 'leave_interior', 'interior_rest', 'interior_interact'].includes(action.type));
+  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = [], localOnly = false): WorldState {
     const before = snapshot();
-    const prepared = stageAutonomousSms(before, next);
+    // Retire a stale SMS ticket without reserving a generation during a hotel action.
+    const prepared = stageAutonomousSms(localOnly ? next : before, next);
     bridge.save(prepared);
     publishSavedState(before, prepared, displayedRideIds);
     return prepared;
@@ -301,7 +309,7 @@ export function mountShell(
   }
   function publishInteraction(pending: PendingInteraction, next: WorldState) {
     if (!currentInteraction(pending)) return;
-    saveWithSms(next, pending.displayedRideIds);
+    saveWithSms(next, pending.displayedRideIds, hotelAction(pending.original, pending.action));
     clearInteractionTimer(pending);
     pendingInteraction = undefined;
     model.interaction = null; model.busy = false; model.notice = '';
@@ -357,7 +365,7 @@ export function mountShell(
       original = snapshot();
       // All duration and study rolls happen once, before any visible progress.
       prepared = reduceState(original, action);
-      if (canCheckInteractionEvent(prepared, action)) {
+      if (!hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
         hasEvent = Math.random() < INTERACTION_EVENT_PROBABILITY;
         prepared = recordInteractionEventCheck(prepared, action, hasEvent);
         if (hasEvent) {
@@ -599,7 +607,7 @@ export function mountShell(
           bridge.save(next);
           model.state = next;
         } else {
-          saveWithSms(next);
+          saveWithSms(next, [], hotelAction(current, action));
         }
         worldPhone.notify();
         model.notice = '';

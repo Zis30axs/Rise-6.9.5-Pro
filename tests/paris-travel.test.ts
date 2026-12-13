@@ -59,7 +59,8 @@ describe('Paris passenger journey', () => {
       expect(novelDestinations.some(d=>d.id===p.id)).toBe(true);
       expect(districtMapPlaces('campus').some(d=>d.id===p.id)).toBe(false);
       const available=internationalConnections(p.id);
-      expect(available.map(l=>l.to).sort()).toEqual(getAdjacentLocations({locationId:p.id,interior:null}).map(l=>l.id).sort());
+      const doors = p.id === 'cdg-airport' ? ['hotel-cdg-lobby'] : [];
+      expect([...available.map(l=>l.to), ...doors].sort()).toEqual(getAdjacentLocations({locationId:p.id,interior:null}).map(l=>l.id).sort());
       for(const l of available)expect(internationalConnections(l.to)).toContainEqual({...l,from:l.to,to:p.id});
     }
     expect(parisTravelLegs.filter(l=>l.from==='haneda-airport')).toHaveLength(1);

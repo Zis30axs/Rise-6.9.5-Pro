@@ -3,6 +3,8 @@
  * minutes; UTC arithmetic prevents browser timezone and DST from rewriting it.
  * Day 1 remains the existing save's day 1 (no save-schema migration needed).
  */
+export const gameMinute = (s: Pick<import('../frontend/types').WorldState, 'clock'>): number =>
+  (s.clock.day - 1) * 1440 + s.clock.hour * 60 + s.clock.minute;
 export const GAME_START_DATE = '2025-08-28';
 export const FRESHMAN_REGISTRATION_DATE = '2025-09-01';
 export const GAME_DAY_LIMIT = 365_000;

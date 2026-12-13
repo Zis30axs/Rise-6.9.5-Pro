@@ -1,3 +1,4 @@
+import { isPrivateHotelRoom } from './lodging';
 import { CONTACT_PROFILE_LIMITS } from './characters';
 import { adjustedAffinity } from './affinity-tiers';
 import type { WorldState, OtherSideEvent } from '../frontend/types';
@@ -54,7 +55,8 @@ const point = (state: WorldState, owner: ProtagonistId) => {
 /** Exact room or exact outdoor map location, never cross-area or district-wide. */
 export function sameOtherSidePlace(state: WorldState, a: ProtagonistId, b: ProtagonistId): boolean {
   const x = point(state, a), y = point(state, b);
-  return x.kind !== 'unknown' && x.kind === y.kind && x.locationId === y.locationId;
+  return x.kind !== 'unknown' && x.kind === y.kind && x.locationId === y.locationId
+    && (a === b || !isPrivateHotelRoom(x.locationId));
 }
 
 const categoryForNpc = (id: string): string =>
@@ -99,7 +101,7 @@ function npcAt(state: WorldState, id: string): { locationId: string; kind: strin
 /** Include only NPCs actually at the selected protagonists' place. NPCs cannot become viewpoints. */
 function groupNpcs(state: WorldState, group: readonly ProtagonistId[]) {
   const owner = point(state, group[0]!);
-  if (owner.kind === 'unknown') return [];
+  if (owner.kind === 'unknown' || isPrivateHotelRoom(owner.locationId)) return [];
   return allResidentCast.flatMap(npc => {
     if (PROTAGONIST_PERSON_ID_LIST.includes(npc.id)) return [];
     const where = npcAt(state, npc.id);

@@ -4,7 +4,7 @@ import { isSameCity } from '../src/runtime/city';
 import { gameDayFromISO } from '../src/runtime/game-calendar';
 import { getLocationServiceQuote, getLocationStatus } from '../src/runtime/location-services';
 import { londonLocalClock, londonPlaces, londonServices, londonVenueHours } from '../src/runtime/london';
-import { createInitialState, getNovelTravelQuote, parseState, reduceState } from '../src/runtime/model';
+import { applyStoryActions, createInitialState, getNovelTravelQuote, parseState, reduceState } from '../src/runtime/model';
 import { validateStoryActions } from '../src/runtime/story-actions';
 
 describe('London via Heathrow and Paddington', () => {
@@ -29,7 +29,13 @@ describe('London via Heathrow and Paddington', () => {
     travel('london-heathrow');
     expect(travelLocalClock(state.locationId, state.clock)).toEqual({ day: 2, hour: 1, minute: 40 });
     expect(getNovelTravelQuote(state, 'london-denmark-street').blockedReason).toBeTruthy();
-    visit('london-heathrow-hotel');
+    travel('hotel-heathrow-lobby');
+    visit('hotel-heathrow-check-in');
+    travel('hotel-heathrow-room');
+    state = applyStoryActions(state, [{ type: 'rest', kind: 'sleep', minutes: 480 }]);
+    travel('hotel-heathrow-lobby');
+    visit('hotel-heathrow-check-out');
+    travel('london-heathrow');
     travel('london-paddington');
     visit('london-paddington-pasty');
     travel('london-denmark-street');
@@ -47,7 +53,8 @@ describe('London via Heathrow and Paddington', () => {
     travel('london-heathrow');
     travel('haneda-airport');
     expect(state.player.balance).toBe(300_000 - 2 * (88_000 + 4800 + 560) - 16_800 - 1150 - 1950);
-    expect(state.clock).toEqual({ day: 3, hour: 12, minute: 7 });
+    // 3 + 5 + 480 + 2 + 3 minutes, replacing the former 510-minute shortcut.
+    expect(state.clock).toEqual({ day: 3, hour: 11, minute: 50 });
   });
 
   it('checks full local activity windows and funds without blocking departures after closing', () => {
@@ -62,7 +69,9 @@ describe('London via Heathrow and Paddington', () => {
     state.locationId = 'london-heathrow';
     state.player.balance = 0;
     const before = JSON.stringify(state);
-    expect(() => reduceState(state, { type: 'location_service', serviceId: 'london-heathrow-hotel' })).toThrow(/余额不足/);
+    expect(() => reduceState(state, { type: 'location_service', serviceId: 'london-heathrow-hotel' })).toThrow();
+    const desk = reduceState(state, { type: 'enter_interior', roomId: 'hotel-heathrow-lobby' });
+    expect(() => reduceState(desk, { type: 'location_service', serviceId: 'hotel-heathrow-check-in' })).toThrow(/余额不足/);
     expect(JSON.stringify(state)).toBe(before);
     expect(getLocationServiceQuote(state, 'london-heathrow-rest').blockedReason).toBeNull();
     expect(() => validateStoryActions([{ type: 'travel', locationId: 'london-anon-school' }], state)).toThrow();

@@ -1,4 +1,7 @@
 import { CONTACT_PROFILE_LIMITS } from './characters';
+import { HOTELS } from './hotels';
+import { hotelCheckoutLabel, isPrivateHotelRoom } from './lodging';
+import { gameMinute } from './game-calendar';
 import { isSmsPhoneNotice, phoneNoticeInbox, type PhoneNoticeInbox } from './phone-notifications';
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
@@ -149,7 +152,7 @@ export function protagonistSlots(ids: readonly ProtagonistId[], read: (id: Prota
 }
 /** Primary correspondent retained for two-person phone and background flows. */
 export const otherProtagonist = (id: ProtagonistId): ProtagonistId => otherProtagonists(id)[0]!;
-export const gameMinute = (s: Pick<WorldState, 'clock'>): number => (s.clock.day - 1) * 1440 + s.clock.hour * 60 + s.clock.minute;
+export { gameMinute };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 export function personalState(s: PersonalState): PersonalState {
   const withCatalog = { ...s, storyItems: s.storyItems ?? [], bookReading: s.bookReading ?? {} };
@@ -601,6 +604,10 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   }
   if (JSON.stringify(legacyView(before)) === JSON.stringify(legacyView(after))) return clone(before);
   const p = clone(before.protagonists), owner = p.accounts.active;
+  const stay = after.lodging?.[owner];
+  const hotel = stay && stay.checkedInAt !== before.lodging?.[owner]?.checkedInAt
+    ? HOTELS.find(h => h.id === stay.hotelId) : undefined;
+  if (hotel && stay) note = `${hotel.name} · ${stay.roomNumber} 号房`;
   const delta = money(after.player.balance) - money(before.player.balance);
   if (delta > 0) p.accounts=applyCardTransaction(p.accounts,{id:`world:${p.revision}:credit`,actor:owner,card:'gpt',deltaCents:delta,note});
   else if (delta < 0) {
@@ -626,6 +633,10 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
     receiver.contacts.push({ id: reciprocalId, name: protagonistName(next, owner), tag: '当面结识',
       summary: '当面交换了联系方式。', affinity: 0, status: '已交换联系方式', portraitId: 'deepseek',
       sourcePersonId: null, isMain: true });
+  }
+  if (hotel && stay) {
+    notify(next, owner, `hotel:${hotel.id}:${owner}:${stay.checkedInAt}`,
+      `${hotel.name} · ${stay.roomNumber} 号房。Appie Pay 已支付 ¥${stay.price}，当地时间 ${hotelCheckoutLabel(stay)} 退房。`, stay.checkedInAt);
   }
   settleWeeklyAllowance(gameMinute(before),next);
   settleBackgroundLife(before,next,reservedOtherSide);
@@ -817,6 +828,7 @@ export function settlePhoneTime(s: WorldState) {
 export function protagonistNearby(s: WorldState, owner: ProtagonistId): boolean {
   if (!s.protagonists || owner === activeProtagonist(s)) return false;
   const other = personState(s, owner);
+  if (isPrivateHotelRoom(s.interior?.roomId)) return false;
   if (s.interior || other.interior) return !!(s.interior && other.interior && s.interior.roomId === other.interior.roomId);
   return s.locationId === other.locationId;
 }

@@ -6,6 +6,9 @@ import { schoolCompletionCg, universityCompletionCg } from './university-complet
 import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
+import HotelDesk from './HotelDesk.vue';
+import { bedRestChoices, hotelEntry, hotelRoomBlock, quickLocationServices } from './hotel-desk';
+import { activeHotelStay, hotelCheckoutLabel } from '../runtime/lodging';
 import { homeRoom, homeFloorRoute, sameHome } from '../runtime/home-floor-plan';
 import WeekSkipDialog from './WeekSkipDialog.vue';
 import type { WeekSkipPreview } from '../runtime/week-skip';
@@ -96,7 +99,7 @@ import InteractionOverlay from './InteractionOverlay.vue';
 import TransitArrival from './TransitArrival.vue';
 import { runInteraction } from './interaction-action';
 import { completeLocationService, packageLocationService } from './location-service-action';
-import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, getTakeawayQuote, isCounterService } from '../runtime/location-services';
+import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import AcademicSetup from './AcademicSetup.vue';
 import { academicMajors, bookReadingVenueAt, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
@@ -126,7 +129,7 @@ import type { CustomProtagonistProfile } from '../runtime/custom-protagonist-pro
 import { type ProtagonistId } from '../runtime/dual-protagonists';
 import { studioPracticeId } from '../runtime/home-room-activities';
 import { instrumentSkill } from '../runtime/livehouse-visit';
-import { sakikoPianoPractice, soyoBassPractice, type BassPracticeMode, bedRestOptions, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
+import { sakikoPianoPractice, soyoBassPractice, type BassPracticeMode, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
 import { getBoardingStop, transitStops, transitVehicles } from '../runtime/transit';
 
@@ -534,6 +537,22 @@ const currentLocation = computed(() => locations.find(item => item.id === props.
 const showStreetMap = ref(false);
 watch(activeWindow, () => { showStreetMap.value = false; });
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
+const hereHotel = computed(() => hotelEntry(props.model.state));
+const restChoices = computed(() => bedRestChoices(props.model.state));
+async function openHotel() {
+  const entry = hereHotel.value;
+  if (!entry || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
+  if (!entry.inside) {
+    const scope = props.model.memoryScope, owner = currentProtagonist.value;
+    const arrived = await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId: entry.hotel.lobbyId });
+    if (!arrived || unmounting || props.model.memoryScope !== scope || currentProtagonist.value !== owner ||
+        props.model.state.interior?.roomId !== entry.hotel.lobbyId) return;
+  }
+  showStreetMap.value = false;
+  if (activeWindow.value !== 'map') openWindow('map');
+  await nextTick();
+  shell.value?.querySelector<HTMLElement>('[data-hotel-desk]')?.scrollIntoView?.({ block: 'nearest' });
+}
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(currentProtagonist.value, homeDoor.value.id));
 function useHomeDoor() {
@@ -564,11 +583,14 @@ const storeAvailable = computed(() => hereStore.value.available);
 const kitchenAvailable = computed(() => kitchenAt(props.model.state));
 const hereLocationStatus = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 // Food and drink are ordered from the counter window; only other activities stay as chips.
-const hereServices = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
-const hereTakeaways = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getTakeawayQuote(props.model.state, service.id) })).filter(item => item.quote.item));
+const quickServices = computed(() => quickLocationServices(props.model.state));
+const hereServices = computed(() => quickServices.value.map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
+const hereTakeaways = computed(() => quickServices.value.map(service => ({ service, quote: getTakeawayQuote(props.model.state, service.id) })).filter(item => item.quote.item));
 const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCounterServices(props.model.state).length > 0);
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : hereLocationStatus.value?.label ?? currentLocation.value.name);
-const hereAdjacent = computed(() => getAdjacentLocations(props.model.state).map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
+const hereAdjacent = computed(() => getAdjacentLocations(props.model.state)
+  .filter(place => hereHotel.value?.inside || place.id !== hereHotel.value?.hotel.lobbyId)
+  .map(place => ({ place, quote: getNovelTravelQuote(props.model.state, place.id) })));
 function hereActivityBlockedReason(id: string): string | null {
   if (isCampusStudyActivity(id) || highSchoolStudy(id)) {
     if (!props.model.state.academics) return '请先选择专业';
@@ -583,7 +605,7 @@ function hereActivityBlockedReason(id: string): string | null {
     if (!check.allowed) return check.reason ?? '未选修音乐专业';
   }
   const item = currentRoom.value?.interactions.find(activity => activity.id === id);
-  return item ? getMlmWorkBlockedReason(item, props.model.state.player.stress) : null;
+  return item ? hotelRoomBlock(props.model.state, item) ?? getMlmWorkBlockedReason(item, props.model.state.player.stress) : null;
 }
 function courseLabel(item: {id:string; label:string}) {
   return campusCourseQuote(props.model.state,item.id,scenePeople.value)?.label ?? item.label;
@@ -692,7 +714,7 @@ const hasHereActions = computed(() =>
   Boolean(
     (props.model.state.locationId === 'court-hearing' && props.model.state.courtroom?.active) ||
     nearbyPeople.value.length ||
-    availableRoomInteractions.value.length || homeDoor.value ||
+    availableRoomInteractions.value.length || homeDoor.value || hereHotel.value ||
     currentRoom.value?.id === LAW_OFFICE_ID ||
     (!currentRoom.value && props.model.state.locationId === 'courthouse') ||
     kitchenAvailable.value ||
@@ -985,7 +1007,7 @@ async function moveOnFloorPlan(locationId: string) {
   const exit = currentRoom.value?.parentLocationId === locationId;
   if (exit) {
     const entry = home.plan.floors.flatMap(floor => floor.rooms).find(room => room.key === 'entry');
-    if (!entry || !homeFloorRoute(from, entry.id, currentProtagonist.value)) return;
+    if (!entry || !homeFloorRoute(from, entry.id, currentProtagonist.value, activeHotelStay(props.model.state)?.hotelId)) return;
   }
   if (!exit && !sameHome(from, locationId)) return;
   if (getNovelTravelQuote(props.model.state, locationId).blockedReason) return;
@@ -1171,13 +1193,16 @@ async function prepareAction(text: string) {
 function clockMinutes() { const clock = props.model.state.clock; return clock.day * 1440 + clock.hour * 60 + clock.minute; }
 function localActivityResult(label: string, minutes: number, before: PlayerState, highlights: ReceiptChip[] = [], details: string[] = [], illustration?: string) {
   const after = props.model.state.player;
+  const local = hereHotel.value?.inside && travelLocalClock(hereHotel.value.hotel.locationId, props.model.state.clock);
+  const endedAt = local ? '当地时间 ' + String(local.hour).padStart(2, '0') + ':' + String(local.minute).padStart(2, '0')
+    : civilDateLabel.value + ' ' + time.value;
   return buildActivityReceipt({
     title: `${label}完成`,
     minutes,
     highlights,
     illustration,
     stats: playerStatDeltas(before, after),
-    details: [...details, `当前精力 ${formatGameNumber(after.energy)}`, `结束于${civilDateLabel.value} ${time.value}`],
+    details: [...details, `当前精力 ${formatGameNumber(after.energy)}`, `结束于${endedAt}`],
   });
 }
 function activityImpact(kind: 'study' | 'rest' | 'desk' | 'bookshelf', minMinutes: number, maxMinutes: number) {
@@ -1356,8 +1381,9 @@ function closeBedRestPicker() {
 }
 async function chooseBedRest(optionId: string) {
   if (!bedRestPicker.value || props.model.busy) return;
-  const option = bedRestOptions.find(item => item.id === optionId);
-  if (!option) return;
+  const choice = restChoices.value.find(item => item.option.id === optionId);
+  if (!choice || choice.blocked) return;
+  const { option } = choice;
   const playerBefore = { ...props.model.state.player };
   const started = clockMinutes();
   if (!await runInteraction(props.model, props.actions, { type: 'interior_rest', optionId })) return;
@@ -1712,9 +1738,17 @@ onBeforeUnmount(() => {
 
       <div v-if="bedRestPicker" class="bed-rest-overlay" @click.self="closeBedRestPicker">
         <section ref="bedRestDialog" class="bed-rest-dialog" role="dialog" aria-modal="true" aria-label="选择休息时长" data-bed-rest-picker @keydown="durationPickerKeydown">
-          <header><small>学生宿舍 · 床铺</small><h2>选择休息时长</h2><p>休息恢复精力与精神，并缓解压力。</p></header>
-          <div class="bed-rest-options"><button v-for="option in bedRestOptions" :key="option.id" :data-rest-option="option.id" :disabled="model.busy" @click="chooseBedRest(option.id)"><strong>{{ option.label }}</strong><span>{{ option.minMinutes < 60 ? `${option.minMinutes}–${option.maxMinutes} 分钟` : `${option.minMinutes / 60}–${option.maxMinutes / 60} 小时` }}</span><small>{{ option.energyDelta === 100 ? '精力恢复至 100' : `恢复至多 ${Math.floor(option.minMinutes * 0.4)}–${Math.floor(option.maxMinutes * 0.4)} 点精力` }}</small><small>{{ activityImpact('rest', option.minMinutes, option.maxMinutes) }}</small></button></div>
-          <p class="bed-rest-note">在区间内随机确定一次休息时长；长休可能进入第二天。取消不会改变进度。</p>
+          <header><small>{{ hereHotel?.stay ? hereHotel.hotel.name + ' · ' + hereHotel.stay.roomNumber + ' 号房' : '学生宿舍 · 床铺' }}</small><h2>选择休息时长</h2>
+            <p v-if="hereHotel?.stay">{{ hotelCheckoutLabel(hereHotel.stay) }} 退房</p><p v-else>休息恢复精力与精神，并缓解压力。</p>
+          </header>
+          <div class="bed-rest-options">
+            <button v-for="{option, max, duration, energy, blocked} in restChoices" :key="option.id" :data-rest-option="option.id" :disabled="model.busy || !!blocked" @click="chooseBedRest(option.id)">
+              <strong>{{ option.label }}</strong><span>{{ duration }}</span>
+              <small v-if="blocked">{{ blocked }}</small>
+              <template v-else><small>{{ energy }}</small><small>{{ activityImpact('rest', option.minMinutes, max) }}</small></template>
+            </button>
+          </div>
+          <p class="bed-rest-note">{{ hereHotel?.stay ? '休息最晚到退房时间。' : '在区间内随机确定一次休息时长；长休可能进入第二天。取消不会改变进度。' }}</p>
           <button class="bed-rest-cancel" @click="closeBedRestPicker">取消</button>
         </section>
       </div>
@@ -1819,6 +1853,8 @@ onBeforeUnmount(() => {
         <div v-if="!soyoScene && hasHereActions" class="here-strip" data-here-strip aria-label="此处互动与相邻去处">
           <span class="here-l">此处</span>
           <div class="here-chips">
+            <button v-if="hereHotel" type="button" class="hchip hchip-shop" :data-hotel-entry="hereHotel.hotel.id"
+              :title="hereHotel.hotel.name + hereHotel.walk" :disabled="model.busy || !!model.interaction" @click="openHotel">{{ hereHotel.label }}<small>{{ hereHotel.detail }}</small></button>
             <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
             <button v-if="currentRoom?.id === EDOGAWA" type="button" class="hchip hchip-shop" @click="openWindow('instruments')">乐器保养与改装</button>
             <button v-if="hereStore.shop" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy || !storeAvailable" :title="hereStore.blockedReason ?? undefined" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>{{ hereStore.shop.entry }}<small>{{ storeAvailable ? '货架' : '已打烊' }}</small></button>
@@ -1920,10 +1956,11 @@ onBeforeUnmount(() => {
         </template>
 
         <HomeFloorPlan v-else-if="activeWindow === 'map' && currentRoom && homeRoom(currentRoom.id) && !showStreetMap"
-          :room-id="currentRoom.id" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
+          :room-id="currentRoom.id" :state="model.state" :busy="model.busy || !!model.interaction || !!model.switchingProtagonist"
           :people="sceneRoster.map(({ person }) => ({ id: person.id, name: personLabel(person) }))"
           :activities="floorActivities" :can-cook="!!kitchenAvailable" @activity="quickRoomActivity" @cook="openCooking"
           :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" >
+          <HotelDesk v-if="hereHotel?.inside" :model="model" :actions="actions" :hotel="hereHotel.hotel" @move="moveOnFloorPlan" />
           <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
           <div v-if="hereServices.some(item => item.service.id === 'uni-set-meal')" class="floor-activities">
             <button v-for="{service,quote} in hereServices.filter(item => item.service.id === 'uni-set-meal')" :key="service.id"
@@ -1935,7 +1972,7 @@ onBeforeUnmount(() => {
         <template v-else-if="activeWindow === 'map'">
           <button v-if="currentRoom && homeRoom(currentRoom.id)" class="floor-return" type="button" @click="showStreetMap = false">返回室内地图</button>
           <MapView :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
-            @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" />
+            @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" @hotel="openHotel" />
         </template>
 
         <RoutePanel v-else-if="activeWindow === 'route'"
@@ -1995,7 +2032,7 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
             <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
-            <PlaceActions :model="model" catalog @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
+            <PlaceActions :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>
               <h2>同地人物</h2><p v-if="!locationPeople.length">此刻这里没有其他人。</p>
               <template v-for="({person, kind, canTalk}, index) in locationPeople" :key="person.id">

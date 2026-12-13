@@ -8,6 +8,7 @@ const noticeSources = {
   allowance: { label: 'Appie Pay', glyph: 'card' },
   interest: { label: 'Appie Pay', glyph: 'card' },
   order: { label: '订单', glyph: 'receipt' },
+  hotel: { label: '旅馆入住', glyph: 'receipt' },
   'stock-div': { label: '东都证券', glyph: 'card' },
   'book-reading': { label: '阅读', glyph: 'book' },
   spirit: { label: '民族精神', glyph: 'bell' },

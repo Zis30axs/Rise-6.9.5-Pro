@@ -1,4 +1,6 @@
 import { highSchoolBuildings } from './high-schools';
+import { hotelPlans } from './hotel-floor-plans';
+import { hotelForRoom } from './hotels';
 import { universityBuildings, universityRoomIndex, roomIds } from './university-campus';
 import catalog from '../../integration/home-floor-plan/catalog.json' with { type: 'json' };
 import { protagonistPersonId, type ProtagonistId } from './dual-protagonists';
@@ -61,7 +63,7 @@ const upperRooms = dormExtension.floors.flatMap(f => f.rooms).slice(1).map((room
 const extendedDorm = { ...dorm, floors: [...dorm.floors, { id:'2F', title:'公共生活层', rooms:upperRooms,
   doors:[['desk','studio'],['desk','seminar']] }], stairs:[['hall','desk']] };
 const residentialIds = new Set(catalog.flatMap(p => p.floors.flatMap(f => f.rooms.map(r => r.id))));
-for (const plan of [...catalog.filter(p => p.address && p !== dorm), extendedDorm, ...campusPlans.filter(p => p !== dormExtension), ...highSchoolPlans]) {
+for (const plan of [...catalog.filter(p => p.address && p !== dorm), extendedDorm, ...campusPlans.filter(p => p !== dormExtension), ...highSchoolPlans, ...hotelPlans]) {
   const byKey = new Map<string, string>();
   for (const floor of plan.floors) for (const room of floor.rooms) {
     if (!room.id || room.finish === 'void') continue;
@@ -90,16 +92,18 @@ export function homeFloorNeighbors(id: string): string[] {
   return Array.from(neighbors.get(id) ?? []);
 }
 
-export function canVisitHomeRoom(id: string, owner: ProtagonistId): boolean {
+export function canVisitHomeRoom(id: string, owner: ProtagonistId, authorizedHotelId?: string): boolean {
   const place = homeRoom(id);
   if (!place) return false;
   if (!place.room.private) return true;
+  const hotel = hotelForRoom(id);
+  if (hotel) return hotel.id === authorizedHotelId;
   if (place.room.owner) return place.room.owner === protagonistPersonId(owner) || place.room.owner === 'protagonist-' + owner;
   return (owner === 'soyo' && place.plan.id === 'nagasaki') || (owner === 'renako' && place.plan.id === 'amaori');
 }
 
 /** A single selection can cross doors and stair landings. Closed rooms also block transit. */
-export function homeFloorRoute(from: string, to: string, owner: ProtagonistId): string[] | null {
+export function homeFloorRoute(from: string, to: string, owner: ProtagonistId, authorizedHotelId?: string): string[] | null {
   if (!sameHome(from, to)) return null;
   const paths = [[from]];
   const seen = new Set([from]);
@@ -107,7 +111,7 @@ export function homeFloorRoute(from: string, to: string, owner: ProtagonistId): 
     const last = path[path.length - 1];
     if (last === to) return path;
     for (const next of homeFloorNeighbors(last)) {
-      if (seen.has(next) || !canVisitHomeRoom(next, owner)) continue;
+      if (seen.has(next) || !canVisitHomeRoom(next, owner, authorizedHotelId)) continue;
       seen.add(next);
       paths.push([...path, next]);
     }

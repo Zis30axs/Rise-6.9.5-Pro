@@ -2,7 +2,8 @@ import { campusRoomNotice, campusWorkshops } from './campus-originals';
 import { schoolCorridors, schoolRoomById } from './high-schools';
 import { campusActivityEffects, universityBuildings, roomIds } from './university-campus';
 import { EDOGAWA, shopDescription } from './edogawa';
-import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRooms } from './home-floor-plan';
+import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRoom, homeRooms } from './home-floor-plan';
+import { HOTELS, hotelForRoom } from './hotels';
 import { furnishingRooms, homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
 import { allHousings } from './majo-housing';
 import { wakabaEntrance } from './highland';
@@ -787,6 +788,24 @@ for (const place of homeRooms.values()) {
   }
   existingInteriors.set(room.id, { ...interior, description: room.detail, interactions: activities });
 }
+// Overseas rooms have local furniture coordinates only. Travel uses their actual
+// airport / station ID, never the (0,0) placeholder of an overseas map pin.
+for (const hotel of HOTELS) {
+  for (const id of [hotel.lobbyId, hotel.roomId, hotel.bathroomId]) {
+    const place = homeRoom(id)!;
+    const { room } = place;
+    const interactions: InteriorInteraction[] = id === hotel.bathroomId ? homeRoomActivities(place) : [];
+    if (id === hotel.roomId) interactions.push({
+      id: 'dorm-rest', label: '上床休息', description: '选择在客房休息的时长。',
+      ...bedRestAnchor, minutes: 0, energyDelta: 0, result: '在客房里休息。', prompt: '',
+    });
+    existingInteriors.set(id, {
+      id, label: hotel.name + ' · ' + room.name, description: room.detail,
+      parentLocationId: hotel.locationId, entrance: { x: 0, z: 0, yaw: 0 }, outdoors: false,
+      bounds, spawn, obstacles: [], interactions,
+    });
+  }
+}
 export const campusInteriors: readonly CampusInterior[] = attachCircleBorrowedInteractions([...existingInteriors.values()]);
 
 // Novel destinations share the save, travel and appointment machinery. Their access
@@ -819,10 +838,13 @@ export function getInteriorActivity(room: CampusInterior, id: string | null | un
       prompt: '',
     };
   }
-  if (fixed || room.id !== 'dorm-room') return fixed;
+  if (fixed || (room.id !== 'dorm-room' && hotelForRoom(room.id)?.roomId !== room.id)) return fixed;
   const option = bedRestOptions.find(option => option.id === id);
-  if (!option || !lastRest || lastRest.optionId !== option.id) return option;
-  return { ...option, minutes: lastRest.minutes, energyDelta: lastRest.energyRecovered, result: `在宿舍床上${option.label}了 ${lastRest.minutes} 分钟，恢复 ${lastRest.energyRecovered} 点精力。` };
+  if (!option) return;
+  const bed = room.id === 'dorm-room' ? '宿舍床上' : room.label;
+  if (!lastRest || lastRest.optionId !== option.id) return room.id === 'dorm-room' ? option
+    : { ...option, result: `在${bed}完成了${option.label}。` };
+  return { ...option, minutes: lastRest.minutes, energyDelta: lastRest.energyRecovered, result: `在${bed}${option.label}了 ${lastRest.minutes} 分钟，恢复 ${lastRest.energyRecovered} 点精力。` };
 }
 
 export function getInteriorMovementWorld(room: CampusInterior): SceneMovementWorld {

@@ -8,6 +8,7 @@ import type { ShellModel, ShellActions } from './types';
 import style from './flat-map/map.css?inline';
 import { isLondonLocation } from '../runtime/london';
 import { isMoscowLocation } from '../runtime/moscow';
+import { hotelForRoom } from '../runtime/hotels';
 
 const props = defineProps<{
   model: ShellModel;
@@ -16,11 +17,14 @@ const props = defineProps<{
   refreshToken?: number;
   closable?: boolean;
 }>();
-const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
+const emit = defineEmits<{ travelled: []; close: []; transit: []; hotel: [] }>();
 watchSandboxPack();
 const cache = inject(sandboxCacheKey, undefined);
 // These destinations have an interactive 2D atlas and no 3D sandbox.
-const effectiveMode = computed(() => isLondonLocation(props.model.state.locationId) || isMoscowLocation(props.model.state.locationId) ? '2d' : mapMode.value);
+const effectiveMode = computed(() => {
+  const id = props.model.state.locationId;
+  return hotelForRoom(id) || isLondonLocation(id) || isMoscowLocation(id) ? '2d' : mapMode.value;
+});
 // The old component parks its scene during unmount. Clear it after Vue swaps branches.
 watch(effectiveMode, v => { if (v === '2d') cache?.clear(); }, { flush: 'post' });
 </script>
@@ -30,6 +34,7 @@ watch(effectiveMode, v => { if (v === '2d') cache?.clear(); }, { flush: 'post' }
     <FlatMap
       v-if="effectiveMode === '2d'"
       v-bind="props"
+      @hotel="emit('hotel')"
       @travelled="emit('travelled')"
       @close="emit('close')"
       @transit="emit('transit')"

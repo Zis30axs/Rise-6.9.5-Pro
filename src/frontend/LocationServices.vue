@@ -4,7 +4,9 @@ import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import type { ActivityReceipt } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { computed, ref, shallowRef, watch } from 'vue';
-import { getCounterServices, getLocationServiceQuote, getLocationServices, getLocationStatus, isCounterService } from '../runtime/location-services';
+import { getCounterServices, getLocationServiceQuote, getLocationStatus } from '../runtime/location-services';
+import { hotelEntry, quickLocationServices } from './hotel-desk';
+import { hotelCheckoutLabel } from '../runtime/lodging';
 import { hereResidentialDoor, ownsResidentialDoor } from '../runtime/residential-doors';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { getStoreAvailability } from '../runtime/convenience-store';
@@ -29,7 +31,8 @@ const place = computed(() => locations.find(item => item.id === props.model.stat
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const room = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 // Food and drink live in the counter window, so this list only keeps the other activities.
-const services = computed(() => getLocationServices(props.model.state).filter(service => !isCounterService(service.id)).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
+const services = computed(() => quickLocationServices(props.model.state).map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
+const hereHotel = computed(() => hotelEntry(props.model.state));
 const gymProgress = computed(() => room.value?.id === GYM_ID
   ? gymTrainingProgress(props.model.state, activeProtagonist(props.model.state)) : null);
 const margo = computed(() => atMargoCafe(props.model.state));
@@ -46,6 +49,9 @@ const localClock = computed(() => travelLocalClock(props.model.state.locationId,
 const localZoneLabel = computed(() => isOverseasLocation(props.model.state.locationId) ? `（${cityOfLocation(props.model.state.locationId).name}当地）` : '');
 const time = computed(() => `${String(localClock.value.hour).padStart(2, '0')}:${String(localClock.value.minute).padStart(2, '0')}`);
 const guidance = computed(() => {
+  const entry = hereHotel.value;
+  if (entry?.stay) return entry.hotel.name + ' · ' + entry.detail + ' · ' + hotelCheckoutLabel(entry.stay) + ' 退房';
+  if (entry) return entry.inside ? '在前台办好入住，凭房卡进入客房。' : entry.hotel.name + ' · ' + entry.detail + '，可在前台办理入住。';
   if (room.value?.id === LAW_OFFICE_ID) return '可以翻阅委托卷宗、核对证物并在模拟庭审中质证；雪莉会协助艾玛参与案件。';
   if (room.value?.id === 'court-hearing') return '旁听席在法庭后方，开庭时请安静就座。';
   if (!room.value && props.model.state.locationId === 'courthouse') return '从广场东侧的公开入口可以进入旁听席。';
@@ -92,7 +98,7 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
       <span v-if="status" class="location-open-status" :class="{ closed: !status.isOpen }" data-location-open-status>{{ status.statusLabel }}</span>
     </header>
     <p v-if="status" class="location-hours" data-location-hours>开放时间{{ localZoneLabel }} · {{ status.hoursLabel }}</p>
-    <p class="location-description">{{ status?.description ?? place?.description }}</p>
+    <p class="location-description">{{ hereHotel?.inside ? room?.description : status?.description ?? place?.description }}</p>
     <p v-if="gymProgress" class="location-hours" data-gym-progress>
       规律训练 · 近七天 {{ gymProgress.days }}/{{ TRAINING_DAYS_REQUIRED }} 天
       <template v-if="gymProgress.active"> · 生效中：每日健康 +{{ TRAINING_DAILY_HEALTH }}、精力 +{{ TRAINING_DAILY_ENERGY }}，天气损害健康概率 −{{ TRAINING_EXPOSURE_SAVINGS }}%，步行与骑行精力消耗 −{{ TRAINING_TRAVEL_SAVINGS }}%</template>

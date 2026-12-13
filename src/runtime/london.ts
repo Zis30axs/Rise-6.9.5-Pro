@@ -67,12 +67,6 @@ export const londonServices: readonly LocationService[] = [
     minutes: 25, price: 0, effects: regionalEffects({ energy: 9, stress: -6 }),
   },
   {
-    id: 'london-heathrow-hotel', locationIds: ['london-heathrow'], label: '到机场旅馆补觉',
-    description: '从连廊走到旅馆，开一间小客房睡八小时。算上往返和退房，一共八个半小时。',
-    completionDescription: '交还房卡，沿着连廊走回抵达大厅。隔音门一开，拉杆箱的轮子声又响了起来。',
-    minutes: 510, price: 16800, effects: regionalEffects({ energy: 100, morale: 8, stress: -18 }),
-  },
-  {
     id: 'london-paddington-pasty', locationIds: ['london-paddington'], label: '吃康沃尔牛肉馅饼',
     description: '隔着纸袋捏住厚厚的卷边，先咬开一小口，等牛肉和土豆散一散热气。',
     completionDescription: '吃完最后一块酥皮，纸袋底还剩一点碎屑。拱顶下又响起一遍换乘广播。',

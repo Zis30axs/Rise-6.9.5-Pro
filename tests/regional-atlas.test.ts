@@ -12,6 +12,7 @@ import { travelLocalClock } from '../src/runtime/california';
 import { getLocationServiceQuote } from '../src/runtime/location-services';
 import { validateStoryActions } from '../src/runtime/story-actions';
 import { getAdjacentLocations } from '../src/runtime/location-links';
+import { hotelAtLocation } from '../src/runtime/hotels';
 import { createInitialState, locations, novelDestinations, parseState, reduceState } from '../src/runtime/model';
 
 const inventory = [
@@ -48,7 +49,10 @@ describe('regional atlas and the existing travel ledger', () => {
         expect(positionOfMapPresence(state)).toEqual({ region, pin });
         expect(locations.find(place => place.id === pin.id)).toMatchObject({ x: 0, y: 0 });
         const adjacent = getAdjacentLocations(state).map(p => p.id).sort();
-        expect(adjacent, pin.id).toEqual(mapDepartures(pin.id).map(leg => leg.to).sort());
+        const destinations = mapDepartures(pin.id).map(leg => leg.to);
+        const hotel = hotelAtLocation(pin.id);
+        if (hotel) destinations.push(hotel.lobbyId);
+        expect(adjacent, pin.id).toEqual(destinations.sort());
       } else {
         expect(positionOf(pin.id)).toBeUndefined();
         expect(novelDestinations.some(d => d.id === pin.id)).toBe(false);

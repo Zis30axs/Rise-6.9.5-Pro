@@ -9,6 +9,8 @@ import { hanedaWalkLeg, internationalConnections } from './california';
 import { beijingConnections } from './beijing';
 import { getTransitRoutes, transitStops } from './transit';
 import { budokan } from './budokan';
+import { hotelForRoom } from './hotels';
+import { activeHotelStay } from './lodging';
 
 export interface AdjacentLocation {
   id: string;
@@ -34,7 +36,7 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
 ];
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */
-export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene' | 'protagonists'>>): AdjacentLocation[] {
+export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene' | 'protagonists' | 'lodging' | 'clock'>>): AdjacentLocation[] {
   const room = getCampusInterior(state.interior?.roomId ?? state.locationId);
   const origin = room?.parentLocationId ?? state.locationId;
   const result: AdjacentLocation[] = [];
@@ -50,9 +52,15 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     const linkedFront = ({ 'clinic-room': 'clinic', 'onigawara-laundry-home': 'onigawara-laundry' } as Record<string, string>)[floorRoom?.plan.address ?? ''];
     if (linkedFront && (room.id === floorRoom?.plan.address || floorRoom?.room.key === 'entry')) add(linkedFront, 'exit');
     if (floorRoom) {
-      if (floorRoom.room.key === 'entry') result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
+      const hotel = hotelForRoom(room.id);
+      const { clock, lodging, protagonists } = state;
+      const stay = hotel && clock ? activeHotelStay({ clock, lodging, protagonists }, hotel.id) : null;
+      if (floorRoom.room.key === 'entry') {
+        if (hotel) add(hotel.locationId, 'exit');
+        else result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
+      }
       for (const id of homeFloorNeighbors(room.id)) {
-        if (!canVisitHomeRoom(id, state.protagonists?.accounts.active ?? 'soyo')) continue;
+        if (!canVisitHomeRoom(id, state.protagonists?.accounts.active ?? 'soyo', stay?.hotelId)) continue;
         result.push({ id, label: homeRoom(id)!.room.name, kind: 'enter' });
       }
       return result;

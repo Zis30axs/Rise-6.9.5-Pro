@@ -195,6 +195,8 @@ export interface WorldState {
   hygiene?: import('../runtime/hygiene').HygieneState;
   /** Per-protagonist cooking sessions. Absent until someone starts a dish. */
   cooking?: import('../runtime/cooking').CookingState;
+  /** Each protagonist keeps one hotel receipt; expiry uses the shared world clock. */
+  lodging?: import('../runtime/lodging').LodgingState;
   /** Shared claim receipts; absent from legacy saves. */
   california?: import('../runtime/california').CaliforniaState;
   /** Rare visitor receipts are shared across character switches. */

@@ -1,3 +1,4 @@
+import { isPrivateHotelRoom } from './lodging';
 import { campusWorkshops } from './campus-originals';
 import { gameCalendar } from './game-calendar';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
@@ -77,6 +78,8 @@ function protagonistContact(contacts: readonly CharacterContact[], owner: Protag
 
 /** All live outdoor people, or the live occupants of the current room. No affinity filter. */
 export function worldScenePeople(state: WorldState): WorldScenePerson[] {
+  // Guestroom IDs are shared floor-plan templates, not shared physical rooms.
+  if (isPrivateHotelRoom(state.interior?.roomId)) return [];
   const scene = worldScenePresence(state);
   // Once a resident has a personal save, only that save may position her.
   const hidden = state.protagonists ? PROTAGONIST_PERSON_ID_LIST : [];

@@ -1,3 +1,5 @@
+import { hotelForRoom, type Hotel } from './hotels';
+import { activeHotelStay, applyHotelDesk, hotelActivityBlocked, hotelForService, HOTEL_WALK_MINUTES, isHotelGuestRoom, isPrivateHotelRoom, parseLodging } from './lodging';
 import { EDOGAWA, SOYO_BASS, isGiftInstrument, changeInstrument, inventoryInstrument, parseBass, shopIsOpen, workshopQuote } from './edogawa';
 import { AFTER_RAIN_WALK_MULTIPLIER, advanceBookReading, getBook, parseBookReading, rainReadingWalkDiscount } from './book-reading';
 import { weekMinuteLabel, weekWindow, type WeekSkipPreview } from './week-skip';
@@ -181,6 +183,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
     calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [],
     alreadyThere: false, blockedReason: null };
   try {
+    if (hotelForRoom(state.locationId) || hotelForRoom(locationId)) throw new Error('旅馆与车站或机场之间请步行。');
     if (isHiddenHomeRoom(locationId) || sameHome(state.interior?.roomId, locationId)) throw new Error('室内房间之间请步行。');
     const from = streetOrigin(state);
     if (from === locationId || atTravelDoor(state, locationId)) { quote.alreadyThere = true; return { next, quote }; }
@@ -263,6 +266,35 @@ function airportWalkFrom(state: WorldState, destination: string) {
 }
 
 /** Both preview and commit execute the same deterministic plan on a private clone. */
+type HotelPosition = Pick<WorldState, 'locationId' | 'interior' | 'scene'>;
+
+/** Overseas stops use no Tokyo street coordinates. Never synthesize a Tokyo return position. */
+function hotelLobby(person: HotelPosition, hotel: Hotel): void {
+  const room = getCampusInterior(hotel.lobbyId)!;
+  person.locationId = room.id;
+  person.scene = null;
+  person.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
+}
+
+function enforceGuestAccess(state: WorldState, person: HotelPosition, owner: ProtagonistId): void {
+  const hotel = hotelForRoom(person.locationId);
+  if (hotel && person.locationId !== hotel.lobbyId && !activeHotelStay(state, hotel.id, owner)) hotelLobby(person, hotel);
+}
+
+function walkHotelEntrance(next: WorldState, hotel: Hotel, entering: boolean): void {
+  if (entering && (next.interior || next.locationId !== hotel.locationId))
+    throw new Error(`请先前往${locations.find(place => place.id === hotel.locationId)!.name}。`);
+  advance(next, HOTEL_WALK_MINUTES);
+  if (entering) hotelLobby(next, hotel);
+  else {
+    next.interior = null;
+    next.scene = null;
+    next.locationId = hotel.locationId;
+  }
+  const destination = entering ? hotel.name + '前台' : locations.find(place => place.id === hotel.locationId)!.name;
+  note(next, `步行 ${HOTEL_WALK_MINUTES} 分钟，抵达${destination}。`);
+}
+
 function planNovelTravel(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, allowTraining = true,
   owner = activeProtagonistId(state, authority), checkOpening = true) {
   let next = parseStateCore(state, true);
@@ -274,9 +306,13 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
   const conditionMultiplier = Math.round((conditionNumerator / 300) * debuffs.travelEnergyMultiplier * 100) / 100;
   const quote: NovelTravelQuote = { minutes: 0, baseEnergyCost: 0, baseEnergyMultiplier: 0.1, conditionMultiplier, calculatedEnergyCost: 0, energyCost: 0, foodEnergyCost: 0, satietyCost: 0, fare: 0, rides: [], events: [], alreadyThere: false, blockedReason: null };
   const fromRoom = next.interior?.roomId;
+  const fromHotel = hotelForRoom(fromRoom), toHotel = hotelForRoom(locationId);
+  const stay = activeHotelStay(next, undefined, owner);
+  if (toHotel && locationId !== toHotel.lobbyId && stay?.hotelId !== toHotel.id)
+    return { next, quote: { ...quote, blockedReason: '请先到旅馆前台办理入住。' } };
   if (fromRoom && fromRoom === locationId) return { next, quote: { ...quote, alreadyThere: true } };
   if (fromRoom && sameHome(fromRoom, locationId)) {
-    if (!homeFloorRoute(fromRoom, locationId, owner)) {
+    if (!homeFloorRoute(fromRoom, locationId, owner, stay?.hotelId)) {
       quote.blockedReason = homeRoom(locationId)?.room.name.includes('卧') ? '这里是私人卧室。' : '无法经过私人空间。';
       return { next, quote };
     }
@@ -294,6 +330,20 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       quote.satietyCost = departure.satiety - next.player.satiety;
     }
     note(next, `走到${room.label}。`);
+    return { next, quote };
+  }
+  if (fromHotel || toHotel) {
+    const hotel = fromHotel ?? toHotel!;
+    try {
+      if (fromHotel && locationId !== hotel.locationId) throw new Error('请先离开旅馆，回到车站或机场。');
+      if (toHotel && locationId !== hotel.lobbyId) throw new Error('请从旅馆大堂进入客房。');
+      walkHotelEntrance(next, hotel, !!toHotel);
+      quote.minutes = HOTEL_WALK_MINUTES;
+      quote.foodEnergyCost = departure.foodEnergy - next.player.foodEnergy;
+      quote.satietyCost = departure.satiety - next.player.satiety;
+    } catch (error) {
+      quote.blockedReason = error instanceof Error ? error.message : '无法前往旅馆。';
+    }
     return { next, quote };
   }
   if (isHiddenHomeRoom(locationId)) {
@@ -448,6 +498,9 @@ const walkArea = (id: string) => getCampusInterior(id)?.parentLocationId ?? id;
 
 /** Walking stays inside Tokyo's city districts: no far cities and no Takao outskirts. */
 export function isWalkableTrip(fromId: string, toId: string): boolean {
+  const hotel = hotelForRoom(fromId) ?? hotelForRoom(toId);
+  if (hotel) return sameHome(fromId, toId) || (fromId === hotel.locationId && toId === hotel.lobbyId)
+    || (hotelForRoom(fromId) === hotel && toId === hotel.locationId);
   if (hanedaWalkLeg(fromId,toId)) return true;
   const restriction = tokyoWalkRestriction(fromId,toId);
   if (restriction) return restriction.canWalk;
@@ -476,6 +529,11 @@ function atTravelDoor(state: WorldState, locationId: string) {
 
 function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: string, authority?: WorldState, mode: 'walk' | 'bike' = 'walk', owner = activeProtagonistId(state, authority)) {
   const cycling = mode === 'bike';
+  if (hotelForRoom(state.locationId) || hotelForRoom(locationId)) {
+    const walk = planNovelTravel(state, locationId, vehicleId, authority, false, owner);
+    if (cycling) walk.quote.blockedReason = '旅馆通道请步行。';
+    return walk;
+  }
   if (!cycling && airportWalkFrom(state, locationId)) return planNovelTravel(state,locationId,vehicleId,authority,false,owner);
   const restriction = tokyoWalkRestriction(state.interior?.roomId ?? state.locationId, locationId);
   if (restriction) {
@@ -763,7 +821,7 @@ function parseInteriorPresence(value: unknown, version: '1.3.0' | '1.4.0' | '1.5
     const saved = object(item.lastRest, ['optionId', 'minutes', 'energyRecovered'], 'interior.lastRest');
     const optionId = id(saved.optionId, 'interior.lastRest.optionId');
     const option = bedRestOptions.find(option => option.id === optionId);
-    if (roomId !== 'dorm-room' || !option || activityId !== optionId) return invalid('interior.lastRest 与房间或活动不一致');
+    if ((roomId !== 'dorm-room' && !isHotelGuestRoom(roomId)) || !option || activityId !== optionId) return invalid('interior.lastRest 与房间或活动不一致');
     const minutes = number(saved.minutes, 'interior.lastRest.minutes', option.minMinutes, option.maxMinutes);
     const maximumRecovery = option.id === 'dorm-rest-long' ? 100 : Math.floor(minutes * 0.4);
     lastRest = { optionId, minutes, energyRecovered: version === '1.8.0' || (version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? energyNumber(saved.energyRecovered, 'interior.lastRest.energyRecovered', maximumRecovery) : number(saved.energyRecovered, 'interior.lastRest.energyRecovered', 0, maximumRecovery) };
@@ -1024,6 +1082,10 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
   validateLivehouseLinks(state);
   for (const owner of state.protagonists ? enabledProtagonists(state) : [ownerOverride ?? 'soyo'] as ProtagonistId[]) {
     const personal = state.protagonists ? personState(state, owner) : state;
+    // Only the reassembled world knows which personal slot owns this room.
+    enforceGuestAccess(state, personal, owner);
+    const booking = state.lodging?.[owner];
+    if (booking && (booking.checkedOutAt !== undefined || booking.expiresAt <= gameMinute(state))) delete state.lodging![owner];
     validatePersonalEquipment(personal, owner);
     ensurePersonalBelongings(personal, owner);
   }
@@ -1092,6 +1154,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasCourtroom = version === '1.11.0' && Object.hasOwn(value, 'courtroom');
   const hasNpcProfessions = version === '1.11.0' && Object.hasOwn(value, 'npcProfessions');
   const hasHygiene = version === '1.11.0' && Object.hasOwn(value, 'hygiene');
+  const hasLodging = version === '1.11.0' && Object.hasOwn(value, 'lodging');
   const hasGymTraining = version === '1.11.0' && Object.hasOwn(value, 'gymTraining');
   const hasFengjinClinic = version === '1.11.0' && Object.hasOwn(value, 'fengjinClinic');
   const hasWeather = version === '1.11.0' && Object.hasOwn(value, 'weather');
@@ -1112,7 +1175,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasLodging ? ['lodging'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -1169,6 +1232,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     courtroom: hasCourtroom ? parseCourtroom(state.courtroom) : initialCourtroom(),
     npcProfessions: hasNpcProfessions ? parseNpcProfessions(state.npcProfessions) : initialNpcProfessions(),
     ...(hasGymTraining ? { gymTraining: parseGymTraining(state.gymTraining, parsedClock) } : {}),
+    ...(hasLodging ? { lodging: parseLodging(state.lodging) } : {}),
     ...(hasHygiene ? { hygiene: parseHygiene(state.hygiene, parsedClock) } : {}),
     ...(hasFengjinClinic ? { fengjinClinic: parseFengjinClinicState(state.fengjinClinic) } : {}),
     ...(hasCooking ? { cooking: parseCookingState(state.cooking) } : {}),
@@ -1289,8 +1353,10 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   settleWalkedPlace(result);
   if (result.interior) {
     const room = getCampusInterior(result.interior.roomId)!;
-    if (result.locationId !== room.id || !result.scene || sceneLocationId(result.scene.areaId) !== room.parentLocationId
-      || Math.hypot(result.scene.x - room.entrance.x, result.scene.z - room.entrance.z) > INTERIOR_ENTRANCE_RANGE) return invalid('interior 与室外返回位置或 locationId 不一致');
+    const validEntrance = hotelForRoom(room.id) ? result.scene === null
+      : result.scene && sceneLocationId(result.scene.areaId) === room.parentLocationId
+        && Math.hypot(result.scene.x - room.entrance.x, result.scene.z - room.entrance.z) <= INTERIOR_ENTRANCE_RANGE;
+    if (result.locationId !== room.id || !validEntrance) return invalid('interior 与室外返回位置或 locationId 不一致');
     const study = result.interior.lastStudy;
     if (study && study.energyConsumed > getStudyEnergyCost(study.minutes)) {
       const gain = result.academics?.lastGain;
@@ -1335,6 +1401,8 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
   const courtView = (legacy: WorldState): WorldState =>
     worldAuthority?.protagonists ? { ...legacy, protagonists: worldAuthority.protagonists } : legacy;
   const validated = validateStoryActions(actions, courtView(next));
+  if (validated.filter(action => action.type === 'service' && hotelForService(action.serviceId) && action.serviceId.endsWith('-check-in')).length > 1)
+    throw new Error('一次只能办理一间客房的入住。');
   if (isCourtInSession(courtView(next)) && validated.some(action => !['court_step','court_assist','court_settlement','court_finish','transfer','relationship','promote_relationship','confession'].includes(action.type)))
     throw new Error('庭审正在进行，不能离开法庭或进行其他活动；请先结案。');
   if (!isCourtInSession(courtView(next)) && validated.some(action => action.type === 'court_step' || action.type === 'court_assist' || action.type === 'court_finish'))
@@ -1468,6 +1536,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'create_npc': {
+        if (isPrivateHotelRoom(next.locationId)) throw new Error('请到旅馆大堂与访客会面。');
         if (!next.interior && !next.scene) next.scene = worldScenePresence(next);
         const npc = placeStoryNpc(next, action.npcId, action.definition);
         note(next, `${npc.definition.name}（${npc.definition.identity}）出现在身边。${action.reason}`);
@@ -1524,6 +1593,12 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         next = reduceLegacyState(next, { ...action, type: 'interior_interact' }, worldAuthority, ownerOverride);
         break;
       case 'rest': {
+        if (action.kind === 'sleep' && hotelForRoom(next.locationId) && !isHotelGuestRoom(next.locationId))
+          throw new Error('请先回到已入住的客房再睡觉。');
+        if (action.kind !== 'wait') {
+          const blocked = hotelActivityBlocked(next, action.minutes, owner);
+          if (blocked) throw new Error(blocked);
+        }
         const before = { ...next.player };
         advance(next, action.minutes);
         const recovery = action.kind === 'sleep' && action.minutes >= 420 ? 100
@@ -1628,6 +1703,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
     }
+    enforceGuestAccess(next, next, owner);
   }
   for (const action of validated) {
     if (action.type !== 'promote_relationship') continue;
@@ -2092,6 +2168,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const status = getLocationStatus(next.locationId, next.clock)!;
       const startDay = next.clock.day;
       const visitCommit = quote.livehouse?.commit ?? null;
+      const hotel = hotelForService(action.serviceId);
+      const hotelReceipt = hotel && applyHotelDesk(next, hotel, action.serviceId, equipmentOwner);
       if (quote.service.id === PRO200_CLAIM_SERVICE_ID) {
         const owned = next.inventory.find(entry => entry.itemId === PRO200_GAME_ITEM_ID);
         if (owned) owned.quantity += 1;
@@ -2154,7 +2232,9 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         : quote.payout ? `领取工资 ${quote.payout} 日元` : quote.price ? `支付 ${quote.price} 日元` : '无需付款';
       const transition = detectIllnessTransition(before, next.player);
       const transitionNote = transition.transitionNote ? ` ${transition.transitionNote}` : '';
-      if (quote.service.id === 'clinic-counseling') {
+      if (hotelReceipt) {
+        note(next, hotelReceipt);
+      } else if (quote.service.id === 'clinic-counseling') {
         const week = getGameWeek(next.clock);
         const owner = activeProtagonistId(next, worldAuthority);
         next.fengjinClinic = recordFengjinCounseling(worldAuthority ?? next, next.clock, worldAuthority);
@@ -2234,6 +2314,12 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'enter_interior': {
       if (next.interior) throw new Error('请先离开当前房间。');
       const room = getCampusInterior(action.roomId);
+      const hotel = hotelForRoom(action.roomId);
+      if (hotel) {
+        if (action.roomId !== hotel.lobbyId) throw new Error('请从旅馆大堂进入客房。');
+        walkHotelEntrance(next, hotel, true);
+        break;
+      }
       if (!room || isHiddenHomeRoom(room.id)) throw new Error('请经相连的房门前往。');
       if (room.privateHome && hereResidentialDoor(next)?.id !== room.id) {
         throw new Error('请先到这处住宅的门口。');
@@ -2270,6 +2356,11 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
     case 'leave_interior': {
       if (!next.interior) return next;
       const room = getCampusInterior(next.interior.roomId)!;
+      const hotel = hotelForRoom(room.id);
+      if (hotel) {
+        walkHotelEntrance(next, hotel, false);
+        break;
+      }
       const trailExit = tokyoWalkRestriction(room.id, room.parentLocationId);
       if (trailExit?.canWalk) {
         const planned = planTokyoLocal(next, room.parentLocationId, 'trail', worldAuthority, equipmentOwner);
@@ -2287,6 +2378,8 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       const room = getCampusInterior(next.interior.roomId)!;
       const interaction = room.interactions.find(item => item.id === action.interactionId);
       if (!interaction) throw new Error('这项交互不属于当前房间。');
+      const hotelBlock = hotelActivityBlocked(next, interaction.minutes, equipmentOwner);
+      if (hotelBlock) throw new Error(hotelBlock);
       const presenceState = worldAuthority?.protagonists ? { ...next, protagonists: worldAuthority.protagonists } : next;
       if (interaction.id === sakikoPianoPractice.id && equipmentOwner !== 'sakiko') {
         throw new Error('这是祥子的钢琴练习。');
@@ -2374,13 +2467,17 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       break;
     }
     case 'interior_rest': {
-      if (!next.interior || next.interior.roomId !== 'dorm-room') throw new Error('请先进入学生宿舍，在床边选择休息时长。');
+      const guestRoom = isHotelGuestRoom(next.locationId);
+      if (!next.interior || (next.interior.roomId !== 'dorm-room' && !guestRoom)) throw new Error('请先到宿舍或已入住的客房，在床边选择休息时长。');
       const option = bedRestOptions.find(item => item.id === action.optionId);
       if (!option) throw new Error('请选择有效的休息时长。');
       if (Math.hypot(next.interior.x - option.x, next.interior.z - option.z) > INTERIOR_INTERACTION_RANGE) throw new Error('请先走到床边附近再休息。');
+      const blocked = hotelActivityBlocked(next, option.minMinutes, equipmentOwner);
+      if (blocked) throw new Error(blocked);
+      const max = guestRoom ? Math.min(option.maxMinutes, activeHotelStay(next, undefined, equipmentOwner)!.expiresAt - gameMinute(next)) : option.maxMinutes;
       const sample = Math.random();
       if (!Number.isFinite(sample) || sample < 0 || sample > 1) throw new Error('休息时长生成失败，本次休息未结算，请重试。');
-      const minutes = option.minMinutes + Math.min(option.maxMinutes - option.minMinutes, Math.floor(sample * (option.maxMinutes - option.minMinutes + 1)));
+      const minutes = option.minMinutes + Math.min(max - option.minMinutes, Math.floor(sample * (max - option.minMinutes + 1)));
       const energyBefore = next.player.energy;
       const playerBefore = { ...next.player };
       const debuffs = getIllnessDebuffs(next.player);
@@ -2500,6 +2597,14 @@ function syncDebugLocation(next: WorldState, locationId: string): void {
   if (!locations.some(item => item.id === locationId)) throw new Error('未知的目标地点。');
   const room = getCampusInterior(locationId);
   const seed = next.scene?.seed ?? 'debug-teleport';
+  const hotel = hotelForRoom(locationId);
+  if (room && hotel) {
+    if (isPrivateHotelRoom(room.id) && !activeHotelStay(next, hotel.id)) throw new Error('请先到旅馆前台办理入住。');
+    next.locationId = room.id;
+    next.scene = null;
+    next.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
+    return;
+  }
   if (room) {
     next.locationId = room.id;
     next.scene = { ...sceneCoordinates(room.entrance.x, room.entrance.z, room.entrance.yaw), seed, encounterId: null };
@@ -2535,6 +2640,12 @@ function syncDebugLocation(next: WorldState, locationId: string): void {
 }
 
 function rewindDebugClockState(next: WorldState, targetMin: number): void {
+  if (next.lodging) {
+    for (const key of Object.keys(next.lodging) as ProtagonistId[]) {
+      const stay = next.lodging[key]!;
+      if (stay.checkedInAt > targetMin || stay.checkedOutAt !== undefined) delete next.lodging[key];
+    }
+  }
   if (next.gymTraining) next.gymTraining.receipts = next.gymTraining.receipts.filter(row => row.at <= targetMin);
   if (next.hygiene) next.hygiene.receipts = next.hygiene.receipts.filter(row => row.at <= targetMin);
   if (next.interactionEventRate) {
@@ -2783,7 +2894,8 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
   const startsReadingWorld = !ownerOverride && ((action?.type === 'buy_item' && !!getBook(action.itemId))
     || parsed.inventory.some(row => !!getBook(row.itemId)));
   const before = (action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId))
-    || (!parsed.protagonists && (startsReadingWorld || giftNeedsPersonalInventory(parsed, [action]))) ? enableProtagonists(parsed) : parsed;
+    || (!parsed.protagonists && (startsReadingWorld || giftNeedsPersonalInventory(parsed, [action])
+      || (action?.type === 'location_service' && hotelForService(action.serviceId)))) ? enableProtagonists(parsed) : parsed;
   if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','debug_update'].includes(action.type))
     throw new Error('当前正在庭审，结案前不能离开法庭或进行其他活动。');
   if (action?.type === 'handset_store') {
@@ -2997,6 +3109,10 @@ function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[])
   return recordNpcEncounter(state, talk.personId);
 }
 
+function storyUsesHotel(actions: readonly StoryAction[]): boolean {
+  return actions.some(action => action.type === 'service' && hotelForService(action.serviceId));
+}
+
 function storyUsesBooks(state: WorldState, actions: readonly StoryAction[]): boolean {
   return state.inventory.some(row => !!getBook(row.itemId)) ||
     actions.some(action => 'itemId' in action && (action.type === 'buy' || action.type === 'npc_give') && !!getBook(action.itemId));
@@ -3029,7 +3145,7 @@ function deliverInstruments(state: WorldState, actions: readonly (WorldAction | 
 
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = (!parsed.protagonists && ((!ownerOverride && storyUsesBooks(parsed, actions)) || giftNeedsPersonalInventory(parsed, actions))) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
+  const needsWorld = (!parsed.protagonists && (storyUsesHotel(actions) || (!ownerOverride && storyUsesBooks(parsed, actions)) || giftNeedsPersonalInventory(parsed, actions))) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
   deliverInstruments(after, actions);
@@ -3044,7 +3160,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
 }
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
   const parsed = parseState(state);
-  const needsWorld = (!parsed.protagonists && (storyUsesBooks(parsed, result.worldActions ?? []) || giftNeedsPersonalInventory(parsed, result.worldActions ?? []))) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
+  const needsWorld = (!parsed.protagonists && (storyUsesHotel(result.worldActions ?? []) || storyUsesBooks(parsed, result.worldActions ?? []) || giftNeedsPersonalInventory(parsed, result.worldActions ?? []))) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
     result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly

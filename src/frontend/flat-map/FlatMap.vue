@@ -25,6 +25,8 @@ import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-
 import { protagonistHomeRooms } from '../../runtime/natural-interactions';
 import { activeProtagonist } from '../../runtime/protagonist-world';
 import { getLocationStatus, getLocationServices, isTimedTravelDestination } from '../../runtime/location-services';
+import { hotelAtLocation } from '../../runtime/hotels';
+import { activeHotelStay } from '../../runtime/lodging';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
 const props = defineProps<{
@@ -33,7 +35,7 @@ const props = defineProps<{
   tokyoOnly?: boolean;
   closable?: boolean;
 }>();
-const emit = defineEmits<{ travelled: []; close: []; transit: [] }>();
+const emit = defineEmits<{ travelled: []; close: []; transit: []; hotel: [] }>();
 
 const here = computed(() => props.model.state.interior?.roomId || hereResidentialDoor(props.model.state)?.id || props.model.state.locationId);
 const actual = computed(() => positionOfMapPresence(props.model.state));
@@ -85,6 +87,8 @@ const minZoom = computed(() => regional.value ? Math.min(.8, fullZoom.value) : M
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
 const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
+const chosenHotel = computed(() => chosen.value?.kind === 'place' ? hotelAtLocation(chosen.value.id) : undefined);
+const roomKey = computed(() => chosenHotel.value && activeHotelStay(props.model.state, chosenHotel.value.id));
 /** Views that exist only for the map card; story scenes keep their own art. */
 const cardViews: Readonly<Record<string, string>> = { 'sfo-airport': sfoAerial };
 const chosenBg = computed(() => {
@@ -132,11 +136,15 @@ const legToChosen = computed(() => !previewOnly.value && chosen.value?.kind === 
   ? mapDepartures(props.model.state.locationId).find(leg => leg.to === chosen.value!.id) : undefined);
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
+function hotelKeywords(id: string) {
+  const hotel = hotelAtLocation(id);
+  return hotel ? hotel.name + '酒店住宿宾馆客房前台hotel' : '';
+}
 
 const available = computed(() => sheet.value.pins.filter(p =>
   (!group.value || p.group === group.value) &&
   (!cat.value || p.cat === cat.value) &&
-  (!query.value || normalize(p.name + p.id + p.group + (p.sub || '') + (p.short || '')).includes(normalize(query.value)))
+  (!query.value || normalize(p.name + p.id + p.group + (p.sub || '') + (p.short || '') + hotelKeywords(p.id)).includes(normalize(query.value)))
 ));
 
 const atlasView = computed<RegionalView>(() => ({
@@ -649,7 +657,7 @@ const visibleChips = computed(() => {
               <button v-for="p in available" :key="p.id" type="button" :data-place="p.id" @click="choose(p)">
                 <img v-if="regional" class="fm-atlas-thumb" :src="regionalIcon(p)" alt="" />
                 <i v-else :style="{ background: pinColor(p) }">{{ glyph(p) }}</i>
-                <span>{{ p.name }}<small>{{ [p.group, p.sub].filter(Boolean).join(' · ') }}</small></span>
+                <span>{{ p.name }}<small>{{ [p.group, hotelAtLocation(p.id)?.name || p.sub].filter(Boolean).join(' · ') }}</small></span>
                 <b>›</b>
               </button>
             </template>
@@ -727,6 +735,12 @@ const visibleChips = computed(() => {
                 {{ sheetExpanded ? '收起' : '详情' }}
               </button>
             </div>
+          </div>
+
+          <div v-if="chosenHotel" class="fm-siblings fm-hotel" :data-hotel-at="chosenHotel.id">
+            <span>{{ chosenHotel.name }} · {{ roomKey ? roomKey.roomNumber + ' 号房' : '¥' + formatGameNumber(chosenHotel.price) + ' / 晚' }}</span>
+            <button v-if="!previewOnly && !model.state.interior && chosen.id === here" type="button" :data-hotel-entry="chosenHotel.id"
+              :disabled="model.busy || sending" @click="emit('hotel')">{{ roomKey ? '返回旅馆' : '去前台' }} ↗</button>
           </div>
 
           <div v-if="regional && (canSetOrigin || routeSvgPath)" class="fm-siblings fm-atlas-plan">

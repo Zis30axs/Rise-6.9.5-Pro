@@ -116,6 +116,8 @@
 .fm-extra{display:flex;flex-direction:column;gap:10px}
 .fm-siblings{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px}
 .fm .fm-siblings button{min-height:30px;font-size:12px;padding:2px 9px;border-radius:999px}
+.fm .fm-hotel {justify-content:space-between; font-variant-numeric:tabular-nums}
+.fm .fm-hotel button {min-height:44px}
 .fm-energy summary{min-height:30px;font-size:12.5px;line-height:30px;color:#e7c584;cursor:pointer}
 .fm-here-people{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fm-here-people h4{margin:0;font-size:12px;font-weight:650;color:#9da8a2;letter-spacing:.04em}

@@ -30,6 +30,8 @@ import type { RegionalVenueHours } from './regional-service-effects';
 import { beijingServices, beijingVenueHours } from './regional-venues-beijing';
 import { parisServices, parisVenueHours } from './regional-venues-paris';
 import { californiaServices, californiaVenueHours } from './regional-venues-california';
+import { HOTELS, hotelForRoom } from './hotels';
+import { HOTEL_DESK_MINUTES, hotelDeskBlocked, hotelForService } from './lodging';
 import { londonServices, londonVenueHours } from './london';
 import { moscowServices, moscowVenueHours } from './moscow';
 import tokyoSandbox from '../../assets/models/unread-city-tokyo-sandbox-data.json';
@@ -68,6 +70,8 @@ interface Venue extends RegionalVenueHours {
 
 /** Authored prototype hours describe services at an existing outdoor location. */
 export const venues: readonly Venue[] = [
+  ...HOTELS.map(h => ({ locationId: h.lobbyId, label: h.name + '前台', hoursLabel: '全天营业',
+    opens: null, closes: null, outdoor: false, description: '可在前台办理入住、退房。' })),
   ...beijingVenueHours, ...parisVenueHours, ...californiaVenueHours, ...londonVenueHours, ...moscowVenueHours,
   ...['uni-dining','uni-dining-desk','uni-dining-studio'].map(locationId => ({ locationId, label: '学生食堂', hoursLabel: '07:30–19:30', opens: 450, closes: 1170, outdoor: false, description: '窗口供应主菜、米饭和味噌汤。' })),
   { locationId: 'cafe', label: '街角咖啡店', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '露台旁设有外带窗口，可点饮品或甜点，在露台享用。' },
@@ -377,6 +381,12 @@ const ringVisitServices = authoredLocationServices.flatMap(service => {
   return id ? [Object.freeze({ ...service, id, locationIds: ringServiceLocationIds(id), price: circleBorrowedPrice(service.price) })] : [];
 });
 export const locationServiceCatalog: readonly LocationService[] = Object.freeze([
+  ...HOTELS.flatMap(h => [
+    { id: h.id + '-check-in', locationIds: [h.lobbyId], label: '办理入住', minutes: HOTEL_DESK_MINUTES.checkIn,
+      description: '单人客房一晚，房费一次付清。退房时间为当地上午十一点。', price: h.price, effects: effects({}) },
+    { id: h.id + '-check-out', locationIds: [h.lobbyId], label: '办理退房', minutes: HOTEL_DESK_MINUTES.checkOut,
+      description: '交回房卡，提前退房不退还房费。', price: 0, effects: effects({}) },
+  ]),
   ...authoredLocationServices.map(withCircleCafe),
   ...circleBorrowedServices,
   ...ringVisitServices,
@@ -412,6 +422,9 @@ const roomsWithServices = new Set<string>(['uni-dining','uni-dining-desk','uni-d
   'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music']);
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   const roomId = state.interior?.roomId;
+  const hotel = hotelForRoom(state.locationId);
+  if (hotel) return roomId === hotel.lobbyId && state.locationId === roomId
+    ? locationServiceCatalog.filter(service => service.locationIds.includes(roomId)) : [];
   if (state.locationId === GYM_ID && roomId !== GYM_ID) return [];
   if (roomId && !roomsWithServices.has(roomId) && !isCircleVenueRoom(roomId) && !isRingRoom(roomId)) return [];
   return locationServiceCatalog.filter(service => service.locationIds.includes(cafeServiceLocation(state.locationId))
@@ -477,6 +490,8 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
       : service.majorId && state.academics?.majorId !== service.majorId ? `这份工作只招${getAcademicMajor(service.majorId)?.name ?? ''}专业的学生。`
       : !getLocationServices(state).some(entry => entry.id === serviceId) ? '当前地点不提供这项活动，请先到达对应地点。'
       : !status ? '当前地点没有已设定的开放安排。' : null);
+  const hotel = hotelForService(serviceId);
+  if (!blockedReason && hotel) blockedReason = hotelDeskBlocked(state, hotel, serviceId, owner, worldAuthority);
   if (!blockedReason && service?.requiredSubject) {
     const { id: subjectId, points: needed } = service.requiredSubject;
     const have = state.academics?.subjects.find(row => row.subjectId === subjectId)?.points ?? 0;

@@ -3,11 +3,17 @@ import { computed, ref, watch } from 'vue';
 import { universityRoomIndex } from '../runtime/university-campus';
 import { homeFloorNeighbors, homeFloorRoute, homeRoom } from '../runtime/home-floor-plan';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
+import { cityOfLocation } from '../runtime/city';
+import { hotelForRoom } from '../runtime/hotels';
+import { activeHotelStay } from '../runtime/lodging';
+import type { WorldState } from './types';
+import HotelFloorArt from './HotelFloorArt.vue';
 
 const props = defineProps<{
   roomId: string;
   busy: boolean;
   protagonist: ProtagonistId;
+  state?: WorldState;
   activities?: { id: string; label: string; minutes: number; disabled: boolean }[];
   canCook?: boolean;
   people?: { id: string; name: string }[];
@@ -17,6 +23,8 @@ const emit = defineEmits<{ close: []; street: []; move: [roomId: string]; activi
 const drawings = import.meta.glob<string>('../../integration/home-floor-plan/plans/**/*.svg',
   { eager: true, query: '?raw', import: 'default' });
 const current = computed(() => homeRoom(props.roomId));
+const hotel = computed(() => hotelForRoom(props.roomId));
+const stay = computed(() => hotel.value && props.state ? activeHotelStay(props.state, hotel.value.id) : null);
 const level = ref('');
 const showPeople = ref(false);
 const enlarged = ref(false);
@@ -47,8 +55,9 @@ const targets = computed(() => (floor.value?.rooms ?? []).filter(room => room.id
   const destination = stairs.length === 1 ? stairs[0] : undefined;
   const id = destination?.room.id ?? room.id;
   const here = room.id === props.roomId;
-  const reachable = !!homeFloorRoute(props.roomId, id, props.protagonist);
-  const label = destination ? '楼梯 · 前往 ' + destination.floor.id : room.name;
+  const reachable = !!homeFloorRoute(props.roomId, id, props.protagonist, stay.value?.hotelId);
+  const label = destination ? '楼梯 · 前往 ' + destination.floor.id
+    : stay.value && id === hotel.value?.roomId ? stay.value.roomNumber + ' 客房' : room.name;
   return { room, id, here, label, reachable, disabled: props.busy || id === props.roomId || !reachable };
 }));
 
@@ -64,7 +73,7 @@ function roomStyle([x, y, w, h]: number[]) {
   <section v-if="current && floor" class="floor-plan">
     <div class="floor-page">
       <header class="floor-title">
-        <div><small>东京 / 室内地图</small><h1>{{ current.plan.name }}</h1></div>
+        <div><small>{{ cityOfLocation(roomId).name }} / 室内地图</small><h1>{{ current.plan.name }}</h1></div>
         <div class="floor-tools">
           <button type="button" class="floor-out" @click="emit('street')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>
@@ -80,7 +89,8 @@ function roomStyle([x, y, w, h]: number[]) {
       <div class="floor-scroll" :class="{ enlarged }">
       <div class="floor-drawing" :style="{ aspectRatio: (current.plan.extent[0] + 30) + '/' + (current.plan.extent[1] + 48) }"
         role="group" :aria-label="current.plan.name + ' ' + floor.id + ' 平面图'">
-        <svg v-if="!drawing" class="floor-art university-floor-art" :viewBox="[-15,-14,current.plan.extent[0]+30,current.plan.extent[1]+48].join(' ')" aria-hidden="true">
+        <HotelFloorArt v-if="hotel" :plan="current.plan" :floor="floor"/>
+        <svg v-else-if="!drawing" class="floor-art university-floor-art" :viewBox="[-15,-14,current.plan.extent[0]+30,current.plan.extent[1]+48].join(' ')" aria-hidden="true">
           <g v-for="(space, i) in floor.rooms" :key="space.id" :transform="'translate('+space.rect[0]+','+space.rect[1]+')'">
             <rect :width="space.rect[2]" :height="space.rect[3]" fill="#eae4d5" stroke="#5e665b" stroke-width="3"/>
             <path d="M12,0h32" stroke="#94b9b8" stroke-width="4"/>
@@ -101,8 +111,16 @@ function roomStyle([x, y, w, h]: number[]) {
         <div v-for="target in targets" :key="target.room.id" class="floor-region"
           :data-here="target.here || undefined" :style="roomStyle(target.room.rect)">
           <button type="button" class="room-target" :data-floor-room="target.room.id" :disabled="target.disabled"
-            :aria-label="target.label + (target.here ? '，当前所在' : !target.reachable ? '，私人空间' : '')"
-            @click="emit('move', target.id)"><span v-if="!drawing">{{ target.room.name }}</span></button>
+            :aria-label="target.label + (target.here ? '，当前所在' : !target.reachable ? (hotel ? '，请先办理入住' : '，私人空间') : '')"
+            @click="emit('move', target.id)">
+            <span v-if="hotel" class="hotel-room-label">
+              <svg v-if="!target.reachable" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6">
+                <rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/>
+              </svg>
+              {{ target.label }}
+            </span>
+            <span v-else-if="!drawing">{{ target.room.name }}</span>
+          </button>
           <span v-if="target.here" class="floor-pin" aria-hidden="true"></span>
           <button v-if="target.here && people?.length" type="button" class="floor-person-pin"
             :aria-expanded="showPeople" :aria-label="'查看房内人物，' + people.length + '人'" @click="showPeople = !showPeople">
@@ -115,7 +133,7 @@ function roomStyle([x, y, w, h]: number[]) {
       <footer>
         <div class="floor-location">
           <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2></div>
-          <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">{{ universityRoomIndex.has(roomId) ? '走出大楼' : '离开住宅' }} ↗</button>
+          <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">{{ hotel ? '走出旅馆' : universityRoomIndex.has(roomId) ? '走出大楼' : '离开住宅' }} ↗</button>
         </div>
         <slot v-if="onCurrentFloor"></slot>
         <p class="floor-room-description">{{ current.room.detail }}</p>

@@ -68,6 +68,8 @@ import { livehouseBill } from './livehouse-visit';
 import { atMargoCafe, getCafeMenu } from './margo-cafe-menu';
 import { campusInteriors } from './campus-interiors';
 import { getAdjacentLocations } from './location-links';
+import { hotelAtLocation, hotelForRoom } from './hotels';
+import { activeHotelStay, hotelCheckoutLabel } from './lodging';
 import { buildCharacterIntroductionContext } from './character-context';
 import { contactProposalContext, npcPhoneReplyContext, ownPhoneGroups } from './npc-phone';
 import { phoneReplyProtocol, phoneReplyContext, parsePhoneReplyWithScene } from './phone-reply';
@@ -747,6 +749,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const campusFocus = campusStoryFocus(requestText, [scene?.encounter?.id ?? '', ...(scene?.nearbyPeople.map(p => p.id) ?? [])],
         snapshot.interior?.roomId ?? snapshot.locationId, gameCalendar(snapshot.clock.day).weekday, snapshot.clock.hour * 60 + snapshot.clock.minute);
       const relevantResident = (id: string) => !campusIndividuals.has(id) || campusFocus.ids.has(id);
+      const hotel = hotelForRoom(snapshot.locationId) ?? hotelAtLocation(snapshot.locationId);
+      const stay = hotel && activeHotelStay(snapshot, hotel.id);
       const localServiceIds = new Set(getLocationServices(snapshot).map(service => service.id));
       const reachable = new Set<string>([snapshot.locationId, ...getAdjacentLocations(snapshot).map(place => place.id)]);
       if (snapshot.interior?.roomId) reachable.add(snapshot.interior.roomId);
@@ -938,6 +942,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         store: storeAvailability.available ? { ...storeAvailability, items: minimalStore } : storeAvailability,
         stationeryCounter: { ...getStationeryAvailability(snapshot), items: getStationeryAvailability(snapshot).available ? catalogLines(stationeryCatalog.map(({ id, name, price }) => [id, `${name}|${price}`])) : '' },
         venue: getLocationStatus(snapshot.locationId, snapshot.clock),
+        ...(hotel ? { lodging: {
+          name: hotel.name, stop: hotel.locationId, lobby: hotel.lobbyId, guestroom: hotel.roomId, bathroom: hotel.bathroomId,
+          price: hotel.price, checkIn: hotel.id + '-check-in', checkOut: hotel.id + '-check-out',
+          stay: stay ? { room: stay.roomNumber, paid: stay.price, checkoutLocal: hotelCheckoutLabel(stay),
+            minutesLeft: stay.expiresAt - currentMinute } : null,
+          rule: '从车站或机场先 travel 到大堂，前台才可用 service。问价、经过、去前台不等于同意付费。明确入住才开房，不能用 activity 再扣房费。仅本人有效房卡可进入客房和浴室，睡觉须回客房。外出保留房卡，退房请回前台，到期不续费。',
+        } } : {}),
         serviceAlternatives: topics.shopping ? [...new Set(getLocationServices(snapshot).flatMap(service => service.locationIds))]
           .filter(locationId => locationId !== snapshot.locationId)
           .map(locationId => getLocationStatus(locationId, snapshot.clock)) : [],

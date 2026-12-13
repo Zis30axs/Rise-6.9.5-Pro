@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { campusInteriors } from '../src/runtime/campus-interiors';
+import { hotelForRoom } from '../src/runtime/hotels';
 import { createCampusMapProjection, mapLocationPoint, visibleMapBuildings } from '../src/frontend/campus-map-layout';
 import { districtBounds, districtMapPlaces, locationDistrict, MAP_DISTRICT_IDS } from '../src/frontend/map-districts';
 
 describe('district sandtables', () => {
   it('assigns every existing room to its outdoor parent and contains its entrance', () => {
     for (const room of campusInteriors) {
+      if (hotelForRoom(room.id)) {
+        expect(mapLocationPoint(room.id)).toBeUndefined();
+        expect(MAP_DISTRICT_IDS.some(id => districtMapPlaces(id).some(p => p.id === room.id))).toBe(false);
+        continue;
+      }
       const district = locationDistrict(room.id), bounds = districtBounds(district);
       expect(district).toBe(locationDistrict(room.parentLocationId));
       // The new courthouse is one navigable exterior marker: the public room

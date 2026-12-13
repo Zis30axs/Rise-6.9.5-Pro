@@ -6,6 +6,7 @@ import { beijingLocalTime, isBeijingLocation } from './beijing';
 import { isLondonLocation, londonLocalClock, londonPlaces, londonTravelLegs } from './london';
 import { isMoscowLocation, moscowLocalClock, moscowPlaces, moscowTravelLegs } from './moscow';
 import { gameCalendar } from './game-calendar';
+import { hotelForRoom } from './hotels';
 
 /** Small fictional overseas extension. No foreign coordinate is placed on the Tokyo 3D map. */
 export const californiaPlaces = [
@@ -39,7 +40,8 @@ export function isCaliforniaLocalLocation(id: string): boolean {
 }
 
 export function isOverseasLocation(id: string): boolean {
-  return id !== 'haneda-airport' && (isInternationalLocation(id) || isBeijingLocation(id));
+  const anchor = hotelForRoom(id)?.locationId ?? id;
+  return anchor !== 'haneda-airport' && (isInternationalLocation(anchor) || isBeijingLocation(anchor));
 }
 
 export interface InternationalLeg {
@@ -121,7 +123,8 @@ export function californiaLocalClock(clock: WorldState['clock']) {
   return { day: clock.day + Math.floor(minute / 1440), hour: Math.floor(local / 60), minute: local % 60 };
 }
 
-export function travelLocalClock(locationId: string, clock: WorldState['clock']): WorldState['clock'] {
+export function travelLocalClock(placeId: string, clock: WorldState['clock']): WorldState['clock'] {
+  const locationId = hotelForRoom(placeId)?.locationId ?? placeId;
   if (isCaliforniaLocalLocation(locationId)) return californiaLocalClock(clock);
   if (isBeijingLocation(locationId)) {
     const local = beijingLocalTime(clock);
