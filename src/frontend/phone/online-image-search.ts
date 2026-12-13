@@ -1,14 +1,9 @@
-/** Optional display-only media. No extra model call, proxy, search API or world-state writes. */
-import {networkImageSearch} from '../../runtime/network-media';
-export function safeThumbnail(raw:unknown):string|undefined {
-  if(typeof raw!=='string'||raw.length>1800)return;
-  try {
-    const u=new URL(raw);
-    if(u.protocol!=='https:'||u.username||u.password||u.port||!(/^(?:tse\d+\.mm\.bing\.net|th\.bing\.com)$/i.test(u.hostname)))return;
-    if(!u.pathname.startsWith('/th'))return;
-    return u.href;
-  } catch { return; }
-}
+/** Optional display-only media. Searches never use the story model or write to world state. */
+import { networkImageSearch } from '../../runtime/network-media';
+import { fetchFathomImages, loadImageSearchKey, readSearchText, safeThumbnail, storeImageSearchKey } from './fathom-image-search';
+
+export { loadImageSearchKey, safeThumbnail, testImageSearchApi } from './fathom-image-search';
+
 export function parseBingThumbnails(html:string):string[] {
   const text=html.replace(/&quot;|&#34;|&#x22;/gi,'"').replace(/&amp;/gi,'&');
   const found=new Set<string>();
@@ -22,11 +17,12 @@ export function parseBingThumbnails(html:string):string[] {
   return [...found];
 }
 const ttl=7*24*60*60*1000;
-const memory=new Map<string,{until:number;urls:string[]}>();
+type CacheEntry = { until: number; urls: string[] };
+const bingCache = new Map<string, CacheEntry>();
 const CACHE_LIMIT=64, CACHE_KEY='unread-city:online-media:v2';
 let hydrated=false;
-const pending=new Map<string,Promise<string[]>>();
-let cooldown=0;
+const bingPending = new Map<string, Promise<string[]>>();
+let bingCooldown=0;
 const REQUEST_TIMEOUT_MS=30_000, FAILURE_COOLDOWN_MS=60_000, MAX_CONCURRENT=3;
 let active=0;
 const waiting: (()=>void)[]=[];
@@ -42,9 +38,10 @@ function schedule(run:()=>Promise<string[]>):Promise<string[]> {
     if(active<MAX_CONCURRENT)start();else waiting.push(start);
   });
 }
-function putCache(query:string,row:{until:number;urls:string[]}) {
-  memory.delete(query);memory.set(query,row);
-  while(memory.size>CACHE_LIMIT)memory.delete(memory.keys().next().value!);
+function putCache(query: string, row: CacheEntry, cache = bingCache) {
+  cache.delete(query);
+  cache.set(query, row);
+  while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
 }
 function hydrateCache(){
   if(hydrated)return;hydrated=true;
@@ -60,15 +57,15 @@ function hydrateCache(){
     }
   }catch{ /* Storage may be unavailable. */ }
 }
-function cached(query:string):string[]|undefined {
-  hydrateCache();
-  const hit=memory.get(query);
+function cached(query: string, cache = bingCache): string[] | undefined {
+  if (cache === bingCache) hydrateCache();
+  const hit = cache.get(query);
   if(!hit)return;
-  if(hit.until<=Date.now()){memory.delete(query);return;}
-  putCache(query,hit);return hit.urls;
+  if(hit.until<=Date.now()){cache.delete(query);return;}
+  putCache(query, hit, cache);return hit.urls;
 }
 function persistCache(){
-  try{localStorage.setItem(CACHE_KEY,JSON.stringify([...memory].filter(([,row])=>row.until>Date.now()&&row.urls.length)));}catch{}
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify([...bingCache].filter(([,row])=>row.until>Date.now()&&row.urls.length)));}catch{}
 }
 class RetryableSearchError extends Error {}
 async function fetchThumbnails(query:string):Promise<string[]> {
@@ -80,27 +77,15 @@ async function fetchThumbnails(query:string):Promise<string[]> {
     const response=await fetch(url.href,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
     if(response.status>=500&&response.status<=599)throw new RetryableSearchError('Temporary search server failure');
     if(!response.ok||response.type==='opaque')throw Error('Image search unavailable');
-    if(Number(response.headers.get('content-length')||0)>3_000_000)throw Error('Response too large');
-    const reader=response.body?.getReader();
-    if(!reader)return [];
-    const decoder=new TextDecoder();let html='',size=0;
-    try {
-      for(;;){
-        const {done,value}=await reader.read();if(done)break;
-        size+=value.byteLength;if(size>3_000_000){await reader.cancel();throw Error('Response too large');}
-        html+=decoder.decode(value,{stream:true});
-      }
-      html+=decoder.decode();
-    }finally{reader.releaseLock();}
-    return parseBingThumbnails(html);
+    return parseBingThumbnails(await readSearchText(response, 3_000_000));
   }catch(error){
     if(controller.signal.aborted||error instanceof TypeError||error instanceof RetryableSearchError)throw new RetryableSearchError('Temporary network failure');
     throw error;
   }finally{clearTimeout(timer);}
 }
-async function search(query:string):Promise<string[]> {
+async function searchBing(query:string):Promise<string[]> {
   const hit=cached(query);if(hit)return hit;
-  if(Date.now()<cooldown)return [];
+  if(Date.now()<bingCooldown)return [];
   for(let attempt=0;attempt<2;attempt++){
     try {
       const urls=await fetchThumbnails(query);
@@ -113,22 +98,81 @@ async function search(query:string):Promise<string[]> {
       // Retry once only; do not retry permanent HTTP errors or oversized responses.
       if(attempt===0&&error instanceof RetryableSearchError){
         await new Promise<void>(resolve=>setTimeout(resolve,1000));
-        if(Date.now()>=cooldown)continue;
+        if(Date.now()>=bingCooldown)continue;
       }
-      cooldown=Math.max(cooldown,Date.now()+FAILURE_COOLDOWN_MS);
+      bingCooldown=Math.max(bingCooldown,Date.now()+FAILURE_COOLDOWN_MS);
       return [];
     }
   }
   return [];
 }
-export function onlineImageCandidates(raw:unknown):Promise<string[]> {
-  const query=networkImageSearch(raw);if(!query)return Promise.resolve([]);
+function bingCandidates(query: string): Promise<string[]> {
   const hit=cached(query);if(hit)return Promise.resolve(hit);
-  const existing=pending.get(query);if(existing)return existing;
+  const existing=bingPending.get(query);if(existing)return existing;
   // Up to three active searches; identical topics still share a result.
-  const task=schedule(()=>search(query)).finally(()=>pending.delete(query));
-  pending.set(query,task);return task;
+  const task=schedule(()=>searchBing(query)).finally(()=>bingPending.delete(query));
+  bingPending.set(query,task);return task;
 }
+// Only Bing's original cache is persisted. Changing keys invalidates queued and in-flight API work.
+function createApiSession() {
+  return {
+    controller: new AbortController(),
+    cache: new Map<string, CacheEntry>(),
+    pending: new Map<string, Promise<string[]>>(),
+    cooldown: 0,
+  };
+}
+let api = createApiSession();
+
+export function saveImageSearchKey(value: string) {
+  storeImageSearchKey(value);
+  api.controller.abort();
+  api = createApiSession();
+}
+
+export function onlineImageCandidates(raw: unknown): Promise<string[]> {
+  const query = networkImageSearch(raw);
+  if (!query) return Promise.resolve([]);
+  if (!loadImageSearchKey()) return bingCandidates(query);
+
+  const session = api;
+  const existing = session.pending.get(query);
+  if (existing) return existing;
+  const hit = cached(query, session.cache);
+  if (hit?.length) return Promise.resolve(hit);
+  if (hit || Date.now() < session.cooldown) return bingCandidates(query);
+
+  const { signal } = session.controller;
+  const task = schedule(async () => {
+    if (signal.aborted || Date.now() < session.cooldown) return [];
+    try {
+      const urls = await fetchFathomImages(query, loadImageSearchKey(), signal);
+      putCache(query, { until: Date.now() + (urls.length ? ttl : FAILURE_COOLDOWN_MS), urls }, session.cache);
+      return urls;
+    } catch {
+      session.cooldown = Date.now() + FAILURE_COOLDOWN_MS;
+      return [];
+    }
+  }).then(urls => {
+    // Never wait for another queue slot from inside a running job.
+    if (signal.aborted) return [];
+    return urls.length ? urls : bingCandidates(query);
+  }).finally(() => session.pending.delete(query));
+  session.pending.set(query, task);
+  return task;
+}
+
+/** A valid search response can still contain broken images. Try the crawler just once. */
+export async function backupImageCandidates(raw: unknown, failed: readonly string[]): Promise<string[]> {
+  const query = networkImageSearch(raw);
+  if (!query || !failed.length || cached(query) === failed) return [];
+  if (cached(query, api.cache) === failed) {
+    putCache(query, { until: Date.now() + FAILURE_COOLDOWN_MS, urls: [] }, api.cache);
+  }
+  const fallback = await bingCandidates(query);
+  return fallback.filter(url => !failed.includes(url));
+}
+
 export function selectOnlineImage(urls:readonly string[],postId:string):string|undefined {
   if(!urls.length)return;
   let hash=2166136261;for(const ch of postId)hash=Math.imul(hash^ch.charCodeAt(0),16777619);

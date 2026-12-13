@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from '../types';
 import { activeProtagonist, gameMinute } from '../../runtime/protagonist-world';
 import { TIKTOK_CLIPS, TIKTOK_MINUTES, type TikTokClipId } from '../../runtime/handset-store';
-import { onlineImageCandidates, selectOnlineImage } from './online-image-search';
+import { useOnlineImage } from './use-online-image';
 import Glyph from './Glyph.vue';
 import XitterIcon from './XitterIcon.vue';
 
@@ -29,23 +29,12 @@ const clip = computed(()=>clips.value[Math.min(index.value,clips.value.length-1)
 const atEnd = computed(()=>index.value >= clips.value.length-1);
 const liked = computed(()=>installed.value?.liked.includes(clip.value.id) ?? false);
 const busy = computed(()=>pending.value || props.model.busy || props.model.switchingProtagonist);
-const photo = ref<string>(), photoReady = ref(false);
-let alternatives:string[] = [];
+const { photo, ready: photoReady, loaded, failed } = useOnlineImage(
+  () => clip.value.id, () => clip.value.imageSearch,
+);
 let alive = true;
 onBeforeUnmount(()=>{alive=false;});
-watch(()=>clip.value.id, (_id,_previous,onCleanup)=>{
-  paused.value=false; photo.value=undefined; photoReady.value=false; alternatives=[];
-  const {id,imageSearch} = clip.value;
-  if (!imageSearch) return;
-  let stale=false;
-  onCleanup(()=>{stale=true;});
-  void onlineImageCandidates(imageSearch).then(urls=>{
-    if (stale) return;
-    const chosen=selectOnlineImage(urls,id);
-    alternatives=urls.filter(url=>url!==chosen);
-    photo.value=chosen;
-  }).catch(()=>{});
-},{immediate:true});
+watch(()=>clip.value.id, ()=>{paused.value=false;});
 function changeChannel(next:'推荐'|'校园') {
   if (channel.value===next || pending.value) return;
   channel.value=next; index.value=0; feedback.value='';
@@ -117,7 +106,7 @@ function watchFiveMinutes() {
     <video v-if="!photoReady" :key="clip.id" ref="video" class="uc-film" :src="media(clip.footage,'mp4')" :poster="media(clip.footage,'webp')" autoplay loop muted playsinline preload="auto"
       @play="paused=false" @pause="paused=true"></video>
     <img v-if="photo" :key="clip.id+photo" class="uc-film uc-film-photo" :class="{ready:photoReady,paused}" :src="photo"
-      alt="" referrerpolicy="no-referrer" decoding="async" @load="photoReady=true" @error="photoReady=false;photo=alternatives.shift()">
+      alt="" referrerpolicy="no-referrer" decoding="async" @load="loaded" @error="failed">
     <button class="uc-film-surface" :aria-label="paused?'播放':'暂停'" @click="togglePlayback"><span v-if="paused">▷</span></button>
     <header class="uc-film-head">
       <button class="uc-film-back" aria-label="返回" @click="emit('back')"><Glyph name="back"/></button>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
+import ImageSearchSettings from './ImageSearchSettings.vue';
 import LongTermMemorySettings from './LongTermMemorySettings.vue';
 import { auxiliaryRouteIdentity, DEFAULT_STORY_API, loadStoryApiKey, loadStoryApiSettings, requestStoryFromCustomApi, saveStoryApiKey, saveStoryApiSettings } from '../runtime/story-api';
 import type { StoryApiSettings } from '../runtime/story-api';
@@ -87,4 +88,5 @@ onBeforeUnmount(() => pendingTest?.abort());
     <p v-if="notice" class="uc-narrative-notice" role="status">{{ notice }}</p>
     <LongTermMemorySettings :scope="memoryScope || ''" :auxiliary-route="savedRoute" />
   </section>
+  <ImageSearchSettings />
 </template>
