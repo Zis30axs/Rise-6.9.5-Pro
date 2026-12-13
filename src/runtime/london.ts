@@ -45,7 +45,7 @@ export const londonVenueHours: readonly RegionalVenueHours[] = [
   {
     locationId: 'london-paddington', label: '帕丁顿站', outdoor: false,
     hoursLabel: '站内烘焙铺 06:00–22:00', opens: 6 * 60, closes: 22 * 60,
-    description: '列车时刻表对面的烘焙铺卖半月形的康沃尔馅饼，橱窗上贴着手写的价目表。',
+    description: '列车时刻表对面的烘焙铺卖半月形的康沃尔馅饼，也有热焗豆吐司，橱窗上贴着手写的价目表。',
   },
   {
     locationId: 'london-denmark-street', label: '丹麦街琴行', outdoor: false,
@@ -55,7 +55,7 @@ export const londonVenueHours: readonly RegionalVenueHours[] = [
   {
     locationId: 'london-covent-garden', label: '科芬园市集', outdoor: false,
     hoursLabel: '南厅演出与茶座 11:00–19:00', opens: 11 * 60, closes: 19 * 60,
-    description: '从南厅栏杆旁正好能看到楼下乐手们的演出。沿着栏杆走到另一端就是茶座。',
+    description: '从南厅栏杆旁正好能看到楼下乐手们的演出。沿着栏杆走到另一端就是茶座，菜单上除了司康，还有一款鱼头露在酥皮外的康沃尔派。',
   },
 ];
 
@@ -79,6 +79,12 @@ export const londonServices: readonly LocationService[] = [
     minutes: 15, price: 1150, effects: regionalEffects({ energy: 16, satiety: 39, foodEnergy: 560, morale: 4 }),
   },
   {
+    id: 'london-paddington-beans', locationIds: ['london-paddington'], label: '吃茄汁焗豆吐司',
+    description: '点份英式早餐吐司。热腾腾的茄汁焗豆从面包边上淌到了盘里。',
+    completionDescription: '拿最后一角吐司抹干净盘底。刚才还有点硬的吐司边，这会儿已经泡软了。',
+    minutes: 15, price: 780, effects: regionalEffects({ energy: 12, satiety: 28, foodEnergy: 360, morale: 3 }),
+  },
+  {
     id: 'london-denmark-bass', locationIds: ['london-denmark-street'], label: '对比两把贝斯的音色',
     description: '请店员接好两把试奏琴，保持音箱的设置不变，在相同的位置拨响空弦。',
     completionDescription: '一把的低音收得很快，另一把还在轻轻地响。拔掉连接线，把两把琴交还给店员。',
@@ -95,6 +101,12 @@ export const londonServices: readonly LocationService[] = [
     description: '倚着南厅的栏杆，跟着大提琴的低音，听旋律怎样从一把小提琴传到另一把。',
     completionDescription: '最后一弓收住，楼上先响起几下掌声，接着楼下也跟着拍了起来。',
     minutes: 30, price: 0, effects: regionalEffects({ energy: -2, morale: 13, stress: -12 }),
+  },
+  {
+    id: 'london-covent-stargazy-pie', locationIds: ['london-covent-garden'], label: '尝康沃尔仰望星空派',
+    description: '南厅茶座端来一份康沃尔鱼派，几颗沙丁鱼头探出金黄的酥皮，齐刷刷朝上。',
+    completionDescription: '切开酥皮，底下是热乎乎的鱼肉和土豆。低头吃了一口，再抬头，鱼还在看天花板。',
+    minutes: 25, price: 1680, effects: regionalEffects({ energy: 18, satiety: 41, foodEnergy: 590, morale: 5 }),
   },
   {
     id: 'london-covent-cream-tea', locationIds: ['london-covent-garden'], label: '喝红茶配司康',
