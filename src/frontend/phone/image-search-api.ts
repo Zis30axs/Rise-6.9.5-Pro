@@ -139,7 +139,7 @@ function searchRequest(query: string, settings: ImageSearchSettings, key: string
     headers.Authorization = 'Bearer ' + key;
     headers['Content-Type'] = 'application/json';
     const body = JSON.stringify({
-      query, search_depth: 'basic', max_results: 10, include_images: true, safe_search: true,
+      query, search_depth: 'basic', max_results: 10, include_images: true,
       include_answer: false, include_raw_content: false,
     });
     return { url: new URL('https://api.tavily.com/search'), headers, method: 'POST', body, parse: parseTavilyImages };

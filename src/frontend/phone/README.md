@@ -23,7 +23,7 @@ Xitter 主帖接近可视区域且没有本地配图时、短视频切到含配�
 | 搜索服务 | 请求 | 图片来源 |
 | --- | --- | --- |
 | [Fathom Search](https://fathomsearch.xyz/docs) | GET `https://fathomsearch.xyz/image`，用 `X-API-KEY` 鉴权 | 必应或 Google 的 HTTPS 缩略图 |
-| [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search) | POST `https://api.tavily.com/search`，用 Bearer 鉴权，使用基础搜索，开启图片和安全过滤 | 顶层及各搜索结果的 `images`，不拿网页链接充当配图 |
+| [Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search) | POST `https://api.tavily.com/search`，用 Bearer 鉴权，使用基础搜索，开启图片 | 顶层及各搜索结果的 `images`，不拿网页链接充当配图 |
 | 自定义接口 | GET 参数或 POST JSON，可选无需密钥、Bearer、X-API-KEY | 按字段路径提取图片链接，留空自动识别常见结构 |
 
 **自定义示例**　接口返回 `{"data":{"hits":[{"preview":{"href":"https://cdn.example.org/park.jpg"}}]}}` 时，结果列表路径填 `data.hits`，图片地址字段填 `preview.href`。如果接口直接返回图片链接数组，两项都留空。GET 默认用 `q`，POST 默认用 `query`，也可以改为 `text` 等字段名。附加参数可填 `{"limit":10,"format":"json"}`，支持文本、数字和布尔值。接口地址只填完整的 HTTPS 路径，本机服务也可使用 HTTP。密钥单独填写。

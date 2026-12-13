@@ -44,7 +44,7 @@ it('retains a legacy Fathom key but isolates providers, cache hits and request c
   expect(url).toBe('https://api.tavily.com/search');
   expect(init.method).toBe('POST');
   expect(init.headers).toEqual({ Authorization: 'Bearer tvly-sample', 'Content-Type': 'application/json' });
-  expect(JSON.parse(String(init.body))).toMatchObject({ query: topic, include_images: true, safe_search: true, search_depth: 'basic' });
+  expect(JSON.parse(String(init.body))).toMatchObject({ query: topic, include_images: true, search_depth: 'basic' });
   expect(JSON.stringify(init)).not.toContain('ft-old');
   saveImageSearchSettings(fathom);
   expect(await onlineImageCandidates(topic)).toEqual([bing]);
