@@ -91,7 +91,10 @@ async function useItem(itemId: string) {
 
 <template>
   <section class="inventory-panel" data-inventory-panel aria-label="随身背包">
-    <header class="inventory-heading"><div><h2>随身背包</h2><p>随身物品与珍藏都放在这里。珍藏可以装备或收起，也可以在故事中提出。</p></div><span class="inventory-count">{{ entries.length + equipmentEntries.length }} 种物品</span></header>
+    <header class="inventory-heading" :class="{ 'me-section-cover': $slots.title }">
+      <slot name="title"><div><h2>随身背包</h2><p>随身物品与珍藏都放在这里。珍藏可以装备或收起，也可以在故事中提出。</p></div></slot>
+      <span class="inventory-count">{{ entries.length + equipmentEntries.length }} 种物品</span>
+    </header>
     <p v-if="receiptVisible" class="inventory-receipt" role="status" data-use-receipt><ReceiptClose @dismiss="dismissReceipt" />{{ receipt }}</p>
     <div class="equipment-slots" role="group" aria-label="装备栏">
       <div v-for="slot in equipmentSlots" :key="slot.id" class="equipment-slot" :data-equipment-slot="slot.id">

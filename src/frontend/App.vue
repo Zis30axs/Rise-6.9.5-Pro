@@ -242,7 +242,27 @@ function switchToOtherSide(target: ProtagonistId) {
 watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
-watch(currentProtagonist, protagonist => { props.model.transitArrivals = []; menuOpen.value = false; props.model.phoneSceneJump = undefined; cancelStoryEdit(); pendingCourtSwitch.value=null; cookOpen.value = false; closeWindow(false); draft.value = ''; localActivityReceipt.value = null; novelHistory.value = false; heldPortrait.value = null; invitationPortraitFocus.value = null; novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' }; });
+watch(currentProtagonist, protagonist => {
+  props.model.transitArrivals = [];
+  menuOpen.value = false;
+  props.model.phoneSceneJump = undefined;
+  cancelStoryEdit();
+  pendingCourtSwitch.value = null;
+  cookOpen.value = false;
+  if (activeWindow.value === 'me' && props.model.state.academics) {
+    // Reopen the overview for the new owner without retaining the previous person's subview.
+    meInitialTab.value = 'body';
+    meInitialNoteView.value = 'book';
+    notebookExpanded.value = false;
+    meTabNonce.value++;
+  } else closeWindow(false);
+  draft.value = '';
+  localActivityReceipt.value = null;
+  novelHistory.value = false;
+  heldPortrait.value = null;
+  invitationPortraitFocus.value = null;
+  novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' };
+});
 type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock' | 'instruments';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
@@ -958,6 +978,13 @@ function selectNav(id: NavId) {
     return;
   }
   openWindow(id);
+}
+async function openMeModelSettings() {
+  openWindow('settings');
+  await nextTick();
+  const settings = shell.value?.querySelector<HTMLElement>('[data-window="settings"] [data-story-api-settings]');
+  settings?.scrollIntoView?.({ block: 'start' });
+  settings?.querySelector<HTMLSelectElement>('[data-story-api-mode]')?.focus({ preventScroll: true });
 }
 function openMeTab(tab: MeTab) {
   menuOpen.value = false;
@@ -1979,12 +2006,19 @@ onBeforeUnmount(() => {
           :model="model" :actions="actions" :initial-tab="routeInitialTab"
           @close="closeWindow()" />
 
-        <MePanel v-else-if="activeWindow === 'me'"
+        <MePanel v-else-if="activeWindow === 'me'" :key="currentProtagonist"
           :model="model" :actions="actions"
           :initial-tab="meInitialTab" :initial-note-view="meInitialNoteView" :tab-nonce="meTabNonce"
           :notebook-expanded="notebookExpanded"
+          :place-label="currentRoom ? currentRoom.label : homeDoor ? residentialDoorLabel(homeDoor) : currentLocation.name"
+          :local-time="time" :weather-label="weatherLabel" :playable-cast="playableCast"
+          :switching-locked="model.busy || !!model.interaction || !!switchingLease || !!pendingCourtSwitch"
+          :can-import-persona="!!actions.readPersona && !model.state.protagonists?.customProfile"
           :nearby-person-ids="nearbyPeople.flatMap(({ person }) => [person.id, person.contactId ?? ''])"
           @close="closeWindow()"
+          @settings="openMeModelSettings"
+          @switch-protagonist="requestProtagonistSwitch"
+          @import-persona="readCustomPersona"
           @phone="openWindow('phone')"
           @stock="code => openStockWorkbench(code ?? '')"
           @notebook="openWindow('notebook')"

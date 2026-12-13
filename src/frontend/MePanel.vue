@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
+import MeGlyph from './MeGlyph.vue';
+import soyoSummerProfile from '../../assets/profile-portraits/soyo-summer.webp?inline';
+import { resolveProtagonistPhonePose } from './protagonist-phone-art';
+import type { ProtagonistId } from '../runtime/dual-protagonists';
 import AcademicProgress from './AcademicProgress.vue';
 import AcademicCorrection from './AcademicCorrection.vue';
 import AcademicTimetable from './AcademicTimetable.vue';
@@ -38,10 +42,19 @@ const props = defineProps<{
   tabNonce?: number;
   notebookExpanded?: boolean;
   nearbyPersonIds?: string[];
+  placeLabel?: string;
+  localTime?: string;
+  weatherLabel?: string;
+  playableCast?: readonly ProtagonistId[];
+  switchingLocked?: boolean;
+  canImportPersona?: boolean;
 }>();
 
 const emit = defineEmits<{
   close: [];
+  settings: [];
+  switchProtagonist: [id: ProtagonistId];
+  importPersona: [];
   phone: [];
   stock: [code?: string];
   notebook: [];
@@ -60,6 +73,47 @@ const emit = defineEmits<{
 
 const tab = ref<MeTab>(props.initialTab ?? 'body');
 const panelBody = ref<HTMLElement>();
+const tablist = ref<HTMLElement>();
+const tabUid = useId();
+const sections = [
+  { id: 'body', label: '身心', icon: 'pulse' },
+  { id: 'carry', label: '背包', icon: 'bag' },
+  { id: 'wardrobe', label: '衣柜', icon: 'shirt' },
+  { id: 'assets', label: '资产', icon: 'wallet' },
+  { id: 'rel', label: '关系', icon: 'people' },
+  { id: 'note', label: '手账', icon: 'book' },
+] as const satisfies ReadonlyArray<{ id: MeTab; label: string; icon: string }>;
+const chooser = ref(false);
+const switchButton = ref<HTMLButtonElement>();
+const castShelf = ref<HTMLElement>();
+const skillsOpen = ref(false);
+const portraitFailed = ref(false);
+function moveTab(event: KeyboardEvent) {
+  const index = sections.findIndex(section => section.id === tab.value);
+  const delta = event.key === 'ArrowRight' ? 1 : -1;
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? sections.length - 1
+    : (index + delta + sections.length) % sections.length;
+  tab.value = sections[next]!.id;
+  void nextTick(() => tablist.value?.querySelector<HTMLElement>('[data-me-tab="' + tab.value + '"]')?.focus());
+}
+function setChooser(open: boolean, restoreFocus = true) {
+  chooser.value = open;
+  if (open) void nextTick(() => castShelf.value?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus());
+  else if (restoreFocus) switchButton.value?.focus();
+}
+function chooseProtagonist(id: ProtagonistId) {
+  setChooser(false);
+  emit('switchProtagonist', id);
+}
+async function goToJournal() {
+  tab.value = 'note';
+  noteView.value = 'journal';
+  await nextTick();
+  panelBody.value?.focus({ preventScroll: true });
+}
+function meterFill(value: number, max: number) {
+  return Math.max(0, Math.min(100, value / max * 100));
+}
 const noteView = ref<MeNoteView>(props.initialNoteView ?? 'book');
 watch([() => props.initialTab, () => props.tabNonce], ([next]) => {
   if (next) tab.value = next;
@@ -68,7 +122,7 @@ watch([() => props.initialNoteView, () => props.tabNonce], ([next]) => {
   if (next) noteView.value = next;
 });
 watch(tab, next => emit('tabChange', next), { immediate: true });
-watch([tab, () => props.tabNonce], () => {
+watch([tab, noteView, () => props.tabNonce], () => {
   if (panelBody.value) panelBody.value.scrollTop = 0;
 }, { flush: 'post' });
 const notebookActive = computed(() => tab.value === 'note' && noteView.value === 'book');
@@ -77,7 +131,16 @@ onBeforeUnmount(() => emit('notebookModeChange', false));
 
 const protagonist = computed(() => activeProtagonist(props.model.state));
 const displayName = computed(() => protagonistName(props.model.state, protagonist.value));
-const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
+const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId)?.name ?? '未知地点');
+const customAvatar = (id: ProtagonistId) => id === 'custom' ? props.model.state.protagonists?.customProfile?.avatar : undefined;
+const portrait = computed(() => protagonist.value === 'soyo'
+  ? { src: soyoSummerProfile }
+  : resolveProtagonistPhonePose(protagonist.value, { locationId: props.model.state.locationId }));
+watch(() => portrait.value?.src, () => { portraitFailed.value = false; });
+watch(protagonist, () => {
+  chooser.value = false;
+  if (panelBody.value) panelBody.value.scrollTop = 0;
+}, { flush: 'post' });
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const minute = computed(() => (props.model.state.clock.day - 1) * 1440 + props.model.state.clock.hour * 60 + props.model.state.clock.minute);
 const strategy = computed(() => props.model.state.protagonists?.strategy ?? createGameStrategyState(minute.value));
@@ -87,10 +150,10 @@ const traits = computed(() => strategyProfile.value.traits.flatMap(id => TRAIT_C
 const spirits = computed(() => strategyProfile.value.spirits.flatMap(item => SPIRIT_CATALOG.filter(row => row.id === item.id)));
 
 const meters = computed(() => [
-  { id: 'energy', label: '精力', value: props.model.state.player.energy, max: 100, color: '#e7c584' },
-  { id: 'morale', label: '精神', value: props.model.state.player.morale, max: 100, color: '#7cc0ae' },
-  { id: 'stress', label: '压力', value: props.model.state.player.stress, max: 100, color: '#e3907f' },
-  { id: 'health', label: '健康', value: props.model.state.player.health, max: 100, color: '#86ade0' },
+  { id: 'energy', label: '精力', value: props.model.state.player.energy, max: 100, color: '#dce883' },
+  { id: 'morale', label: '精神', value: props.model.state.player.morale, max: 100, color: '#a5dbb9' },
+  { id: 'stress', label: '压力', value: props.model.state.player.stress, max: 100, color: '#ffc7a8' },
+  { id: 'health', label: '健康', value: props.model.state.player.health, max: 100, color: '#a8daef' },
 ]);
 
 const activeIllnesses = computed(() => diagnosePlayerIllnesses(props.model.state.player));
@@ -100,7 +163,12 @@ const storeAvailability = computed(() => getStoreAvailability(props.model.state)
 const invitations = computed(() => invitationCards(props.model.state));
 const pendingInviteCount = computed(() => invitations.value.filter(i => i.shelf === 'pending' || i.shelf === 'upcoming').length);
 
-const calendarLabel = computed(() => `${formatGameDate(props.model.state.clock.day)} · ${gameCalendar(props.model.state.clock.day).weekdayLabel}`);
+const calendarDate = computed(() => gameCalendar(props.model.state.clock.day));
+const calendarLabel = computed(() => `${formatGameDate(props.model.state.clock.day)} · ${calendarDate.value.weekdayLabel}`);
+const dateStamp = computed(() => `${String(calendarDate.value.month).padStart(2,'0')} / ${String(calendarDate.value.date).padStart(2,'0')}`);
+const upcomingPlan = computed(() => props.model.state.schedule
+  .filter(plan => !plan.done)
+  .sort((a, b) => a.time.localeCompare(b.time))[0]);
 const todayOccasions = computed(() => gameCalendarOccasions(props.model.state.clock.day));
 const upcomingOccasions = computed(() => upcomingGameCalendarOccasions(props.model.state.clock.day, 30).slice(0, 6));
 const stockReviews = computed(() => props.model.state.protagonists?.devices[protagonist.value].calendar
@@ -123,115 +191,138 @@ function courseTravelBlocked(locationId: string) {
 
 <template>
   <section
-    class="uc-me-view"
+    class="uc-me-view me-editorial"
     :class="{
       'is-notebook-active': notebookActive,
       'is-notebook-expanded': notebookActive && !!notebookExpanded,
     }"
+    :data-me-owner="protagonist"
     data-me-panel
     aria-label="我"
+    @keydown.esc="chooser && (setChooser(false), $event.stopPropagation())"
   >
-    <header class="pn-head">
-      <h2>我</h2>
-      <span class="pn-sub">{{ displayName }}</span>
-      <div class="pn-sp"></div>
-      <button type="button" class="pn-close" aria-label="关闭个人面板" @click="emit('close')">×</button>
+    <header class="me-masthead">
+      <div class="me-masthead-title">
+        <span class="me-brand" aria-hidden="true"><MeGlyph name="brand" /></span>
+        <div><p>未读之城 <span>／</span> 私人档案</p><h2>我<span v-if="tab !== 'body'"> / {{ displayName }}</span></h2></div>
+      </div>
+      <div class="me-header-actions">
+        <button v-if="playableCast?.length" ref="switchButton" type="button" class="me-cast-trigger" aria-label="切换主角"
+          :aria-expanded="chooser" :aria-controls="`${tabUid}-cast`" data-me-switch @click="setChooser(!chooser)">
+          <span><MapCharacterAvatar :name="displayName" :protagonist-id="protagonist" :custom-avatar="customAvatar(protagonist)" /></span>
+          <b>切换主角</b><MeGlyph name="down" />
+        </button>
+        <button type="button" class="me-icon-button" aria-label="辅助模型" title="辅助模型" data-me-model @click="emit('settings')"><MeGlyph name="settings" /></button>
+        <button type="button" class="pn-close me-icon-button me-close-button" aria-label="关闭个人面板" title="关闭个人面板" @click="emit('close')"><MeGlyph name="close" /></button>
+      </div>
+      <div v-if="chooser" ref="castShelf" :id="`${tabUid}-cast`" class="me-cast-shelf" role="group" aria-label="选择主角">
+        <button v-for="id in playableCast" :key="id" type="button" class="me-cast-option" :aria-current="id === protagonist ? 'true' : undefined"
+          :data-me-switch-to="id" :disabled="id !== protagonist && !!switchingLocked" @click="id === protagonist ? setChooser(false) : chooseProtagonist(id)">
+          <span class="me-cast-face"><MapCharacterAvatar :name="protagonistName(model.state, id)" :protagonist-id="id" :custom-avatar="customAvatar(id)" /></span>
+          <span>{{ protagonistName(model.state, id) }}</span><small v-if="id === protagonist">当前</small><MeGlyph v-else name="arrow" />
+        </button>
+        <button v-if="canImportPersona" type="button" class="me-cast-option me-cast-import" :disabled="switchingLocked"
+          @click="setChooser(false); emit('importPersona')"><MeGlyph name="plus" /><span>导入酒馆 Persona</span></button>
+      </div>
     </header>
 
-    <nav class="pn-seg" role="tablist" aria-label="个人分页">
-      <button type="button" role="tab" :aria-selected="tab === 'body'" :class="{ on: tab === 'body' }" data-me-tab="body" @click="tab = 'body'">身心</button>
-      <button type="button" role="tab" :aria-selected="tab === 'carry'" :class="{ on: tab === 'carry' }" data-me-tab="carry" @click="tab = 'carry'">背包</button>
-      <button type="button" role="tab" :aria-selected="tab === 'wardrobe'" :class="{ on: tab === 'wardrobe' }" data-me-tab="wardrobe" @click="tab = 'wardrobe'">衣柜</button>
-      <button type="button" role="tab" :aria-selected="tab === 'assets'" :class="{ on: tab === 'assets' }" data-me-tab="assets" @click="tab = 'assets'">资产</button>
-      <button type="button" role="tab" :aria-selected="tab === 'rel'" :class="{ on: tab === 'rel' }" data-me-tab="rel" @click="tab = 'rel'">
-        关系
-        <i v-if="pendingInviteCount" class="pn-cnt">{{ pendingInviteCount }}</i>
+    <nav ref="tablist" class="me-index" role="tablist" aria-label="个人分页"
+      @keydown.left.prevent="moveTab" @keydown.right.prevent="moveTab" @keydown.home.prevent="moveTab" @keydown.end.prevent="moveTab">
+      <button v-for="section in sections" :id="`${tabUid}-tab-${section.id}`" :key="section.id" type="button" role="tab"
+        :aria-selected="tab === section.id" :aria-controls="`${tabUid}-panel`" :tabindex="tab === section.id ? 0 : -1"
+        :data-me-tab="section.id" @click="setChooser(false, false); tab = section.id">
+        <MeGlyph :name="section.icon" /><span>{{ section.label }}</span>
+        <i v-if="section.id === 'rel' && pendingInviteCount" :aria-label="`${pendingInviteCount} 项邀约`" class="me-index-count">{{ pendingInviteCount }}</i>
       </button>
-      <button type="button" role="tab" :aria-selected="tab === 'note'" :class="{ on: tab === 'note' }" data-me-tab="note" @click="tab = 'note'">手账</button>
     </nav>
 
-    <div ref="panelBody" class="pn-body">
-      <!-- TAB 1: 身心 -->
+    <div :id="`${tabUid}-panel`" ref="panelBody" class="pn-body me-page" role="tabpanel" :aria-labelledby="`${tabUid}-tab-${tab}`"
+      :class="{ 'me-page-body': tab === 'body' }" tabindex="0" @click.self="setChooser(false, false)">
       <template v-if="tab === 'body'">
-        <div class="me-hero">
-          <div class="me-av">
-            <MapCharacterAvatar :name="displayName" :protagonist-id="protagonist" />
-          </div>
-          <div class="me-hero-info">
-            <div class="me-name">{{ displayName }}</div>
-            <div class="me-meta">{{ academicOverview ? `${academicOverview.major.name}专业` : '入学准备中' }} · {{ currentLocation.name }}</div>
-            <div v-if="traits.length || spirits.length" class="me-traits">
-              <span v-for="t in traits" :key="t.id" class="fp-trait">★ {{ t.title }}</span>
-              <span v-for="s in spirits" :key="s.id" class="fp-spirit">❖ {{ s.title }}</span>
+        <div class="me-edition">
+          <article class="me-cover">
+            <div class="me-cover-print" aria-hidden="true">{{ dateStamp }}</div>
+            <div class="me-cover-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="me-cover-portrait" :class="{ 'is-soyo-summer': protagonist === 'soyo' }" aria-hidden="true">
+              <img v-if="portrait && !portraitFailed" :key="portrait.src" :src="portrait.src" alt="" draggable="false" @error="portraitFailed = true" />
+              <MapCharacterAvatar v-else :name="displayName" :protagonist-id="protagonist" :custom-avatar="customAvatar(protagonist)" />
             </div>
-          </div>
-          <button type="button" class="me-rest-btn" :disabled="model.busy" @click="runInteraction(model, actions, { type: 'wait', minutes: 15 })">小憩 15分</button>
-        </div>
-
-        <button v-if="activeFocus" type="button" class="me-row-card" @click="emit('route')">
-          <div class="me-rc-ic" style="color:#7cc0ae">◷</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">正在推进：{{ activeFocus.title }}</div>
-            <div class="me-rc-s">已完成 {{ Math.round((strategyProfile.active?.progress ?? 0) / activeFocus.durationMinutes * 100) }}% · 点击查看路线</div>
-          </div>
-          <span class="me-rc-chev">›</span>
-        </button>
-
-        <div class="me-meters" data-status-section="body">
-          <div v-for="m in meters" :key="m.id" class="me-mt">
-            <div class="me-mt-l">{{ m.label }}</div>
-            <div class="me-mt-v" :data-player-stat="m.id">{{ formatGameNumber(m.value) }}<small>/{{ m.max }}</small></div>
-            <div class="me-mt-b"><i :style="{ width: Math.min(100, Math.max(0, m.value / m.max * 100)) + '%', background: m.color }"></i></div>
-          </div>
-        </div>
-
-        <div class="me-card me-sub-stats">
-          <div class="me-kv">
-            <span class="k">饱腹</span>
-            <span class="v" data-player-stat="satiety">{{ formatGameNumber(model.state.player.satiety) }} / 100</span>
-          </div>
-          <div class="me-kv">
-            <span class="k">食物能量储备</span>
-            <span class="v" data-player-stat="foodEnergy">{{ formatGameNumber(model.state.player.foodEnergy) }} kcal</span>
-          </div>
-          <div class="me-kv" data-status-section="illness">
-            <span class="k">身体体感</span>
-            <span class="v">{{ activeIllnesses.length ? `${activeIllnesses.length} 项不适` : '状况良好' }}</span>
-          </div>
-        </div>
-
-        <div v-if="activeIllnesses.length" class="me-illness-list">
-          <article v-for="illness in activeIllnesses" :key="illness.id" class="me-illness-card" :data-illness="illness.id">
-            <div class="me-illness-top"><strong>{{ illness.name }}</strong><span>{{ illness.severityLabel }}</span></div>
-            <p>{{ illness.description }} · {{ illness.remedyHint }}</p>
+            <div class="me-cover-copy">
+              <p class="me-cover-kicker"><span></span> 当前视角</p>
+              <h3 :class="{ 'me-cover-custom': protagonist === 'custom' }">{{ displayName }}</h3>
+              <p class="me-cover-place"><MeGlyph name="pin" /> {{ placeLabel || currentLocation }}</p>
+              <p v-if="academicOverview" class="me-cover-major">{{ academicOverview.major.name }}专业</p>
+            </div>
+            <footer class="me-cover-date"><time :datetime="calendarDate.iso">{{ calendarLabel }}</time><span v-if="localTime">{{ localTime }}</span><span v-if="weatherLabel">{{ weatherLabel }}</span></footer>
           </article>
-        </div>
 
-        <div class="me-sec">技艺与学业</div>
-        <div class="me-card" data-status-section="instrument">
-          <div class="me-kv-block">
-            <div class="me-kv-row">
-              <span class="k">乐器熟练度</span>
-              <span data-player-stat="instrument">{{ instrument }} / {{ INSTRUMENT_SKILL_CAP }}</span>
+          <section class="me-vitals" data-status-section="body" aria-label="此刻身心">
+            <div class="me-module-head"><h3><MeGlyph name="pulse" /> 此刻身心</h3><button type="button" class="me-rest-action" :disabled="model.busy" @click="runInteraction(model, actions, { type: 'wait', minutes: 15 })"><MeGlyph name="clock" /> 小憩 <b>15</b> 分</button></div>
+            <div class="me-dials">
+              <div v-for="m in meters" :key="m.id" class="me-dial" :style="{ '--dial': m.color, '--dial-p': meterFill(m.value, m.max) + '%' }">
+                <span class="me-dial-art" aria-hidden="true"></span>
+                <div class="me-dial-data"><strong :data-player-stat="m.id">{{ formatGameNumber(m.value) }}</strong><small aria-hidden="true">/ {{ m.max }}</small></div>
+                <span class="me-dial-label">{{ m.label }}</span>
+              </div>
             </div>
-            <div class="me-bar"><i :style="{ width: instrument + '%', background: '#e7c584' }"></i></div>
-          </div>
+            <dl class="me-vitals-foot">
+              <div><dt>饱腹</dt><dd data-player-stat="satiety">{{ formatGameNumber(model.state.player.satiety) }} <small>/ 100</small></dd></div>
+              <div><dt>食物能量</dt><dd data-player-stat="foodEnergy">{{ formatGameNumber(model.state.player.foodEnergy) }} <small>kcal</small></dd></div>
+              <div data-status-section="illness"><dt>身体体感</dt><dd :class="{ 'me-warning': activeIllnesses.length }">{{ activeIllnesses.length ? `${activeIllnesses.length} 项不适` : '状况良好' }}</dd></div>
+            </dl>
+            <div v-if="activeIllnesses.length" class="me-illness-list">
+              <article v-for="illness in activeIllnesses" :key="illness.id" class="me-illness-card" :data-illness="illness.id">
+                <div class="me-illness-top"><strong>{{ illness.name }}</strong><span>{{ illness.severityLabel }}</span></div>
+                <p>{{ illness.description }} · {{ illness.remedyHint }}</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="me-today" aria-label="今日一页">
+            <div class="me-module-head"><h3><MeGlyph name="book" /> 今日一页</h3><button type="button" class="me-text-action" data-me-journal @click="goToJournal">日程与手记 <MeGlyph name="arrow" /></button></div>
+            <div v-if="upcomingPlan" class="me-today-row"><small>待办 · {{ upcomingPlan.time }}</small><p>{{ upcomingPlan.title }}</p></div>
+            <div v-else class="me-today-row"><small>日程</small><p>没有未完成的安排</p></div>
+            <div v-if="recentChanges[0]" class="me-today-row"><small>最近记录</small><p>{{ recentChanges[0].text }}</p></div>
+            <div v-if="traits.length || spirits.length" class="me-traits me-today-traits">
+              <span v-for="t in traits" :key="t.id" class="me-trait-tag">✦ {{ t.title }}</span>
+              <span v-for="s in spirits" :key="s.id" class="me-trait-tag me-trait-spirit">◇ {{ s.title }}</span>
+            </div>
+          </section>
+
+          <button v-if="activeFocus" type="button" class="me-route-ticket" @click="emit('route')">
+            <MeGlyph name="route" /><span><small>正在推进</small><strong>{{ activeFocus.title }}</strong></span>
+            <b>{{ Math.round((strategyProfile.active?.progress ?? 0) / activeFocus.durationMinutes * 100) }}%</b><MeGlyph name="arrow" />
+          </button>
+
+          <details class="me-fold me-skills-fold" :open="skillsOpen" @toggle="skillsOpen = ($event.currentTarget as HTMLDetailsElement).open">
+            <summary data-me-skills><MeGlyph name="spark" /><span><strong>技艺与学业</strong><small v-if="academicOverview">{{ academicOverview.major.name }}专业</small><small v-else>乐器熟练度 · 社交技能</small></span><MeGlyph name="down" /></summary>
+            <div class="me-skills-content">
+              <div class="me-card" data-status-section="instrument">
+                <div class="me-kv-block">
+                  <div class="me-kv-row"><span class="k">乐器熟练度</span><span data-player-stat="instrument">{{ instrument }} / {{ INSTRUMENT_SKILL_CAP }}</span></div>
+                  <div class="me-bar"><i :style="{ width: meterFill(instrument, INSTRUMENT_SKILL_CAP) + '%', background: '#dce883' }"></i></div>
+                </div>
+              </div>
+              <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
+              <SocialSkills :state="model.state" />
+              <details class="me-fold"><summary>调整已选专业</summary><AcademicCorrection :model="model" :actions="actions" /></details>
+            </div>
+          </details>
         </div>
-
-        <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
-        <SocialSkills :state="model.state" />
-
-        <details class="me-fold">
-          <summary>调整已选专业</summary>
-          <AcademicCorrection :model="model" :actions="actions" />
-        </details>
       </template>
 
-      <InventoryPanel v-else-if="tab === 'carry'" :model="model" :actions="actions" />
-      <WardrobePanel v-else-if="tab === 'wardrobe'" :model="model" :actions="actions" />
+      <InventoryPanel v-else-if="tab === 'carry'" :model="model" :actions="actions">
+        <template #title>
+          <MeGlyph name="bag" /><div><p>{{ displayName }}</p><h2>随身背包</h2></div>
+        </template>
+      </InventoryPanel>
+      <template v-else-if="tab === 'wardrobe'">
+        <div class="me-section-cover"><MeGlyph name="shirt" /><div><p>{{ displayName }}</p><h3>衣柜</h3></div></div>
+        <WardrobePanel :model="model" :actions="actions" />
+      </template>
 
       <template v-else-if="tab === 'assets'">
-        <div class="me-sec">账户与资产</div>
+        <div class="me-section-cover"><MeGlyph name="wallet" /><div><p>{{ displayName }}</p><h3>账户与资产</h3></div></div>
         <button type="button" class="me-row-card" @click="emit('phone')">
           <div class="me-rc-ic">¥</div>
           <div class="me-rc-main">
@@ -271,6 +362,7 @@ function courseTravelBlocked(locationId: string) {
 
       <!-- 关系 -->
       <template v-else-if="tab === 'rel'">
+        <div class="me-section-cover"><MeGlyph name="people" /><div><p>{{ displayName }}</p><h3>人物与关系</h3></div></div>
         <button type="button" class="me-row-card" data-relations-entry @click="emit('relations')">
           <div class="me-rc-ic" style="color:#e3907f">⟡</div>
           <div class="me-rc-main">
@@ -326,7 +418,7 @@ function courseTravelBlocked(locationId: string) {
         />
 
         <template v-else>
-          <div class="me-sec">今日日程 · {{ calendarLabel }}</div>
+          <div class="me-section-cover"><MeGlyph name="book" /><div><p>{{ calendarLabel }}</p><h3>今日日程</h3></div></div>
           <AcademicTimetable
             v-if="model.state.academics"
             :major-id="model.state.academics.majorId"
