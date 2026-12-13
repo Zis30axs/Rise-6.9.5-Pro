@@ -783,7 +783,7 @@ const visibleChips = computed(() => {
               <small>{{ region === 'world' ? '世界图集' : '地点导航' }}</small>
               <h3>{{ region === 'world' ? '选择一座城市' : '探索' + sheet.name }}</h3>
               <p v-if="previewOnly" class="fm-desc" data-atlas-preview>地图预览 · 从{{ routeOrigin?.pin.name }}出发，选择终点。</p>
-              <p v-else-if="regional" class="fm-desc">{{ region === 'california' ? '全州公路图 · 旧金山湾区' : sheet.subtitle }}</p>
+              <p v-else-if="sheet.subtitle" class="fm-desc">{{ sheet.subtitle }}</p>
               <p v-else class="fm-desc">点选地图上的彩色地标，或在上方搜索框查找地点与路线。</p>
               <button v-if="previewOnly" type="button" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
             </div>

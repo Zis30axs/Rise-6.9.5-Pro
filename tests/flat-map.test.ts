@@ -82,3 +82,12 @@ it('opens every region, previews blocked trips and exhibits, and locates the sam
  expect(dispatch).not.toHaveBeenCalled();expect(JSON.stringify(m.state)).toBe(snapshot);expect(gl).not.toHaveBeenCalled();expect(raf).not.toHaveBeenCalled();
  }finally{app.unmount();gl.mockRestore();raf.mockRestore()}
 });
+
+it('uses the approved in-world city titles',()=>{
+ expect(sheets.tokyo.subtitle).toBe('东京 · 霓虹与青春之城');
+ expect(sheets.beijing.subtitle).toBe('北京 · 千年古都');
+ expect(sheets.california.subtitle).toBe('加利福尼亚 · 黄金之州');
+ expect(sheets.london.subtitle).toBe('伦敦 · 帝国余晖');
+ expect(sheets.moscow.subtitle).toBe('莫斯科 · 世界红色之心');
+ expect(sheets.paris.subtitle).toBe('巴黎 · 光之城');
+});
