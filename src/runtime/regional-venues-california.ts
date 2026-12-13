@@ -9,6 +9,11 @@ export const californiaVenueHours: readonly RegionalVenueHours[] = [
     description: '从火车站走到河边，脚下的路就变成了木板。铁路博物馆在街口，沿着河岸往南走是塔桥。',
   },
   {
+    locationId: 'california-fresno', label: '换乘站旁的汉堡王', outdoor: false,
+    hoursLabel: '汉堡王 10:00–22:00', opens: 10 * 60, closes: 22 * 60,
+    description: '出站过个路口就有家汉堡王。靠窗的座位看得见长途车进站。',
+  },
+  {
     locationId: 'california-yosemite', label: '优胜美地山谷', outdoor: true,
     hoursLabel: '山谷健行 07:00–18:00', opens: 7 * 60, closes: 18 * 60,
     description: '六号站的两侧各有一条环线。库克草甸那边一路平坦，往下瀑布去的路上有一小段坡。',
@@ -37,6 +42,12 @@ export const californiaServices: readonly LocationService[] = [
     description: '沿木板路走到码头，在岸边找个地方歇脚，看看停在塔桥旁的老式明轮船。',
     completionDescription: '船尾那只大轮子一动不动。船身映在河里，倒是一直在晃。',
     minutes: 20, price: 0, effects: regionalEffects({ energy: 4, stress: -6 }),
+  },
+  {
+    id: 'fresno-burger-king-whopper', locationIds: ['california-fresno'], label: '吃汉堡王皇堡套餐',
+    description: '点一个火烤皇堡，配薯条和一小杯可乐。趁下一班车还没到，在窗边坐下吃。',
+    completionDescription: '把薯条盒倒过来，最后两根掉在了托盘纸上。窗外，有一辆长途车慢慢开过路口。',
+    minutes: 20, price: 1650, effects: regionalEffects({ energy: 18, morale: 4, satiety: 50, foodEnergy: 780 }),
   },
   {
     id: 'yosemite-cooks-meadow', locationIds: ['california-yosemite'], label: '走库克草甸环线',
