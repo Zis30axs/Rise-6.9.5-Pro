@@ -15,10 +15,10 @@ function rareTokyo() {
   return parseState(state);
 }
 
-describe('extremely rare mysterious visitor and its local gift', () => {
-  it('has a stable one-in-20000 roll, without rerolling on refresh or opening panels', () => {
+describe('rare mysterious visitor and its local gift', () => {
+  it('has a stable one-in-1000 roll, without rerolling on refresh or opening panels', () => {
     const rare = rareTokyo();
-    expect(MYSTERY_VISITOR_ONE_IN).toBe(20_000);
+    expect(MYSTERY_VISITOR_ONE_IN).toBe(1_000);
     expect(MYSTERY_VISITOR_ID).toBe('rare-mysterious-visitor');
     expect(mysteryVisitorPresent(rare)).toBe(true);
     expect(mysteryVisitorPresent(parseState(JSON.parse(JSON.stringify(rare))))).toBe(true);

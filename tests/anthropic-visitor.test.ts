@@ -25,7 +25,7 @@ describe('second mystery visitor and the fictional Anthropic center', () => {
     const state = rareSecondVisitor();
     expect(SECOND_MYSTERY_VISITOR_ID).not.toBe('rare-mysterious-visitor');
     expect(SECOND_MYSTERY_VISITOR_NAME).toBe('达里奥·阿莫迪');
-    expect(MYSTERY_VISITOR_ONE_IN).toBe(20_000);
+    expect(MYSTERY_VISITOR_ONE_IN).toBe(1_000);
     expect(secondMysteryVisitorPresent(state)).toBe(true);
     expect(secondMysteryVisitorPresent(parseState(JSON.parse(JSON.stringify(state))))).toBe(true);
     expect(secondMysteryVisitorPresent({ ...state, clock: { ...state.clock, hour: 23 } })).toBe(true);

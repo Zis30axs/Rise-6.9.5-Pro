@@ -14,7 +14,7 @@ export const LAST_DECISION_ITEM_ID = 'last-decision-collector-ticket';
 export const FULL_RESET_ITEM_ID = 'full-reset-collector-ticket';
 export const PRO500_ITEM_ID = 'pro500-collector-ticket';
 export const MYSTERY_GIFT_RESET_COUNT = 10;
-export const MYSTERY_VISITOR_ONE_IN = 20_000;
+export const MYSTERY_VISITOR_ONE_IN = 1_000;
 
 const inertEffects = Object.freeze({ energy: 0, satiety: 0, stress: 0, health: 0, morale: 0 });
 export const mysteryVisitorItems: readonly StoreItem[] = Object.freeze([
