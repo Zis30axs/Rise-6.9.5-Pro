@@ -91,3 +91,11 @@ it('uses the approved in-world city titles',()=>{
  expect(sheets.moscow.subtitle).toBe('莫斯科 · 世界红色之心');
  expect(sheets.paris.subtitle).toBe('巴黎 · 光之城');
 });
+
+it('keeps Tokyo map descriptions in-world',()=>{
+ for(const id of ['study-room','classroom','dorm-room','circle']) {
+  const desc=sheets.tokyo.pins.find(p=>p.id===id)?.desc;
+  expect(desc).toBeTruthy();
+  expect(desc).not.toMatch(/示例室内|尚未设定|未安排|没有把室外行人|这座城市为这家店安排的/);
+ }
+});
