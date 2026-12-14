@@ -278,7 +278,7 @@ const fortuneObject = ref<'ticket' | 'sign'>('ticket');
 const atKiosk = computed(() => atFortuneKiosk(props.model.state));
 watch(atKiosk, at => { if (!at && activeWindow.value === 'fortune') closeWindow(false); });
 function openFortuneObject(mode: 'ticket' | 'sign') {
-  if (!atKiosk.value || props.model.busy || activeWindow.value) return;
+  if (!atKiosk.value || props.model.busy || props.model.switchingProtagonist || props.model.interaction || activeWindow.value) return;
   fortuneObject.value = mode;
   openWindow('fortune');
   nextTick(() => shell.value?.querySelector<HTMLElement>('[data-window="fortune"] h1')?.focus({ preventScroll: true }));
@@ -757,7 +757,7 @@ const civilShortDateLabel = computed(() => {
   const day = props.model.state.clock.day;
   return `${formatGameDate(day)} ${gameCalendar(day).weekdayLabel}`;
 });
-const hasHereActions = computed(() =>
+const hasHereActions = computed(() => atKiosk.value ||
   Boolean(
     (props.model.state.locationId === 'court-hearing' && props.model.state.courtroom?.active) ||
     nearbyPeople.value.length ||
@@ -911,7 +911,10 @@ function closeWindow(restoreFocus = true) {
   releasePhone(); activeWindow.value = null; phoneExpanded.value = false; notebookExpanded.value = false; meNotebookDocked.value = false; drag = undefined;
   if (restoreFocus && previous) nextTick(() => {
     const selector = previous === 'fortune' ? '[data-fortune-object="' + fortuneObject.value + '"]' : previous === 'stationery' ? '[data-stationery-entry]' : previous === 'store' ? '[data-store-entry]' : previous === 'counter' ? '[data-counter-entry]' : `[data-nav-item="${previous === 'phone' ? 'phone' : previous === 'map' ? 'map' : previous === 'route' ? 'route' : previous === 'me' ? 'me' : 'story'}"]`;
-    shell.value?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    const target = shell.value?.querySelector<HTMLElement>(selector);
+    if (previous === 'fortune' && target && getComputedStyle(target).visibility === 'hidden')
+      shell.value?.querySelector<HTMLElement>('[data-fortune-access="' + fortuneObject.value + '"]')?.focus({ preventScroll: true });
+    else target?.focus({ preventScroll: true });
   });
 }
 function openStore() {
@@ -1666,9 +1669,9 @@ onBeforeUnmount(() => {
         @close="closeWeek" @retry="openWeek" @apply="applyWeek" />
     </div>
     <div :inert="sceneBlocked || weekOpen" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
-      <NovelBackdrop v-if="!parcelOpening" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
+      <NovelBackdrop v-if="!parcelOpening && !atKiosk" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
       <FortuneKioskScene v-if="atKiosk && !parcelOpening" :hour="model.state.clock.hour" :open="fortuneKioskOpen(model.state.clock)"
-        :blocked="!!activeWindow || menuOpen || model.busy" @object="openFortuneObject" />
+        :blocked="!!activeWindow || menuOpen || model.busy || !!model.switchingProtagonist" @object="openFortuneObject" />
       <NovelInvitationPortraits v-if="!parcelOpening && live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
         :pair="visibleInvitationStage.pair" :focus="visibleInvitationStage.focus"
@@ -1920,6 +1923,10 @@ onBeforeUnmount(() => {
         <div v-if="!soyoScene && hasHereActions" class="here-strip" data-here-strip aria-label="此处互动与相邻去处">
           <span class="here-l">此处</span>
           <div class="here-chips">
+            <span v-if="atKiosk && !parcelOpening" class="fortune-reading-actions" aria-label="福运亭柜台">
+              <button type="button" class="hchip hchip-gold" data-fortune-access="ticket" :disabled="model.busy" @click="openFortuneObject('ticket')">刮刮乐</button>
+              <button type="button" class="hchip hchip-gold" data-fortune-access="sign" :disabled="model.busy" @click="openFortuneObject('sign')">签筒</button>
+            </span>
             <button v-if="hereHotel" type="button" class="hchip hchip-shop" :data-hotel-entry="hereHotel.hotel.id"
               :title="hereHotel.hotel.name + hereHotel.walk" :disabled="model.busy || !!model.interaction" @click="openHotel">{{ hereHotel.label }}<small>{{ hereHotel.detail }}</small></button>
             <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
