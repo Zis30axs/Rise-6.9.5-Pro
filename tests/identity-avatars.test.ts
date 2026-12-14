@@ -8,6 +8,7 @@ import { resolveUikaExpressionPortrait } from '../src/frontend/uika-art';
 import { resolveUmiriExpressionPortrait } from '../src/frontend/umiri-art';
 import { resolveNyamuExpressionPortrait } from '../src/frontend/nyamu-art';
 import { createInitialState } from '../src/runtime/model';
+import { FRESHMAN_REGISTRATION_DAY } from '../src/runtime/game-calendar';
 import type { ShellActions, ShellModel } from '../src/frontend/types';
 
 const people = [
@@ -73,6 +74,51 @@ describe('identity and map avatar routing', () => {
     expect(photo.getAttribute('data-map-avatar-kind')).toBe('sprite');
     const fallback = resolveMapCharacterAvatar({ personId: id, protagonistId: id, name: id }, true);
     expect(photo.querySelector('img')!.getAttribute('src') === fallback?.src).toBe(true);
+  });
+
+  it('keeps the cat insert off the official face and gates the visible side', async () => {
+    const state = createInitialState();
+    state.clock.day = FRESHMAN_REGISTRATION_DAY + 1;
+    const root = mount(createApp(IdentityCardPanel, {
+      model: { state } as ShellModel,
+      actions: { dispatch() {} } as unknown as ShellActions,
+      initialPersonId: 'soyo',
+    }));
+    const flip = root.querySelector<HTMLButtonElement>('.idcard-flip-btn')!;
+    const front = root.querySelector<HTMLElement>('.jp-card-front')!;
+    const back = root.querySelector<HTMLElement>('.jp-card-back')!;
+    expect(front.textContent).toContain('长崎素世');
+    expect(front.querySelector('.cred-photo .idcard-avatar')).not.toBeNull();
+    expect(front.textContent).not.toContain('样证');
+    expect(front.querySelector('[aria-label*="橘白猫"]')).toBeNull();
+    expect(back.hasAttribute('inert')).toBe(true);
+    flip.click();
+    await nextTick();
+    expect(front.getAttribute('aria-hidden')).toBe('true');
+    expect(back.hasAttribute('inert')).toBe(false);
+    expect(back.textContent).toContain('图书馆');
+    const pocket = back.querySelector<HTMLButtonElement>('.cred-stu-pocket-button')!;
+    expect(pocket.getAttribute('aria-expanded')).toBe('false');
+    pocket.click();
+    await nextTick();
+    expect(back.querySelector('[aria-label*="橘白猫"]')).not.toBeNull();
+    flip.click();
+    await nextTick();
+    expect(back.hasAttribute('inert')).toBe(true);
+    expect(back.querySelector('[aria-label*="橘白猫"]')).toBeNull();
+  });
+
+  it('does not display an issued number or campus pass on the registration day', () => {
+    const state = createInitialState();
+    state.clock.day = FRESHMAN_REGISTRATION_DAY;
+    const root = mount(createApp(IdentityCardPanel, {
+      model: { state } as ShellModel,
+      actions: { dispatch() {} } as unknown as ShellActions,
+      initialPersonId: 'soyo',
+    }));
+    expect(root.querySelector('[data-student-card]')!.textContent).toContain('报到后发放');
+    expect(root.querySelector('[data-student-card] .cred-barcode')).toBeNull();
+    expect(root.querySelector('[data-student-card-back] .cred-chip-list')).toBeNull();
   });
 
   it('renders three distinct correct portraits in the real relationship mesh', async () => {

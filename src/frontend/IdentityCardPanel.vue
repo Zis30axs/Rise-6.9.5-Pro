@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import IdentityRosterPicker from './IdentityRosterPicker.vue';
 import mutsumiStageAsideUrl from '../../assets/downtown-art/characters/mutsumi/uniform/neutral-aside.webp';
@@ -45,6 +45,8 @@ const selectedCardId = ref<string>(props.initialPersonId || activeProtagonist.va
 const cardMode = ref<IdentityCardMode>('student');
 const photoPose = ref<IdentityPhotoPose>('standard');
 const passIndex = ref<number>(0);
+const studentInsertOpen = ref(false);
+const studentInsertId = useId() + '-student-insert';
 
 // ============================================================================
 // 3D 卡片（ISO/IEC 7810 ID-1 比例）
@@ -60,6 +62,9 @@ let dragStartX = 0;
 let dragStartY = 0;
 let dragStartRotX = 0;
 let dragStartRotY = 0;
+let studentGesture = false;
+let studentDrag = false;
+let dragBeginSide: IdentityCardSide = 'front';
 
 const cardSide = computed<IdentityCardSide>(() => {
   const normY = (((rotY.value % 360) + 540) % 360) - 180;
@@ -83,6 +88,7 @@ const hologramGlareStyle = computed(() => {
 });
 
 function adjustCard3DView(preset: 'front' | 'angled' | 'back') {
+  if (preset !== 'back') studentInsertOpen.value = false;
   if (preset === 'front') {
     rotX.value = 0;
     rotY.value = 0;
@@ -98,6 +104,7 @@ function adjustCard3DView(preset: 'front' | 'angled' | 'back') {
 }
 
 function toggleFlip() {
+  if (cardMode.value === 'student' && student.value.status === 'none') return;
   if (cardSide.value === 'front') {
     adjustCard3DView('back');
   } else {
@@ -114,19 +121,41 @@ function onCardPointerDown(event: PointerEvent) {
   const target = event.target as HTMLElement | null;
   if (target?.closest('button')) return;
   const el = event.currentTarget as HTMLElement;
+  if (dragPointerId !== null) return;
+  studentGesture = cardMode.value === 'student';
+  if (studentGesture && (student.value.status === 'none' || !target?.closest('.mode-student'))) return;
+  studentDrag = false;
+  dragBeginSide = cardSide.value;
   dragPointerId = event.pointerId;
   dragStartX = event.clientX;
   dragStartY = event.clientY;
   dragStartRotX = rotX.value;
   dragStartRotY = rotY.value;
-  isDragging3D.value = true;
-  el.setPointerCapture(event.pointerId);
+  // Student IDs wait for a horizontal gesture so vertical swipes still scroll the panel.
+  if (!studentGesture) {
+    isDragging3D.value = true;
+    el.setPointerCapture(event.pointerId);
+  }
 }
 
 function onCardPointerMove(event: PointerEvent) {
-  if (!isDragging3D.value || event.pointerId !== dragPointerId) return;
+  if (event.pointerId !== dragPointerId) return;
   const dx = event.clientX - dragStartX;
   const dy = event.clientY - dragStartY;
+  if (studentGesture) {
+    if (!studentDrag) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
+      studentDrag = true;
+      isDragging3D.value = true;
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    }
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      const delta = Math.min(74, Math.abs(dx) * 0.78);
+      rotY.value = dragBeginSide === 'front' ? delta : 180 - delta;
+    }
+    return;
+  }
+  if (!isDragging3D.value) return;
   rotY.value = dragStartRotY + dx * 0.55;
   rotX.value = Math.max(-42, Math.min(42, dragStartRotX - dy * 0.42));
 }
@@ -135,6 +164,19 @@ function onCardPointerUp(event: PointerEvent) {
   if (event.pointerId !== dragPointerId) return;
   isDragging3D.value = false;
   dragPointerId = null;
+  if (!studentGesture) return;
+  studentGesture = false;
+  const dx = Math.abs(event.clientX - dragStartX), dy = Math.abs(event.clientY - dragStartY);
+  const flip = event.type === 'pointerup' && (studentDrag ? dx >= 36 : dx <= 8 && dy <= 8);
+  if (!flip && !studentDrag) return;
+  const next = flip ? (dragBeginSide === 'front' ? 'back' : 'front') : dragBeginSide;
+  rotX.value = 0;
+  rotY.value = next === 'back' ? 180 : 0;
+  if (next === 'front') studentInsertOpen.value = false;
+}
+
+function onCardPointerLeave(event: PointerEvent) {
+  if (studentGesture && !studentDrag) onCardPointerUp(event);
 }
 
 function onCardWheel(event: WheelEvent) {
@@ -165,6 +207,9 @@ watch(activeCard, () => {
   photoPose.value = 'standard';
   passIndex.value = 0;
 });
+watch(() => activeCard.value.id, () => {
+  if (cardMode.value === 'student') adjustCard3DView('front');
+});
 
 function selectCard(cardId: string) {
   selectedCardId.value = cardId;
@@ -187,7 +232,7 @@ const mutsumiExpressionSpriteUrl = computed<string>(() => {
 // ---------------------------------------------------------------------------
 const student = computed(() => studentCredential(activeCard.value, props.model.state, activeProtagonist.value));
 const studentBars = computed(() => {
-  const bars = barcodeBars(student.value.studentNo ?? activeCard.value.personId);
+  const bars = student.value.studentNo ? barcodeBars(student.value.studentNo) : [];
   let x = 0;
   return bars.map((w, i) => {
     const rect = { x, w, on: i % 2 === 0 };
@@ -264,6 +309,7 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
           type="button"
           class="idcard-flip-btn"
           :aria-pressed="cardSide === 'back'"
+          :disabled="cardMode === 'student' && student.status === 'none'"
           @click="toggleFlip"
         >
           {{ cardSide === 'front' ? '看背面' : '看正面' }}
@@ -288,12 +334,14 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
 
     <div
       class="idcard-3d-viewport"
-      :class="{ 'is-dragging': isDragging3D }"
+      :class="{ 'is-dragging': isDragging3D, 'is-student-stage': cardMode === 'student' }"
       data-idcard-3d-stage
       @pointerdown="onCardPointerDown"
       @pointermove="onCardPointerMove"
       @pointerup="onCardPointerUp"
       @pointercancel="onCardPointerUp"
+      @lostpointercapture="onCardPointerUp"
+      @pointerleave="onCardPointerLeave"
       @wheel="onCardWheel"
     >
       <div class="idcard-3d-toolbar" aria-label="证件视角">
@@ -303,9 +351,9 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
           <button type="button" class="idcard-3d-ctrl-btn" :class="{ active: photoPose === 'smile' }" @click.stop="photoPose = 'smile'">浅笑</button>
           <button type="button" class="idcard-3d-ctrl-btn" :class="{ active: photoPose === 'shy' }" @click.stop="photoPose = 'shy'">微赧</button>
         </div>
-        <span v-else class="idcard-3d-hint">拖动卡片可以翻看</span>
+        <span v-else-if="cardMode !== 'student' || student.status !== 'none'" class="idcard-3d-hint">{{ cardMode === 'student' ? '点按证件翻面' : '拖动卡片可以翻看' }}</span>
 
-        <div class="idcard-3d-controls">
+        <div v-if="cardMode !== 'student' || student.status !== 'none'" class="idcard-3d-controls">
           <button type="button" class="idcard-3d-ctrl-btn" title="正面平视" @click.stop="adjustCard3DView('front')">平视</button>
           <button type="button" class="idcard-3d-ctrl-btn" title="斜着看" @click.stop="adjustCard3DView('angled')">斜看</button>
           <button type="button" class="idcard-3d-ctrl-btn icon-only" aria-label="缩小证件" title="缩小" @click.stop="adjustCardZoom(-0.08)">−</button>
@@ -329,7 +377,7 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
       <div class="idcard-3d-scene">
         <article
           class="jp-mynumber-rig"
-          :class="[`mode-${cardMode}`, { 'is-dragging': isDragging3D }]"
+          :class="[`mode-${cardMode}`, { 'is-dragging': isDragging3D, 'is-empty': cardMode === 'student' && student.status === 'none' }]"
           :style="[card3DTransformStyle, hologramGlareStyle]"
           :data-cred-mode="cardMode"
         >
@@ -342,13 +390,16 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
           ></div>
 
           <!-- ======================= 正面 ======================= -->
-          <div class="jp-card-face jp-card-front">
+          <div class="jp-card-face jp-card-front"
+               :aria-hidden="cardMode === 'student' && cardSide === 'back' ? true : undefined"
+               :inert="cardMode === 'student' && cardSide === 'back' ? true : undefined">
             <div v-if="cardMode === 'civil'" class="jp-guilloche-pattern" aria-hidden="true"></div>
             <div class="jp-3d-glare" aria-hidden="true"></div>
 
             <!-- 学生证 -->
             <div v-if="cardMode === 'student'" class="cred-face cred-student" :class="`is-${student.status}`" data-student-card>
               <template v-if="student.status !== 'none'">
+                <span class="cred-stu-sleeve-slot" aria-hidden="true"></span>
                 <div class="cred-stu-band">
                   <svg class="cred-crest" viewBox="0 0 40 40" aria-hidden="true">
                     <circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-width="1.4" />
@@ -363,6 +414,10 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
                   <span class="cred-stu-kind">学生证</span>
                 </div>
                 <div class="cred-stu-body">
+                  <svg class="cred-stu-campus" viewBox="0 0 500 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+                    <path d="M0 128h500M20 125V89l48-28h63l32 28v36m-55 0V96m-77 7h121m-24-35h44m-5 57V59l39-17h103l23 17v66M180 83h148m-116 42V90h19v35m29 0V90h19v35m60 0V92l37-26h70l33 25v33m-126-24h110m-25 0v25m-39-25v25M227 42V26l33-21 32 21v16m-41-5v-8h18v8"
+                          fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  </svg>
                   <div class="cred-photo">
                     <svg v-if="isMutsumiCard && photoPose !== 'standard'" class="jp-portrait-svg" viewBox="0 0 256 256" preserveAspectRatio="xMidYMin slice" role="img" :aria-label="`${activeCard.name}证件照`">
                       <image :href="mutsumiExpressionSpriteUrl" x="-200.53" y="-6.68" width="668.44" height="1170.07" />
@@ -372,7 +427,7 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
                   <dl class="cred-stu-fields">
                     <div class="cred-stu-name">
                       <dt>姓名</dt>
-                      <dd><strong>{{ student.holderName }}</strong><small>{{ student.nativeName }}</small></dd>
+                      <dd><strong>{{ student.holderName }}</strong><small v-if="student.nativeName && student.nativeName !== student.holderName">{{ student.nativeName }}</small></dd>
                     </div>
                     <div>
                       <dt>学部</dt>
@@ -389,13 +444,13 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
                   </dl>
                 </div>
                 <div class="cred-stu-foot">
-                  <svg class="cred-barcode" :viewBox="`0 0 ${studentBarsWidth} 10`" preserveAspectRatio="none" aria-hidden="true">
+                  <svg v-if="student.studentNo" class="cred-barcode" :viewBox="`0 0 ${studentBarsWidth} 10`" preserveAspectRatio="none" aria-hidden="true">
                     <rect v-for="(bar, idx) in studentBars" :key="idx" :x="bar.x" y="0" :width="bar.w" height="10" />
                   </svg>
-                  <span class="cred-stu-valid mono">有效期至 {{ student.validUntil }}</span>
+                  <span v-if="student.status === 'enrolled'" class="cred-stu-valid mono">有效期至 {{ student.validUntil }}</span>
+                  <span v-else class="cred-stu-valid">报到后启用</span>
                   <span class="cred-stu-status">{{ student.statusLabel }}</span>
                 </div>
-                <span v-if="student.status !== 'enrolled'" class="cred-stu-void" aria-hidden="true">未启用</span>
               </template>
               <div v-else class="cred-empty">
                 <strong>没有星见丘大学的学生证</strong>
@@ -526,30 +581,52 @@ const modeTitle = computed(() => (cardMode.value === 'student' ? '学生证' : c
           </div>
 
           <!-- ======================= 背面 ======================= -->
-          <div class="jp-card-face jp-card-back">
+          <div class="jp-card-face jp-card-back"
+               :aria-hidden="cardMode === 'student' && cardSide === 'front' ? true : undefined"
+               :inert="cardMode === 'student' && cardSide === 'front' ? true : undefined">
             <div v-if="cardMode === 'civil'" class="jp-back-pattern" aria-hidden="true"></div>
             <div class="jp-3d-glare" aria-hidden="true"></div>
 
-            <div v-if="cardMode === 'student'" class="cred-face cred-stu-back">
-              <span class="cred-mag-strip" aria-hidden="true"></span>
-              <div class="cred-stu-back-body">
-                <section>
-                  <h6>校内通行</h6>
-                  <ul class="cred-chip-list">
-                    <li v-for="place in student.access" :key="place">{{ place }}</li>
-                  </ul>
-                </section>
-                <section>
-                  <h6>持证须知</h6>
-                  <p>{{ student.statusNote }}</p>
-                  <p>本证限本人使用，遗失请到学生课挂失补办。</p>
-                </section>
-              </div>
-              <div class="cred-stu-back-foot">
-                <span>星见丘大学 学生课</span>
-                <span class="mono">发证 {{ student.status === 'enrolled' ? student.issueDate : '报到时' }}</span>
-                <span v-if="student.formerSchool">{{ student.formerSchool }}</span>
-              </div>
+            <div v-if="cardMode === 'student'" class="cred-face cred-stu-back" data-student-card-back>
+              <template v-if="student.status !== 'none'">
+                <span class="cred-stu-sleeve-slot" aria-hidden="true"></span>
+                <div class="cred-stu-back-band">
+                  <strong>星见丘大学</strong><span>持证须知</span>
+                </div>
+                <div class="cred-stu-back-body">
+                  <div class="cred-stu-back-notes">
+                    <p>{{ student.statusNote }}</p>
+                    <template v-if="student.status === 'enrolled'">
+                      <h6>校内通行</h6>
+                      <ul class="cred-chip-list">
+                        <li v-for="place in student.access" :key="place">{{ place }}</li>
+                      </ul>
+                    </template>
+                  </div>
+                  <div class="cred-stu-pocket" :class="{ 'is-open': studentInsertOpen }">
+                    <div :id="studentInsertId" class="cred-stu-insert" :aria-hidden="!studentInsertOpen">
+                      <svg v-if="studentInsertOpen" viewBox="0 0 100 82" role="img" aria-label="一张橘白猫的插画小照">
+                        <path fill="#c7d9db" d="M0 0h100v82H0z"/>
+                        <circle cx="68" cy="23" r="17" fill="#f8e8bb"/>
+                        <path d="M0 69q25-17 53-6t47-3v22H0Z" fill="#9cbaac"/>
+                        <path d="M28 38q-4-16 1-22 11 4 17 13 6-1 11 0 8-9 17-12 4 7 1 21 5 8 2 18-4 14-26 15-25-2-28-16-2-8 5-17Z" fill="#ce946a" stroke="#875a45" stroke-width="1.5"/>
+                        <path d="m30 24 11 8-11 5Zm42 0-11 8 11 5Z" fill="#dfa596"/>
+                        <path d="M24 52q16 1 27-11 10 12 26 11-2 17-26 19-24-1-27-19Z" fill="#f8e8c8"/>
+                        <path d="M33 46q4 5 9 0m17 0q4 5 9 0m-22 8 5 2 4-2m-4 2v4m0 0q-4 4-8 0m8 0q4 4 8 0m6 0 12 4m-13-8 14 1m-41 3-13 4m14-8-14 1" stroke="#654c43" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+                        <path d="M45 30l3 9m5-9-1 10m7-9-4 8" fill="none" stroke="#a37056" stroke-width="1.5" stroke-linecap="round"/>
+                      </svg>
+                      <span v-else aria-hidden="true">✦</span>
+                    </div>
+                    <button type="button" class="cred-stu-pocket-button" :aria-expanded="studentInsertOpen" :aria-controls="studentInsertId" @click.stop="studentInsertOpen = !studentInsertOpen">
+                      {{ studentInsertOpen ? '收起小照' : '翻开夹页' }}
+                    </button>
+                  </div>
+                </div>
+                <div class="cred-stu-back-foot">
+                  <span>星见丘大学 学生课</span>
+                  <span class="mono">{{ student.status === 'enrolled' ? '发证 ' + student.issueDate : '报到时发证' }}</span>
+                </div>
+              </template>
             </div>
 
             <div v-else-if="cardMode === 'pass'" class="cred-face cred-pass-back">
