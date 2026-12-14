@@ -13,3 +13,16 @@
 .uc-shell .place-action-options>button.place-action-shop{border-color:#e9cf98;background:linear-gradient(180deg,#f1d9a6,#dcbb7a);color:#1f1a10;font-weight:650}
 .uc-shell .place-action-options>button.place-action-shop small{color:#5a4520;font-weight:500}
 .uc-shell .place-action-options>button.place-action-shop:hover:not(:disabled){background:#f4ddb0}
+
+/* Keep the animation beside the summary in the capped reading receipt. */
+.uc-shell .reading-layer .room-activity-receipt:has(.dessert-effect) {
+  position: relative;
+  min-height: 64px;
+  padding-inline-end: 84px;
+}
+.uc-shell .reading-layer .room-activity-receipt .dessert-effect {
+  position: absolute;
+  inset: 4px 25px auto auto;
+  width: 54px;
+  margin: 0;
+}

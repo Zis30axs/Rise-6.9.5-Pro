@@ -1,4 +1,5 @@
 import { formatGameNumber } from './format-game-number';
+import type { DessertEffect } from './dessert-effect';
 
 /**
  * 活动完成提示的统一格式：
@@ -8,7 +9,7 @@ import { formatGameNumber } from './format-game-number';
  */
 export type ReceiptTone = 'good' | 'bad' | 'neutral';
 export interface ReceiptChip { label: string; text: string; tone: ReceiptTone }
-export interface ActivityReceipt { title: string; chips: ReceiptChip[]; details: string[]; illustration?: string }
+export interface ActivityReceipt { title: string; chips: ReceiptChip[]; details: string[]; illustration?: string; dessertEffect?: DessertEffect }
 /** 纯文字提示（如“已放入背包”）保持字符串，渲染时原样显示。 */
 export type ReceiptContent = string | ActivityReceipt;
 

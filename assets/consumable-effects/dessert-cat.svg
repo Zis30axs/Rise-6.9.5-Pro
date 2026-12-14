@@ -1,0 +1,284 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="pa-title pa-desc" stroke-linejoin="round" stroke-linecap="round">
+<title id="pa-title">猫咪抹茶芭菲</title>
+<desc id="pa-desc">一把星星金匙轻轻探进杯中，舀起点缀红豆的抹茶冰淇淋，在空中停一会儿，又放回原处。猫咪饼干眨眨眼。</desc>
+<style>
+/* One spoonful, one trajectory. The spoon slides under it only while at rest. */
+.pa-x,.pa-y,.pa-angle,.pa-dock,.pa-sweet,.pa-glint,.pa-wink,.pa-eye,.pa-twinkle,.pa-star2,.pa-star3,.pa-shade {
+ animation-duration:5.2s; animation-timing-function:ease-in-out; animation-iteration-count:infinite;
+ transform-origin:0 0;
+}
+.pa-x{animation-name:pa-x}
+.pa-y{animation-name:pa-y}
+.pa-angle{animation-name:pa-angle}
+.pa-dock{animation-name:pa-dock}
+.pa-sweet{animation-name:pa-sweet}
+.pa-eye{animation-name:pa-eye}
+.pa-wink{animation-name:pa-wink}
+.pa-glint{animation-name:pa-glint}
+.pa-shade{animation-name:pa-shade}
+.pa-twinkle{animation-name:pa-star}
+.pa-star2{animation-name:pa-star;animation-delay:-.29s}
+.pa-star3{animation-name:pa-star;animation-delay:.36s}
+@keyframes pa-x{
+ 0%,24%,74%,100%{transform:translateX(276px)}
+ 31%{transform:translateX(268px)}
+ 47%{transform:translateX(312px)}
+ 56%{transform:translateX(315px)}
+}
+@keyframes pa-y{
+ 0%,23%,80%,100%{transform:translateY(221px)}
+ 26%{transform:translateY(224px);animation-timing-function:cubic-bezier(.39,0,.19,1)}
+ 46%{transform:translateY(104px)}
+ 56%{transform:translateY(109px);animation-timing-function:cubic-bezier(.54,0,.49,1)}
+ 74%{transform:translateY(223px)}
+ 77.5%{transform:translateY(220px)}
+}
+@keyframes pa-angle{
+ 0%,23%,76%,100%{transform:rotate(-4deg)}
+ 34%{transform:rotate(3deg)}
+ 47%{transform:rotate(-5deg)}
+ 56%{transform:rotate(-3deg)}
+ 68%{transform:rotate(1deg)}
+}
+@keyframes pa-dock{
+ 0%,100%{transform:translate(89px,-52px) rotate(-26deg)}
+ 4%{transform:translate(90px,-56px) rotate(-24deg);animation-timing-function:cubic-bezier(.42,0,.89,.8)}
+ 14%{transform:translate(54px,-19px) rotate(-21deg);animation-timing-function:cubic-bezier(.28,.42,.62,1)}
+ 24%,77%{transform:translate(0px,0px) rotate(0deg)}
+ 77%{animation-timing-function:cubic-bezier(.44,0,.71,.58)}
+ 86%{transform:translate(59px,-12px) rotate(-15deg);animation-timing-function:cubic-bezier(.27,.48,.61,1)}
+ 96%{transform:translate(89px,-52px) rotate(-26deg)}
+}
+@keyframes pa-sweet{
+ 0%,15%,33%,69%,83%,100%{transform:scale(1)}
+ 24.5%,74%{transform:scale(1.034,.935)}
+ 29%,78%{transform:scale(.986,1.029)}
+}
+@keyframes pa-star{
+ 0%,32%,63%,100%{transform:scale(.05) rotate(-25deg);opacity:0}
+ 44%{transform:scale(1) rotate(0deg);opacity:1}
+ 49%{transform:scale(.79) rotate(5deg);opacity:.93}
+ 53%{transform:scale(.9) rotate(8deg);opacity:1}
+ 62%{transform:scale(.05) rotate(30deg);opacity:0}
+}
+@keyframes pa-eye{0%,38%,56%,100%{transform:scaleY(1);opacity:1}40%,54%{transform:scaleY(.08);opacity:0}}
+@keyframes pa-wink{0%,39%,55%,100%{opacity:0}40%,54%{opacity:1}}
+@keyframes pa-shade{0%,27%,74%,100%{opacity:.53}39%,60%{opacity:.06}}
+@keyframes pa-glint{0%,7%,32%,64%,100%{transform:scale(.38);opacity:.35}18%,47%,82%{transform:scale(1);opacity:.96}}
+@media(prefers-reduced-motion:reduce){
+ .pa-x,.pa-y,.pa-angle,.pa-dock,.pa-sweet,.pa-glint,.pa-wink,.pa-eye,.pa-twinkle,.pa-star2,.pa-star3,.pa-shade{animation:none !important}
+}
+</style>
+<defs>
+ <linearGradient id="pa-glass" x2="1" y2=".25">
+  <stop stop-color="#fff9ec"/><stop offset=".14" stop-color="#cae0df"/><stop offset=".32" stop-color="#fcfffd"/><stop offset=".5" stop-color="#edfcf9"/><stop offset=".82" stop-color="#b2cbd7"/><stop offset="1" stop-color="#fff1de"/>
+ </linearGradient>
+ <linearGradient id="pa-honey" x1="0" y1="0" x2=".16" y2="1">
+  <stop stop-color="#fff4bb"/><stop offset=".4" stop-color="#ffcd79"/><stop offset=".61" stop-color="#ffeb9f"/><stop offset=".68" stop-color="#eeb068"/><stop offset="1" stop-color="#ab604c"/>
+ </linearGradient>
+ <linearGradient id="pa-brass" x2="1" y2=".17">
+  <stop stop-color="#b36c4e"/><stop offset=".12" stop-color="#edb66f"/><stop offset=".3" stop-color="#fff4ac"/><stop offset=".39" stop-color="#fffbe4"/><stop offset=".6" stop-color="#ffca75"/><stop offset=".8" stop-color="#cb784d"/><stop offset="1" stop-color="#ffefae"/>
+ </linearGradient>
+ <linearGradient id="pa-plate" x2=".24" y2="1">
+  <stop stop-color="#ba7555"/><stop offset=".46" stop-color="#e5a15f"/><stop offset=".51" stop-color="#ffd982"/><stop offset="1" stop-color="#fff9c4"/>
+ </linearGradient>
+ <linearGradient id="pa-crema" x1=".35" y1=".13" x2=".56" y2="1">
+  <stop stop-color="#fffef4"/><stop offset=".65" stop-color="#fff1ce"/><stop offset="1" stop-color="#eab285"/>
+ </linearGradient>
+ <linearGradient id="pa-matcha" x2=".25" y2="1">
+  <stop stop-color="#d3e67c"/><stop offset=".5" stop-color="#a6c957"/><stop offset="1" stop-color="#68933f"/>
+ </linearGradient>
+ <radialGradient id="pa-ice" cx=".28" cy=".16" r=".91">
+  <stop stop-color="#eff699"/><stop offset=".47" stop-color="#c2df6f"/><stop offset=".81" stop-color="#98bb4b"/><stop offset="1" stop-color="#668f3c"/>
+ </radialGradient>
+ <radialGradient id="pa-azuki" cx=".36" cy=".23" r=".87">
+  <stop stop-color="#ca655e"/><stop offset=".57" stop-color="#96394a"/><stop offset="1" stop-color="#612c46"/>
+ </radialGradient>
+ <radialGradient id="pa-white" cx=".25" cy=".2" r=".85">
+  <stop stop-color="#fffffe"/><stop offset=".6" stop-color="#fff8de"/><stop offset=".87" stop-color="#f5d8b4"/><stop offset="1" stop-color="#d4977a"/>
+ </radialGradient>
+ <radialGradient id="pa-jam" cx=".35" cy=".3" r=".8">
+  <stop stop-color="#fdb19b"/><stop offset=".62" stop-color="#ff6b66"/><stop offset="1" stop-color="#b9354d"/>
+ </radialGradient>
+ <linearGradient id="pa-biscuit" x1=".32" y1=".2" x2=".5" y2="1">
+  <stop stop-color="#fff0b1"/><stop offset=".63" stop-color="#ffd386"/><stop offset="1" stop-color="#e29958"/>
+ </linearGradient>
+ <linearGradient id="pa-sauce" x2=".9" y2=".27">
+  <stop stop-color="#659341"/><stop offset=".31" stop-color="#8fb23f"/><stop offset=".67" stop-color="#679142"/><stop offset="1" stop-color="#446a3f"/>
+ </linearGradient>
+ <linearGradient id="pa-pane">
+  <stop stop-color="#fdfff5" stop-opacity=".8"/><stop offset=".12" stop-color="#fff4d6" stop-opacity=".13"/><stop offset=".39" stop-color="#fff" stop-opacity=".02"/><stop offset=".77" stop-color="#6189a2" stop-opacity=".015"/><stop offset=".93" stop-color="#497a9c" stop-opacity=".23"/><stop offset="1" stop-color="#fffff6" stop-opacity=".78"/>
+ </linearGradient>
+ <radialGradient id="pa-shadow"><stop stop-color="#6d3b39" stop-opacity=".3"/><stop offset="1" stop-color="#a3644f" stop-opacity="0"/></radialGradient>
+ <path id="pa-star" d="M0-16C2-4 4-2 12 0C4 2 2 4 0 16C-2 4-4 2-12 0C-4-2-2-4 0-16Z" fill="#ffd56d" stroke="#d78e4c" stroke-width="1.6"/>
+ <path id="pa-flash" d="M0-12C1.6-3 3-1.5 10 0C3 1.5 1.6 3 0 12C-1.6 3-3 1.5-10 0C-3-1.5-1.6-3 0-12Z" fill="#fff"/>
+ <g id="pa-bean">
+  <path d="M-11-6C-5-12 4-11 10-6C15-2 13 7 6 9C-1 11-15 7-14 0Q-14-3-11-6Z" fill="url(#pa-azuki)" stroke="#612e3c" stroke-width="1.7"/>
+  <path d="M-10-3Q-7-7-2-7" fill="none" stroke="#ffb59b" stroke-width="2.4"/><circle cx="2" cy="-6" r="1.1" fill="#fff3cb"/>
+  <path d="M-5 5Q5 9 9 3" fill="none" stroke="#d06a59" stroke-width="1.2"/>
+ </g>
+ <g id="pa-mochi">
+  <circle r="22" fill="url(#pa-white)" stroke="#ab7157" stroke-width="2.4"/>
+  <path d="M-16-6A16 16 0 0 1-3-17" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M0 16Q10 16 15 7" fill="none" stroke="#fff9e2" stroke-width="2.3"/>
+ </g>
+ <g id="pa-leaf">
+  <path d="M0 0Q-25-10-24-24L-21-23Q-28-31-23-39L-21-37Q-24-48-18-55L-16-51Q-11-64 0-72Q14-58 14-48L17-51Q23-42 18-31L22-33Q24-22 16-16L18-15Q11-3 0 0Z" stroke="#3a7049" stroke-width="2.4" fill="#78bd5c"/>
+  <path d="M0 0Q-3-35 0-70Q14-58 14-48L17-51Q23-42 18-31L22-33Q24-22 16-16L18-15Q11-3 0 0" fill="#46985a"/>
+  <path d="M0 1Q-5-25-1-62M-2-18L-15-31M-2-33L-13-45M-2-23L11-38M-2-38L8-49" fill="none" stroke="#d0e775" stroke-width="2.4"/>
+ </g>
+ <path id="pa-cup" d="M91 245C100 287 117 347 161 387Q186 408 217 415Q237 420 257 415Q289 408 313 387C357 347 374 287 383 245Z"/>
+ <clipPath id="pa-inside"><use xlink:href="#pa-cup"/></clipPath>
+ <g id="pa-flake">
+  <path d="M-12-6Q-12-9-8-9L12-4Q16-2 11 2L2 10Q-1 12-5 7Z" fill="#ffc573" stroke="#b06a39" stroke-width="1.6"/>
+  <path d="M-8-6L7-2L-2 5Z" fill="#ffea9d"/>
+ </g>
+ <path id="pa-cat" d="M-48-12Q-51-28-47-48Q-45-56-37-53Q-22-46-14-38Q-3-41 12-38Q23-47 37-53Q44-55 46-47Q50-30 47-13C63 15 45 42 0 43C-48 43-64 16-48-12Z"/>
+</defs>
+<ellipse cx="239" cy="472" rx="139" ry="22" fill="url(#pa-shadow)"/>
+<!-- Cut-crystal foot -->
+<g stroke="#805a52" stroke-width="3">
+ <path d="M151 462C151 450 189 443 237 443S323 450 323 462V468C321 484 155 486 151 468Z" fill="url(#pa-glass)"/>
+ <ellipse cx="237" cy="461" rx="86" ry="17" fill="url(#pa-glass)" stroke-width="2.2"/>
+ <ellipse cx="237" cy="462" rx="72" ry="11" fill="#a7c0c5" opacity=".51" stroke="none"/>
+ <path d="M200 402Q221 414 221 428L219 439Q218 445 191 453C180 457 203 466 237 466S294 457 283 453Q256 445 255 439L253 428Q253 414 274 402Z" fill="url(#pa-glass)"/>
+ <path d="M248 413Q241 440 256 451L270 457Q256 463 231 463Q244 445 237 413Z" fill="#8eacc0" stroke="none"/>
+ <path d="M226 417Q230 436 223 445L203 455M168 460Q176 469 223 470M273 470L298 466" fill="none" stroke="white" stroke-width="5"/>
+ <ellipse cx="237" cy="424" rx="24" ry="7" fill="url(#pa-brass)" stroke-width="2.3"/>
+ <path d="M217 423L235 424" stroke="#fffee4" fill="none" stroke-width="3"/>
+ <use xlink:href="#pa-cup" fill="url(#pa-glass)" stroke-width="3.5"/>
+</g>
+<!-- Jelly, crème, toasted rice and matcha sauce -->
+<g clip-path="url(#pa-inside)">
+ <path d="M92 255H380Q326 408 237 409Q148 408 92 255" fill="url(#pa-crema)"/>
+ <path d="M145 351Q236 384 329 348Q289 407 238 409Q178 406 145 351" fill="#476c39"/>
+ <g stroke="#425f36" stroke-width="2">
+  <rect x="174" y="359" width="39" height="35" rx="5" transform="rotate(-19 192 377)" fill="#88af47"/>
+  <rect x="203" y="364" width="42" height="40" rx="6" transform="rotate(17 224 384)" fill="#729a41"/>
+  <rect x="248" y="370" width="44" height="32" rx="4" transform="rotate(-13 270 386)" fill="#94b642"/>
+  <path d="M201 379L236 389L237 407L198 399ZM250 387L291 377L292 396L251 403Z" stroke="none" fill="#557f3b"/>
+  <path d="M181 373L196 369M214 377L231 382M254 382L279 376" stroke="#def19a" stroke-width="3"/>
+ </g>
+ <path d="M104 279L375 279L340 338Q324 356 296 358C258 363 256 388 213 375S150 378 124 337Z" fill="#c69458"/>
+ <g>
+  <use xlink:href="#pa-flake" transform="translate(158 343) rotate(-21) scale(1.4)"/>
+  <use xlink:href="#pa-flake" transform="translate(186 350) rotate(26)"/>
+  <use xlink:href="#pa-flake" transform="translate(199 337) rotate(-75)"/>
+  <use xlink:href="#pa-flake" transform="translate(217 361) rotate(-12)"/>
+  <use xlink:href="#pa-flake" transform="translate(231 349) rotate(-51) scale(1.2)"/>
+  <use xlink:href="#pa-flake" transform="translate(252 365) rotate(21)"/>
+  <use xlink:href="#pa-flake" transform="translate(266 347) rotate(69)"/>
+  <use xlink:href="#pa-flake" transform="translate(288 348) rotate(-14)"/>
+  <use xlink:href="#pa-flake" transform="translate(313 339) rotate(30) scale(1.2)"/>
+ </g>
+ <path d="M92 264L383 264L347 324C331 338 310 345 278 344C250 343 237 367 204 354S148 351 126 325Z" fill="url(#pa-crema)" stroke="#a9754c" stroke-width="2"/>
+ <path d="M110 283C192 336 290 329 363 288L343 315Q264 382 132 316Z" fill="#fffce8" opacity=".85"/>
+ <path d="M96 259L378 259L358 299Q342 312 326 315C306 317 313 332 303 335S293 323 285 324C260 326 244 317 229 322S191 337 175 323C160 310 156 329 146 321S143 304 126 302Z" fill="url(#pa-sauce)" stroke="#657c38" stroke-width="2"/>
+ <path d="M96 246L381 246L366 283Q349 299 320 302Q300 303 284 309Q264 315 236 309C205 303 181 327 148 300L112 285Z" fill="url(#pa-matcha)"/>
+ <path d="M109 264Q174 341 368 276L378 254Z" fill="#dbe888"/>
+ <path d="M94 245Q110 286 209 281Q286 297 380 253L388 229L95 220" fill="#49672e" opacity=".6"/>
+ <path d="M183 312Q199 318 218 311M274 316Q287 317 302 313" stroke="#dfec90" stroke-width="3.3" fill="none"/>
+ <use xlink:href="#pa-cup" fill="url(#pa-pane)"/>
+ <path d="M123 259Q148 370 208 408Q164 384 129 295ZM186 274Q193 362 223 415Q182 370 172 274ZM317 263Q298 378 251 414Q284 368 302 261ZM356 254Q333 364 271 404Q309 381 350 254" fill="#65778a" opacity=".23"/>
+ <path d="M112 254Q138 356 187 395Q127 359 101 254ZM179 272Q185 359 219 407Q173 355 165 270ZM324 266Q303 368 260 409Q305 375 335 264Z" fill="#f9fff5" opacity=".48"/>
+ <path d="M126 278Q132 304 144 322M153 339L161 350M198 300Q203 333 209 352M339 308L348 286" fill="none" stroke="#fffef6" stroke-width="8" opacity=".85"/>
+</g>
+<use xlink:href="#pa-cup" fill="none" stroke="#805a52" stroke-width="3.4"/>
+<ellipse cx="237" cy="245" rx="149" ry="34" fill="url(#pa-crema)" stroke="#855447" stroke-width="3"/>
+<!-- Mint, shortbread and gelato -->
+<use xlink:href="#pa-leaf" transform="translate(146 207) rotate(-53) scale(.95)"/>
+<use xlink:href="#pa-leaf" transform="translate(219 173) rotate(14) scale(.94)"/>
+<use xlink:href="#pa-leaf" transform="translate(224 174) rotate(44) scale(.77)"/>
+<g transform="translate(170 147) rotate(-13)">
+ <use xlink:href="#pa-cat" transform="translate(4 6)" fill="#c87548" stroke="#734332" stroke-width="3"/>
+ <use xlink:href="#pa-cat" fill="url(#pa-biscuit)" stroke="#81432f" stroke-width="3"/>
+ <path d="M-43-16L-43-44Q-42-50-37-47L-16-32Q0-35 12-32L35-46" stroke="#fff9d3" stroke-width="3.5" fill="none"/>
+ <path d="M-37-24L-37-39L-24-31ZM36-24L36-39L23-31Z" fill="#e79962" stroke="#c5774b" stroke-width="1.5"/>
+ <path d="M-34-20Q-21-27-17-18Q-16-11-31-10Q-39-10-34-20ZM-7-37Q12-42 18-34Q11-19 0-18Q-9-20-7-37Z" fill="#df9151"/>
+ <g fill="#f18f69"><ellipse cx="-32" cy="11" rx="9" ry="5"/><ellipse cx="32" cy="11" rx="9" ry="5"/></g>
+ <g transform="translate(0 1)">
+  <g class="pa-eye" fill="#603a30">
+   <ellipse cx="-21" rx="4.8" ry="6.4"/><ellipse cx="21" rx="4.8" ry="6.4"/>
+   <circle cx="-22" cy="-2.5" r="1.5" fill="#fff"/><circle cx="20" cy="-2.5" r="1.5" fill="#fff"/>
+  </g>
+  <path class="pa-wink" opacity="0" d="M-28 2Q-21-8-14 2M14 2Q21-8 28 2" stroke="#603a30" stroke-width="3.6" fill="none"/>
+ </g>
+ <path d="M-10 12Q-7 19 0 11Q7 19 10 12M0 10L0 7" stroke="#603a30" stroke-width="3.1" fill="none"/>
+ <path d="M-4 6Q0 12 4 6Q6 3 0 3Q-6 3-4 6" fill="#603a30"/>
+ <path d="M-39 6L-47 3M-39 13L-46 16M39 6L47 3M39 13L46 16" fill="none" stroke="#8a5138" stroke-width="2.3"/>
+ <g fill="#ba6740"><circle cx="-13" cy="26" r="2"/><circle cx="-19" cy="23" r="1.1"/><circle cx="30" cy="-14" r="1.6"/><circle cx="-11" cy="-15" r="1.2"/><circle cx="34" cy="-9" r="1.1"/></g>
+</g>
+<path d="M173 216C158 181 189 145 225 145C251 141 282 159 284 189Q300 204 286 224Q269 243 211 235Z" fill="url(#pa-ice)" stroke="#596935" stroke-width="2.8"/>
+<path d="M174 201Q177 165 212 157C195 169 202 173 190 182Q180 190 174 201M213 176Q228 151 258 163C238 164 234 175 213 176" fill="#f0f9a0"/>
+<path d="M216 197Q242 185 250 160Q245 192 225 202M234 212Q259 207 267 180Q266 211 234 212" fill="#769f3a"/>
+<path d="M193 175Q201 161 224 157M213 188L227 181" stroke="#fff6c5" stroke-width="3" fill="none"/>
+<g fill="#779535"><circle cx="207" cy="178" r="2.2"/><circle cx="231" cy="163" r="1.7"/><circle cx="220" cy="197" r="2.2"/><circle cx="212" cy="172" r="1.2"/><circle cx="254" cy="179" r="2.1"/></g>
+<path d="M203 233C213 196 234 194 247 192C267 175 295 178 309 196C329 200 343 214 339 236L324 254L238 255Z" fill="url(#pa-ice)" stroke="#65773c" stroke-width="2.5"/>
+<!-- Cavity and cast shadow stay in the cup -->
+<path d="M233 217C243 195 265 193 283 194C311 192 324 204 321 218C316 239 249 239 233 217" fill="#5f873d" stroke="#93b34d" stroke-width="2.3"/>
+<path d="M238 218Q265 203 282 212Q308 205 318 212Q308 237 258 226Z" fill="#96b948"/>
+<ellipse class="pa-shade" cx="277" cy="218" rx="45" ry="16" fill="#3c562e" opacity=".06"/>
+<!-- The handle, bowl and lifted bite are bound to one moving coordinate system. -->
+<g class="pa-x" transform="translate(312 0)"><g class="pa-y" transform="translate(0 104)"><g class="pa-angle" transform="rotate(-5)">
+ <g class="pa-dock">
+  <path d="M28-3C57-7 112-42 143-62C164-76 181-60 169-47C163-39 157-43 146-41C119-35 62-7 38 4Z" fill="url(#pa-honey)" stroke="#89503e" stroke-width="3"/>
+  <path d="M45-4Q106-33 148-56Q162-65 167-55" fill="none" stroke="#fff7c6" stroke-width="3.4"/>
+  <path d="M71-13Q105-31 146-44" fill="none" stroke="#b05b3f" stroke-width="1.8"/>
+  <g transform="translate(156 -54) rotate(-16) scale(.64)">
+   <path d="M0-15L4-5L14-4L7 4L9 13L0 8L-10 13L-8 3L-15-5L-5-6Z" fill="#fff6b2" stroke="#b27245" stroke-width="3"/>
+   <circle r="4.5" fill="#83ad57"/>
+  </g>
+  <path d="M-51-1C-45 27 14 28 38 5L45-4L29-3Z" fill="url(#pa-brass)" stroke="#854e38" stroke-width="3"/>
+  <path d="M-37 7C-19 17 7 15 18 10" stroke="#fffbe4" stroke-width="3.2" fill="none"/>
+  <path d="M-51-2C-51-13-7-18 29-10Q40-7 50-9L43-3Q37 7 7 9C-21 12-50 6-51-2Z" fill="url(#pa-plate)" stroke="#90573c" stroke-width="2.5"/>
+  <path d="M-45-2Q-34-12 0-10M-42 3Q-16 12 16 6" fill="none" stroke="#fffacf" stroke-width="2.6"/>
+ </g>
+ <g class="pa-sweet">
+  <path d="M-43-2Q-46-9-38-12Q-36-24-27-25Q-17-41 3-36Q17-38 23-26Q34-23 34-15Q43-10 36-4Q30 3 24 0Q11 9 3 4Q-12 10-23 3Q-37 6-43-2Z" fill="url(#pa-ice)" stroke="#536837" stroke-width="2.5"/>
+  <path d="M-40-6Q-33-9-31-16Q-28-24-19-20Q-18-31-3-32Q-12-23-8-17Q-14-12-18-7Q-22-2-27-8Q-32-4-40-6Z" fill="#f8f9ba"/>
+  <path d="M-23-2Q-5-6-3-16Q6-14 13-24Q15-11-10-3M7-2Q14-9 24-8Q27-12 29-15Q33-5 7-2" fill="#79a442"/>
+  <path d="M-30-12Q-22-13-19-19L-8-25M-13-8L-10-10" fill="none" stroke="#fffde0" stroke-width="3.4"/>
+  <g fill="#668634"><circle cx="-1" cy="-19" r="2.3"/><circle cx="19" cy="-11" r="1.9"/><circle cx="-33" cy="-5" r="1.5"/><circle cx="1" cy="-8" r="1.2"/></g>
+  <use xlink:href="#pa-bean" transform="translate(12 -32) rotate(-19) scale(.9)"/>
+  <path d="M-17-29L-11-36L-5-31L-10-27Z" fill="#ffd25f" stroke="#c58435" stroke-width="1.4"/>
+ </g>
+</g></g></g>
+<!-- Front toppings mask the bottom of the spoon as it enters -->
+<path d="M216 235Q218 224 232 226Q239 219 247 225Q258 221 264 230Q274 224 283 226Q297 219 305 224Q317 213 329 222C344 229 338 243 325 248Q252 265 216 235Z" fill="url(#pa-matcha)" stroke="#647538" stroke-width="2.2"/>
+<path d="M229 230Q238 224 250 230Q260 227 274 236Q282 233 288 231Q278 244 249 239Q244 235 229 230" fill="#e2ec8a"/>
+<path d="M274 236Q286 228 298 228" stroke="#f7f5b7" stroke-width="3" fill="none"/>
+<use xlink:href="#pa-mochi" transform="translate(342 233) scale(.91)"/>
+<use xlink:href="#pa-mochi" transform="translate(321 248) scale(.91)"/>
+<g>
+ <use xlink:href="#pa-bean" transform="translate(282 247) rotate(-19) scale(1.07)"/>
+ <use xlink:href="#pa-bean" transform="translate(302 240) rotate(25) scale(.87)"/>
+ <use xlink:href="#pa-bean" transform="translate(261 248) rotate(32)"/>
+ <use xlink:href="#pa-bean" transform="translate(284 260) rotate(-27)"/>
+ <use xlink:href="#pa-bean" transform="translate(304 258) rotate(12) scale(.93)"/>
+ <use xlink:href="#pa-bean" transform="translate(258 264) rotate(-5)"/>
+</g>
+<!-- A piped ribbon of cream and half a strawberry -->
+<path d="M111 247Q102 225 128 221Q115 211 135 198Q136 179 165 170Q162 185 180 188Q204 197 192 215Q213 225 200 244Q168 273 111 247Z" fill="url(#pa-crema)" stroke="#ad7350" stroke-width="2.6"/>
+<path d="M117 239Q124 225 137 227Q157 229 178 212Q168 237 135 236L117 248ZM128 213Q134 200 148 199Q161 199 165 185Q174 199 158 207Q141 211 134 221Z" fill="#ebc499"/>
+<path d="M142 195Q147 184 157 181M132 218Q172 212 174 201M116 233Q117 228 125 227" stroke="#fff" stroke-width="4.3" fill="none"/>
+<g transform="translate(170 222) rotate(24)">
+ <path d="M-31-11C-28-37-7-39 0-31C15-42 33-29 32-11C30 13 6 41-1 41C-11 41-34 8-31-11Z" fill="url(#pa-jam)" stroke="#9b3c46" stroke-width="3"/>
+ <path d="M-25-10Q-19-31 0-25Q17-32 25-13Q28 5-2 34Q-28 8-25-10Z" fill="#ffb49a"/>
+ <path d="M-22-11Q-21-24-5-20L-12-9L-1 21L8-10L4-21Q21-25 21-8Q16 9-1 28Q-20 7-22-11Z" fill="#ff6565"/>
+ <path d="M-12-26Q-4-21 0-10L14-27L4-5L0 16L-5-5Z" fill="#fff3d4"/>
+ <path d="M-29-31Q-16-41-5-33L-10-45Q-1-44 5-34Q13-44 29-37Q17-35 9-29L14-20Q5-20 0-28Q-10-20-20-21L-11-29Z" fill="#6ca543" stroke="#526f36" stroke-width="2.2"/>
+ <path d="M0-30L-1-39M-25-9L-23-14M-19 0L-17 3M-12 11L-10 14M-7 21L-5 23M22-14L23-10M20-1L18 2M12 11L10 14" stroke="#fff6bf" stroke-width="2.2" fill="none"/>
+</g>
+<use xlink:href="#pa-mochi" transform="translate(219 243) scale(1.04)"/>
+<path d="M199 239C205 219 231 216 238 234Q226 230 225 240Q224 245 219 244Q215 243 216 236Q214 232 205 236Z" fill="url(#pa-sauce)" stroke="#697f37" stroke-width="1.6"/>
+<path d="M205 232Q212 225 224 226" stroke="#dae978" stroke-width="3.3" fill="none"/>
+<!-- Gold lip and glints -->
+<path d="M88 244C94 266 160 278 237 278C316 278 377 265 386 244L385 254C377 274 307 288 237 288C153 288 95 273 89 254Z" fill="url(#pa-brass)" stroke="#905847" stroke-width="2.8"/>
+<path d="M105 260Q133 275 183 278M192 280Q218 282 227 282M324 276Q357 270 370 262" stroke="#fffced" stroke-width="3.2" fill="none"/>
+<g transform="translate(139 312)"><g class="pa-glint"><use xlink:href="#pa-flash"/></g></g>
+<g transform="translate(340 279) scale(.76)"><g class="pa-glint"><use xlink:href="#pa-flash"/></g></g>
+<g transform="translate(185 460) scale(.66)"><g class="pa-glint"><use xlink:href="#pa-flash"/></g></g>
+<g transform="translate(248 57)"><g class="pa-twinkle"><use xlink:href="#pa-star"/></g></g>
+<g transform="translate(354 44) scale(.68)"><g class="pa-star2"><use xlink:href="#pa-star"/></g></g>
+<g transform="translate(373 128) scale(.8)"><g class="pa-star3"><use xlink:href="#pa-star"/></g></g>
+</svg>

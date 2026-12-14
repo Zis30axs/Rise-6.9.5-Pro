@@ -55,3 +55,5 @@
   height:calc(var(--uc-viewport-height, 100dvh) - max(4px,var(--uc-safe-top)) - 48px - var(--uc-bottom-clearance)) !important;
 }
 :host([data-uc-short=true]) .room-activity-receipt { display:none; }
+
+:host([data-uc-short=true]) .room-activity-receipt:has(.dessert-effect) { display:block; }

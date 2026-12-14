@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ReceiptContent } from './activity-receipt';
+import DessertEffect from './DessertEffect.vue';
 
-defineProps<{ receipt: ReceiptContent; detailsOpen?: boolean }>();
+defineProps<{ receipt: ReceiptContent; detailsOpen?: boolean; hideDessertEffect?: boolean }>();
 </script>
 
 <template>
@@ -13,6 +14,7 @@ defineProps<{ receipt: ReceiptContent; detailsOpen?: boolean }>();
     </span>
     <img v-if="receipt.illustration" class="activity-receipt-cg" data-activity-receipt-cg
       :src="receipt.illustration" alt="" width="896" height="504" decoding="async" />
+    <DessertEffect v-if="receipt.dessertEffect && !hideDessertEffect" :variant="receipt.dessertEffect" />
     <details v-if="receipt.details.length" :open="detailsOpen" class="activity-receipt-details" data-receipt-details>
       <summary>详情</summary>
       <span v-for="(line, index) in receipt.details" :key="index">{{ line }}</span>

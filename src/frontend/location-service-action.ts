@@ -2,6 +2,7 @@ import { getLocationServiceQuote, getTakeawayQuote } from '../runtime/location-s
 import { PRO200_RESELL_SERVICE_ID, travelLocalClock } from '../runtime/california';
 import { buildActivityReceipt, moneyChip, playerStatDeltas, RECEIPT_STAT_LABELS, signedReceiptNumber, type ActivityReceipt, type ReceiptChip } from './activity-receipt';
 import { runInteraction } from './interaction-action';
+import { chooseDessertEffect, isDessertService } from './dessert-effect';
 import type { ShellActions, ShellModel, WorldState } from './types';
 
 type Quote = ReturnType<typeof getLocationServiceQuote>;
@@ -31,13 +32,14 @@ export async function completeLocationService(model: ShellModel, actions: ShellA
   const highlights: ReceiptChip[] = [];
   if (balance) highlights.push(moneyChip(serviceId === PRO200_RESELL_SERVICE_ID ? '交易收入' : quote.payout ? '工资' : '余额', balance));
   if (serviceId === 'court-observe') highlights.push({ label: '法庭见闻', text: `+${learned}`, tone: learned > 0 ? 'good' : 'neutral' });
-  return buildActivityReceipt({
+  const receipt = buildActivityReceipt({
     title: `${quote.service.label}完成`,
     minutes: absoluteMinutes(saved.clock) - absoluteMinutes(before.clock),
     highlights,
     stats: playerStatDeltas(before.player, saved.player),
     details: [`结束于第 ${localClock.day} 天 ${time}`],
   });
+  return isDessertService(serviceId) ? { ...receipt, dessertEffect: chooseDessertEffect() } : receipt;
 }
 
 export async function packageLocationService(model: ShellModel, actions: ShellActions, serviceId: string): Promise<ActivityReceipt | null> {

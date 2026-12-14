@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ReceiptClose from './ReceiptClose.vue';
+import DessertEffect from './DessertEffect.vue';
+import { chooseDessertEffect, isDessertItem, type DessertEffect as DessertVariant } from './dessert-effect';
 import { useReceipt } from './use-receipt';
 import { computed, ref, watch } from 'vue';
 import { equipmentCatalog, equipmentQuote, EQUIPMENT_SLOTS, equippedItem, type EquipmentSlot } from '../runtime/equipment';
@@ -37,6 +39,8 @@ const equipmentEntries = computed(() => equipmentCatalog.flatMap(item => {
   return props.model.state.inventory.some(row => row.itemId === item.id) ? [{ item, quote }] : [];
 }));
 const receipt = ref('');
+const dessertEffect = ref<DessertVariant>();
+watch(receipt, () => { dessertEffect.value = undefined; }, { flush: 'sync' });
 const { visible: receiptVisible, dismiss: dismissReceipt } = useReceipt(receipt);
 const slotLabels: Record<EquipmentSlot, string> = { 'permanent-1': '常驻道具一', 'permanent-2': '常驻道具二', special: '特殊道具' };
 const equipmentSlots = computed(() => EQUIPMENT_SLOTS.map(id => {
@@ -86,6 +90,7 @@ async function useItem(itemId: string) {
     return;
   }
   receipt.value = `已使用 1 ${quote.item.useUnit}${quote.item.name}。`;
+  if (isDessertItem(itemId)) dessertEffect.value = chooseDessertEffect();
 }
 </script>
 
@@ -95,7 +100,7 @@ async function useItem(itemId: string) {
       <slot name="title"><div><h2>随身背包</h2><p>随身物品与珍藏都放在这里。珍藏可以装备或收起，也可以在故事中提出。</p></div></slot>
       <span class="inventory-count">{{ entries.length + equipmentEntries.length }} 种物品</span>
     </header>
-    <p v-if="receiptVisible" class="inventory-receipt" role="status" data-use-receipt><ReceiptClose @dismiss="dismissReceipt" />{{ receipt }}</p>
+    <div v-if="receiptVisible" class="inventory-receipt" role="status" data-use-receipt><ReceiptClose @dismiss="dismissReceipt" />{{ receipt }}<DessertEffect v-if="dessertEffect" :variant="dessertEffect" /></div>
     <div class="equipment-slots" role="group" aria-label="装备栏">
       <div v-for="slot in equipmentSlots" :key="slot.id" class="equipment-slot" :data-equipment-slot="slot.id">
         <small>{{ slot.label }}</small><strong>{{ slot.name }}</strong>

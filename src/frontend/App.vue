@@ -15,6 +15,7 @@ import type { WeekSkipPreview } from '../runtime/week-skip';
 import ReceiptClose from './ReceiptClose.vue';
 import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, nextSakikoPianoLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
+import { chooseDessertEffect } from './dessert-effect';
 import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { TURN_SUMMARY_LIMIT } from '../runtime/turn-summary';
@@ -1392,6 +1393,14 @@ async function quickRoomActivity(interactionId: string) {
       highSchoolCgKey(interactionId) ? schoolCompletionCg(interactionId) : gain ? universityCompletionCg(gain.subjectId) : undefined);
     return;
   }
+  if (interactionId === 'teahouse-snack') {
+    if (!unmounting && props.model.memoryScope === scope && currentProtagonist.value === activityOwner &&
+      currentRoom.value?.id === originRoomId && props.model.state.interior?.activityId === interactionId) {
+      localActivityReceipt.value = { ...localActivityResult(interaction.label, clockMinutes() - started, playerBefore),
+        dessertEffect: chooseDessertEffect() };
+    }
+    return;
+  }
   if (interaction.minutes > 0) {
     const highlights: ReceiptChip[] = [];
     if (isStudioPractice) {
@@ -1828,8 +1837,8 @@ onBeforeUnmount(() => {
           </div>
         </header>
 
-        <div v-if="!soyoScene && activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" /></div>
-        <div v-else-if="!soyoScene && activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" /></div>
+        <div v-if="!soyoScene && activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" :hide-dessert-effect="activeWindow === 'counter' || activeWindow === 'location'" /></div>
+        <div v-else-if="!soyoScene && activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" :hide-dessert-effect="activeWindow === 'counter' || activeWindow === 'location'" /></div>
 
         <section v-if="!soyoScene && !novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
           <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : nameOf(meetingPrompt.owner) }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
