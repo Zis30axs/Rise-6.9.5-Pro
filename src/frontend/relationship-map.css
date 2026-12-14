@@ -30,7 +30,7 @@
 .person-panel .rel-tabs button[aria-pressed=true] { color:var(--rel-gold); border-color:currentColor; }
 .rel-caption { padding:6px 12px 0 18px; color:var(--rel-muted); font-size:12px; position:relative; }
 .rel-caption strong { color:#ccd7ce; font-weight:550; }
-.rel-caption > span:first-child { margin-right:auto; }
+.rel-caption > span:first-of-type { margin-right:auto; }
 .rel-menu { position:absolute; z-index:5; right:14px; top:100%; min-width:155px; padding:5px; border:1px solid var(--rel-line); background:#1a2721; border-radius:9px; box-shadow:0 6px 22px #0005; }
 .person-panel .rel-menu button { text-align:left; display:block; width:100%; padding:8px 12px; border-radius:5px; color:var(--rel-fg); }
 .person-panel .rel-menu button:hover, .person-panel .rel-menu button[aria-pressed=true] { background:#283a30; color:var(--rel-gold); }

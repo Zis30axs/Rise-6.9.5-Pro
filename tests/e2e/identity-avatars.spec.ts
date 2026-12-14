@@ -44,6 +44,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await page.getByRole('button', { name: '搜索或切换人物' }).click();
     const roster = page.getByRole('navigation', { name: '切换人物' });
     await roster.getByRole('button', { name: '若叶睦', exact: true }).click();
+    await page.getByRole('button', { name: '打开人物关系网 ›', exact: true }).click();
     const sources = new Set<string>();
     for (const id of ['bang-uika', 'bang-umiri', 'bang-nyamu']) {
       const sample = page.locator(`[data-avatar-sample="${id}"] img`);
@@ -89,5 +90,27 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]);
     expect(externalRequests).toEqual([]);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`cyanotype atlas retains selected acquaintance across formations at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
+    const atlas = page.getByRole('region', { name: '蓝晒星谱' });
+    await atlas.getByRole('button', { name: 'CRYCHIC', exact: true }).click();
+    const mutsumi = atlas.getByRole('button', { name: '若叶睦', exact: true });
+    await mutsumi.click();
+    await expect(mutsumi).toHaveAttribute('aria-pressed', 'true');
+    await atlas.getByRole('button', { name: 'Ave Mujica ›', exact: true }).click();
+    await expect(atlas.getByRole('button', { name: 'Ave Mujica', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(mutsumi).toHaveAttribute('aria-pressed', 'true');
+    await expect(atlas.locator('[data-atlas-star="bang-uika"]')).toHaveCount(0);
+    await expect(atlas.locator('.atlas-star.unlit').first()).toBeVisible();
+    await atlas.locator('.atlas-wheel').press('ArrowRight');
+    await expect(atlas.locator('.atlas-wheel')).toHaveAttribute('style', /--rotation: 15deg/);
+    await atlas.getByRole('button', { name: /查看人物档案/ }).click();
+    await expect(page.locator('details.rel-profile')).toHaveJSProperty('open', true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

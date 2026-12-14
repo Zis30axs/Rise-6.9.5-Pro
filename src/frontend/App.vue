@@ -15,7 +15,7 @@ import type { WeekSkipPreview } from '../runtime/week-skip';
 import ReceiptClose from './ReceiptClose.vue';
 import SoyoBassPractice, { isSoyoHomeActivity, nextBassPracticeLine, nextSoyoHomeLine, nextSakikoPianoLine, type BassPracticeEntry } from './SoyoBassPractice.vue';
 import ActivityReceiptBody from './ActivityReceiptBody.vue';
-import { chooseDessertEffect } from './dessert-effect';
+import { consumableEffectForRoomActivity } from './consumable-effect';
 import { activityStatSummary, buildActivityReceipt, MAX_RECEIPT_CHIPS, moneyChip, signedReceiptNumber, playerStatDeltas, receiptText, type ReceiptChip, type ReceiptContent } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { TURN_SUMMARY_LIMIT } from '../runtime/turn-summary';
@@ -344,6 +344,16 @@ const studySubjectId = ref('');
 const studyAttempted = ref(false);
 const studyDialog = ref<HTMLElement>();
 const localActivityReceipt = shallowRef<ReceiptContent | null>(null);
+// One animation belongs to the surface on which it settled, even when the text is mirrored.
+const localEffectSurface = ref<'counter' | 'location' | null>();
+watch(activeWindow, panel => {
+  if (panel !== localEffectSurface.value) localEffectSurface.value = undefined;
+}, { flush: 'sync' });
+function showLocalActivityReceipt(receipt: ReceiptContent | null, surface: 'counter' | 'location' | null) {
+  localEffectSurface.value = receipt && typeof receipt !== 'string' && receipt.consumableEffect && activeWindow.value === surface
+    ? surface : undefined;
+  localActivityReceipt.value = receipt;
+}
 const mysteryDialog = ref<null | 'original' | 'second'>(null);
 const mysteryGiftReceipt = ref('');
 const mysteryGiftClaimed = computed(() => !!(mysteryDialog.value === 'second'
@@ -900,7 +910,7 @@ function openCounter() {
 function showCounterReceipt(receipt: ReceiptContent | null) {
   // Clear first so the same text twice still restarts the receipt timer.
   localActivityReceipt.value = null;
-  localActivityReceipt.value = receipt;
+  showLocalActivityReceipt(receipt, 'counter');
 }
 function openStationery() {
   if (props.model.busy) return;
@@ -1009,9 +1019,10 @@ async function quickLocationService(serviceId: string) {
     listing?.querySelector<HTMLButtonElement>('[data-use-location-service]')?.focus({ preventScroll: true });
     return;
   }
+  const surface = activeWindow.value === 'location' ? 'location' : null;
   localActivityReceipt.value = null;
   const receipt = await completeLocationService(props.model, props.actions, serviceId);
-  if (receipt) localActivityReceipt.value = receipt;
+  if (receipt) showLocalActivityReceipt(receipt, surface);
 }
 async function quickPackageService(serviceId: string) {
   if (props.model.busy) return;
@@ -1393,11 +1404,12 @@ async function quickRoomActivity(interactionId: string) {
       highSchoolCgKey(interactionId) ? schoolCompletionCg(interactionId) : gain ? universityCompletionCg(gain.subjectId) : undefined);
     return;
   }
-  if (interactionId === 'teahouse-snack') {
+  const consumableEffect = consumableEffectForRoomActivity(interactionId);
+  if (consumableEffect) {
     if (!unmounting && props.model.memoryScope === scope && currentProtagonist.value === activityOwner &&
       currentRoom.value?.id === originRoomId && props.model.state.interior?.activityId === interactionId) {
-      localActivityReceipt.value = { ...localActivityResult(interaction.label, clockMinutes() - started, playerBefore),
-        dessertEffect: chooseDessertEffect() };
+      showLocalActivityReceipt({ ...localActivityResult(interaction.label, clockMinutes() - started, playerBefore),
+        consumableEffect }, null);
     }
     return;
   }
@@ -1837,8 +1849,8 @@ onBeforeUnmount(() => {
           </div>
         </header>
 
-        <div v-if="!soyoScene && activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" :hide-dessert-effect="activeWindow === 'counter' || activeWindow === 'location'" /></div>
-        <div v-else-if="!soyoScene && activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" :hide-dessert-effect="activeWindow === 'counter' || activeWindow === 'location'" /></div>
+        <div v-if="!soyoScene && activityReceiptVisible && lastRoomActivity" class="room-activity-receipt" data-room-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedRoomReceipt" :hide-consumable-effect="localEffectSurface !== null" /></div>
+        <div v-else-if="!soyoScene && activityReceiptVisible && (localActivityReceipt || persistedBookReceipt)" class="room-activity-receipt" data-local-activity-receipt role="status"><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt || persistedBookReceipt" :hide-consumable-effect="localEffectSurface !== null" /></div>
 
         <section v-if="!soyoScene && !novelHistory && meetingPrompt" class="novel-appointment-prompt" :data-meeting-invite="meetingPrompt.id" aria-label="今日约定">
           <p>和{{ meetingPrompt.owner === currentProtagonist ? meetingPrompt.targetName : nameOf(meetingPrompt.owner) }}约在{{ meetingPrompt.day === model.state.clock.day ? '今天' : '第'+meetingPrompt.day+'天' }} {{ meetingPrompt.time }}，地点是{{ getCampusInterior(meetingPrompt.locationId)?.label ?? locations.find(place => place.id === meetingPrompt?.locationId)?.name ?? '约定地点' }}。</p>
@@ -2088,7 +2100,7 @@ onBeforeUnmount(() => {
                 </div>
               </template>
             </section>
-            <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" /></div>
+            <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" :hide-consumable-effect="localEffectSurface !== 'location'" /></div>
             <LocationServices @instruments="openWindow('instruments')" :model="model" :actions="actions" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
           </div>
           <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society' || activeWindow === 'focus' || activeWindow === 'decisions'" class="window-content">

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
+import RelationshipBlueprint from './RelationshipBlueprint.vue';
 import { isProtagonistId } from '../runtime/dual-protagonists';
 import { affinityTier } from '../runtime/affinity-tiers';
 import { affinityColor, meshForPerson, type RelationshipNetwork } from './relationship-network';
 import { groupLabels, type IdentityMeshGroup } from './relationship-facts';
 
 const props = defineProps<{ network: RelationshipNetwork; center: string }>();
-const emit = defineEmits<{ select: [id: string] }>();
+const emit = defineEmits<{ select: [id: string]; profile: [id: string] }>();
+const blueprint = ref(true);
 const group = ref<IdentityMeshGroup>('all');
 const mode = ref<'direct' | 'world' | 'focus'>('direct');
 const list = ref(false);
@@ -41,8 +43,9 @@ const modes = { direct: '中心直连', world: '全交叉网', focus: '选中聚
 const frame = ref<HTMLElement>();
 const width = ref(390), height = ref(395);
 let observer: ResizeObserver | undefined;
-onMounted(() => {
-  if (!frame.value || typeof ResizeObserver === 'undefined') return;
+watch(frame, el => {
+  observer?.disconnect();
+  if (!el || typeof ResizeObserver === 'undefined') return;
   observer = new ResizeObserver(([entry]) => {
     if (entry.contentRect.width > 0 && (width.value !== entry.contentRect.width || height.value !== entry.contentRect.height)) {
       width.value = entry.contentRect.width;
@@ -50,9 +53,9 @@ onMounted(() => {
       initialView();
     }
   });
-  observer.observe(frame.value);
+  observer.observe(el);
   initialView();
-});
+}, { flush: 'post' });
 onBeforeUnmount(() => observer?.disconnect());
 
 type Point = { x: number; y: number };
@@ -172,12 +175,18 @@ function openPerson(id: string) { emit('select', id); nextTick(() => frame.value
 </script>
 
 <template>
-  <section class="rel-map" aria-label="人物关系图">
+  <RelationshipBlueprint v-if="blueprint" :network="network" :center="center" @profile="emit('profile', $event)">
+    <template #directory><slot name="directory" /></template>
+    <template #search><slot name="search" /></template>
+    <template #mesh><button class="atlas-mesh-toggle" type="button" @click="blueprint = false">打开人物关系网 ›</button></template>
+  </RelationshipBlueprint>
+  <section v-else class="rel-map" aria-label="人物关系图">
     <slot name="directory" />
     <div class="rel-tabs" role="group" aria-label="关系分类">
       <button v-for="(label, key) in tabs" :key="key" type="button" :aria-pressed="group === key" @click="group = key">{{ label }}</button>
     </div>
     <div class="rel-caption">
+      <button type="button" class="rel-network-toggle rel-open-atlas" @click="blueprint = true; menu = false">蓝晒星谱</button>
       <span>以 <strong>{{ centerNode.name }}</strong> 为中心</span>
       <span>{{ nodes.length - 1 }} 位人物</span>
       <button type="button" class="rel-network-toggle" :aria-pressed="mode === 'world'" @click="toggleWorld">全网 {{ network.people.size }}</button>

@@ -36,6 +36,7 @@ const network = computed(() => relationshipNetwork(props.model.state, activeProt
 const cardCatalog = computed(() => Array.from(network.value.people.values()));
 const rosterOpen = ref(false);
 const roster = ref<HTMLElement>();
+const profile = ref<HTMLDetailsElement>();
 async function toggleRoster() {
   rosterOpen.value = !rosterOpen.value;
   if (rosterOpen.value) {
@@ -93,6 +94,15 @@ const standingPreviewUrl = computed<string | null>(() => {
 function selectCard(cardId: string) {
   selectedCardId.value = cardId;
   actionFeedback.value = '';
+}
+
+async function openProfile(id: string) {
+  selectCard(id);
+  await nextTick();
+  if (!profile.value) return;
+  profile.value.open = true;
+  profile.value.querySelector('summary')?.focus({ preventScroll: true });
+  profile.value.scrollIntoView?.({ block: 'nearest' });
 }
 
 watch(() => activeCard.value.id, () => {
@@ -167,7 +177,7 @@ const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: 
 
 <template>
   <section class="idcard-panel person-panel" aria-label="人物关系">
-    <RelationshipMap :network="network" :center="activeCard.id" @select="selectCard">
+    <RelationshipMap :network="network" :center="activeCard.id" @select="selectCard" @profile="openProfile">
       <template #search>
         <button type="button" class="rel-tool" aria-label="搜索或切换人物" :aria-expanded="rosterOpen" @click="toggleRoster">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
@@ -180,7 +190,7 @@ const strategyKindLabel = (kind: string) => ({ start: '开始国策', complete: 
         </div>
       </template>
     </RelationshipMap>
-    <details class="rel-profile" :key="activeCard.id">
+    <details ref="profile" class="rel-profile" :key="activeCard.id">
       <summary>{{ activeCard.name }}的人物档案</summary>
       <p v-if="currentLocationLabel" class="rel-location">当前位置 · {{ currentLocationLabel }}</p>
     <!-- 人物档案：简介、特点与立绘 -->

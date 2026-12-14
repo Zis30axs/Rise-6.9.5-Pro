@@ -1,4 +1,4 @@
-import { campusIndividuals } from '../runtime/campus-originals';
+import { campusIndividuals, campusOrganizations } from '../runtime/campus-originals';
 import background from '../worldbook/background-characters.json';
 import { allResidentCast, WATANARE_QUINTET_IDS } from '../runtime/npc-cast';
 import { enabledProtagonists, personState } from '../runtime/protagonist-world';
@@ -6,7 +6,7 @@ import { isProtagonistId, protagonistForPerson, type ProtagonistId } from '../ru
 import { affinityTier, contactRelationNote } from '../runtime/affinity-tiers';
 import { STARTING_RELATION, startingAffinity, startingRelationNote } from '../runtime/initial-contacts';
 import { getCampusInterior } from '../runtime/campus-interiors';
-import { createInitialLivehouse } from '../runtime/livehouse';
+import { createInitialLivehouse, musicRolesLabel } from '../runtime/livehouse';
 import { housingForPerson } from '../runtime/majo-housing';
 import { buildContactIdentityCard, playableIdentityCard, resolveLocationName, type ResidentIdentityCard } from './identity-card';
 import { groupLabels, personalBonds, scoredBonds, type IdentityMeshGroup, type RelationGroup } from './relationship-facts';
@@ -25,6 +25,8 @@ type Pair = {
   a: string; b: string; groups: Set<RelationGroup>; labels: Set<string>;
   preset: Map<string, Detail>; live: Map<string, Detail>; base?: Detail;
 };
+export type AtlasAcquaintance = { label: string; affinity: number | null; note: string; firstMeeting?: { at: number; locationId: string } };
+export type AtlasFormation = { id: string; name: string; members: ReadonlyMap<string, string> };
 const crychic = ['soyo', 'sakiko', 'bang-mutsumi', 'bang-tomori', 'bang-taki'];
 
 export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
@@ -33,11 +35,28 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
   const members: Partial<Record<RelationGroup, Set<string>>> = { crychic: new Set(crychic) };
   const aliases = new Map<string, string>();
   const canonical = (id: string) => aliases.get(id) ?? relationPersonId(id);
+  const atlas = { known: new Map<string, AtlasAcquaintance>(), formations: [] as AtlasFormation[] };
+  function markKnown(id: string, detail: Partial<AtlasAcquaintance> = {}) {
+    const key = canonical(id);
+    if (people.has(key)) atlas.known.set(key, {
+      label: '', affinity: null, note: '', ...atlas.known.get(key), ...detail,
+    });
+  }
+  function formation(id: string, name: string, rows: readonly (readonly [string, string])[], familiar = false) {
+    const roster = new Map(rows.map(([personId, role]) => [canonical(personId), role] as const).filter(([personId]) => people.has(personId)));
+    if (!roster.size) return;
+    atlas.formations.push({ id, name, members: roster });
+    if (familiar && roster.has(canonical(viewer))) for (const [personId, role] of roster) {
+      if (!atlas.known.has(personId)) markKnown(personId, { label: role || name });
+    }
+  }
   const owners = [viewer, ...enabledProtagonists(state).filter(id => id !== viewer)];
   for (const owner of owners) {
     const card = playableIdentityCard(state, owner);
     people.set(card.id, card);
   }
+
+  markKnown(viewer, { label: '当前视角' });
 
   function addResident(id: string, name: string, summary: string, tag?: string, place?: string) {
     id = canonical(id);
@@ -80,6 +99,7 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
       if (id !== c.id && !people.has(c.id) && !aliases.has(c.id)) aliases.set(c.id, id);
       addResident(id, c.name, c.summary, c.tag);
       const card = people.get(id);
+      if (owner === viewer) markKnown(id, { affinity: c.affinity, label: c.tag, note: contactRelationNote(c) || c.summary });
       if (owner === viewer && card && !isProtagonistId(id) && id !== 'protagonist-custom') {
         const bioParagraphs = c.summary && !card.bioParagraphs.includes(c.summary)
           ? [...card.bioParagraphs, c.summary] : card.bioParagraphs;
@@ -107,15 +127,31 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
   function shared(ids: readonly string[], label: string, group: RelationGroup) {
     ids.forEach((a, i) => ids.slice(i + 1).forEach(b => fact(a, b, label, group)));
   }
+  // Established opening acquaintances remain known in older saves even without a phone entry.
+  if (viewer !== 'custom') for (const id of Object.keys(STARTING_RELATION[viewer])) {
+    if (!atlas.known.has(canonical(id))) markKnown(id, {
+      label: '旧识', note: startingRelationNote(viewer, id) ?? '',
+    });
+  }
   for (const meeting of state.protagonists?.npcPhone?.meetings ?? []) {
     addResident(meeting.npcId, meeting.name, meeting.summary);
     fact(meeting.owner, meeting.npcId, '曾经会面', 'social');
+    if (meeting.owner === viewer) {
+      const old = atlas.known.get(canonical(meeting.npcId));
+      if (!old?.firstMeeting || meeting.at < old.firstMeeting.at) markKnown(meeting.npcId, {
+        ...(old ? {} : { label: '曾经会面', note: meeting.summary }),
+        firstMeeting: { at: meeting.at, locationId: meeting.locationId },
+      });
+    }
   }
   for (const receipt of state.fengjinClinic?.counselingReceipts ?? []) {
     fact(receipt.owner, 'fengjin', '在诊所面谈过', 'social');
   }
   for (const [a, b, label, group] of personalBonds) fact(a, b, label, group);
   shared(crychic, 'CRYCHIC 旧团成员', 'crychic');
+  formation('crychic', 'CRYCHIC', [
+    ['sakiko', '键盘'], ['bang-tomori', '主唱'], ['soyo', '贝斯'], ['bang-taki', '鼓手'], ['bang-mutsumi', '吉他'],
+  ], true);
   shared(WATANARE_QUINTET_IDS, '芦谷五人组', 'campus');
   for (const id of WATANARE_QUINTET_IDS) fact(id, 'watanare-michiru', '芦谷高中师生', 'campus');
   shared(['watanare-himiko', 'watanare-suzuran', 'watanare-chizuru', 'watanare-miki'], '5déesse 成员', 'campus');
@@ -125,10 +161,24 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
       const key = band.established === 'mygo' ? 'mygo' : 'mujica';
       members[key] = new Set(band.members.map(m => canonical(m.personId)));
     }
+    formation(band.established ?? 'band:' + band.id, band.name, band.members.map(m => [m.personId, musicRolesLabel(m.roles)]), true);
     shared(band.members.map(m => m.personId), band.name + ' 队友',
       band.established === 'mygo' ? 'mygo' : band.established === 'ave-mujica' ? 'mujica' : 'social');
   }
-  for (const circle of state.protagonists?.society?.circles ?? []) shared(circle.memberIds, circle.title, 'social');
+  for (const circle of state.protagonists?.society?.circles ?? []) {
+    shared(circle.memberIds, circle.title, 'social');
+    if (circle.founder === viewer || circle.memberIds.some(id => canonical(id) === canonical(viewer))) {
+      const roster = circle.memberIds.map(id => [id, '成员'] as const);
+      formation('circle:' + circle.id, circle.title, roster, true);
+    }
+  }
+  formation('ashigaya', '芦谷五人组', WATANARE_QUINTET_IDS.map(id => [id, '成员']));
+  formation('5deesse', '5déesse', ['watanare-himiko', 'watanare-suzuran', 'watanare-chizuru', 'watanare-miki'].map(id => [id, '成员']));
+  for (const [id, organization] of campusOrganizations) {
+    formation('campus:' + id, organization.name, [...campusIndividuals]
+      .filter(([, person]) => person.extensions.affiliations?.includes(id))
+      .map(([personId, person]) => [personId, person.extensions.campusRole ?? '成员']));
+  }
 
   // Older cards use "crychic" for both bands and for some unrelated friendships.
   function cardGroup(a: string, b: string, group?: RelationGroup): RelationGroup {
@@ -167,7 +217,7 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
       if (r) r.live.set(canonical(owner), { affinity: c.affinity, label: c.tag, note: contactRelationNote(c) || c.summary });
     }
   }
-  return { people, pairs, members, canonical, viewer: canonical(viewer) };
+  return { people, pairs, members, canonical, viewer: canonical(viewer), atlas };
 }
 export type RelationshipNetwork = ReturnType<typeof relationshipNetwork>;
 

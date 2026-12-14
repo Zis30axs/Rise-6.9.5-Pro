@@ -81,6 +81,9 @@ describe('identity and map avatar routing', () => {
       actions: { dispatch() {} } as unknown as ShellActions,
       initialPersonId: 'bang-mutsumi',
     }));
+    expect(root.querySelector('.atlas-book')).not.toBeNull();
+    root.querySelector<HTMLButtonElement>('.atlas-mesh-toggle')!.click();
+    await nextTick();
     const sources = people.map(({ id, name }) => {
       const img = root.querySelector(`[data-mesh-node="${id}"] img`)!;
       expect(img.namespaceURI).toBe('http://www.w3.org/1999/xhtml');

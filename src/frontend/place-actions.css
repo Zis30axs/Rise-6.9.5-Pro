@@ -15,12 +15,12 @@
 .uc-shell .place-action-options>button.place-action-shop:hover:not(:disabled){background:#f4ddb0}
 
 /* Keep the animation beside the summary in the capped reading receipt. */
-.uc-shell .reading-layer .room-activity-receipt:has(.dessert-effect) {
+.uc-shell .reading-layer .room-activity-receipt:has(.consumable-effect) {
   position: relative;
   min-height: 64px;
   padding-inline-end: 84px;
 }
-.uc-shell .reading-layer .room-activity-receipt .dessert-effect {
+.uc-shell .reading-layer .room-activity-receipt .consumable-effect {
   position: absolute;
   inset: 4px 25px auto auto;
   width: 54px;

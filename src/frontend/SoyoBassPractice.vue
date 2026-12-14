@@ -87,6 +87,7 @@ export function nextBassPracticeLine(previous: string): string {
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import ConsumableEffect from './ConsumableEffect.vue';
 import illustration from '../../assets/story-cg/soyo-bass-practice.webp?inline';
 // 用户选定的品茶图，保留原构图，仅转换为轻量 WebP。
 import teaIllustration from '../../assets/story-cg/soyo-tea.webp?inline';
@@ -132,6 +133,7 @@ watch(() => props.entry.phase, phase => {
               <dt>{{ chip.label }}</dt><dd>{{ chip.text }}</dd>
             </div>
           </dl>
+          <ConsumableEffect v-if="homeActivity && !isSofa" variant="tea" />
           <details open class="soyo-coda-details">
             <summary>{{ entry.phase === 'piano' ? '钢琴练习详情' : isSofa ? '小憩详情' : homeActivity ? '茶歇详情' : entry.practiceMode === 'score' ? '照谱练习详情' : '指法练习详情' }}</summary>
             <dl>

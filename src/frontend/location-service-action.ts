@@ -2,7 +2,7 @@ import { getLocationServiceQuote, getTakeawayQuote } from '../runtime/location-s
 import { PRO200_RESELL_SERVICE_ID, travelLocalClock } from '../runtime/california';
 import { buildActivityReceipt, moneyChip, playerStatDeltas, RECEIPT_STAT_LABELS, signedReceiptNumber, type ActivityReceipt, type ReceiptChip } from './activity-receipt';
 import { runInteraction } from './interaction-action';
-import { chooseDessertEffect, isDessertService } from './dessert-effect';
+import { consumableEffectForService } from './consumable-effect';
 import type { ShellActions, ShellModel, WorldState } from './types';
 
 type Quote = ReturnType<typeof getLocationServiceQuote>;
@@ -39,7 +39,8 @@ export async function completeLocationService(model: ShellModel, actions: ShellA
     stats: playerStatDeltas(before.player, saved.player),
     details: [`结束于第 ${localClock.day} 天 ${time}`],
   });
-  return isDessertService(serviceId) ? { ...receipt, dessertEffect: chooseDessertEffect() } : receipt;
+  const consumableEffect = consumableEffectForService(serviceId);
+  return consumableEffect ? { ...receipt, consumableEffect } : receipt;
 }
 
 export async function packageLocationService(model: ShellModel, actions: ShellActions, serviceId: string): Promise<ActivityReceipt | null> {
