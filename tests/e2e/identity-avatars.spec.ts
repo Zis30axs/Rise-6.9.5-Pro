@@ -94,6 +94,25 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
 }
 
 for (const width of [390, 1440]) {
+  test(`student cards show four distinct portrait photos at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/tests/e2e/identity-avatars.html');
+    const photos = new Set<string>();
+    for (const name of ['长崎素世', '丰川祥子', '樱羽艾玛', '甘织玲奈子']) {
+      await page.getByRole('button', { name: '切换视角', exact: true }).click();
+      await page.getByRole('navigation', { name: '切换人物' }).getByRole('button', { name }).click();
+      const photo = page.locator('[data-student-card] .cred-photo .idcard-avatar img');
+      await expect(photo).toBeVisible();
+      const result = await photo.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        return { src: img.src, width: img.naturalWidth, height: img.naturalHeight };
+      });
+      expect([result.width, result.height]).toEqual([360, 480]);
+      photos.add(result.src);
+    }
+    expect(photos.size).toBe(4);
+  });
+
   test(`cyanotype atlas retains selected acquaintance across formations at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/tests/e2e/identity-avatars.html?panel=relations');

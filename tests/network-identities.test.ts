@@ -4,6 +4,8 @@ import {networkAccounts, networkOwnerId, parseInternetState, guestAccount, regis
 import {createInitialState, reduceState, parseState} from '../src/runtime/model';
 import {enableProtagonists} from '../src/runtime/protagonist-world';
 import {createWorldPhoneApi} from '../src/frontend/world-phone';
+import {art} from '../src/frontend/phone/art';
+import {protagonistPhotos} from '../src/frontend/protagonist-photos';
 import background from '../src/worldbook/background-characters.json';
 
 describe('permanent network identities', () => {
@@ -61,6 +63,12 @@ describe('permanent network identities', () => {
     expect(second.space).toBe(first.space);
     expect(second.ownerId).toBe(networkOwnerId('sakiko'));
     expect(second.binding).not.toBe(first.binding);
+  });
+  it.each(['soyo', 'sakiko', 'emma', 'renako'] as const)('uses the %s ID photo in messages and Xitter', owner => {
+    const account = networkAccounts.find(a => a.id === networkOwnerId(owner))!;
+    expect(art.avatars[account.avatarId]).toBe(protagonistPhotos[owner]);
+    expect(art.avatars[owner]).toBe(protagonistPhotos[owner]);
+    expect(art.avatars[`protagonist-${owner}`]).toBe(protagonistPhotos[owner]);
   });
   it('separates chat icons from lockscreen sources and keeps the two requested wallpapers', () => {
     const manifest = JSON.parse(readFileSync('assets/network/manifest.json','utf8'));

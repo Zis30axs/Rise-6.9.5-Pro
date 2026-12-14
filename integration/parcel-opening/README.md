@@ -7,4 +7,5 @@
 - 开场只通过 `protagonists.parcelOpening` 保留阶段及签收人。落箱前持久化 `arrived`；拆包前由原 `switch_protagonist` 或 `add_custom_protagonist` 结算并原子写入 `registration`；盖章由原 `choose_academics` 结算并原子写入 `collection`；收好证件后保存 `complete`。这不是新的 LLM 动作或存档。
 - 签名更换、纸面专业草稿、翻面、挂件和音效属于展示，不另写游戏进度。保存失败时保留当前界面和专业选项，可重试或恢复到普通登记；中途刷新从已保存的登记表或学生证继续。
 - 学部和课程取自现有校园数据；证件仍由 `studentCredential` 投影，没有独立学生证数据、凭空生成的学号、课表、日记、奖励或附加剧情。报到前不出现正式学号。收好后进入该主角原有小说开篇与正常玩法；玩家可从「我」继续查看原版证件。开场不启动 LLM、API、素材下载、手机或计时动作。
-- 新增 3 张 224×224 头像是原地图头像 SVG 精确裁切的 WebP，邮景卡是已有东京暮色背景的缩图；加起来不足 75 KiB。用 `python scripts/build_parcel_opening_art.py` 可再生成。保留原有素世小头像和九张选专业教学空间图；同一个 Vite 内联模块复用原文件。开场图像低于 Lite 散包门槛，首次启动无需先安装核心素材 ZIP，Sites 的减重规则仅放行这组已存在的教学图和开场图。
+- 开场邮票、登记表、学生证、地图、关系网和手机共用四张蓝底证件照。长崎素世用第二版正面照，丰川祥子、樱羽艾玛、甘织玲奈子各用本人的证件照。`src/frontend/protagonist-photos.ts` 统一对应主角、联系人和居民编号，酒馆 Persona 继续使用自己的头像。
+- `assets/parcel-opening/` 中四张 360×480 WebP 是直接维护的源图。替换时由 3∶4 原稿用 Lanczos 缩放，以 WebP 质量 82、method 6 编码，每张须小于 30,000 字节，保证新档无需先安装素材包。运行 `python scripts/build_parcel_opening_art.py` 会检查这四张照片并重新生成东京暮色邮景卡，保留原有证件照。

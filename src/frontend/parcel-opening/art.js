@@ -271,8 +271,11 @@ export function createParcelArt(el, ids, document, actors, tokyo, dates) {
   </g>`);
  }
  const silhouette=svg('0 0 100 100','<circle cx="50" cy="36" r="20" fill="currentColor" opacity=".45"/><path d="M13 92Q14 64 50 64Q86 64 87 92Z" fill="currentColor" opacity=".47"/>','stamp-silhouette');
+ function actorPhoto(p,alt=''){
+  return p.photo?`<img class="${p.id==='custom'?'persona-photo':'id-photo'}" src="${escapeMarkup(p.photo)}" alt="${escapeMarkup(alt)}">`:silhouette;
+ }
  function stamp(p){
-  return `<span class="stamp" style="--tint:${p.accent};--wash:${p.color}"><span class="printimg">${p.photo?`<img src="${escapeMarkup(p.photo)}" alt="">`:silhouette}<i>✦</i></span><b>${escapeMarkup(p.name)}</b>${p.id==='custom'?'<em>酒馆</em>':''}</span>`
+  return `<span class="stamp" style="--tint:${p.accent};--wash:${p.color}"><span class="printimg">${actorPhoto(p)}<i>✦</i></span><b>${escapeMarkup(p.name)}</b>${p.id==='custom'?'<em>酒馆</em>':''}</span>`
  }
  function mailArt(){
   const inkc='#203c57',red='#af331e';
@@ -314,5 +317,5 @@ export function createParcelArt(el, ids, document, actors, tokyo, dates) {
   if(!reveal)return word;
   return `<defs><clipPath id="native-signature-clip"><rect data-ink-reveal x="0" y="0" width="450" height="106"/></clipPath></defs><g clip-path="url(#native-signature-clip)">${word}</g>`;
  }
- return {rep,svg,text,star,crest,campus,foil,header,sleeve,metal,clasp,charm,rng,between,wrap,ink,rg,fontCaps,icon,materials,deskArt,mailArt,makeOak,stamp,autograph,silhouette};
+ return {rep,svg,text,star,crest,campus,foil,header,sleeve,metal,clasp,charm,rng,between,wrap,ink,rg,fontCaps,icon,materials,deskArt,mailArt,makeOak,stamp,actorPhoto,autograph,silhouette};
 }

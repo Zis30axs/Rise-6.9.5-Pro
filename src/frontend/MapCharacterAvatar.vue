@@ -10,10 +10,8 @@ const active = computed(() => {
   const selected = avatar.value;
   if (!selected) return null;
   if (!failedSources.value.includes(selected.src)) return selected;
-  // If a cropped SVG cannot render (for example in an older WebKit decoder),
-  // use that same person's original image. Track BOTH failures to avoid an
-  // endless image-error loop between the cropped icon and the full-body art.
-  if (selected.kind !== 'headshot' || props.protagonistId === 'soyo') return null;
+  // Fall back once to the same person's original image, then to initials.
+  if (selected.kind !== 'headshot') return null;
   const fallback = resolveMapCharacterAvatar(props, true);
   return fallback && !failedSources.value.includes(fallback.src) ? fallback : null;
 });
@@ -26,7 +24,11 @@ const atlasBox = computed(() => active.value?.kind === 'atlas'
 
 <template>
   <span class="cms-avatar-face" :data-map-avatar-kind="active?.kind ?? 'initials'" aria-hidden="true">
-    <img v-if="active?.kind === 'sprite' || active?.kind === 'headshot'" :src="active.src" :class="{ 'cms-avatar-headshot': active?.kind === 'headshot' || protagonistId === 'soyo' }" :style="active.kind === 'sprite' ? { objectPosition: mapSpriteObjectPosition(props) } : undefined" :data-avatar-crop="active.kind === 'sprite' ? mapSpriteObjectPosition(props) : undefined" alt="" draggable="false" @error="markFailed(active.src)" />
+    <img v-if="active?.kind === 'sprite' || active?.kind === 'headshot'" :src="active.src"
+      :class="{ 'cms-avatar-headshot': active.kind === 'headshot' }"
+      :style="{ objectPosition: active.kind === 'sprite' ? mapSpriteObjectPosition(props) : active.objectPosition }"
+      :data-avatar-crop="active.kind === 'sprite' ? mapSpriteObjectPosition(props) : undefined"
+      alt="" draggable="false" @error="markFailed(active.src)" />
     <svg v-else-if="active?.kind === 'atlas'" :viewBox="atlasBox" preserveAspectRatio="xMidYMin meet">
       <image :href="active.src" :width="active.atlasWidth" :height="active.atlasHeight" />
     </svg>

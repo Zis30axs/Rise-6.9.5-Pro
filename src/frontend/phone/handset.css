@@ -120,6 +120,7 @@
 .hs-avatar{display:grid;place-items:center;flex:none;overflow:hidden;width:44px;height:44px;border-radius:50%;background:hsl(var(--hue,150) 32% 50%);color:#fff;font-size:17px;font-weight:700;text-shadow:none}
 .hs-avatar[data-initial]::after{content:attr(data-initial)}
 .hs-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.hs-avatar img,.xt-avatar{object-position:center 5%}
 .hs-page [role=alert],.hs-note{padding:9px 12px;border-radius:12px;background:var(--hs-card);box-shadow:var(--hs-shadow);font-size:13.5px}
 .hs-page [role=alert]{border-left:4px solid var(--hs-danger)}
 /* Results of a payment or a save stay visible however far the page is scrolled. */

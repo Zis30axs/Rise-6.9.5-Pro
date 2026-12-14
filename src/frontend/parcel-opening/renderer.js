@@ -10,7 +10,7 @@ export function mountParcelRenderer(root, options) {
  const document=root.ownerDocument,window=document.defaultView;
  const {dates,actors,majors,postcard,persona}=options;
  const el=id=>root.getElementById(id),ids=(...keys)=>keys.map(el);
- const {svg,text,star,crest,campus,foil,header,sleeve,metal,clasp,charm,rng,between,wrap,ink,rg,fontCaps,icon,materials,deskArt,mailArt,makeOak,stamp,autograph,silhouette}=createParcelArt(el,ids,document,actors,postcard,dates);
+ const {svg,text,star,crest,campus,foil,header,sleeve,metal,clasp,charm,rng,between,wrap,ink,rg,fontCaps,icon,materials,deskArt,mailArt,makeOak,stamp,actorPhoto,autograph,silhouette}=createParcelArt(el,ids,document,actors,postcard,dates);
  const world=el('world'),screenNames=['delivery','enroll','personal'];
  const mql=window.matchMedia('(prefers-reduced-motion:reduce)');
  const requestAnimationFrame=window.requestAnimationFrame.bind(window),cancelAnimationFrame=window.cancelAnimationFrame.bind(window);
@@ -347,7 +347,7 @@ export function mountParcelRenderer(root, options) {
  function form(entrance=false){
   const p=actors[state.active];
   el('enrollImage').style.setProperty('--tone',p.color);
-  el('enrollImage').innerHTML=p.photo?`<img src="${escapeMarkup(p.photo)}" alt="${escapeMarkup(p.name)}">`:silhouette;
+  el('enrollImage').innerHTML=actorPhoto(p,p.name);
   el('registrant').textContent=p.name;el('redmark').style.opacity=0;el('confirm').style.opacity=1;
   showDraft();go('enroll');
   if(entrance){
@@ -388,7 +388,7 @@ export function mountParcelRenderer(root, options) {
    <rect x="17" y="101" width="122" height="151" rx="2" fill="#fffaf1" stroke="#b6a07c"/>
    <rect x="20" y="104" width="116" height="145" fill="${p.color}" opacity=".82"/>
    <path d="M20 104H136V188Q92 129 20 171Z" fill="#fff9df77"/>
-   ${p.photo?`<image href="${escapeMarkup(p.photo)}" x="20" y="104" width="116" height="145" preserveAspectRatio="${p.id==='custom'?'xMidYMid slice':'xMidYMax meet'}"/>`:`<g fill="${p.accent}" opacity=".46"><circle cx="78" cy="156" r="24"/><path d="M35 229Q42 187 78 187Q114 187 121 229Z"/></g>`}
+   ${p.photo?`<image href="${escapeMarkup(p.photo)}" x="20" y="104" width="116" height="145" preserveAspectRatio="${p.id==='custom'?'xMidYMid slice':'xMidYMin slice'}"/>`:`<g fill="${p.accent}" opacity=".46"><circle cx="78" cy="156" r="24"/><path d="M35 229Q42 187 78 187Q114 187 121 229Z"/></g>`}
    ${foil(k)}
    ${field(154,124,'姓名',shortName(saved.holderName),saved.holderName.length>6?16:saved.holderName.length>4?25:28)}${ink('M154 170H300','#b6a07c')}
    ${field(154,198,'学号',saved.studentNo||'报到后发放',18)}

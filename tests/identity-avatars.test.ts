@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { statSync } from 'node:fs';
 import { createApp, h, nextTick, reactive, type App } from 'vue';
 import IdentityCardPanel from '../src/frontend/IdentityCardPanel.vue';
 import PersonRelationsPanel from '../src/frontend/PersonRelationsPanel.vue';
 import MapCharacterAvatar from '../src/frontend/MapCharacterAvatar.vue';
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
+import { parcelPortraits } from '../src/frontend/parcel-opening/media';
 import { resolveUikaExpressionPortrait } from '../src/frontend/uika-art';
 import { resolveUmiriExpressionPortrait } from '../src/frontend/umiri-art';
 import { resolveNyamuExpressionPortrait } from '../src/frontend/nyamu-art';
@@ -27,6 +29,34 @@ function mount(app: App): HTMLElement {
 }
 
 describe('identity and map avatar routing', () => {
+  it.each([
+    { id: 'soyo', resident: 'protagonist-soyo', name: '长崎素世' },
+    { id: 'sakiko', resident: 'protagonist-sakiko', name: '丰川祥子' },
+    { id: 'emma', resident: 'majo-emma', name: '樱羽艾玛' },
+    { id: 'renako', resident: 'watanare-renako', name: '甘织玲奈子' },
+  ] as const)('$id shares its offline photo across identities and contact names', ({ id, resident, name }) => {
+    const src = parcelPortraits[id];
+    expect(statSync(`assets/parcel-opening/${id}.webp`).size).toBeLessThan(30_000);
+    expect(resolveMapCharacterAvatar({ name, protagonistId: id })).toMatchObject({ kind: 'headshot', src });
+    expect(resolveMapCharacterAvatar({ name })?.src).toBe(src);
+    const fallback = resolveMapCharacterAvatar({ name, protagonistId: id }, true);
+    expect(fallback?.src).toBeTruthy();
+    expect(fallback?.src).not.toBe(src);
+    for (const personId of [id, resident, `protagonist-${id}`]) {
+      const contact = { personId, name: id === 'soyo' ? '丰川祥子' : '长崎素世' };
+      expect(resolveMapCharacterAvatar(contact)?.src).toBe(src);
+      expect(resolveMapCharacterAvatar(contact, true)?.src).toBe(fallback?.src);
+    }
+  });
+
+  it('keeps a same-name Persona separate from all four photos', () => {
+    expect(new Set(Object.values(parcelPortraits)).size).toBe(4);
+    const persona = { name: '长崎素世', personId: 'protagonist-custom' };
+    const customAvatar = 'User%20Avatars/player.png';
+    expect(resolveMapCharacterAvatar({ ...persona, customAvatar })?.src).toBe(customAvatar);
+    expect(resolveMapCharacterAvatar(persona)).toBeNull();
+  });
+
   it.each(people)('$id keeps its own crop and fallback after contact renaming', ({ id, name, portrait }) => {
     const expected = resolveMapCharacterAvatar({ personId: id, name });
     expect(expected?.kind).toBe('headshot');

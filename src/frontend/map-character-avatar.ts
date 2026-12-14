@@ -1,4 +1,5 @@
 import soyoHeadshot from '../../assets/map-avatars/soyo.webp?inline';
+import { protagonistPhotoId, protagonistPhotos } from './protagonist-photos';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import { isStreetNpcType } from './character-appearance';
 import type { CharacterPortraitId } from './types';
@@ -20,8 +21,7 @@ import { watanareExpressionFor } from './watanare-art';
 import { campusPortraitAvatar, novelNpcAtlases, staticNpcPortraitSource } from './novel-npc-atlases';
 
 
-// Only generated map crops are considered headshots. Other existing full-body art
-// remains an independent, unchanged source and is used when no crop is installed.
+// Residents without a dedicated photo use their map crop or original illustration.
 const croppedHeadshots = import.meta.glob<string>(
   '../../assets/map-avatars/*.svg',
   { eager: true, query: '?offline-map-headshot', import: 'default' },
@@ -31,6 +31,7 @@ const generatedHeadshots = Object.fromEntries(
     [path.slice(path.lastIndexOf('/') + 1).replace(/\.svg$/, ''), src]),
 ) as Record<string, string>;
 const personAvatarIds: Readonly<Record<string, string>> = {
+  '长崎素世': 'soyo',
   '高松灯': 'tomori', '高松燈': 'tomori', '丰川祥子': 'sakiko', '千早爱音': 'anon', '椎名立希': 'taki',
   '要乐奈': 'rana', '若叶睦': 'mutsumi',
   '三角初华': 'uika', '八幡海铃': 'umiri', '祐天寺若麦': 'nyamu', '喵梦': 'nyamu',
@@ -101,12 +102,12 @@ export interface MapAvatarIdentity {
 
 export type MapAvatarAsset =
   | { kind: 'sprite'; src: string }
-  | { kind: 'headshot'; src: string }
+  | { kind: 'headshot'; src: string; objectPosition?: string }
   | { kind: 'atlas'; src: string; x: number; y: number; width: number; height: number; atlasWidth: number; atlasHeight: number };
 
 /** Only an identity-confirmed sprite (or that pedestrian's saved generic appearance) may appear as a map avatar. */
 export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHeadshot = false): MapAvatarAsset | null {
-  if (person.protagonistId === 'custom') {
+  if (person.protagonistId === 'custom' || person.personId === 'protagonist-custom' || person.personId === 'custom') {
     return person.customAvatar && /^User%20Avatars\/[A-Za-z0-9%_.~()'!-]+\.(?:png|jpe?g|webp|gif|avif)$/i.test(person.customAvatar)
       ? { kind: 'headshot', src: person.customAvatar } : null;
   }
@@ -114,22 +115,26 @@ export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHe
   if (person.personId?.startsWith('bang-') && Object.hasOwn(personIdHeadshotAliases, person.personId)) {
     person = { ...person, name: person.personId };
   }
-  // Preserve Soyo's already authored and approved headshot exactly.
-  if (person.protagonistId === 'soyo' || person.personId === 'soyo' || person.name === '长崎素世') {
+  // Use the name only for speakers with no ID. A renamed contact keeps its own face.
+  const photoId = protagonistPhotoId(person.protagonistId ?? person.personId ?? personAvatarIds[person.name]);
+  if (!ignoreNewHeadshot && photoId) {
+    return { kind: 'headshot', src: protagonistPhotos[photoId], objectPosition: 'center 5%' };
+  }
+  if (photoId === 'soyo') {
     return { kind: 'headshot', src: soyoHeadshot };
   }
   if (!ignoreNewHeadshot) {
     const crop = headshotFor(person);
     if (crop) return crop;
   }
-  if (person.protagonistId === 'sakiko') {
+  if (photoId === 'sakiko') {
     return { kind: 'sprite', src: resolveSakikoUniformPortrait('平静').src };
   }
-  if (person.protagonistId === 'emma') {
+  if (photoId === 'emma') {
     const src = majoExpressionFor('majo-emma', 'neutral');
     return src ? { kind: 'sprite', src } : null;
   }
-  if (person.protagonistId === 'renako') {
+  if (photoId === 'renako') {
     const src = watanareExpressionFor('watanare-renako', 'neutral');
     return src ? { kind: 'sprite', src } : null;
   }
