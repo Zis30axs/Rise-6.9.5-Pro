@@ -9,6 +9,7 @@ import { shopPin } from '../../runtime/edogawa';
 import data from './data.json';
 import { budokanPins } from '../../runtime/budokan';
 import { marketStreetPin } from '../../runtime/market-street';
+import { fortuneKioskPin } from '../../runtime/fortune-kiosk-data';
 import { asukayamaWestEntrance, kandaRiversideEntrance, tokyoCampusExterior } from './tokyo-areas';
 export type Region = keyof typeof data;
 export type Pin = {
@@ -95,7 +96,7 @@ export const sheets: Record<Region, MapSheet> = {
         const anchor = tokyoPinAnchors[pin.id];
         return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
       }),
-      ...budokanPins, shopPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins,
+      ...budokanPins, shopPin, fortuneKioskPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins,
     ],
   },
 };

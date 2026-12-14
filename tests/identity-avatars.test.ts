@@ -84,9 +84,9 @@ describe('identity and map avatar routing', () => {
       actions: { dispatch() {} } as unknown as ShellActions,
       initialPersonId: 'soyo',
     }));
-    const flip = root.querySelector<HTMLButtonElement>('.idcard-flip-btn')!;
-    const front = root.querySelector<HTMLElement>('.jp-card-front')!;
-    const back = root.querySelector<HTMLElement>('.jp-card-back')!;
+    const flip = root.querySelector<HTMLButtonElement>('[data-student-flip]')!;
+    const front = root.querySelector<HTMLElement>('.sc-face-front')!;
+    const back = root.querySelector<HTMLElement>('.sc-face-back')!;
     expect(front.textContent).toContain('长崎素世');
     expect(front.querySelector('.cred-photo .idcard-avatar')).not.toBeNull();
     expect(front.textContent).not.toContain('样证');
@@ -97,15 +97,14 @@ describe('identity and map avatar routing', () => {
     expect(front.getAttribute('aria-hidden')).toBe('true');
     expect(back.hasAttribute('inert')).toBe(false);
     expect(back.textContent).toContain('图书馆');
-    const pocket = back.querySelector<HTMLButtonElement>('.cred-stu-pocket-button')!;
-    expect(pocket.getAttribute('aria-expanded')).toBe('false');
+    expect(back.querySelector('[data-student-insert]')).toBeNull();
+    const pocket = root.querySelector<HTMLButtonElement>('[data-student-pocket]')!;
     pocket.click();
     await nextTick();
-    expect(back.querySelector('[aria-label*="橘白猫"]')).not.toBeNull();
-    flip.click();
-    await nextTick();
-    expect(back.hasAttribute('inert')).toBe(true);
-    expect(back.querySelector('[aria-label*="橘白猫"]')).toBeNull();
+    expect(root.querySelector<HTMLDialogElement>('.sc-dialog')!.open).toBe(true);
+    expect(root.querySelector('[data-student-insert] img')!.getAttribute('alt')).toContain('橘白猫');
+    expect(front.querySelector('[data-student-insert]')).toBeNull();
+
   });
 
   it('does not display an issued number or campus pass on the registration day', () => {
@@ -119,6 +118,7 @@ describe('identity and map avatar routing', () => {
     expect(root.querySelector('[data-student-card]')!.textContent).toContain('报到后发放');
     expect(root.querySelector('[data-student-card] .cred-barcode')).toBeNull();
     expect(root.querySelector('[data-student-card-back] .cred-chip-list')).toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('.sc-action-primary')!.disabled).toBe(true);
   });
 
   it('renders three distinct correct portraits in the real relationship mesh', async () => {

@@ -1,0 +1,86 @@
+/* 福运亭: the two focusable objects live on the illustrated counter. */
+.fortune-scene{position:absolute;z-index:24;inset:58px calc(var(--col) + var(--rail)) 0 0;display:grid;place-items:center;pointer-events:none;overflow:hidden;color:#fff0c9}
+.fortune-scene-board{position:relative;width:min(96%,780px);aspect-ratio:760 / 474;filter:drop-shadow(0 25px 45px #09070acc);isolation:isolate}
+.fortune-scene-art{display:block;width:100%;height:100%;border-radius:54% 54% 10% 10% / 14% 14% 16% 16%}
+.fortune-scene .fk-sign-writing{font-family:"Noto Serif SC","Songti SC","SimSun",serif;font-weight:800}
+.fortune-scene.is-twilight .fk-sky-top{stop-color:#322d4b}
+.fortune-scene.is-twilight .fk-sky-bottom{stop-color:#725a78}
+.fortune-placard{position:absolute;right:13.3%;top:39%;display:flex;gap:5px;align-items:center;padding:4px 7px;color:#eedba5;background:#2f211df5;border:1px solid #916441;border-radius:3px;box-shadow:0 3px 8px #1b1217cc;font-size:clamp(8px,1.05vw,11px);white-space:nowrap}
+.fortune-placard i{width:5px;height:5px;border-radius:50%;background:#f1b977;box-shadow:0 0 8px 2px #f1b97780}
+.fortune-placard small{font-size:.75em;opacity:.79;font-family:ui-monospace,monospace}
+.uc-shell .fortune-hotspot{position:absolute;display:grid;align-items:end;justify-items:center;pointer-events:auto;isolation:isolate;min-width:52px;min-height:54px;transform-origin:50% 84%;transition:transform .32s cubic-bezier(.2,.85,.24,1.3),filter .24s ease;filter:drop-shadow(0 3px 8px #18101dbb)}
+.uc-shell .fortune-hotspot::before{content:"";position:absolute;z-index:-1;bottom:11%;width:70%;height:42%;border-radius:50%;background:#ebb97866;filter:blur(9px);opacity:0;transition:opacity .28s}
+.uc-shell .fortune-hotspot:hover,.uc-shell .fortune-hotspot:focus-visible{transform:translateY(-5%) scale(1.07);filter:drop-shadow(0 4px 9px #fabc6870);outline:2px solid #ffe3a2;outline-offset:1px;border-radius:7px}
+.uc-shell .fortune-hotspot:hover::before,.uc-shell .fortune-hotspot:focus-visible::before{opacity:1}
+.uc-shell .fortune-hotspot:active{transform:translateY(2%) scale(.96)}
+.fortune-hotspot-ticket{left:24%;bottom:22%;width:23%;aspect-ratio:148 / 111}
+.fortune-hotspot-sign{left:54%;bottom:21%;width:19%;aspect-ratio:124 / 140}
+.fortune-object-art{display:block;width:100%;height:auto}
+.fortune-hotspot>span{display:inline-block;margin-top:-3%;padding:2px 7px;background:#282020e8;border:1px solid #c09462;border-radius:3px;color:#fff2cc;font-size:clamp(10px,1.25vw,13px);white-space:nowrap;text-shadow:0 1px #2a1d20;box-shadow:0 2px 5px #1b1116bc}
+@media(max-width:760px){.fortune-scene{inset:53px 0 auto 0;height:min(42dvh,390px);place-items:start center}.fortune-scene-board{width:min(98%,67dvh,750px);margin-top:clamp(6px,3.3dvh,28px)}.fortune-placard small{display:none}}
+@media(max-height:540px) and (min-width:761px){.fortune-scene-board{width:min(96%,122dvh,640px)}}
+@media(max-width:360px){.fortune-scene-board{width:100%;margin-top:7px}}
+
+.fortune-panel{--fk-light:#ffebc6;--fk-mid:#e6c798;--fk-dim:#c4a786;--fk-line:#9f76576b;display:grid;gap:13px;color:var(--fk-light);padding:clamp(12px,3vw,24px);margin:0 auto 16px;max-width:640px;background:radial-gradient(ellipse at 58% -15%,#6a363238,transparent 65%),linear-gradient(142deg,#27202a,#191a23 72%);border:1px solid var(--fk-line);border-radius:15px;box-shadow:inset 0 0 2rem #14121d80}
+.fortune-panel-mast{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--fk-line)}
+.fortune-mast-title>small,.fortune-sign-kicker{font:700 10px/1.3 ui-monospace,"Noto Sans SC",monospace;letter-spacing:.14em;color:var(--fk-dim)}
+.uc-shell .fortune-mast-title h2{color:#fff0c9;letter-spacing:.1em;font-family:"Noto Serif SC","Songti SC","SimSun",serif;font-size:clamp(23px,5vw,33px);line-height:1.2;margin-top:4px}
+.uc-shell p.fortune-mast-seal{display:grid;place-items:center;width:39px;height:39px;color:#ffdb9d;background:#713340;border:1px solid #e9aa7d;border-radius:5px;box-shadow:inset 0 0 0 3px #3b2731;font:700 19px/1 serif;transform:rotate(5deg)}
+.fortune-ticket{position:relative;isolation:isolate;display:grid;gap:9px;padding:11px 13px 9px;overflow:hidden;background:linear-gradient(135deg,#7b2636 10%,#461e2b 44%,#6e2d3a 73%,#8d3d3d);border:1px solid #d8a66f;border-radius:11px;box-shadow:0 7px 20px #170e22ab,inset 0 0 0 3px #51232c,inset 0 0 0 4px #c58f63a9}
+.fortune-ticket-etch{position:absolute;z-index:-1;inset:0;opacity:.48;background:repeating-radial-gradient(ellipse at 4% 80%,#f8bb751f 0 1px,transparent 2px 5px),repeating-radial-gradient(ellipse at 99% 5%,#f8bd8023 0 1px,transparent 2px 5px)}
+.fortune-ticket-id,.fortune-ticket-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ffe9bc;font:700 10px/1.35 ui-monospace,"Noto Sans SC",monospace;letter-spacing:.07em}
+.fortune-ticket-footer{font-size:10px;letter-spacing:0}
+.fortune-scratch-window{position:relative;isolation:isolate;display:grid;place-items:center;min-height:105px;aspect-ratio:640 / 250;overflow:hidden;contain:paint;background:radial-gradient(ellipse at 50% 58%,#fff3ce,#e2bf89 54%,#d29868);color:#3e1c2a;border:2px solid #e6bc87;border-radius:5px;box-shadow:inset 0 0 12px #7851389c}
+.fortune-scratch-window::before{content:"";z-index:-1;position:absolute;inset:0;background:repeating-radial-gradient(ellipse at center,transparent 0 3px,#9c55342b 4px 5px,transparent 6px 8px);opacity:.44}
+.fortune-scratch-window canvas{position:absolute;display:block;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.fortune-scratch-window canvas.is-unavailable{display:none}
+.fortune-ticket-result,.fortune-ticket-blank{display:grid;justify-items:center;align-content:center;gap:3px;width:100%;height:100%;text-align:center}
+.fortune-ticket-blank>span,.fortune-result-mark{color:#79364c;font:800 clamp(22px,7vw,41px)/1 "Noto Serif SC","Songti SC","SimSun",serif}
+.fortune-ticket-blank>small,.fortune-ticket-result>span:last-child{color:#4d2833;font-size:clamp(10px,2.8vw,12px);font-weight:680}
+.fortune-ticket-result>strong{color:#4a2034;font-family:"Noto Serif SC","Songti SC","SimSun",serif;font-size:clamp(16px,5vw,24px);line-height:1.2}
+.fortune-ticket-result>strong small{font:700 .65em/1.2 ui-monospace,monospace}
+.fortune-ticket.is-prize{animation:fortune-tear .72s cubic-bezier(.18,.7,.2,1) both}
+.fortune-ticket.is-prize::after{content:"";pointer-events:none;position:absolute;inset:0;background:conic-gradient(from 17deg at 0 0,transparent 5%,#ffdb778a 10%,transparent 17%),radial-gradient(ellipse at 50% 30%,#fff4b775,transparent 65%);mix-blend-mode:screen;animation:fortune-sweep .85s ease-out both}
+.fortune-flare-enter-active{transition:transform .35s cubic-bezier(.18,.88,.25,1.19),opacity .3s,filter .35s}
+.fortune-flare-enter-from{transform:scale(.84);opacity:0;filter:brightness(1.9)}
+.fortune-scratch-actions,.fortune-purchase{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fortune-scratch-actions>div,.fortune-purchase>div{display:grid;gap:4px;color:var(--fk-mid);font-size:12px}
+.fortune-purchase strong{font-size:18px;font-family:ui-monospace,monospace;color:#ffebc6}
+.fortune-progress{width:min(130px,34vw);height:4px;border-radius:3px;background:#9e775638}
+.fortune-progress i{display:block;height:100%;background:#f0c482;border-radius:inherit}
+.uc-shell .fortune-button{min-height:44px;border:1px solid #edbc77;border-radius:6px;padding:7px 12px;color:#301b27;background:linear-gradient(135deg,#f8d596,#dfae74);font-weight:760;font-size:13px;box-shadow:inset 0 1px #ffe2b6,0 3px 8px #18121b85;transition:filter .18s,transform .18s}
+.uc-shell .fortune-button:hover:not(:disabled){filter:brightness(1.12)}
+.uc-shell .fortune-button:active:not(:disabled){transform:translateY(2px)}
+.uc-shell .fortune-button-ghost{color:#f9ddad;background:#432d37;box-shadow:none}
+.fortune-pity,.fortune-odds>p,.fortune-sign-rule{font-size:12px;line-height:1.55;color:var(--fk-mid)}
+.fortune-pity strong{color:#ffe5b0}
+.fortune-odds{padding-top:9px;border-top:1px solid var(--fk-line)}
+.fortune-odds summary{min-height:28px;color:#f9dca8;font-weight:700;font-size:13px;cursor:pointer}
+.fortune-odds dl{margin:3px 0 8px}
+.fortune-odds dl div{display:grid;grid-template-columns:1fr 1.5fr auto;gap:7px;padding:5px 2px;border-bottom:1px solid #9e77563d;font-size:11px;color:var(--fk-mid)}
+.fortune-odds dt{font-weight:720;color:#ffefcc}
+.fortune-odds dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fortune-scroll-stage{position:relative;display:grid;place-items:center;min-height:225px;padding:19px 10px 22px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at center,#86634055,transparent 62%),#181923;border:1px solid #a57b5970;border-radius:8px}
+.fortune-sign-halo{position:absolute;z-index:-1;inset:-38%;border-radius:50%;opacity:.52;background:repeating-conic-gradient(from 4deg,#edc77a21 0deg 2deg,transparent 3deg 12deg),radial-gradient(ellipse at center,#f8bd814f,transparent 43%);mask-image:radial-gradient(ellipse at center,#000 5%,transparent 56%)}
+.fortune-scroll-stage.is-drawn .fortune-sign-halo{animation:fortune-halo .92s cubic-bezier(.2,.8,.24,1) both}
+.fortune-sign-paper{position:relative;display:grid;justify-items:center;gap:5px;width:min(100%,290px);padding:21px 14px;color:#4b2b32;background:repeating-linear-gradient(0deg,#553a2722 0 1px,transparent 1px 4px),linear-gradient(118deg,#e8c38e,#ffebba 45%,#dfb47b);border-inline:4px solid #a16e4f;box-shadow:0 7px 24px #120d19d9,inset 0 0 0 4px #8c573829;text-align:center}
+.fortune-sign-paper::before,.fortune-sign-paper::after{content:"";position:absolute;inset-inline:-8px;height:6px;border-radius:5px;background:linear-gradient(#b36f48,#60332f);box-shadow:0 1px 3px #3d262a82}
+.fortune-sign-paper::before{top:-2px}.fortune-sign-paper::after{bottom:-2px}
+.fortune-sign-kicker{color:#744748;text-transform:uppercase}
+.fortune-sign-paper>strong{font:800 33px/1.1 "Noto Serif SC","Songti SC","SimSun",serif;letter-spacing:.14em}
+.fortune-sign-paper>p{font-size:13px;line-height:1.5}
+.fortune-sign-effect{display:block;width:100%;margin-top:3px;padding-top:6px;border-top:1px solid #87524677;color:#633344;font-size:12px;font-weight:740}
+.fortune-sign-paper>small{color:#684549;font-size:10px}
+.fortune-tube-decoration{position:relative;width:67px;height:81px;align-self:end;margin-bottom:22px;background:repeating-linear-gradient(90deg,transparent 0 8px,#62362e66 8px 10px),linear-gradient(90deg,#73372c,#d18a4c,#7b4135);border:2px solid #d3a16d;border-radius:14px 14px 16px 16px/8px 8px 15px 15px;box-shadow:9px 14px 22px #121018}
+.fortune-tube-decoration strong{position:absolute;display:grid;place-items:center;z-index:1;inset:22px 13px 17px;background:#733039;color:#ffe5b1;border:1px solid #ebb97b;border-radius:50%;font:750 16px/1 serif}
+.fortune-tube-decoration i{position:absolute;z-index:-1;left:10%;bottom:79%;width:9px;height:71px;border:1px solid #6c4533;background:#e8bf7d;border-radius:3px;rotate:-16deg}
+.fortune-tube-decoration i:nth-child(2){left:31%;height:84px;rotate:-7deg}.fortune-tube-decoration i:nth-child(3){left:55%;height:67px;rotate:7deg}.fortune-tube-decoration i:nth-child(4){left:78%;height:82px;rotate:12deg}
+.fortune-sign-draw{justify-self:center}
+.fortune-scroll-enter-active{transition:clip-path .72s cubic-bezier(.17,.75,.18,1),transform .7s cubic-bezier(.18,.82,.22,1.15),opacity .31s}
+.fortune-scroll-enter-from{clip-path:inset(43% 0);transform:translateY(18px) rotate(-4deg) scale(.89);opacity:.1}
+.fortune-scroll-enter-to{clip-path:inset(0 -8px)}
+@keyframes fortune-halo{0%{transform:rotate(-40deg) scale(.42);opacity:0}52%{opacity:.85}100%{transform:rotate(0) scale(1);opacity:.52}}
+@keyframes fortune-tear{0%{transform:rotate(-1deg) scale(.98)}36%{transform:rotate(.6deg) scale(1.016)}100%{transform:rotate(0) scale(1)}}
+@keyframes fortune-sweep{0%{opacity:0;transform:translateX(-55%)}34%{opacity:1}100%{opacity:0;transform:translateX(70%)}}
+@media(max-width:760px){.fortune-panel{padding:12px;gap:10px}.fortune-panel-mast{padding-bottom:6px}.fortune-scratch-window{min-height:102px}.fortune-ticket{padding:9px;gap:6px}.fortune-odds dl div{font-size:11px}.fortune-scroll-stage{min-height:203px}}
+@media(prefers-reduced-motion:reduce){.fortune-scene *,.fortune-panel *,.fortune-scene *::before,.fortune-panel *::after{animation:none!important;transition:none!important}}

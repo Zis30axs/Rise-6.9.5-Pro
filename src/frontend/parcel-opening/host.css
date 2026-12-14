@@ -1,0 +1,6 @@
+/* Private ShadowRoot: the approved parcel desk cannot style the story or native chat. */
+.parcel-opening-host { position:absolute; inset:0; z-index:200; outline:none; }
+.parcel-opening-recovery { display:grid; place-items:center; padding:24px; background:#d4a375; color:#18334d; }
+.parcel-opening-recovery > div { max-width:460px; padding:28px; border-radius:12px; background:#fff1d8; }
+.parcel-opening-recovery p { margin:12px 0; }
+.parcel-opening-recovery button { padding:10px 14px; margin:8px 10px 0 0; border:1px solid #816756; border-radius:5px; }

@@ -193,6 +193,8 @@ export interface WorldState {
   /** Personal training receipts keyed by owner; old saves omit this. */
   gymTraining?: import('../runtime/neighborhood-gym').GymTraining;
   hygiene?: import('../runtime/hygiene').HygieneState;
+  /** Shared kiosk receipts and one daily fortune per protagonist. */
+  fortuneKiosk?: import('../runtime/fortune-kiosk').FortuneKioskState;
   /** Per-protagonist cooking sessions. Absent until someone starts a dish. */
   cooking?: import('../runtime/cooking').CookingState;
   /** Each protagonist keeps one hotel receipt; expiry uses the shared world clock. */
@@ -236,6 +238,7 @@ export interface WorldState {
 export type WorldAction =
   | import('../runtime/handset-store').HandsetStoreAction
   | { type: 'receive_cafe_gift'; offerId: string }
+  | import('../runtime/fortune-kiosk').FortuneKioskAction
   | { type: 'claim_mystery_gift' }
   | { type: 'claim_second_mystery_gift' }
   | { type: 'wardrobe_choose'; outfitId: string }
@@ -436,7 +439,7 @@ export interface Bridge {
   /** Read the active SillyTavern persona only when explicitly requested by the player. */
   readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
   load(): WorldState;
-  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean }): void;
+  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean; parcelOpening?: boolean; fortuneKiosk?: boolean }): void;
   loadWeekCheckpoint?(): WorldState | null;
   loadStoryCheckpoint?(): import('../runtime/story-reroll').StoryTurnCheckpoint | null;
   drainStoryNotebooks?(): Promise<boolean>;
@@ -495,6 +498,7 @@ export interface RejectedReplyPresentation {
 }
 
 export interface ShellActions {
+  commitParcelOpening?(action: import('../runtime/parcel-opening-state').ParcelOpeningAction): void;
   beginProtagonistSwitch?(target: import('../runtime/dual-protagonists').ProtagonistId): import('./protagonist-switch').ProtagonistSwitchLease | null;
   dispatch(action: WorldAction): void;
   interact?(action: WorldAction): Promise<boolean>;

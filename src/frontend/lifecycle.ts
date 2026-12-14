@@ -1,3 +1,5 @@
+import { activeParcelOpening } from '../runtime/parcel-opening-state';
+import { reduceParcelOpening } from '../runtime/parcel-opening';
 import { readWeekDraft, WEEK_SKIP_SYSTEM, weekContext, weekWindow, type WeekSkipPreview } from '../runtime/week-skip';
 import {parsePeekDraft} from './phone/peek-draft';
 import {continueNpcPeekPages} from '../runtime/npc-peek-pages';
@@ -213,7 +215,7 @@ export function mountShell(
     || (!!hotelForRoom(state.locationId) && ['novel_travel', 'leave_interior', 'interior_rest', 'interior_interact'].includes(action.type));
   function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = [], localOnly = false): WorldState {
     const before = snapshot();
-    // Retire a stale SMS ticket without reserving a generation during a hotel action.
+    // Retire a stale SMS ticket without reserving generation during a self-contained action.
     const prepared = stageAutonomousSms(localOnly ? next : before, next);
     bridge.save(prepared);
     publishSavedState(before, prepared, displayedRideIds);
@@ -232,7 +234,7 @@ export function mountShell(
   async function tickAutonomousSms() {
     // Defer starting an automatic request while away. A request already in flight
     // belongs to its chat and ticket even if the player switches tabs.
-    if (smsWorking || dead || doc.hidden || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
+    if (smsWorking || dead || doc.hidden || activeParcelOpening(model.state) || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
     // No queued SMS: the idle timer must not parse/copy four protagonists and their history.
     if (!model.state.autonomousSms?.pending) { smsResult = undefined; return; }
     const initial = snapshot();
@@ -534,6 +536,18 @@ export function mountShell(
     model.busy = false;
   }
   const actions: ShellActions = {
+    commitParcelOpening(action) {
+      if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist)
+        throw new Error('请重新进入这个聊天，再处理新生包裹。');
+      const before = snapshot();
+      const nativePersona = action.type === 'open' && action.recipient === 'custom' ? bridge.readPersona?.() : undefined;
+      const next = reduceParcelOpening(before, action, nativePersona);
+      // No story turn, time advance, SMS reservation or additional request.
+      bridge.save(next, { parcelOpening: true });
+      model.notice = '';
+      publishSavedState(before, next);
+      try { worldPhone.notify(); } catch { /* The signed receipt was already saved. */ }
+    },
     async previewWeek() {
       if (dead || bridge.session() !== session || model.busy || smsWorking || model.switchingProtagonist ||
           model.externalPhoneOpen || pendingInteraction || rejected || weekWork)
@@ -606,6 +620,11 @@ export function mountShell(
         if (action.type === 'debug_update' && gameMinute(next) < gameMinute(current)) {
           bridge.save(next);
           model.state = next;
+        } else if (action.type === 'fortune_kiosk') {
+          // Commit the ticket/sign with its wallet change before showing the result.
+          // Kiosk play does not advance time or enqueue narration.
+          bridge.save(next, { fortuneKiosk: true });
+          publishSavedState(current, next, []);
         } else {
           saveWithSms(next, [], hotelAction(current, action));
         }
@@ -963,6 +982,14 @@ export function mountShell(
   };
 
   function keydown(event: KeyboardEvent) {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      // While focus is in an opt-in native subdialog, let it dismiss and trap
+      // focus before the shell's capture listener handles those same keys.
+      const nativeDialog = shadow.querySelector('dialog[data-shell-native-dialog][open]');
+      if (nativeDialog && event.composedPath().includes(nativeDialog)) return;
+    }
+    if ((event.key === 'Escape' || event.key === 'Tab') &&
+        event.composedPath().some(node => (node as Element).hasAttribute?.('data-parcel-opening'))) return;
     if (event.key === 'Escape' && !event.isComposing) {
       event.preventDefault(); event.stopPropagation();
       if (model.rejectedReply) actions.dismissRejectedReply?.();
@@ -988,7 +1015,7 @@ export function mountShell(
     if (dead) return;
     const target = event.target as Node | null;
     if (target === host || host.contains(target)) return;
-    shadow.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    (shadow.querySelector<HTMLElement>('[data-parcel-opening]') ?? shadow.querySelector<HTMLElement>('button:not(:disabled):not([inert] *)'))?.focus({ preventScroll: true });
   }
   function pagehide() { dispose('角色脚本已关闭，已恢复原生界面。'); }
 
@@ -1015,7 +1042,7 @@ export function mountShell(
     if (dead) throw new Error('界面启动失败，已恢复原生界面。');
 
     // Pending SMS remain stored until the player explicitly requests a reply.
-    shadow.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    (shadow.querySelector<HTMLElement>('[data-parcel-opening]') ?? shadow.querySelector<HTMLElement>('button:not([inert] *)'))?.focus({ preventScroll: true });
     return { dispose, model, actions };
   } catch (error) {
     dispose('界面启动失败，已恢复原生界面。');

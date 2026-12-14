@@ -2,6 +2,7 @@ import type { CharacterContact, WorldState } from '../frontend/types';
 import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import type { AdvisorSeat } from './society';
 import { factionFocusExternalModifiersByOwner } from './faction-focus';
+import { activeFortuneSign } from './fortune-kiosk';
 import {
   formatStrategyModifier,
   type ExternalStrategyModifierSource,
@@ -1801,8 +1802,9 @@ export function advisorModifierMultiplier(
   initial = 1,
 ): number {
   const entries = activeBandAdvisorTraits(state, owner);
-  if (!entries.length) return initial;
-  const modifiers = entries.flatMap(entry => entry.trait.modifiers);
+  const fortune = activeFortuneSign(state, owner)?.definition.modifiers ?? [];
+  if (!entries.length && !fortune.length) return initial;
+  const modifiers = [...entries.flatMap(entry => entry.trait.modifiers), ...fortune];
   return applyModifierList(modifiers, target, initial);
 }
 

@@ -103,6 +103,8 @@ import { completeLocationService, packageLocationService } from './location-serv
 import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import AcademicSetup from './AcademicSetup.vue';
+import ParcelOpening from './ParcelOpening.vue';
+import { activeParcelOpening } from '../runtime/parcel-opening-state';
 import { academicMajors, bookReadingVenueAt, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { r27et1Equipped } from '../runtime/equipment';
@@ -126,6 +128,10 @@ import { getAdjacentLocations } from '../runtime/location-links';
 import { getScenePeople, hiddenProtagonistPersons, isSameScenePlace, sceneLocationId, scenePersonLabel } from '../runtime/scene-context';
 import { campusCourseQuote, isInteriorInteractionAvailable, worldScenePeople, worldScenePosition, worldSceneRoster, type WorldScenePerson } from '../runtime/world-presence';
 import type { PlayerState, ShellActions, ShellModel } from './types';
+import FortuneKioskScene from './FortuneKioskScene.vue';
+import FortuneKioskPanel from './FortuneKioskPanel.vue';
+import { fortuneKiosk } from '../runtime/fortune-kiosk-data';
+import { atFortuneKiosk, fortuneKioskOpen } from '../runtime/fortune-kiosk';
 import type { CustomProtagonistProfile } from '../runtime/custom-protagonist-profile';
 import { type ProtagonistId } from '../runtime/dual-protagonists';
 import { studioPracticeId } from '../runtime/home-room-activities';
@@ -264,10 +270,19 @@ watch(currentProtagonist, protagonist => {
   invitationPortraitFocus.value = null;
   novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' };
 });
-type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock' | 'instruments';
+type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock' | 'instruments' | 'fortune';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
 const activeWindow = ref<WindowPanel | null>(null);
+const fortuneObject = ref<'ticket' | 'sign'>('ticket');
+const atKiosk = computed(() => atFortuneKiosk(props.model.state));
+watch(atKiosk, at => { if (!at && activeWindow.value === 'fortune') closeWindow(false); });
+function openFortuneObject(mode: 'ticket' | 'sign') {
+  if (!atKiosk.value || props.model.busy || activeWindow.value) return;
+  fortuneObject.value = mode;
+  openWindow('fortune');
+  nextTick(() => shell.value?.querySelector<HTMLElement>('[data-window="fortune"] h1')?.focus({ preventScroll: true }));
+}
 const routeInitialTab = ref<'focus' | 'decisions'>('focus');
 const meInitialTab = ref<MeTab>('body');
 const meActiveTab = ref<MeTab>('body');
@@ -331,7 +346,8 @@ let lastBassLine = '';
 const lastSoyoHomeLine = { tea: '', sofa: '' };
 let lastSakikoPianoLine = '';
 let pendingSceneActivity = false;
-const shellBlocked = computed(() => !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
+const parcelOpening = computed(() => !!activeParcelOpening(props.model.state) && !!props.actions.commitParcelOpening);
+const shellBlocked = computed(() => parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
 const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
 const bedRestPicker = ref(false);
@@ -761,6 +777,7 @@ const hasHereActions = computed(() =>
 const windowTitle = computed(() => {
   switch (activeWindow.value) {
     case 'instruments': return '江户川琴行';
+    case 'fortune': return fortuneKiosk.name + (fortuneObject.value === 'ticket' ? ' · 刮卡' : ' · 签筒');
     case 'store': return hereStore.value.shop?.label ?? '商店';
     case 'counter': return `${counterVenue.value} · 点单`;
     case 'stationery': return '文具店';
@@ -893,7 +910,7 @@ function closeWindow(restoreFocus = true) {
   const previous = activeWindow.value;
   releasePhone(); activeWindow.value = null; phoneExpanded.value = false; notebookExpanded.value = false; meNotebookDocked.value = false; drag = undefined;
   if (restoreFocus && previous) nextTick(() => {
-    const selector = previous === 'stationery' ? '[data-stationery-entry]' : previous === 'store' ? '[data-store-entry]' : previous === 'counter' ? '[data-counter-entry]' : `[data-nav-item="${previous === 'phone' ? 'phone' : previous === 'map' ? 'map' : previous === 'route' ? 'route' : previous === 'me' ? 'me' : 'story'}"]`;
+    const selector = previous === 'fortune' ? '[data-fortune-object="' + fortuneObject.value + '"]' : previous === 'stationery' ? '[data-stationery-entry]' : previous === 'store' ? '[data-store-entry]' : previous === 'counter' ? '[data-counter-entry]' : `[data-nav-item="${previous === 'phone' ? 'phone' : previous === 'map' ? 'map' : previous === 'route' ? 'route' : previous === 'me' ? 'me' : 'story'}"]`;
     shell.value?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
   });
 }
@@ -1649,17 +1666,19 @@ onBeforeUnmount(() => {
         @close="closeWeek" @retry="openWeek" @apply="applyWeek" />
     </div>
     <div :inert="sceneBlocked || weekOpen" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
-      <NovelBackdrop :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
-      <NovelInvitationPortraits v-if="live2dReady && visibleInvitationStage"
+      <NovelBackdrop v-if="!parcelOpening" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
+      <FortuneKioskScene v-if="atKiosk && !parcelOpening" :hour="model.state.clock.hour" :open="fortuneKioskOpen(model.state.clock)"
+        :blocked="!!activeWindow || menuOpen || model.busy" @object="openFortuneObject" />
+      <NovelInvitationPortraits v-if="!parcelOpening && live2dReady && visibleInvitationStage"
         :refresh-token="graphicsRevision"
         :pair="visibleInvitationStage.pair" :focus="visibleInvitationStage.focus"
         :location-id="model.state.locationId" :active="portraitActive" />
-      <NovelNpcPortrait v-if="live2dReady && !visibleInvitationStage && live2dIdentity(portraitSpeaker) !== 'soyo'"
+      <NovelNpcPortrait v-if="!parcelOpening && live2dReady && !visibleInvitationStage && live2dIdentity(portraitSpeaker) !== 'soyo'"
         :refresh-token="graphicsRevision"
         :portrait-id="npcPortraitId" :speaker="portraitSpeaker" :emotion="portraitEmotion"
         :dimmed="portraitDimmed" :active="portraitActive" :location-id="model.state.locationId" />
       <!-- An inactive single-person Live2D remains mounted while the paired stage is shown. -->
-      <NovelLive2DPortrait v-if="live2dReady" :speaker="live2dIdentity(portraitSpeaker) === 'soyo' ? portraitSpeaker : ''" :emotion="portraitEmotion"
+      <NovelLive2DPortrait v-if="!parcelOpening && live2dReady" :speaker="live2dIdentity(portraitSpeaker) === 'soyo' ? portraitSpeaker : ''" :emotion="portraitEmotion"
         :refresh-token="graphicsRevision" :dimmed="portraitDimmed" :active="!visibleInvitationStage && portraitStageActive">
         <SoyoLive2D
           :refresh-token="graphicsRevision"
@@ -2057,7 +2076,7 @@ onBeforeUnmount(() => {
 
         <template v-else>
           <header class="window-heading" @pointerdown="startWindowDrag" @pointermove="moveWindow" @pointerup="endWindowDrag" @pointercancel="endWindowDrag">
-            <h1>{{ windowTitle }}</h1>
+            <h1 :tabindex="activeWindow === 'fortune' ? -1 : undefined">{{ windowTitle }}</h1>
             <button type="button" :aria-label="'关闭' + windowTitle + '窗口'" @click="closeWindow()"><span aria-hidden="true">×</span></button>
           </header>
           <div v-if="activeWindow === 'settings'" class="window-content">
@@ -2085,6 +2104,7 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'stationery'" class="window-content"><StationeryStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" /></div>
           <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
+          <div v-else-if="activeWindow === 'fortune' && atKiosk" class="window-content"><FortuneKioskPanel :model="model" :actions="actions" :mode="fortuneObject" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
             <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
             <PlaceActions :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
@@ -2165,7 +2185,8 @@ onBeforeUnmount(() => {
     <TransitArrival v-if="model.transitArrivals?.length" v-show="!model.interaction && !switchingLease"
       :key="model.transitArrivals[0].id" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />
-    <AcademicSetup v-if="!model.state.academics" :model="model" :actions="actions" />
+    <ParcelOpening v-if="parcelOpening" :model="model" :actions="actions" />
+    <AcademicSetup v-else-if="!model.state.academics" :model="model" :actions="actions" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />
     <PhonePerspectiveReader v-if="phonePerspective" :key="phonePerspective.entry.id + ':' + model.phoneSceneJump?.token"
       :text="phonePerspective.entry.text" :viewpoint="phonePerspective.viewpoint" @close="closePhonePerspective" />

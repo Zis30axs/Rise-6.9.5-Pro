@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { STUDENT_SIGNATURES } from '../src/frontend/student-signature';
 
 const root = resolve(process.cwd());
 
@@ -11,8 +12,8 @@ const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '素材', '.worktrees
 const TEXT_EXT = new Set(['.ts', '.js', '.mjs', '.vue', '.json', '.md', '.html', '.css', '.txt', '.py', '.yml', '.yaml']);
 
 /**
- * The only Japanese text allowed to stay: third-party attribution and real on-disk
- * asset paths. Renaming either would misstate authorship or break the asset pipeline.
+ * Apart from the four approved student autographs, only third-party attribution
+ * and real on-disk asset paths can contain kana.
  */
 const ALLOWED_LINE = [/水色の描/, /MMD・VRoidモデル利用規約/, /素材\//];
 
@@ -49,6 +50,8 @@ describe('project text stays free of Japanese', () => {
       lines.forEach((line, index) => {
         if (!KANA.test(line)) return;
         if (ALLOWED_LINE.some(pattern => pattern.test(line))) return;
+        if (rel === 'src/frontend/student-signature.ts' && Object.entries(STUDENT_SIGNATURES)
+          .some(([id, signature]) => line.trim() === `${id}: '${signature}',`)) return;
         violations.push(`${rel}:${index + 1}: ${line.trim().slice(0, 160)}`);
       });
     }

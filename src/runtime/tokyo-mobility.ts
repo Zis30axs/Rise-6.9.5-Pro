@@ -5,10 +5,11 @@ import { shopPin } from './edogawa';
 import data from '../frontend/flat-map/data.json';
 import { budokanPins } from './budokan';
 import { marketStreetPin } from './market-street';
+import { fortuneKioskPin } from './fortune-kiosk-data';
 
 type Point = readonly [number, number];
 const tokyo = data.tokyo;
-const pinById = new Map([...tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins].map(p => [p.id, [p.x, p.y] as Point]));
+const pinById = new Map([...tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, fortuneKioskPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins].map(p => [p.id, [p.x, p.y] as Point]));
 pinById.set('city-park', [156.1, -107.2]);
 pinById.set('tsukinomori-gate', [187.2, -111.2]);
 pinById.set('asukayama-park', [278.4, -60.4]);

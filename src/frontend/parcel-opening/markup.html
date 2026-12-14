@@ -1,0 +1,107 @@
+<div id="world" role="dialog" aria-modal="true" aria-label="新生包裹">
+ <div id="tabletop" aria-hidden="true">
+  <canvas id="oak"></canvas>
+  <div class="skyshade"></div>
+  <div id="journal"></div>
+  <div id="print"></div>
+  <div id="drink"></div>
+  <div id="penCap"></div>
+  <div id="scatter"></div>
+ </div>
+ <main id="stage" aria-label="未读之城 · 开场">
+  <section class="screen" id="delivery" aria-label="快递签收">
+   <div id="pkg-position">
+    <div id="pkg">
+     <div class="inside" aria-hidden="true"><div class="insert-book" id="booklet"></div><div class="insert-form" id="slip"></div><div class="slip-ribbon"></div></div>
+     <div class="wing left"></div><div class="wing right"></div>
+     <div class="lid top">
+      <div class="sidestripe" aria-hidden="true"></div>
+      <div class="crumple"></div>
+      <div id="sorting" aria-hidden="true"></div>
+      <div class="mail">
+       <div class="airmail"></div>
+       <div class="wayhead">
+        <span id="bird"></span><b>东京宅配便</b><span class="shipen">TOKYO EXPRESS</span>
+        <div id="waycode"></div>
+       </div>
+       <div class="waybody">
+        <div class="from">
+         <span class="caption">寄</span>
+         <div><strong>星见丘大学</strong><span class="small">学生课　·　新生入学材料</span></div>
+        </div>
+        <div class="to">
+         <span class="caption">收</span>
+         <div id="signline"><span class="waiting"><i id="tip-symbol"></i>收件人署名</span>
+          <svg id="signature" viewBox="0 0 450 106" fill="none"></svg>
+         </div>
+        </div>
+        <div id="slot"><span id="slot-art"></span></div>
+        <div id="cancel"></div>
+       </div>
+       <div class="wayfoot"><span id="deliveryDate"></span><i></i><b id="deliveryTime"></b><span id="receipt-label">请本人签收</span></div>
+      </div>
+      <div id="fragile" aria-hidden="true"></div>
+      <div class="fabric"></div>
+     </div>
+     <div class="lid bottom"><div class="sidestripe"></div><div id="handling"></div><div id="serial"></div></div>
+     <button id="tape" aria-label="向右拉开封条，也可以点按拆开快递" disabled>
+      <span class="gap"></span><span class="strip"><i></i><b>沿虚线撕开</b><i></i></span>
+      <span class="ribbon"></span><span class="pull"><i></i><i></i><i></i></span>
+     </button>
+    </div>
+   </div>
+   <div id="choices" role="group" aria-label="选择开场主角"></div>
+   <div id="deliveryNote" class="note"><div id="picknote"><span class="tiny-star"></span><b>以谁的名字签收？</b><span class="tiny-star"></span><small>签收人将成为开场主角，之后可切换</small></div>
+   <div id="tearnote" hidden><b>向右拉开封条，或点一下拆开</b><button id="undo">换个署名</button></div></div>
+  </section>
+  <section class="screen" id="enroll" aria-label="填写新生登记表" hidden>
+   <div id="folio">
+    <div class="binder"></div>
+    <div class="brochure" id="brochure"></div>
+    <div class="form-paper">
+     <div id="paperhead"><div id="formcrest"></div><div class="document"><strong>星见丘大学</strong><span>HOSHIMIGAOKA UNIVERSITY</span></div><small><span id="cohort"></span><br>秋季入学</small></div>
+     <h1>新生登记表</h1>
+     <div class="student"><div class="photowrap" id="enrollImage"></div><div><span>新生姓名</span><strong id="registrant"></strong></div><div><span>报到日期</span><b id="registrationDate"></b><small id="registrationWeekday"></small></div></div>
+     <div class="legend"><span>选择专业</span><i></i><small>请勾选一个学部</small></div>
+     <div id="majs" role="group" aria-label="选择专业"></div>
+     <div id="miniature"></div>
+     <div class="pagefoot"><span id="fieldcaption">专业</span><span id="field">待填写</span><button id="confirm" disabled>盖章领取学生证</button></div>
+     <div id="redmark"></div>
+    </div>
+    <div id="sealtool"></div>
+   </div>
+  </section>
+  <section class="screen" id="personal" aria-label="学生证" hidden>
+   <div id="badgepos">
+    <div id="lanyard"></div>
+    <div id="badge">
+     <div id="twist">
+      <div class="cardface" id="frontside"><svg id="front" class="cover" viewBox="0 0 352 480"></svg><div class="glint"></div></div>
+      <div class="cardface back" id="backside"><svg id="back" class="cover" viewBox="0 0 352 480"></svg><div class="glint"></div></div>
+     </div>
+     <button id="inspect" aria-label="翻到学生证背面"></button>
+     <svg id="clasp" viewBox="0 0 352 480"></svg><button id="charm" aria-label="查看挂件"></button>
+    </div>
+   </div>
+   <div class="note" id="idnote">
+    <p id="cardhint"></p>
+    <div class="idactions"><button id="flip">翻面</button><button id="pocket" class="blue">收好学生证</button></div>
+   </div>
+  </section>
+ </main>
+ <div id="pen" aria-hidden="true"></div>
+ <div id="light" aria-hidden="true"><div id="frameShade"></div><div id="leaf"></div></div>
+ <canvas id="atmos" aria-hidden="true"></canvas>
+ <div id="hud">
+  <div class="wordmark" aria-label="未读之城"><span id="city"></span><div><b>未读之城</b><small>UNREAD CITY</small></div></div>
+  <div class="tools">
+   <button id="sound" aria-label="音效" aria-pressed="true"></button>
+   <button id="menu" aria-label="开场设置" aria-haspopup="dialog"></button>
+  </div>
+ </div>
+ <p id="saveError" role="alert" hidden></p>
+</div>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="modtop"><h2 id="panelTitle"></h2><button id="close" aria-label="关闭"></button></div><div id="panelBody"></div>
+</dialog>
+<div id="live" class="sr" role="status" aria-live="polite"></div>

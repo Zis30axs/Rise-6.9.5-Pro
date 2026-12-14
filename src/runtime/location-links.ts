@@ -9,6 +9,7 @@ import { hanedaWalkLeg, internationalConnections } from './california';
 import { beijingConnections } from './beijing';
 import { getTransitRoutes, transitStops } from './transit';
 import { budokan } from './budokan';
+import { fortuneKiosk } from './fortune-kiosk-data';
 import { hotelForRoom } from './hotels';
 import { activeHotelStay } from './lodging';
 
@@ -33,6 +34,7 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
   ['street-cafe', 'bus-stop'], ['street-cafe', 'pocket-park'], ['convenience', 'pocket-park'],
   ['pocket-park', 'courthouse'], ['construction-site', 'courthouse'],
   ['grand-commercial', 'circle'], ['bus-stop', budokan.id],
+  ['market', fortuneKiosk.id],
 ];
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */

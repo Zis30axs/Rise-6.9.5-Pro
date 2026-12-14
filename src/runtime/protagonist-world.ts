@@ -1,3 +1,4 @@
+import { parseParcelOpening, type ParcelOpeningState } from './parcel-opening-state';
 import { CONTACT_PROFILE_LIMITS } from './characters';
 import { HOTELS } from './hotels';
 import { hotelCheckoutLabel, isPrivateHotelRoom } from './lodging';
@@ -75,6 +76,8 @@ export interface ProtagonistTextMessage {
 }
 export interface PhoneOrder { id: string; owner: ProtagonistId; actor: ProtagonistId; kind: 'shop' | 'delivery'; storeId: string; itemId: string; quantity: number; card: FictionalCardId; totalCents: number; address: string; due: number; status: 'paid' | 'delivered' | 'received' | 'cancelled' }
 export interface ProtagonistWorld {
+  /** The once-only courier and enrollment journey, shared across this save. */
+  parcelOpening?: ParcelOpeningState;
   revision: number;
   npcPhone?: NpcPhoneState;
   inactive: PersonalState;
@@ -346,7 +349,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const optional = (key: string) => source && typeof source === 'object' && Object.hasOwn(source, key) ? [key] : [];
   const p = exact(value, ['revision','inactive',...(hasThird?['third']:[]),...(hasFourth?['fourth']:[]),'accounts','devices','orders','operations',
     ...optional('npcWallets'),...optional('npcPhone'),...optional('backgroundLife'),...optional('weeklyMemory'),...optional('conversations'),
-    ...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('factionFocuses'),...optional('internet'),...optional('stockAccounts'),...optional('customProfile'),...optional('fifth')]);
+    ...optional('parcelOpening'),...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('factionFocuses'),...optional('internet'),...optional('stockAccounts'),...optional('customProfile'),...optional('fifth')]);
   const profile = Object.hasOwn(p, 'customProfile') ? normalizeCustomProtagonistProfile(p.customProfile) : null;
   if (!!profile !== Object.hasOwn(p, 'fifth') || (Object.hasOwn(p, 'customProfile') && !profile)
     || (profile && (!hasThird || !hasFourth))) invalid('自定义主角存档不完整');
@@ -518,6 +521,10 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   }
   const result: ProtagonistWorld = {revision:integer(p.revision,Number.MAX_SAFE_INTEGER),inactive,third,fourth,accounts,devices,orders,operations,conversations,
     narrativeTurn, otherSideHistory, otherSideNpc, ...(profile && fifth ? { customProfile: profile, fifth } : {})};
+  if (Object.hasOwn(p, 'parcelOpening')) {
+    result.parcelOpening = parseParcelOpening(p.parcelOpening);
+    if (result.parcelOpening.recipient === 'custom' && !profile) invalid('新生包裹缺少收件人');
+  }
   if (Object.hasOwn(p,'npcWallets')) result.npcWallets = parseNpcWallets(p.npcWallets);
   if (Object.hasOwn(p, 'npcPhone')) result.npcPhone = parseNpcPhone(p.npcPhone, {...base, schema_version:'1.13.0', protagonists:result});
   result.backgroundLife = Object.hasOwn(p,'backgroundLife') ? parseBackgroundLife(p.backgroundLife,base,parseLegacy,!hasThird||!hasFourth,!!profile) : initializeBackgroundLife({...base,schema_version:'1.13.0',protagonists:result});

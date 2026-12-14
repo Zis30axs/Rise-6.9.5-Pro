@@ -19,25 +19,26 @@ export function openDemoStorage(win: Window): DemoStorage | undefined {
 /** Explicit preview host. Never selected implicitly inside a Tavern iframe.
  * Storage stands in for the chat variables a real Tavern chat would keep, so a
  * phone that discards the background tab can reopen the same progress. */
-export function createDemoHost(storage?: DemoStorage) {
+export function createDemoHost(storage?: DemoStorage, options: { parcelOpening?: boolean } = {}) {
   const saves = new Map<string, WorldState>();
   const listeners = new Set<() => void>();
-  let current = storage?.getItem(CHAT_KEY) === 'demo-b' ? 'demo-b' : 'demo-a';
+  const previous = storage?.getItem(CHAT_KEY);
+  let current = previous === 'demo-b' || previous === 'demo-c' ? previous : 'demo-a';
   let failNext = false;
 
   function switchChat(id: string) {
-    if (id !== 'demo-a' && id !== 'demo-b') return;
+    if (id !== 'demo-a' && id !== 'demo-b' && id !== 'demo-c') return;
     if (current === id) return;
     current = id;
     try { storage?.setItem(CHAT_KEY, id); } catch { /* Only the remembered selection is lost. */ }
     for (const listener of [...listeners]) listener();
   }
 
+  const persisted = (id: string) => storage ? storage.getItem(SAVE_PREFIX + id) : JSON.stringify(saves.get(id)) ?? null;
+
   function read(id: string): WorldState {
-    const saved = saves.get(id);
-    if (saved) return parseState(saved);
-    const raw = storage?.getItem(SAVE_PREFIX + id);
-    if (!raw) return parseState(createNewGameState());
+    const raw = persisted(id);
+    if (!raw) return parseState(createNewGameState(options));
     try { return parseState(JSON.parse(raw)); }
     catch (error) {
       console.error('[UnreadCity] demo save', error);
@@ -62,6 +63,7 @@ export function createDemoHost(storage?: DemoStorage) {
     const bound = current;
     let epoch = 0;
     let disposed = false;
+    let lastStored: string | null;
     const subscriptions = new Set<() => void>();
     const assertCurrent = () => {
       if (disposed || bound !== current) throw new Error('聊天已切换，请重新进入。');
@@ -69,8 +71,13 @@ export function createDemoHost(storage?: DemoStorage) {
     return {
       kind: 'demo', label: storage ? '本地演示 · 未连接模型' : '本地演示 · 未连接模型 · 进度不会保留',
       session: () => current,
-      load() { assertCurrent(); return read(bound); },
-      save(state) { assertCurrent(); write(bound, state); },
+      load() { assertCurrent(); lastStored = persisted(bound); return read(bound); },
+      save(state, flags) {
+        assertCurrent();
+        if ((flags?.parcelOpening || flags?.fortuneKiosk) && lastStored !== persisted(bound))
+          throw Error('这里的进度已经改变，请重新进入后再试。');
+        write(bound, state); lastStored = persisted(bound);
+      },
       onSessionChange(callback) {
         const listener = () => { epoch++; callback(); };
         listeners.add(listener); subscriptions.add(listener);

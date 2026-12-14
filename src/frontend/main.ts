@@ -28,7 +28,7 @@ function bootstrap() {
     return;
   }
   const host = resolved.host as HostWindow;
-  const demo = resolved.demo ? createDemoHost(openDemoStorage(resolved.host)) : null;
+  const demo = resolved.demo ? createDemoHost(openDemoStorage(resolved.host), { parcelOpening: true }) : null;
   let shell: ShellHandle | undefined;
   let shutDown = false;
   let launchSequence = 0;
@@ -123,16 +123,19 @@ function bootstrap() {
     enter?.addEventListener('click', open);
     removers.push(() => enter?.removeEventListener('click', open));
     const select = doc.getElementById('demo-chat') as HTMLSelectElement;
+    const slotNames: Record<string,string> = { 'demo-a': 'A', 'demo-b': 'B', 'demo-c': 'C' };
+    const currentSlot = () => slotNames[demo.current()] ?? 'A';
     const showChat = () => {
       select.value = demo.current();
       const label = doc.getElementById('demo-session');
-      if (label) label.textContent = `当前：演示聊天 ${demo.current() === 'demo-a' ? 'A' : 'B'}`;
+      if (label) label.textContent = `当前：演示聊天 ${currentSlot()}`;
     };
     const switchChat = () => { demo.switchChat(select.value); showChat(); };
+    if (!Array.from(select.options).some(option => option.value === demo.current())) demo.switchChat('demo-a');
     showChat();
     select.addEventListener('change', switchChat);
     removers.push(() => select.removeEventListener('change', switchChat));
-    const toggle = () => { select.value = demo.current() === 'demo-a' ? 'demo-b' : 'demo-a'; switchChat(); };
+    const toggle = () => { if (select.options.length > 1) select.selectedIndex = (select.selectedIndex + 1) % select.options.length; switchChat(); };
     const switchButton = doc.getElementById('demo-switch');
     switchButton?.addEventListener('click', toggle);
     removers.push(() => switchButton?.removeEventListener('click', toggle));
@@ -141,7 +144,7 @@ function bootstrap() {
     failButton?.addEventListener('click', fail);
     removers.push(() => failButton?.removeEventListener('click', fail));
     const reset = () => {
-      const name = `演示聊天 ${demo.current() === 'demo-a' ? 'A' : 'B'}`;
+      const name = `演示聊天 ${currentSlot()}`;
       if (!host.confirm(`清空${name}的进度并重新开始？清空后无法找回。`)) return;
       restore(); demo.clear(); feedback(`${name}的进度已清空。`);
     };

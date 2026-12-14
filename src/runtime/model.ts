@@ -14,6 +14,8 @@ import { courseAction, campusPracticeSubject, independentStudySubject, isCampusS
 import { planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
+import { fortuneKiosk } from './fortune-kiosk-data';
+import { fortuneKioskCommand, parseFortuneKiosk } from './fortune-kiosk';
 import { savedOutingLocation } from './legacy-outing-places';
 import { parseSavedInnerThoughts } from './inner-thoughts';
 import { parseSavedTurnSummary } from './turn-summary';
@@ -29,7 +31,7 @@ import { initializeBackgroundLife } from './background-life';
 import { createWeeklyMemory } from './weekly-memory';
 import { settleStockWorld } from './stock-world';
 import { hygieneProgress, parseHygiene, recordHygiene } from './hygiene';
-import { commitStrategyCommand, projectReadingSpirits, projectTrainingSpirits, projectHygieneSpirits } from './strategy-world';
+import { commitStrategyCommand, projectReadingSpirits, projectTrainingSpirits, projectHygieneSpirits, projectFortuneSpirits } from './strategy-world';
 import { commitSocietyCommand } from './society-world';
 import { commitFactionFocusCommand } from './faction-focus-world';
 import { commitStrategyNarrative, hasStrategyNarrativeReceipt } from './strategy-narrative';
@@ -650,10 +652,11 @@ export function getRouteOutlook(state: WorldState, targetId: string): RouteOutlo
   return { extraMinutes: 0, event: null };
 }
 
-export function createNewGameState(): WorldState {
+export function createNewGameState(options: { parcelOpening?: boolean } = {}): WorldState {
   const state = enableProtagonists(createInitialState());
   state.protagonists!.internet = {guests:[], follows:[], posts:openingNetworkPosts(gameMinute(state))};
   seedOpeningPhone(state);
+  if (options.parcelOpening) state.protagonists!.parcelOpening = { phase: 'pending', recipient: null };
   return state;
 }
 
@@ -748,7 +751,7 @@ function parseScenePresence(
   let coordinates = sceneCoordinates(item.x, item.z, item.yaw);
   // Older outdoor saves at a newly named landmark still carry its former area.
   const legacyLandmarkRoad = !interior && item.areaId === 'city-roads' &&
-    (coordinates.areaId === budokan.id || coordinates.areaId === marketStreet.id);
+    (coordinates.areaId === budokan.id || coordinates.areaId === marketStreet.id || coordinates.areaId === fortuneKiosk.id);
   const oldCampusArea = item.areaId !== coordinates.areaId &&
     previousUniversityArea(coordinates.x,coordinates.z,coordinates.areaId) === item.areaId;
   if (oldCampusArea && interior) {
@@ -1077,6 +1080,7 @@ export function parseState(value: unknown, ownerOverride?: ProtagonistId): World
   projectTrainingSpirits(state);
   projectReadingSpirits(state);
   projectHygieneSpirits(state);
+  projectFortuneSpirits(state);
   validateLivehouseLinks(state);
   reconcileEstablishedBands(state);
   validateLivehouseLinks(state);
@@ -1153,6 +1157,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasLawCareer = version === '1.11.0' && Object.hasOwn(value, 'lawCareer');
   const hasCourtroom = version === '1.11.0' && Object.hasOwn(value, 'courtroom');
   const hasNpcProfessions = version === '1.11.0' && Object.hasOwn(value, 'npcProfessions');
+  const hasFortuneKiosk = version === '1.11.0' && Object.hasOwn(value, 'fortuneKiosk');
   const hasHygiene = version === '1.11.0' && Object.hasOwn(value, 'hygiene');
   const hasLodging = version === '1.11.0' && Object.hasOwn(value, 'lodging');
   const hasGymTraining = version === '1.11.0' && Object.hasOwn(value, 'gymTraining');
@@ -1175,7 +1180,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasLodging ? ['lodging'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasLodging ? ['lodging'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasFortuneKiosk ? ['fortuneKiosk'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -1234,6 +1239,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     ...(hasGymTraining ? { gymTraining: parseGymTraining(state.gymTraining, parsedClock) } : {}),
     ...(hasLodging ? { lodging: parseLodging(state.lodging) } : {}),
     ...(hasHygiene ? { hygiene: parseHygiene(state.hygiene, parsedClock) } : {}),
+    ...(hasFortuneKiosk ? { fortuneKiosk: parseFortuneKiosk(state.fortuneKiosk) } : {}),
     ...(hasFengjinClinic ? { fengjinClinic: parseFengjinClinicState(state.fengjinClinic) } : {}),
     ...(hasCooking ? { cooking: parseCookingState(state.cooking) } : {}),
     ...(hasCalifornia ? { california: parseCaliforniaState(state.california) } : {}),
@@ -1334,7 +1340,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   }
   if (result.scene?.areaId === 'construction-site' && result.locationId === 'neighborhood') result.locationId = 'construction-site';
   if (!result.interior && result.locationId === 'city-roads' &&
-      (result.scene?.areaId === budokan.id || result.scene?.areaId === marketStreet.id)) result.locationId = result.scene.areaId;
+      (result.scene?.areaId === budokan.id || result.scene?.areaId === marketStreet.id || result.scene?.areaId === fortuneKiosk.id)) result.locationId = result.scene.areaId;
   if (result.phone.some(message => !result.contacts.some(contact => contact.id === message.npcId))) return invalid('phone.npcId 引用');
   const sourceIds = result.contacts.flatMap(contact => contact.sourcePersonId ? [contact.sourcePersonId] : []);
   if (new Set(sourceIds).size !== sourceIds.length) return invalid('contacts.sourcePersonId 重复');
@@ -2996,6 +3002,16 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
         { kind:'npc', id:'majo-sherry', name:'橘雪莉' }, feeQuote.sherryFeeYen * 100, '法律协助费用');
     }
     return parseState(paid);
+  }
+  if (action?.type === 'fortune_kiosk') {
+    const result = fortuneKioskCommand(before, action, activeProtagonist(before));
+    if (!result) return before;
+    const prepared = before.protagonists ? before : enableProtagonists(before);
+    const next = parseState(prepared);
+    next.fortuneKiosk = result.ledger;
+    next.player.balance = Math.round((next.player.balance + result.delta) * 100) / 100;
+    note(next, result.journal);
+    return notifyNewPersonalSpirits(prepared, parseState(finishPersonalChange(prepared, next, result.reason)));
   }
   if (action?.type === 'receive_cafe_gift') return parseState(finishPersonalChange(before, applyMargoCafeGift(before, action.offerId), '咖啡馆赠礼'));
   if (action?.type === 'add_custom_protagonist') {

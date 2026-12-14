@@ -4,6 +4,7 @@ import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { asukayamaPark } from './asukayama';
 import { marketStreet } from './market-street';
+import { fortuneKiosk } from './fortune-kiosk-data';
 import { marketSnackKinds, marketSnacks } from './market-snacks';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { advancePlayerNutrition, getServiceTakeawayItem, INVENTORY_ITEM_LIMIT, MAX_PURCHASE_QUANTITY, PACKAGING_FEE } from './convenience-store';
@@ -77,6 +78,7 @@ export const venues: readonly Venue[] = [
   { locationId: 'cafe', label: '街角咖啡店', hoursLabel: '08:00–22:00', opens: 8 * 60, closes: 22 * 60, outdoor: false, description: '露台旁设有外带窗口，可点饮品或甜点，在露台享用。' },
   { locationId: 'street-cafe', label: '玛格咖啡馆', hoursLabel: '10:00–次日 02:00', opens: 10 * 60, closes: 2 * 60, outdoor: false, description: '宝生玛格经营的街边咖啡馆营业到次日凌晨两点，提供咖啡、茶与当日甜点；可在露台享用，也可从店门进入馆内。' },
   { locationId: 'commercial', label: '城市商业区', hoursLabel: '10:00–22:00', opens: 10 * 60, closes: 22 * 60, outdoor: false, description: '商业街的外带餐点窗口供应简餐和热汤面，取餐后在街边用餐区吃完。' },
+  { locationId: fortuneKiosk.id, label: fortuneKiosk.name, hoursLabel: fortuneKiosk.hours, opens: fortuneKiosk.opens, closes: fortuneKiosk.closes, outdoor: true, description: fortuneKiosk.description },
   { locationId: marketStreet.id, label: marketStreet.name, hoursLabel: '16:00–23:00', opens: 16 * 60, closes: 23 * 60, outdoor: true, timedEntry: true, description: marketStreet.description },
   { locationId: 'grand-commercial', label: '大型商业区', hoursLabel: '10:00–23:00', opens: 10 * 60, closes: 23 * 60, outdoor: false, description: '大型商业娱乐区的室外步行广场，连接 Live House、KTV 包厢与商业中心。' },
   { locationId: 'livehouse', label: 'Live House', hoursLabel: '16:00–23:00', opens: 16 * 60, closes: 23 * 60, outdoor: false, description: '新宿大型商业区里的 Live House。可以买票看排期演出，也可以按小时租练习室。' },

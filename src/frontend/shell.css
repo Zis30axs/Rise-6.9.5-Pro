@@ -26,7 +26,9 @@
 @import './food-counter.css';
 @import './cooking.css';
 @import './academic.css';
+@import './parcel-opening/host.css';
 @import './location-services.css';
+@import './fortune-kiosk.css';
 @import './place-actions.css';
 @import './interaction-overlay.css';
 @import './transit-progress.css';
@@ -38,6 +40,9 @@
 @import './relationship-map.css';
 @import './relationship-blueprint.css';
 @import './credential-cards.css';
+@import './student-credential.css';
+@import './live-house-pass.css';
+@import './civil-credential.css';
 /* The shell mounts in a ShadowRoot; component styles must ship in this inline sheet. */
 @import './focus-tree-panel.css';
 @import './decisions-panel.css';

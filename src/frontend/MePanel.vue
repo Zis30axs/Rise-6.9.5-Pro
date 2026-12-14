@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import MeGlyph from './MeGlyph.vue';
+import MeCoverArt from './MeCoverArt.vue';
 import soyoSummerProfile from '../../assets/profile-portraits/soyo-summer.webp?inline';
 import { resolveProtagonistPhonePose } from './protagonist-phone-art';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
@@ -19,6 +20,7 @@ import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
 import { locations, getNovelTravelQuote } from '../runtime/model';
 import { getAcademicOverview } from '../runtime/academics';
+import { studyEfficiency } from '../runtime/study-efficiency';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
 import { protagonistRecap } from '../runtime/protagonist-narrative';
@@ -73,6 +75,7 @@ const emit = defineEmits<{
 
 const tab = ref<MeTab>(props.initialTab ?? 'body');
 const panelBody = ref<HTMLElement>();
+const spread = ref<HTMLElement>();
 const tablist = ref<HTMLElement>();
 const tabUid = useId();
 const sections = [
@@ -88,6 +91,11 @@ const switchButton = ref<HTMLButtonElement>();
 const castShelf = ref<HTMLElement>();
 const skillsOpen = ref(false);
 const portraitFailed = ref(false);
+function checkPortrait(event: Event) {
+  // A media-light preview can legitimately resolve absent artwork to a transparent pixel.
+  const img = event.target as HTMLImageElement;
+  if (img.naturalWidth <= 1 || img.naturalHeight <= 1) portraitFailed.value = true;
+}
 function moveTab(event: KeyboardEvent) {
   const index = sections.findIndex(section => section.id === tab.value);
   const delta = event.key === 'ArrowRight' ? 1 : -1;
@@ -124,6 +132,7 @@ watch([() => props.initialNoteView, () => props.tabNonce], ([next]) => {
 watch(tab, next => emit('tabChange', next), { immediate: true });
 watch([tab, noteView, () => props.tabNonce], () => {
   if (panelBody.value) panelBody.value.scrollTop = 0;
+  if (spread.value) spread.value.scrollTop = 0;
 }, { flush: 'post' });
 const notebookActive = computed(() => tab.value === 'note' && noteView.value === 'book');
 watch(notebookActive, active => emit('notebookModeChange', active), { immediate: true });
@@ -140,6 +149,7 @@ watch(() => portrait.value?.src, () => { portraitFailed.value = false; });
 watch(protagonist, () => {
   chooser.value = false;
   if (panelBody.value) panelBody.value.scrollTop = 0;
+  if (spread.value) spread.value.scrollTop = 0;
 }, { flush: 'post' });
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const minute = computed(() => (props.model.state.clock.day - 1) * 1440 + props.model.state.clock.hour * 60 + props.model.state.clock.minute);
@@ -150,10 +160,10 @@ const traits = computed(() => strategyProfile.value.traits.flatMap(id => TRAIT_C
 const spirits = computed(() => strategyProfile.value.spirits.flatMap(item => SPIRIT_CATALOG.filter(row => row.id === item.id)));
 
 const meters = computed(() => [
-  { id: 'energy', label: '精力', value: props.model.state.player.energy, max: 100, color: '#dce883' },
-  { id: 'morale', label: '精神', value: props.model.state.player.morale, max: 100, color: '#a5dbb9' },
-  { id: 'stress', label: '压力', value: props.model.state.player.stress, max: 100, color: '#ffc7a8' },
-  { id: 'health', label: '健康', value: props.model.state.player.health, max: 100, color: '#a8daef' },
+  { id: 'energy', label: '精力', value: props.model.state.player.energy, max: 100, color: '#f2d29b' },
+  { id: 'morale', label: '精神', value: props.model.state.player.morale, max: 100, color: '#97d3c9' },
+  { id: 'stress', label: '压力', value: props.model.state.player.stress, max: 100, color: '#eca493' },
+  { id: 'health', label: '健康', value: props.model.state.player.health, max: 100, color: '#a7bce9' },
 ]);
 
 const activeIllnesses = computed(() => diagnosePlayerIllnesses(props.model.state.player));
@@ -165,7 +175,7 @@ const pendingInviteCount = computed(() => invitations.value.filter(i => i.shelf 
 
 const calendarDate = computed(() => gameCalendar(props.model.state.clock.day));
 const calendarLabel = computed(() => `${formatGameDate(props.model.state.clock.day)} · ${calendarDate.value.weekdayLabel}`);
-const dateStamp = computed(() => `${String(calendarDate.value.month).padStart(2,'0')} / ${String(calendarDate.value.date).padStart(2,'0')}`);
+const dayNumber = computed(() => String(props.model.state.clock.day).padStart(2, '0'));
 const upcomingPlan = computed(() => props.model.state.schedule
   .filter(plan => !plan.done)
   .sort((a, b) => a.time.localeCompare(b.time))[0]);
@@ -197,20 +207,18 @@ function courseTravelBlocked(locationId: string) {
       'is-notebook-expanded': notebookActive && !!notebookExpanded,
     }"
     :data-me-owner="protagonist"
+    :data-me-page="tab"
     data-me-panel
     aria-label="我"
     @keydown.esc="chooser && (setChooser(false), $event.stopPropagation())"
   >
     <header class="me-masthead">
-      <div class="me-masthead-title">
-        <span class="me-brand" aria-hidden="true"><MeGlyph name="brand" /></span>
-        <div><p>未读之城 <span>／</span> 私人档案</p><h2>我<span v-if="tab !== 'body'"> / {{ displayName }}</span></h2></div>
-      </div>
+      <h2 class="me-masthead-title"><MeGlyph name="brand" /> 个人档案</h2>
       <div class="me-header-actions">
         <button v-if="playableCast?.length" ref="switchButton" type="button" class="me-cast-trigger" aria-label="切换主角"
           :aria-expanded="chooser" :aria-controls="`${tabUid}-cast`" data-me-switch @click="setChooser(!chooser)">
           <span><MapCharacterAvatar :name="displayName" :protagonist-id="protagonist" :custom-avatar="customAvatar(protagonist)" /></span>
-          <b>切换主角</b><MeGlyph name="down" />
+          <b>{{ tab === 'body' ? '切换主角' : displayName }}</b><MeGlyph name="down" />
         </button>
         <button type="button" class="me-icon-button" aria-label="辅助模型" title="辅助模型" data-me-model @click="emit('settings')"><MeGlyph name="settings" /></button>
         <button type="button" class="pn-close me-icon-button me-close-button" aria-label="关闭个人面板" title="关闭个人面板" @click="emit('close')"><MeGlyph name="close" /></button>
@@ -236,39 +244,58 @@ function courseTravelBlocked(locationId: string) {
       </button>
     </nav>
 
-    <div :id="`${tabUid}-panel`" ref="panelBody" class="pn-body me-page" role="tabpanel" :aria-labelledby="`${tabUid}-tab-${tab}`"
-      :class="{ 'me-page-body': tab === 'body' }" tabindex="0" @click.self="setChooser(false, false)">
+    <div ref="spread" class="me-spread" @click.capture="chooser && setChooser(false, false)">
+      <aside v-if="!notebookActive" class="me-profile" aria-label="当前视角">
+        <article class="me-cover">
+          <MeCoverArt />
+          <div class="me-cover-portrait" aria-hidden="true">
+            <img v-if="portrait && !portraitFailed" :key="portrait.src" :src="portrait.src" alt=""
+              draggable="false" @error="portraitFailed = true" @load="checkPortrait" />
+            <MapCharacterAvatar v-else :name="displayName" :protagonist-id="protagonist" :custom-avatar="customAvatar(protagonist)" />
+          </div>
+          <div class="me-cover-copy">
+            <p class="me-cover-kicker">第 {{ dayNumber }} 天</p>
+            <h3 :class="{ 'me-cover-custom': protagonist === 'custom' }">{{ displayName }}</h3>
+            <p v-if="academicOverview" class="me-cover-major">{{ academicOverview.major.name }}专业</p>
+            <p class="me-cover-place"><MeGlyph name="pin" />{{ placeLabel || currentLocation }}</p>
+            <footer class="me-cover-date">
+              <time :datetime="calendarDate.iso">{{ calendarLabel }}</time>
+              <span v-if="localTime || weatherLabel"><strong>{{ localTime }}</strong>{{ weatherLabel }}</span>
+            </footer>
+          </div>
+        </article>
+        <div class="me-shortcuts">
+          <button type="button" data-me-credentials @click="emit('idcard', protagonist)">
+            <MeGlyph name="badge" /> 证件夹 <MeGlyph name="arrow" />
+          </button>
+          <button type="button" data-me-stars @click="emit('relations')">
+            <MeGlyph name="stars" /> 关系星图 <MeGlyph name="arrow" />
+          </button>
+        </div>
+      </aside>
+
+      <div :id="`${tabUid}-panel`" ref="panelBody" class="pn-body me-page" role="tabpanel" :aria-labelledby="`${tabUid}-tab-${tab}`"
+        :class="{ 'me-page-body': tab === 'body' }" tabindex="0">
       <template v-if="tab === 'body'">
         <div class="me-edition">
-          <article class="me-cover">
-            <div class="me-cover-print" aria-hidden="true">{{ dateStamp }}</div>
-            <div class="me-cover-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="me-cover-portrait" :class="{ 'is-soyo-summer': protagonist === 'soyo' }" aria-hidden="true">
-              <img v-if="portrait && !portraitFailed" :key="portrait.src" :src="portrait.src" alt="" draggable="false" @error="portraitFailed = true" />
-              <MapCharacterAvatar v-else :name="displayName" :protagonist-id="protagonist" :custom-avatar="customAvatar(protagonist)" />
-            </div>
-            <div class="me-cover-copy">
-              <p class="me-cover-kicker"><span></span> 当前视角</p>
-              <h3 :class="{ 'me-cover-custom': protagonist === 'custom' }">{{ displayName }}</h3>
-              <p class="me-cover-place"><MeGlyph name="pin" /> {{ placeLabel || currentLocation }}</p>
-              <p v-if="academicOverview" class="me-cover-major">{{ academicOverview.major.name }}专业</p>
-            </div>
-            <footer class="me-cover-date"><time :datetime="calendarDate.iso">{{ calendarLabel }}</time><span v-if="localTime">{{ localTime }}</span><span v-if="weatherLabel">{{ weatherLabel }}</span></footer>
-          </article>
-
           <section class="me-vitals" data-status-section="body" aria-label="此刻身心">
-            <div class="me-module-head"><h3><MeGlyph name="pulse" /> 此刻身心</h3><button type="button" class="me-rest-action" :disabled="model.busy" @click="runInteraction(model, actions, { type: 'wait', minutes: 15 })"><MeGlyph name="clock" /> 小憩 <b>15</b> 分</button></div>
-            <div class="me-dials">
-              <div v-for="m in meters" :key="m.id" class="me-dial" :style="{ '--dial': m.color, '--dial-p': meterFill(m.value, m.max) + '%' }">
-                <span class="me-dial-art" aria-hidden="true"></span>
-                <div class="me-dial-data"><strong :data-player-stat="m.id">{{ formatGameNumber(m.value) }}</strong><small aria-hidden="true">/ {{ m.max }}</small></div>
-                <span class="me-dial-label">{{ m.label }}</span>
+            <div class="me-module-head">
+              <h3>此刻身心</h3>
+              <button type="button" class="me-rest-action" :disabled="model.busy" @click="runInteraction(model, actions, { type: 'wait', minutes: 15 })">
+                <MeGlyph name="moon" /> 小憩 15 分
+              </button>
+            </div>
+            <div class="me-meters">
+              <div v-for="m in meters" :key="m.id" class="me-meter" :style="{ '--level-color': m.color }">
+                <span>{{ m.label }}</span>
+                <div><strong :data-player-stat="m.id">{{ formatGameNumber(m.value) }}</strong><small> / {{ m.max }}</small></div>
+                <div class="me-track" aria-hidden="true"><i :style="{ width: meterFill(m.value, m.max) + '%' }"></i></div>
               </div>
             </div>
             <dl class="me-vitals-foot">
               <div><dt>饱腹</dt><dd data-player-stat="satiety">{{ formatGameNumber(model.state.player.satiety) }} <small>/ 100</small></dd></div>
               <div><dt>食物能量</dt><dd data-player-stat="foodEnergy">{{ formatGameNumber(model.state.player.foodEnergy) }} <small>kcal</small></dd></div>
-              <div data-status-section="illness"><dt>身体体感</dt><dd :class="{ 'me-warning': activeIllnesses.length }">{{ activeIllnesses.length ? `${activeIllnesses.length} 项不适` : '状况良好' }}</dd></div>
+              <div data-status-section="illness"><dt>身体状况</dt><dd :class="{ 'me-warning': activeIllnesses.length }">{{ activeIllnesses.length ? `${activeIllnesses.length} 项不适` : '状况良好' }}</dd></div>
             </dl>
             <div v-if="activeIllnesses.length" class="me-illness-list">
               <article v-for="illness in activeIllnesses" :key="illness.id" class="me-illness-card" :data-illness="illness.id">
@@ -279,13 +306,13 @@ function courseTravelBlocked(locationId: string) {
           </section>
 
           <section class="me-today" aria-label="今日一页">
-            <div class="me-module-head"><h3><MeGlyph name="book" /> 今日一页</h3><button type="button" class="me-text-action" data-me-journal @click="goToJournal">日程与手记 <MeGlyph name="arrow" /></button></div>
-            <div v-if="upcomingPlan" class="me-today-row"><small>待办 · {{ upcomingPlan.time }}</small><p>{{ upcomingPlan.title }}</p></div>
-            <div v-else class="me-today-row"><small>日程</small><p>没有未完成的安排</p></div>
+            <div class="me-module-head"><h3>今日一页</h3><button type="button" class="me-text-action" data-me-journal @click="goToJournal">日程与手记 <MeGlyph name="arrow" /></button></div>
+            <div v-if="upcomingPlan" class="me-today-row"><small>{{ upcomingPlan.time }}</small><p>{{ upcomingPlan.title }}</p></div>
+            <div v-else class="me-today-row"><small>日程</small><p>暂无待办</p></div>
             <div v-if="recentChanges[0]" class="me-today-row"><small>最近记录</small><p>{{ recentChanges[0].text }}</p></div>
             <div v-if="traits.length || spirits.length" class="me-traits me-today-traits">
-              <span v-for="t in traits" :key="t.id" class="me-trait-tag">✦ {{ t.title }}</span>
-              <span v-for="s in spirits" :key="s.id" class="me-trait-tag me-trait-spirit">◇ {{ s.title }}</span>
+              <span v-for="t in traits" :key="t.id" class="me-trait-tag"><MeGlyph name="spark" />{{ t.title }}</span>
+              <span v-for="s in spirits" :key="s.id" class="me-trait-tag me-trait-spirit"><MeGlyph name="diamond" />{{ s.title }}</span>
             </div>
           </section>
 
@@ -295,17 +322,24 @@ function courseTravelBlocked(locationId: string) {
           </button>
 
           <details class="me-fold me-skills-fold" :open="skillsOpen" @toggle="skillsOpen = ($event.currentTarget as HTMLDetailsElement).open">
-            <summary data-me-skills><MeGlyph name="spark" /><span><strong>技艺与学业</strong><small v-if="academicOverview">{{ academicOverview.major.name }}专业</small><small v-else>乐器熟练度 · 社交技能</small></span><MeGlyph name="down" /></summary>
+            <summary data-me-skills>
+              <MeGlyph name="spark" />
+              <span>
+                <strong>技艺与学业</strong>
+                <small>乐器熟练度 {{ instrument }} / {{ INSTRUMENT_SKILL_CAP }}<template v-if="academicOverview"> · 学习效率 {{ studyEfficiency(model.state) }}%</template></small>
+              </span>
+              <MeGlyph name="down" />
+            </summary>
             <div class="me-skills-content">
               <div class="me-card" data-status-section="instrument">
                 <div class="me-kv-block">
                   <div class="me-kv-row"><span class="k">乐器熟练度</span><span data-player-stat="instrument">{{ instrument }} / {{ INSTRUMENT_SKILL_CAP }}</span></div>
-                  <div class="me-bar"><i :style="{ width: meterFill(instrument, INSTRUMENT_SKILL_CAP) + '%', background: '#dce883' }"></i></div>
+                  <div class="me-bar"><i :style="{ width: meterFill(instrument, INSTRUMENT_SKILL_CAP) + '%', background: 'var(--me-accent)' }"></i></div>
                 </div>
               </div>
               <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
               <SocialSkills :state="model.state" />
-              <details class="me-fold"><summary>调整已选专业</summary><AcademicCorrection :model="model" :actions="actions" /></details>
+              <AcademicCorrection :model="model" :actions="actions" />
             </div>
           </details>
         </div>
@@ -313,65 +347,42 @@ function courseTravelBlocked(locationId: string) {
 
       <InventoryPanel v-else-if="tab === 'carry'" :model="model" :actions="actions">
         <template #title>
-          <MeGlyph name="bag" /><div><p>{{ displayName }}</p><h2>随身背包</h2></div>
+          <h2>随身背包</h2>
         </template>
       </InventoryPanel>
-      <template v-else-if="tab === 'wardrobe'">
-        <div class="me-section-cover"><MeGlyph name="shirt" /><div><p>{{ displayName }}</p><h3>衣柜</h3></div></div>
-        <WardrobePanel :model="model" :actions="actions" />
-      </template>
+      <WardrobePanel v-else-if="tab === 'wardrobe'" :model="model" :actions="actions" />
 
       <template v-else-if="tab === 'assets'">
-        <div class="me-section-cover"><MeGlyph name="wallet" /><div><p>{{ displayName }}</p><h3>账户与资产</h3></div></div>
-        <button type="button" class="me-row-card" @click="emit('phone')">
-          <div class="me-rc-ic">¥</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">¥ {{ formatGameNumber(model.state.player.balance) }}</div>
-            <div class="me-rc-s">Appie Pay · 银行卡与转账流水在手机中查看</div>
-          </div>
-          <span class="me-rc-chev">›</span>
+        <h3 class="me-section-title">账户与资产</h3>
+        <button type="button" class="me-balance" @click="emit('phone')">
+          <span>Appie Pay · 余额</span>
+          <strong>¥ {{ formatGameNumber(model.state.player.balance) }}</strong>
+          <small>银行卡与转账流水 <MeGlyph name="arrow" /></small>
+          <MeGlyph name="wallet" />
         </button>
-
-        <button type="button" class="me-row-card" data-stock-entry @click="emit('stock')">
-          <div class="me-rc-ic" style="color:#86ade0">📈</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">东都证券</div>
-            <div class="me-rc-s">查看股票行情、持仓与资金划转</div>
-          </div>
-          <span class="me-rc-chev">›</span>
+        <button type="button" class="me-entry" data-idcard-entry @click="emit('idcard', protagonist)">
+          <MeGlyph name="badge" />
+          <span><strong>学生证与通行证</strong><small>星见丘大学学生证、Live House 出演通行证与身份证</small></span>
+          <MeGlyph name="arrow" />
         </button>
-
-        <button type="button" class="me-row-card" data-idcard-entry @click="emit('idcard', protagonist)">
-          <div class="me-rc-ic" style="color:#7cc0ae">🪪</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">学生证与通行证</div>
-            <div class="me-rc-s">星见丘大学学生证、Live House 出演通行证与身份证</div>
-          </div>
-          <span class="me-rc-chev">›</span>
+        <button type="button" class="me-entry" data-stock-entry @click="emit('stock')">
+          <MeGlyph name="stock" />
+          <span><strong>东都证券</strong><small>股票行情、持仓与资金划转</small></span>
+          <MeGlyph name="arrow" />
         </button>
-
-        <button v-if="storeAvailability.available" type="button" class="me-row-card" data-open-store :disabled="model.busy" @click="emit('store')">
-          <div class="me-rc-ic" style="color:#e7c584">🏪</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">{{ storeAvailability.shop?.entry ?? '逛商店' }}</div>
-            <div class="me-rc-s">{{ storeAvailability.shop?.tagline ?? '选购餐食、饮品与日用品' }}</div>
-          </div>
-          <span class="me-rc-chev">›</span>
+        <button v-if="storeAvailability.available" type="button" class="me-entry" data-open-store :disabled="model.busy" @click="emit('store')">
+          <MeGlyph name="shop" />
+          <span><strong>{{ storeAvailability.shop?.entry ?? '逛商店' }}</strong><small>{{ storeAvailability.shop?.tagline ?? '选购餐食、饮品与日用品' }}</small></span>
+          <MeGlyph name="arrow" />
         </button>
       </template>
 
-      <!-- 关系 -->
       <template v-else-if="tab === 'rel'">
-        <div class="me-section-cover"><MeGlyph name="people" /><div><p>{{ displayName }}</p><h3>人物与关系</h3></div></div>
-        <button type="button" class="me-row-card" data-relations-entry @click="emit('relations')">
-          <div class="me-rc-ic" style="color:#e3907f">⟡</div>
-          <div class="me-rc-main">
-            <div class="me-rc-t">人物关系</div>
-            <div class="me-rc-s">人物简介、关系网与各自的动向</div>
-          </div>
-          <span class="me-rc-chev">›</span>
+        <button type="button" class="me-entry me-people-entry" data-relations-entry @click="emit('relations')">
+          <MeGlyph name="stars" />
+          <span><strong>关系星图</strong><small>人物档案、关系网与各自的动向</small></span>
+          <MeGlyph name="arrow" />
         </button>
-
         <div data-status-section="social">
           <InvitationBook
             :key="protagonist"
@@ -418,7 +429,7 @@ function courseTravelBlocked(locationId: string) {
         />
 
         <template v-else>
-          <div class="me-section-cover"><MeGlyph name="book" /><div><p>{{ calendarLabel }}</p><h3>今日日程</h3></div></div>
+          <div class="me-section-cover"><h3 class="me-section-title">今日日程</h3><time :datetime="calendarDate.iso">{{ calendarLabel }}</time></div>
           <AcademicTimetable
             v-if="model.state.academics"
             :major-id="model.state.academics.majorId"
@@ -442,7 +453,7 @@ function courseTravelBlocked(locationId: string) {
                 </div>
                 <div class="me-plan-acts">
                   <button v-if="plan.locationId !== model.state.locationId" type="button" class="fp-btn-line" :data-schedule-destination="plan.locationId" :disabled="model.busy" @click="travelToPlan(plan.locationId)">前往</button>
-                  <button type="button" class="fp-btn-gold" style="min-height:32px;padding:0 10px;font-size:12px" :disabled="model.busy || plan.done" @click="runInteraction(model, actions, { type: 'complete_schedule', id: plan.id })">{{ plan.done ? '已完成' : '完成' }}</button>
+                  <button type="button" class="fp-btn-gold" :disabled="model.busy || plan.done" @click="runInteraction(model, actions, { type: 'complete_schedule', id: plan.id })">{{ plan.done ? '已完成' : '完成' }}</button>
                 </div>
               </div>
               <div v-for="review in stockReviews" :key="review.id" class="me-plan-row" :class="{ done: review.reviewed }">
@@ -523,6 +534,7 @@ function courseTravelBlocked(locationId: string) {
           </details>
         </template>
       </template>
+      </div>
     </div>
   </section>
 </template>

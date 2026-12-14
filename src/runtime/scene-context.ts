@@ -13,6 +13,7 @@ import { sceneAreas, sceneBounds, sceneLandmarks } from '../frontend/scene-layou
 import { getCampusInterior, getInteriorActivity } from './campus-interiors';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
+import { fortuneKiosk } from './fortune-kiosk-data';
 
 import { cafeVisitorSchedule, MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 
@@ -61,6 +62,7 @@ export const sceneEnvironments: Readonly<Record<string, string>> = {
   circle: 'CiRCLE 现场屋门前的步行广场；可见一楼咖啡厅的落地窗、侧翼练团室入口，以及通往新宿大型商业区的人行道。店员月岛麻里奈在咖啡厅里接待，尚未进入店内。',
   [budokan.id]: budokan.description,
   [marketStreet.id]: marketStreet.description,
+  [fortuneKiosk.id]: fortuneKiosk.description,
   'city-roads': '连接校园与远处住宅区、商业区、公园的室外道路；可见路面、人行道与过往车辆。',
 };
 

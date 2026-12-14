@@ -3,6 +3,8 @@ import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import { AFTER_RAIN_SPIRIT_ID, rainReadingSpirit } from './book-reading';
 import { gymTrainingProgress, REGULAR_TRAINING_ID } from './neighborhood-gym';
 import { CLEANLINESS_GUARD_ID, hygieneProgress } from './hygiene';
+import { FORTUNE_SIGNS } from './fortune-kiosk-data';
+import { activeFortuneSign } from './fortune-kiosk';
 import { adjustEnergy } from './energy';
 import { emptyLivehouseVisit, INSTRUMENT_SKILL_CAP } from './livehouse-visit';
 import { advisorDecisionAdjustments, strategyExternalModifiersByOwner } from './npc-traits';
@@ -88,6 +90,7 @@ export function settleStrategyWorld(before: WorldState, after: WorldState): void
   after.protagonists.strategy = settleStrategyState(saved, end, strategyExternalModifiersByOwner(after));
   projectTrainingSpirits(after);
   projectHygieneSpirits(after);
+  projectFortuneSpirits(after);
 }
 
 /** The diary receipt is authoritative; this projection reuses the normal spirit UI and expiry. */
@@ -102,6 +105,19 @@ export function projectHygieneSpirits(state: WorldState): void {
     if ((!existing && grantedAt === null) || (existing && existing.grantedAt === grantedAt && existing.expiresAt === null)) continue;
     profile.spirits = profile.spirits.filter(row => row.id !== CLEANLINESS_GUARD_ID);
     if (grantedAt !== null) profile.spirits.push({ id: CLEANLINESS_GUARD_ID, grantedAt, expiresAt: null });
+  }
+}
+
+/** Temporary spirits are derived from the one authoritative daily kiosk receipt. */
+export function projectFortuneSpirits(state: WorldState): void {
+  const strategy = state.protagonists?.strategy;
+  if (!strategy) return;
+  for (const owner of enabledProtagonists(state)) {
+    const profile = strategy.people[owner];
+    if (!profile) continue;
+    const sign = activeFortuneSign(state, owner);
+    profile.spirits = profile.spirits.filter(spirit => !FORTUNE_SIGNS.some(f => f.id === spirit.id));
+    if (sign) profile.spirits.push({ id: sign.definition.id, grantedAt: sign.grantedAt, expiresAt: sign.day * 1440 });
   }
 }
 

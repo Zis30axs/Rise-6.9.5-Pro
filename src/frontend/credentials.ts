@@ -79,13 +79,14 @@ export function studentCredential(
   state: WorldState,
   active: ProtagonistId
 ): StudentCredential {
-  const protagonist = isProtagonistId(card.id) ? card.id : null;
-  const isStudent = protagonist !== null || HOSHIMIGAOKA.test(card.schoolOrAffiliation);
+  const protagonist = card.id === 'protagonist-custom' && state.protagonists?.customProfile ? 'custom'
+    : isProtagonistId(card.id) ? card.id : null;
+  const academics = protagonist ? personalAcademics(state, protagonist, active) : null;
+  const isStudent = (protagonist !== null && (protagonist !== 'custom' || !!academics)) || HOSHIMIGAOKA.test(card.schoolOrAffiliation);
   let faculty: string | null = null;
   let major: string | null = null;
   let majorIndex = -1;
   if (protagonist) {
-    const academics = personalAcademics(state, protagonist, active);
     if (academics) {
       const found = getAcademicMajor(academics.majorId);
       faculty = facultyNameForMajor(academics.majorId);

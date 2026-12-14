@@ -1,3 +1,4 @@
+import { FORTUNE_SIGNS } from './fortune-kiosk-data';
 /**
  * Deterministic offline focus-system foundation. No LLM calls, timers or UI side effects.
  * Four playable owners are bootstrapped today; other registered characters can be added
@@ -231,6 +232,7 @@ export const TRAIT_CATALOG: readonly TraitDefinition[] = [
   ] },
 ];
 export const SPIRIT_CATALOG: readonly SpiritDefinition[] = [
+  ...FORTUNE_SIGNS,
   { id: CLEANLINESS_GUARD_ID, title: CLEANLINESS_GUARD_TITLE, modifiers: [
     { target: 'training_daily_health', operation: 'add', amount: CLEANLINESS_DAILY_HEALTH },
   ] },

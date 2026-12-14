@@ -430,6 +430,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
   let epoch = 0;
   let requestSequence = 0;
   let committedSnapshot: WorldState | null = null;
+  let hasCommittedSave = false;
   let notebookDrain: Promise<boolean> | null = null;
   // This callback only acknowledges sources already durably written to IndexedDB.
   // It never writes an older copy of the authoritative WorldState.
@@ -543,8 +544,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       assertOwner();
       const variables = table(api.getVariables({ type: 'chat' }));
       assertOwner();
-      const state = !Object.prototype.hasOwnProperty.call(variables, 'unread_city')
-        ? createNewGameState() : parseState(variables.unread_city);
+      hasCommittedSave = Object.hasOwn(variables, 'unread_city');
+      const state = hasCommittedSave ? parseState(variables.unread_city) : createNewGameState({ parcelOpening: true });
       committedSnapshot = structuredClone(state);
       const outbox = readSavedMemoryOutbox(variables, ownerSession,
         state.protagonists?.narrativeTurn ?? 0,
@@ -590,6 +591,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const variables = table(api.getVariables({ type: 'chat' }));
       const live = Object.prototype.hasOwnProperty.call(variables, 'unread_city') ? parseState(variables.unread_city) : null;
       const before = committedSnapshot;
+      // Single-shot opening and kiosk transactions may not replace progress
+      // written since this shell opened (another window or a restored chat).
+      if ((options?.parcelOpening || options?.fortuneKiosk) && (!before || (hasCommittedSave
+        ? !live || JSON.stringify(live) !== JSON.stringify(before) : !!live)))
+        throw Error('这里的进度已经改变，请重新进入后再试。');
       const previous = live ? storyCheckpoint(variables[STORY_STEP_KEY], live) : null;
       const replacement = options?.replaceStoryId;
       const draft = options?.storyTurn ? storyCheckpoint(options.storyTurn, snapshot) : null;
@@ -627,6 +633,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(queue.length ? { [STORY_NOTEBOOK_QUEUE_KEY]: queue } : {}),
       }, { type: 'chat' });
       reportMemoryOutboxWarning(ownerSession, outboxOverflowCount(nextVariables, ownerSession));
+      hasCommittedSave = true;
       committedSnapshot = structuredClone(snapshot);
       if (evidence.length) memoryCommitted(ownerSession, evidence[0].from,
         evidence[evidence.length - 1].to, sources, acknowledgeMemory);

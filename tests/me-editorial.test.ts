@@ -69,3 +69,33 @@ it('supports arrow-key navigation and opens the existing diary and auxiliary-mod
   expect(document.activeElement).toBe(el('[data-story-api-mode]'));
   expect(dispatch).not.toHaveBeenCalled();
 });
+
+it('keeps the four live readings, the 15-minute action and both academic sections in the unified page', async () => {
+  const { model, dispatch, el, click } = await setup();
+  model.state.player.energy = 63.57;
+  await settle();
+  for (const stat of ['energy', 'morale', 'stress', 'health', 'satiety', 'foodEnergy'] as const) {
+    expect(el(`[data-player-stat="${stat}"]`)?.textContent).toContain(String(model.state.player[stat]));
+  }
+  expect(el('[data-me-panel]')?.textContent).not.toMatch(/示例数据|world_actions|LLM|测试说明|工程协议/);
+  expect(el('[data-me-skills]')?.textContent).toContain('学习效率 100%');
+  expect(el('[data-academic-progress]')).not.toBeNull();
+  expect(el('[data-abilities-panel]')).not.toBeNull();
+  expect(el('[data-academic-correction]')).not.toBeNull();
+  expect(dispatch).not.toHaveBeenCalled();
+  await click('.me-rest-action');
+  expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'wait', minutes: 15 });
+});
+
+it.each([
+  ['[data-me-credentials]', 'idcard', undefined],
+  ['[data-me-stars]', 'relations', undefined],
+  ['[data-idcard-entry]', 'idcard', 'assets'],
+  ['[data-relations-entry]', 'relations', 'rel'],
+] as const)('keeps %s linked without spending player time', async (entry, destination, section) => {
+  const { dispatch, el, click } = await setup();
+  if (section) await click(`[data-me-tab="${section}"]`);
+  await click(entry);
+  expect(el(`[data-window="${destination}"]`)).not.toBeNull();
+  expect(dispatch).not.toHaveBeenCalled();
+});
