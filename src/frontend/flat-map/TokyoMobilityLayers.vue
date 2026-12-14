@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { tokyoRailGeometry, tokyoTramStops, tokyoWalkGeometry } from '../../runtime/tokyo-mobility';
+import { computed } from 'vue';
+import { tokyoServiceLines, tokyoServiceStops, tokyoTrails } from './tokyo-atlas';
+const tokyoRailGeometry=tokyoServiceLines();
+const tokyoTramStops=tokyoServiceStops();
+const tokyoWalkGeometry=computed(tokyoTrails);
 
 defineProps<{ day:boolean; rail:boolean; walk:boolean; scale:number }>();
 const hub = (id: string) => id === 'south' || id === 'takada';
@@ -7,7 +11,7 @@ const path = (ps: readonly (readonly number[])[]) => 'M' + ps.map(p=>p.join(',')
 </script>
 <template>
   <g class="fm-mobility-layer" aria-hidden="true" pointer-events="none">
-    <g v-if="!rail" data-tram-basemap>
+    <g v-if="!rail" data-tram-basemap :opacity="scale < .5 ? .1 : .32">
       <path v-for="line in tokyoRailGeometry" :key="'base-casing-'+line.id" :d="path(line.points)"
             fill="none" :stroke="day?'#f8fafc':'#28374a'" stroke-width="3.7"
             vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
@@ -15,12 +19,9 @@ const path = (ps: readonly (readonly number[])[]) => 'M' + ps.map(p=>p.join(',')
             fill="none" :stroke="day?'#787688':'#9e9cb4'" stroke-width="1.65"
             vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
       <g v-for="stop in tokyoTramStops" :key="'base-'+stop.id" :transform="`translate(${stop.point[0]} ${stop.point[1]})`">
-        <circle :data-tram-base-stop="stop.id" :r="(hub(stop.id)?4.6:2.8)/Math.max(.1,scale)"
+        <circle :data-tram-base-stop="stop.id" :r="(hub(stop.id)?4.6:2.8)/scale"
                 :fill="day?'#fff':'#29394a'" :stroke="day?'#787688':'#9e9cb4'"
                 :stroke-width="hub(stop.id)?1.8:1.4" vector-effect="non-scaling-stroke"/>
-        <text v-if="hub(stop.id) && scale>=.8" :x="7/scale" :y="-8/scale" :font-size="10.5/scale"
-              :fill="day?'#536b7a':'#b2c3d5'" :stroke="day?'#f3f4f6':'#29394a'"
-              :stroke-width="2.5/scale" paint-order="stroke" font-weight="650">{{ stop.name }}</text>
       </g>
     </g>
     <g v-else>
@@ -31,13 +32,9 @@ const path = (ps: readonly (readonly number[])[]) => 'M' + ps.map(p=>p.join(',')
             fill="none" :stroke="day?line.color:line.dark" stroke-width="3.4"
             vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
       <g v-for="stop in tokyoTramStops" :key="stop.id" :transform="`translate(${stop.point[0]} ${stop.point[1]})`">
-        <circle :r="(hub(stop.id)?5:3.2)/Math.max(.1,scale)"
+        <circle :r="(hub(stop.id)?5:3.2)/scale"
                 :fill="day?'#f7fbf7':'#263740'" :stroke="day?'#553854':'#f4bed8'"
                 stroke-width="1.65" vector-effect="non-scaling-stroke"/>
-        <text v-if="scale >= 2.45 || (scale >= 1.1 && hub(stop.id))"
-              :x="7/scale" :y="-7/scale" :font-size="11/scale"
-              :fill="day?'#654057':'#f8cee6'" :stroke="day?'#f9fbf9':'#22313b'"
-              :stroke-width="2.5/scale" paint-order="stroke" font-weight="650">{{ stop.name }}</text>
       </g>
     </g>
     <g v-if="walk">

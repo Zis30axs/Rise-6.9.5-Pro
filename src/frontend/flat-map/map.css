@@ -287,3 +287,41 @@
   .fm-regional .fm-detail-cta>.fm-go,.fm-regional .fm-detail-cta>.fm-visit-entrance{flex:1}
   .fm-regional .fm-head button:not(.fm-bar-close){padding-inline:6px}
 }
+
+/* Tokyo keeps the city's own chart colours, controls and place sheet in the same view. */
+.fm-tokyo {
+  --tokyo-0:#a3c1ff;--tokyo-1:#d3adff;--tokyo-2:#88dfaf;--tokyo-3:#f7a8c1;
+  --tokyo-4:#ffc083;--tokyo-5:#c3d1e7;--tokyo-6:#86d8ed;--tokyo-7:#a5caff;
+}
+.fm-tokyo[data-fm-theme=day] {
+  --tokyo-0:#345eaf;--tokyo-1:#7441b1;--tokyo-2:#18784d;--tokyo-3:#ad3a66;
+  --tokyo-4:#b55b1c;--tokyo-5:#48607f;--tokyo-6:#176f83;--tokyo-7:#2264a2;
+}
+.fm-tokyo .fm-stage{background:#202d41}
+.fm-tokyo .fm-stage.day{background:#e9ebef}
+.fm-tokyo .fm-head button,.fm-tokyo .fm-tools label,.fm-tokyo .fm-zoom,.fm-tokyo .fm-location-tools button{
+  box-shadow:0 2px 10px #213e6024;border-color:transparent
+}
+.fm-tokyo .fm-tools label{border-radius:20px}
+.fm-tokyo .fm-tools input{font-size:16px}
+.fm-tokyo .fm-atlas-road.rail{fill:var(--tokyo-7);font-weight:700}
+.fm-tokyo .fm-atlas-pin .fm-atlas-name{stroke-width:4.3px}
+.fm-tokyo .fm-atlas-pin.is-chosen:not(.is-here) .fm-atlas-name{fill:#ff9b9f}
+.fm-tokyo[data-fm-theme=day] .fm-atlas-pin.is-chosen:not(.is-here) .fm-atlas-name{fill:#b91e39}
+.fm-tokyo .fm-tokyo-thumb{float:right;width:64px;height:62px;margin-left:8px}
+.fm-tokyo .fm-detail-cta{flex-wrap:wrap}
+.fm-tokyo .fm-go{white-space:nowrap}
+.fm-tokyo .fm-mobility-panel{flex-wrap:wrap;max-width:calc(100% - 20px)}
+.fm-tokyo .fm-region-pill{background:#344966;color:#fff}
+@media(max-width:760px) {
+  .fm-tokyo .fm-tokyo-thumb{width:48px;height:48px}
+  .fm-tokyo .fm-tools input{font-size:14px}
+  .fm-tokyo .fm-mobility-panel button{flex:1 1 auto;white-space:nowrap}
+  .fm-tokyo .fm-detail-head{flex-direction:column;align-items:stretch;gap:6px}
+  .fm-tokyo .fm-detail-cta .fm-go{flex:1}
+  .fm-tokyo .fm-atlas-plan button,.fm-tokyo .fm-route-preview{min-height:32px;height:auto;padding:6px 8px}
+}
+@media(max-width:365px) {
+  .fm-tokyo .fm-location-tools button{padding:0 6px}
+  .fm-tokyo .fm-location-tools{gap:3px}
+}
