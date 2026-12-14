@@ -1,3 +1,4 @@
+import { talentPrompt, talentProtocol } from './talent-world';
 import { EDOGAWA, SOYO_BASS, describeBassSetup, benchInstruments, setupKey, slots } from './edogawa';
 import { isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { equipmentContext, getEquipmentItem } from './equipment';
@@ -287,6 +288,7 @@ export function storyProtocolPlans(state: WorldState, input: string, options?: S
 
 export function storyProtocolForTurn(state: WorldState, input: string, options?: StoryGenerationOptions, extras?: StoryProtocolExtras): string {
   const { court, overseas, social } = storyProtocolPlans(state, input, options, extras);
+  const talents=(!options?.kind || options.kind==='interaction_event')?talentProtocol(state):'';
   return STORY_PROTOCOL_PARTS.filter(part => {
     if (COURT_RULE_TEXTS.has(part)) return court.has(part);
     if (COURT_EXTRA_RULES.has(part)) return court.size > 0;
@@ -294,7 +296,7 @@ export function storyProtocolForTurn(state: WorldState, input: string, options?:
     const socialKey = SOCIAL_RULE_KEYS.get(part);
     if (socialKey) return social[socialKey];
     return true;
-  }).join('\n');
+  }).concat(talents?[talents]:[]).join('\n');
 }
 
 /** Whether this turn's protocol carries any court rule, so court context is worth sending. */
@@ -799,6 +801,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ...(options?.kind === 'interaction_event' ? { preparedInteraction: options.interaction } : {}),
         ...(sceneGifts.length ? { sceneGiftOffers: sceneGifts } : {}),
         ...(npcGiftOffer.allowed ? { npcGiftOpportunity: npcGiftOffer } : {}),
+        ...(wardrobeTurn ? talentPrompt(snapshot) : {}),
         protagonist: { id: activeProtagonist(snapshot), name: protagonistName(snapshot, activeProtagonist(snapshot)),
           ...(activeProtagonist(snapshot) === 'custom' && snapshot.protagonists?.customProfile
             ? { authoredPersona: snapshot.protagonists.customProfile.description } : {}) },
@@ -879,7 +882,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           .filter(e => e.start + e.duration >= currentMinute && e.start <= currentMinute + 14 * 1440)
           .slice(0, PROMPT_CONTEXT_LIMITS.calendarEntries),
         phoneNotifications: (snapshot.protagonists?.devices[activeProtagonist(snapshot)].notifications ?? [])
-          .filter(n => !n.read).slice(-PROMPT_CONTEXT_LIMITS.notifications)
+          .filter(n => !n.read && !n.id.startsWith('talent:')).slice(-PROMPT_CONTEXT_LIMITS.notifications)
           .map(n => ({ at: n.at, text: n.text.slice(0, 240) })),
         academics: (() => {
           const overview = getAcademicOverview(snapshot.academics);

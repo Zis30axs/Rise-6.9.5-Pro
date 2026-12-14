@@ -1,3 +1,5 @@
+import { exerciseDelta,gymVisit } from './talent-effects';
+import { has } from './talent-state';
 import { highSchoolAt, highSchoolHours, schoolRoomById } from './high-schools';
 import { EDOGAWA, shopHours, shopDescription } from './edogawa';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
@@ -480,9 +482,12 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
   const prepared = isLivehouseVisitService(serviceId) ? prepareLivehouseService(state, serviceId, worldAuthority)
     : isCircleVisitService(serviceId) ? prepareCircleVisitService(state, serviceId, worldAuthority)
       : isRingVisitService(serviceId) ? prepareRingVisitService(state, serviceId, worldAuthority) : null;
-  const service = prepared?.service ?? (serviceId === COURT_OBSERVE_ID && requestedMinutes !== undefined
+  const original = prepared?.service ?? (serviceId === COURT_OBSERVE_ID && requestedMinutes !== undefined
     ? courtObservationServiceForMinutes(requestedMinutes)
     : locationServiceCatalog.find(item => item.id === serviceId) ?? null);
+  const service=original && (gymVisit(serviceId)||serviceId==='takao-hiking'&&has(state,'hike')) ?
+    {...original,effects:{...original.effects,energy:serviceId==='takao-hiking'?Math.round(original.effects.energy*80)/100:
+      exerciseDelta(state,original.effects.energy,original.minutes,serviceId==='gym-cardio',true)}}:original;
   const minutes = service?.minutes ?? 0;
   const price = service?.price ?? 0;
   const payout = service?.payout ?? 0;

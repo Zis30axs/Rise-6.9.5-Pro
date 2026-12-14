@@ -1,3 +1,4 @@
+import { has,profile } from './talent-state';
 import type { WorldState } from '../frontend/types';
 import type { StoreItem } from './convenience-store';
 import { GAME_DAY_LIMIT } from './game-calendar';
@@ -21,6 +22,8 @@ export const bookCatalog: readonly BookItem[] = Object.freeze([
   book(MYGO_RAIN_BOOK_ID, '《BanG Dream！It‘s MyGO！！！！！ 雨中祈晴》', 4, 980, '从雨中的相遇读起，重访 MyGO!!!!! 几个人走过的日子。', { energy: 20 }),
   book('book-night-train', '《末班电车》', 3, 580, '错过末班电车的一晚，几个陌生人沿着铁路走回家。', { morale: 3, stress: -4 }),
   book('book-music-in-the-room', '《一间房的音乐》', 5, 880, '从练团室到小剧场，记下乐手们第一次登台之前的故事。', { morale: 6, stress: -2 }),
+  book('book-paper-wing','《纸翼的弧线》',3,720,'在社团活动室的一角，有人用一整个秋天记录纸飞机的落点。',{ morale:5,stress:-2 }),
+  book('book-after-curtain', '《谢幕之后》', 4, 690, '散场后，灯光师和几位学生把舞台拆回一座空荡的讲堂。', { morale: 4, stress: -3 }),
   book('book-weekend-tokyo', '《东京周末散步》', 4, 760, '沿着河道、公园和小巷慢慢走，顺手留几页空白给自己的路线。', { morale: 4, stress: -3 }),
 ]);
 
@@ -30,7 +33,7 @@ export function getBook(itemId: string): BookItem | undefined {
 
 /** Per reader and title, including progress retained after giving the copy away. */
 export type BookReadingState = Record<string, { minutes: number; completedAt?: number; rewarded?: true; notified?: true }>;
-type ReadingView = Pick<WorldState, 'inventory' | 'bookReading'>;
+type ReadingView = Pick<WorldState, 'inventory' | 'bookReading' | 'talents'>;
 
 export function parseBookReading(value: unknown): BookReadingState {
   const invalid = (): never => { throw new Error('读书记录对不上。'); };
@@ -73,8 +76,20 @@ export function advanceBookReading(state: ReadingView, from: number, to: number)
     const entry = reading[item.id] ??= { minutes: 0 };
     if (entry.completedAt !== undefined) continue;
     const remaining = item.readingHours * MINUTES_PER_HOUR - entry.minutes;
-    entry.minutes += Math.min(remaining, to - from);
-    if (to - from >= remaining) entry.completedAt = from + remaining;
+    const fast=has(state,'read'),counter='pages:'+item.id;
+    const carry=fast?(profile(state).used[counter]??0):0;
+    const gain=(elapsed:number)=>elapsed+(fast?15*Math.floor((carry+elapsed)/120):0);
+    const duration=to-from;
+    if(gain(duration)>=remaining){
+      let lo=1,hi=duration;
+      while(lo<hi){const mid=Math.floor((lo+hi)/2);if(gain(mid)>=remaining)hi=mid;else lo=mid+1}
+      entry.completedAt=from+lo;
+      entry.minutes+=remaining;
+      if(fast)delete profile(state).used[counter];
+    }else{
+      entry.minutes+=gain(duration);
+      if(fast)profile(state).used[counter]=(carry+duration)%120;
+    }
   }
 }
 

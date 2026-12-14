@@ -1,4 +1,5 @@
 import { parseParcelOpening, type ParcelOpeningState } from './parcel-opening-state';
+import { freshTalents } from './talent-state';
 import { CONTACT_PROFILE_LIMITS } from './characters';
 import { HOTELS } from './hotels';
 import { hotelCheckoutLabel, isPrivateHotelRoom } from './lodging';
@@ -51,7 +52,7 @@ import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子', custom: '自定义主角' } as const;
 /** Game configuration, not a claim about the original work. Awarded only once. */
 export const SAKIKO_START_CENTS = 2_400_000;
-export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'bookReading', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
+export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'bookReading', 'talents', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
 export type PersonalState = Pick<WorldState, typeof personalKeys[number]>;
 export interface CalendarEvent { id: string; title: string; locationId: string; start: number; duration: number; reminded: boolean; stockCode?: string; reviewed?: boolean }
 export interface PhoneNotification { id: string; text: string; at: number; read: boolean }
@@ -158,7 +159,7 @@ export const otherProtagonist = (id: ProtagonistId): ProtagonistId => otherProta
 export { gameMinute };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 export function personalState(s: PersonalState): PersonalState {
-  const withCatalog = { ...s, storyItems: s.storyItems ?? [], bookReading: s.bookReading ?? {} };
+  const withCatalog = { ...s, storyItems: s.storyItems ?? [], bookReading: s.bookReading ?? {}, talents: s.talents ?? freshTalents() };
   return Object.fromEntries(personalKeys.map(key => [key, clone(withCatalog[key])])) as unknown as PersonalState;
 }
 export function legacyView(s: WorldState): WorldState { const { protagonists: _p, ...base } = s; return { ...base, schema_version: '1.11.0' }; }
@@ -380,8 +381,8 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   function readPersonal(value: unknown): PersonalState {
     const hasCatalog = !!value && typeof value === 'object' && Object.hasOwn(value, 'storyItems');
     const hasBooks = !!value && typeof value === 'object' && Object.hasOwn(value, 'bookReading');
-    const row = exact(value, personalKeys.filter(key => (key !== 'storyItems' || hasCatalog) && (key !== 'bookReading' || hasBooks)));
-    return personalState(parseLegacy({ ...base, storyItems: [], bookReading: {}, ...row, schema_version: '1.11.0' }));
+    const row = exact(value, personalKeys.filter(key => (key !== 'storyItems' || hasCatalog) && (key !== 'bookReading' || hasBooks) && (key !== 'talents' || Object.hasOwn(value as object,'talents'))));
+    return personalState(parseLegacy({ ...base, storyItems: [], bookReading: {}, talents: freshTalents(), ...row, schema_version: '1.11.0' }));
   }
   const inactive = readPersonal(p.inactive);
   let third: PersonalState;
@@ -767,7 +768,7 @@ export function applyStoryTransferLegs(state: WorldState, actions: readonly Stor
   if (booked) p.revision++;
   return s;
 }
-function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, at = gameMinute(s)) {
+export function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, at = gameMinute(s)) {
   const d=s.protagonists!.devices[owner]; if(d.notifications.some(n=>n.id===id)) return;
   if(d.notifications.length>=200){ const index=d.notifications.findIndex(n=>n.read); if(index<0) fail('未读通知已满，请先阅读');d.notifications.splice(index,1); }
   // Source times and a stable tie-break keep delayed reminders independent of step size.
@@ -816,7 +817,7 @@ function flushBookReadingCompletions(state: WorldState, owner: ProtagonistId): v
     // Keep a background trip’s recorded departure/body quote valid until that trip ends.
     if (!receipt.rewarded && !travelPending) {
       personal.player.energy = adjustEnergy(personal.player.energy, item.readingReward.energy ?? 0);
-      personal.player.morale = Math.min(100, personal.player.morale + (item.readingReward.morale ?? 0));
+      personal.player.morale = Math.min(100, personal.player.morale + (item.readingReward.morale ?? 0) + (personal.talents?.found.includes('reader')?3:0));
       personal.player.stress = Math.max(0, personal.player.stress + (item.readingReward.stress ?? 0));
       receipt.rewarded = true;
     }

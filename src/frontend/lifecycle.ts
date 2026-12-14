@@ -626,7 +626,7 @@ export function mountShell(
           bridge.save(next, { fortuneKiosk: true });
           publishSavedState(current, next, []);
         } else {
-          saveWithSms(next, [], hotelAction(current, action));
+          saveWithSms(next, [], action.type==='talent_edit' || action.type==='talent_note' || action.type==='talent_use' || hotelAction(current, action));
         }
         worldPhone.notify();
         model.notice = '';

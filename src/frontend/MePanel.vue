@@ -31,6 +31,7 @@ import { lawCases, lawOwner } from '../runtime/law-career';
 import { instrumentSkill, INSTRUMENT_SKILL_CAP } from '../runtime/livehouse-visit';
 import { FOCUS_CATALOG, TRAIT_CATALOG, SPIRIT_CATALOG, createGameStrategyState } from '../runtime/strategy';
 import { transitStops, transitVehicles } from '../runtime/transit';
+import { available, freshTalents } from '../runtime/talent-state';
 import type { ShellActions, ShellModel } from './types';
 
 export type MeTab = 'body' | 'carry' | 'wardrobe' | 'assets' | 'rel' | 'note';
@@ -54,6 +55,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
+  talents: [];
   settings: [];
   switchProtagonist: [id: ProtagonistId];
   importPersona: [];
@@ -319,6 +321,11 @@ function courseTravelBlocked(locationId: string) {
           <button v-if="activeFocus" type="button" class="me-route-ticket" @click="emit('route')">
             <MeGlyph name="route" /><span><small>正在推进</small><strong>{{ activeFocus.title }}</strong></span>
             <b>{{ Math.round((strategyProfile.active?.progress ?? 0) / activeFocus.durationMinutes * 100) }}%</b><MeGlyph name="arrow" />
+          </button>
+
+          <button type="button" class="me-route-ticket" data-me-talents :disabled="switchingLocked" @click="emit('talents')">
+            <MeGlyph name="spark" /><span><small>个人成长</small><strong>天赋树</strong></span>
+            <b>{{ available(model.state.talents ?? freshTalents()) }} 点可用</b><MeGlyph name="arrow" />
           </button>
 
           <details class="me-fold me-skills-fold" :open="skillsOpen" @toggle="skillsOpen = ($event.currentTarget as HTMLDetailsElement).open">

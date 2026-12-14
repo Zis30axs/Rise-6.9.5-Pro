@@ -245,6 +245,9 @@ export const SPIRIT_CATALOG: readonly SpiritDefinition[] = [
   { id: AFTER_RAIN_SPIRIT_ID, title: AFTER_RAIN_SPIRIT_TITLE, modifiers: [
     { target: 'rainy_walk_energy', operation: 'multiply', amount: AFTER_RAIN_WALK_MULTIPLIER },
   ] },
+  { id: 'talent_skyward', title:'仰望长空', modifiers:[
+    { target:'focus_progress_rate',operation:'multiply',amount:1.05 },
+  ] },
   { id: 'fragile_resolve', title: '动摇的决心', modifiers: [
     { target: 'focus_progress_rate', operation: 'multiply', amount: 0.8 },
   ] },

@@ -86,7 +86,7 @@ export interface AcademicGain {
   at: string;
   /** Null means a 1.9 historical record without outcome evidence. */
   outcome: 'normal' | 'inspiration' | 'confusion' | null;
-  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | 'soyo-house' | null;
+  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | 'soyo-house' | 'talent' | null;
   interactionId: string | null;
   energyConsumed: number | null;
   moraleChange: number | null;
@@ -94,6 +94,7 @@ export interface AcademicGain {
   /** Recorded stationery used for this completed study session. */
   equipmentId?: string;
   /** Weighted percent-minutes for a session with reduced learning efficiency. */
+  talentBonus?: number;
   efficiencyWeight?: number;
 }
 export interface CourseRecord {
@@ -217,6 +218,7 @@ export interface WorldState {
   inventory: { itemId: string; quantity: number; equipped?: boolean | import('../runtime/equipment').EquipmentSlot }[];
   /** Accumulated equipped reading and completion receipts for this protagonist. */
   soyoBass?: import('../runtime/edogawa').BassState;
+  talents?: import('../runtime/talent-state').TalentProfile;
   bookReading?: import('../runtime/book-reading').BookReadingState;
   academics: AcademicState | null;
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
@@ -244,6 +246,9 @@ export type WorldAction =
   | { type: 'wardrobe_choose'; outfitId: string }
   | { type: 'switch_protagonist'; target: import('../runtime/dual-protagonists').ProtagonistId }
   | { type: 'phone_app'; requestId: string; owner: import('../runtime/dual-protagonists').ProtagonistId; command: import('../runtime/protagonist-world').PhoneCommand }
+  | { type: 'talent_edit'; owner: import('../runtime/dual-protagonists').ProtagonistId; command: import('../runtime/talent-state').TalentEdit }
+  | { type: 'talent_note'; book:string; text:string }
+  | import('../runtime/talent-world').TalentUse
   | { type: 'strategy'; requestId: string; command: import('../runtime/strategy').StrategyCommand }
   | { type: 'society'; requestId: string; command: import('../runtime/society').SocietyCommand }
   | { type: 'faction_focus'; requestId: string; command: import('../runtime/faction-focus').FactionFocusCommand }
@@ -303,6 +308,8 @@ export interface Location {
 
 /** Validated narrative output. IDs, timestamps and read state are assigned by the runtime. */
 export type StoryAction =
+  | { type:'talent_award'; reason:string }
+  | import('../runtime/talent-world').TalentUse
   | { type: 'go_home' }
   /** Walk up to a present person and start talking face to face; same settlement as the talk button. */
   | { type: 'talk'; personId: string }

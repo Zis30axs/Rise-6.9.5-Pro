@@ -3,6 +3,7 @@ import { STUDY_EXHAUSTED, STUDY_EFFICIENCY_MIN, studyEfficiency } from '../runti
 import { highSchoolCgKey, highSchoolStudy } from '../runtime/high-schools';
 import { courseAction, independentStudySubject, isCampusStudyActivity } from '../runtime/university-coursework';
 import { schoolCompletionCg, universityCompletionCg } from './university-completion-cg';
+import { exerciseDelta } from '../runtime/talent-effects';
 import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
@@ -68,6 +69,7 @@ import { resolveNovelInvitationPortraitPair, type NovelInvitationPortraitFocus }
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
 import MapView from './MapView.vue';
 import RoutePanel from './RoutePanel.vue';
+import TalentTree from './TalentTree.vue';
 import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
 import ExtrasPackSettings, {extrasBusy, installExtras} from './ExtrasPackSettings.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
@@ -162,6 +164,7 @@ const switchingLease = shallowRef<ProtagonistSwitchLease | null>(null);
 const switchOverlay = ref<{ skip(): Promise<void> }>();
 const pendingCourtSwitch = ref<ProtagonistId | null>(null);
 const debugOpen = ref(false);
+const talentsOpen = ref(false);
 const menuOpen = ref(false);
 const weekOpen = ref(false);
 const weekLoading = ref(false);
@@ -250,6 +253,7 @@ watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
 watch(currentProtagonist, protagonist => {
+  talentsOpen.value=false;
   props.model.transitArrivals = [];
   menuOpen.value = false;
   props.model.phoneSceneJump = undefined;
@@ -660,7 +664,8 @@ function courseLabel(item: {id:string; label:string}) {
 function hereActivityDisabled(id: string): boolean {
   const item = currentRoom.value?.interactions.find(activity => activity.id === id);
   const closed = hereLocationStatus.value && (!hereLocationStatus.value.isOpen || (hereLocationStatus.value.minutesUntilClose !== null && !!item && item.minutes > hereLocationStatus.value.minutesUntilClose));
-  if (props.model.busy || !!closed || !!(item && !isStudyInteraction(id) && item.energyDelta < 0 && props.model.state.player.energy < -item.energyDelta) || !!(item && item.balanceDelta && item.balanceDelta < 0 && props.model.state.player.balance < -item.balanceDelta)) return true;
+  const cost=item? -exerciseDelta(props.model.state,item.energyDelta,item.minutes,false,!!campusActivityEffects[id]?.training):0;
+  if (props.model.busy || !!closed || !!(item && !isStudyInteraction(id) && cost>0 && props.model.state.player.energy < cost) || !!(item && item.balanceDelta && item.balanceDelta < 0 && props.model.state.player.balance < -item.balanceDelta)) return true;
   return Boolean(hereActivityBlockedReason(id));
 }
 const nearbyTransitStop = computed(() => getBoardingStop(props.model.state));
@@ -1529,6 +1534,7 @@ function claimMysteryGift() {
   }
 }
 function dismissOverlay() {
+  if(talentsOpen.value){talentsOpen.value=false;return true}
   if (weekOpen.value) { closeWeek(); return true; }
   if (soyoScene.value && soyoScene.value.phase !== 'playing' && !activeWindow.value) { closeBassPractice(); return true; }
   if (novelDialogue.value?.closeSpeakerDetails()) return true;
@@ -1749,6 +1755,9 @@ onBeforeUnmount(() => {
 
           <div class="m-sep"></div>
           <div class="m-lab">角色方向</div>
+          <button type="button" class="mi" :disabled="model.busy || !!model.interaction" @click="menuOpen=false; talentsOpen=true">
+            <span>天赋树</span><span>✧</span>
+          </button>
 
           <button type="button" class="mi" role="switch" :aria-checked="strategyProfile.controller === 'auto'" :disabled="model.busy" @click="toggleAutoDirection">
             <span class="mi-col">
@@ -2056,6 +2065,7 @@ onBeforeUnmount(() => {
           :can-import-persona="!!actions.readPersona && !model.state.protagonists?.customProfile"
           :nearby-person-ids="nearbyPeople.flatMap(({ person }) => [person.id, person.contactId ?? ''])"
           @close="closeWindow()"
+          @talents="talentsOpen=true"
           @settings="openMeModelSettings"
           @switch-protagonist="requestProtagonistSwitch"
           @import-persona="readCustomPersona"
@@ -2187,6 +2197,8 @@ onBeforeUnmount(() => {
     <RejectedReplyEditor :model="model" :actions="actions" />
     <ParcelOpening v-if="parcelOpening" :model="model" :actions="actions" />
     <AcademicSetup v-else-if="!model.state.academics" :model="model" :actions="actions" />
+    <TalentTree v-if="talentsOpen && !parcelOpening" :key="currentProtagonist" :model="model" :actions="actions"
+      @close="talentsOpen=false" @compose="text=>{ talentsOpen=false; closeWindow(false); void prepareAction(text); }" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />
     <PhonePerspectiveReader v-if="phonePerspective" :key="phonePerspective.entry.id + ':' + model.phoneSceneJump?.token"
       :text="phonePerspective.entry.text" :viewpoint="phonePerspective.viewpoint" @close="closePhonePerspective" />

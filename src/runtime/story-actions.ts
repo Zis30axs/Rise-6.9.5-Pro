@@ -65,6 +65,8 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
     return invalid('每轮最多直接交换一位新联系人的号码');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_invite').length > 3)
     return invalid('每轮最多三项邀约');
+  if(value.filter(v=>v?.type==='talent_award').length>1)return invalid('每轮最多一次天赋奖励');
+  if(value.filter(v=>v?.type==='talent_use').length>1)return invalid('每轮最多一项天赋实践');
   const storyItems = new Map(state.storyItems?.map(row => [row.itemId, row.definition]));
   const knownItem = (itemId: string) => storyItems.has(itemId) || !!getStoreItem(itemId);
   const receivedSceneItems = new Set<string>();
@@ -412,6 +414,18 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const item = record(raw, ['type', 'npcId', 'delta', 'reason'], path);
         if (typeof item.npcId !== 'string' || !state.contacts.some(contact => contact.id === item.npcId)) return invalid(`${path} 联系人`);
         return { type: 'relationship', npcId: item.npcId, delta: number(item.delta, -STORY_ACTION_LIMITS.relationshipDelta, STORY_ACTION_LIMITS.relationshipDelta, `${path} 关系变化`), reason: text(item.reason, 240, `${path} 关系依据`) };
+      }
+      case 'talent_award': {
+        const item=record(raw,['type','reason'],path);
+        const reason=text(item.reason,120,path+' 成长经历').trim();
+        if(reason.length<4 || /[<>\u0000-\u001f]/.test(reason))return invalid('请记录具体的成长经历');
+        return {type:'talent_award',reason};
+      }
+      case 'talent_use': {
+        const item=record(raw,['type','use',...((raw as Record<string,unknown>).use==='company'?['consentQuote']:[])],path);
+        const use=item.use;
+        if(use!=='project'&&use!=='special'&&use!=='independent'&&use!=='stretch'&&use!=='hike'&&use!=='company')return invalid('未知天赋活动');
+        return {type:'talent_use',use,...(use==='company'?{consentQuote:text(item.consentQuote,300,path+' 同意原话')}:{})};
       }
       case 'social_skill': {
         const hasNpcId = Object.hasOwn(raw, 'npcId');

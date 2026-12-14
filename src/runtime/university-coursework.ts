@@ -1,3 +1,5 @@
+import { has } from './talent-state';
+import { eligibleToday } from './talent-effects';
 import { schoolActivityById } from './high-schools';
 import type { AcademicState, CourseRecord, WorldState } from '../frontend/types';
 import { getAcademicMajor, getAcademicSubjectById, getAcademicTimetable } from './academics';
@@ -111,7 +113,8 @@ export function prepareCoursework(state: WorldState, action: string, peer?: { id
   if (action === 'uni-homework' && place.index === 1) {
     const subject = standing.subjects.filter(s => s.pending.length).sort((a,b) => a.pending[0]-b.pending[0])[0];
     if (!subject) throw new Error('本学期的课堂作业已交齐。');
-    return { minutes:30, label: '提交' + subject.name + '作业：' + getAcademicSubjectById(subject.id)!.stageGoals[Math.min(2,Math.floor((subject.pending[0] - standing.term.firstDay) / 35))], record:{ day,subjectId:subject.id,kind:'homework',assigned:subject.pending[0] } };
+    const automated=subject.id==='cs-programming' && has(state,'computer-science.project') && eligibleToday(state,'autotest');
+    return { minutes:automated?20:30, label: (automated?'自测脚本 · ':'')+'提交' + subject.name + '作业：' + getAcademicSubjectById(subject.id)!.stageGoals[Math.min(2,Math.floor((subject.pending[0] - standing.term.firstDay) / 35))], record:{ day,subjectId:subject.id,kind:'homework',assigned:subject.pending[0] } };
   }
   if (action === 'uni-group' && place.index === 3) {
     if (!peer) throw new Error('等一位同组同学到研讨室再开始讨论。');
