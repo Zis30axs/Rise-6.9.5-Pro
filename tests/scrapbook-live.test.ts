@@ -31,6 +31,7 @@ import ToolDock from '../src/frontend/ToolDock.vue';
 import NotebookPanel from '../src/frontend/NotebookPanel.vue';
 import MePanel from '../src/frontend/MePanel.vue';
 import type { ShellActions, ShellModel, WorldState } from '../src/frontend/types';
+import { matchingReadingPages, parseBookDate, readingPages, resolveReadingSide } from '../src/frontend/notebook-reader/pages';
 
 function installMemoryIndexedDB() {
   const databases = new Map<string, Map<string, Map<string, Record<string, unknown>>>>();
@@ -475,6 +476,11 @@ describe('Hand-journal live integration & 3D scrapbook storage', () => {
     expect(host!.querySelector('[data-notebook-person="sakiko"]')).toBeTruthy();
     expect(host!.querySelector('[data-notebook-person="bang-mutsumi"]')).toBeTruthy();
 
+    // A fresh mount defaults to the native reader; full editing remains in the workshop.
+    expect(host!.querySelector('.nr-book')).toBeTruthy();
+    host!.querySelector<HTMLButtonElement>('[data-notebook-workbench]')!.click();
+    await nextTick();
+
     // Switch to another character's hand-journal (Sakiko) — uses Anthropic Serif exception by default
     host!.querySelector<HTMLButtonElement>('[data-notebook-person="sakiko"]')!.click();
     await flushUi(8);
@@ -530,6 +536,8 @@ describe('Hand-journal live integration & 3D scrapbook storage', () => {
 
     // Unmount and remount fresh component instance to verify permanent recovery from IndexedDB
     await mountPanel();
+    host!.querySelector<HTMLButtonElement>('[data-notebook-workbench]')!.click();
+    await nextTick();
     host!.querySelector<HTMLButtonElement>('[data-notebook-person="sakiko"]')!.click();
     await flushUi(8);
 
@@ -595,12 +603,13 @@ describe('Hand-journal live integration & 3D scrapbook storage', () => {
     // Embedded directly inside MePanel Tab 4 with no separate popup button jump
     expect(host.querySelector('[data-notebook]')).toBeTruthy();
     expect(host.querySelector('[data-notebook]')?.classList.contains('is-embedded')).toBe(true);
-    expect(host.querySelector('[data-scrapbook-stage]')?.getAttribute('data-desk-mood')).toBe('lamp');
+    expect(host.querySelector('.nr-book')).toBeTruthy();
+    expect(host.querySelector('[data-notebook-workbench]')).toBeTruthy();
     expect(modeEvents.at(-1)).toBe(true);
 
     // Wide expand button uses right-column natural copy and emits toggle event
     const expandBtn = host.querySelector<HTMLButtonElement>('[data-notebook-expand]')!;
-    expect(expandBtn.textContent?.trim()).toBe('宽屏展开');
+    expect(expandBtn.getAttribute('aria-label')).toBe('宽屏展开手账');
     expandBtn.click();
     await nextTick();
     expect(expandClicks).toBe(1);
@@ -630,4 +639,35 @@ describe('Hand-journal live integration & 3D scrapbook storage', () => {
     expect(appSource).toContain('is-notebook-docked');
     expect(appSource).toContain("else if (panel === 'notebook')");
   });
+  it('projects real book pages and keeps reader annotations and stars partitioned across reload and backup', async () => {
+    installMemoryIndexedDB();
+    const state = parseState(enableProtagonists(createInitialState()));
+    const book = createInitialScrapbook('reader-a', 'soyo', '长崎素世', state);
+    const first = book.spreads[0];
+    first.left.title = '真实记录';
+    first.left.body = '排练前在楼下等了十分钟。';
+    first.left.date = '2025年9月6日 周六 · 10:03';
+    first.left.readerAnnotation = '蓝色文件夹';
+    first.left.readerStarred = true;
+    first.right.title = '未收藏';
+    await saveScrapbook('reader-a', book);
+    const restored = await readScrapbook('reader-a', 'soyo');
+    expect(restored).not.toBeNull();
+    const pages = readingPages(restored!.spreads);
+    expect(pages[0].date).toMatchObject({ day: 6, month: 9, year: 2025, weekday: 6 });
+    expect(parseBookDate('2025年2月29日')).toBeNull();
+    expect(parseBookDate('当日随想')).toBeNull();
+    expect(matchingReadingPages(pages, '蓝色文件夹', true)).toEqual([pages[0]]);
+    expect(matchingReadingPages(pages, '未收藏', true)).toEqual([]);
+    const target = { scope: 'reader-a', personId: 'soyo', spreadId: first.id, index: 0, side: 'left' as const };
+    expect(resolveReadingSide(restored, target)?.readerStarred).toBe(true);
+    expect(resolveReadingSide(restored, { ...target, personId: 'sakiko' })).toBeNull();
+    expect(resolveReadingSide(restored, { ...target, scope: 'reader-b' })).toBeNull();
+    expect(resolveReadingSide(restored, { ...target, spreadId: 'replaced-page' })).toBeNull();
+    const snapshot = await exportAllScrapbooksBackup('reader-a');
+    await importScrapbookBackupIntoStore('reader-b', snapshot, state, 'soyo');
+    expect((await readScrapbook('reader-b', 'soyo'))?.spreads[0].left.readerAnnotation).toBe('蓝色文件夹');
+    expect(await readScrapbook('reader-b', 'sakiko')).toBeNull();
+  });
+
 });

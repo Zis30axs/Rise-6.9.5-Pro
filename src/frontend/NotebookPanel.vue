@@ -72,6 +72,8 @@ import {
 } from '../runtime/notebook-scrapbook';
 import ScrapbookItemView from './ScrapbookItemView.vue';
 import ScrapbookCharmView from './ScrapbookCharmView.vue';
+import NotebookReader from './notebook-reader/NotebookReader.vue';
+import { resolveReadingSide, type ReadingAddress, type ReadingSide } from './notebook-reader/pages';
 
 const props = defineProps<{ model: ShellModel; actions?: ShellActions; expanded?: boolean; embedded?: boolean }>();
 const emit = defineEmits<{ 'toggle-expand': [] }>();
@@ -84,6 +86,12 @@ const search = ref('');
 const selectedPersonId = ref<string>(currentProtagonist.value);
 const summaries = ref<Map<string, ScrapbookSummary>>(new Map());
 const book = ref<SavedScrapbook | null>(null);
+const workbench = ref(false);
+const readerSide = ref<ReadingSide>('left');
+const readyBook = computed(() => {
+  const current = book.value;
+  return !loading.value && current && current.scope === scope.value && current.personId === selectedPersonId.value ? current : null;
+});
 const loading = ref(false);
 const saving = ref(false);
 const dirty = ref(false);
@@ -136,6 +144,9 @@ const writerBody = ref<HTMLTextAreaElement>();
 const FLAT_ZOOM = flatEditPose().zoom;
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let saveInFlight: Promise<void> | undefined;
+let editRevision = 0;
+let mounted = true;
 let flipTimer: ReturnType<typeof setTimeout> | undefined;
 let glideTimer: ReturnType<typeof setTimeout> | undefined;
 let charmRaf: number | undefined;
@@ -402,6 +413,11 @@ function recomputeBookScale() {
     : fitBookScale(pose.value, w, h);
 }
 
+watch(stageViewport, (stage, oldStage) => {
+  if (oldStage) resizeObs?.unobserve(oldStage);
+  if (stage) resizeObs?.observe(stage);
+  recomputeBookScale();
+});
 watch(pose, () => { recomputeBookScale(); }, { deep: true });
 watch(singleView, () => { recomputeBookScale(); });
 watch(activeSide, () => { if (singleView.value) glide(); });
@@ -496,12 +512,13 @@ function closePopovers(event: Event) {
 }
 
 function startWriting(side: 'left' | 'right' = activeSide.value === 'right' ? 'right' : 'left') {
-  if (!book.value) return;
+  if (!readyBook.value) return;
   menuOpen.value = false;
   shelfOpen.value = false;
   selectedItemId.value = '';
   if (!pose.value.isOpen) openFromCover();
   selectPageSide(side);
+  if (!workbench.value) readerSide.value = side;
   writing.value = side;
   void nextTick(() => writerBody.value?.focus({ preventScroll: true }));
 }
@@ -537,35 +554,49 @@ function resetZoomAndPan() {
 }
 
 async function refreshSummaries() {
-  if (!scope.value) return;
+  const partition = scope.value;
+  if (!partition) return;
   try {
-    summaries.value = await listScrapbookSummaries(scope.value);
+    const next = await listScrapbookSummaries(partition);
+    if (scope.value === partition && mounted) summaries.value = next;
   } catch { /* Non-fatal summary badge failure */ }
 }
 
-async function flushSave() {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
+async function flushSave(): Promise<void> {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = undefined; }
+  if (saveInFlight) {
+    await saveInFlight;
+    if (!dirty.value || !book.value) return;
   }
-  if (!scope.value || !book.value || !dirty.value) return;
+  const target = book.value;
+  if (!target?.scope || !dirty.value) return;
+  const version = editRevision;
   saving.value = true;
-  try {
-    const saved = await saveScrapbook(scope.value, book.value);
-    book.value = saved;
-    dirty.value = false;
-    statusText.value = '已永久保存';
-    await refreshSummaries();
-  } catch (error) {
-    notice.value = error instanceof Error ? error.message : '保存手账失败';
-  } finally {
-    saving.value = false;
-  }
+  const task = (async () => {
+    try {
+      // A retiring book always keeps its own database partition.
+      const saved = await saveScrapbook(target.scope, target);
+      if (book.value === target && editRevision === version) {
+        book.value = saved;
+        dirty.value = false;
+        statusText.value = '已永久保存';
+      }
+      if (scope.value === target.scope && mounted) void refreshSummaries();
+    } catch (error) {
+      if (book.value === target) notice.value = error instanceof Error ? error.message : '保存手账失败';
+    } finally {
+      saving.value = false;
+    }
+  })();
+  saveInFlight = task;
+  await task;
+  if (saveInFlight === task) saveInFlight = undefined;
 }
 
 function markDirty(immediate = false) {
   if (!book.value) return;
   dirty.value = true;
+  editRevision += 1;
   statusText.value = '待保存…';
   if (saveTimer) clearTimeout(saveTimer);
   if (immediate) {
@@ -576,32 +607,44 @@ function markDirty(immediate = false) {
 }
 
 async function loadPersonBook(personId: string) {
-  const seq = ++loadSeq;
-  if (!scope.value || !personId) return;
+  const seq = ++loadSeq, partition = scope.value;
+  if (!partition || !personId) { book.value = null; return; }
+  const changed = !book.value || book.value.scope !== partition || book.value.personId !== personId;
+  if (changed) loading.value = true;
   await flushSave();
-  itemDrag = undefined;
-  selectedItemId.value = '';
-  undo.value = null;
-  writing.value = null;
-  loading.value = true;
+  if (!mounted || seq !== loadSeq || scope.value !== partition) return;
+  if (changed) {
+    itemDrag = undefined;
+    selectedItemId.value = '';
+    undo.value = null;
+    writing.value = null;
+  }
   notice.value = '';
   try {
     const personName = people.value.find(p => p.id === personId)?.name;
     await props.actions?.prepareStoryNotebook?.();
-    if (seq !== loadSeq) return;
-    const loaded = await hydratePersonScrapbook(scope.value, props.model.state, personId, personName);
-    if (seq !== loadSeq) return;
+    if (!mounted || seq !== loadSeq || scope.value !== partition) return;
+    const loaded = await hydratePersonScrapbook(partition, props.model.state, personId, personName);
+    if (!mounted || seq !== loadSeq || scope.value !== partition || selectedPersonId.value !== personId) return;
+    // A revision arriving while this same book is actively edited must not replace fresh input.
+    if (!changed && dirty.value) return;
     book.value = loaded;
     dirty.value = false;
     statusText.value = '已同步存档';
-    activeSide.value = pose.value.isOpen ? 'left' : 'cover';
-    await refreshSummaries();
+    if (changed) {
+      activeSide.value = pose.value.isOpen ? 'left' : 'cover';
+      readerSide.value = 'left';
+    }
+    void refreshSummaries();
     await nextTick();
     recomputeBookScale();
   } catch (error) {
-    if (seq !== loadSeq) return;
-    const personName = people.value.find(p => p.id === personId)?.name ?? '手账';
-    book.value = createInitialScrapbook(scope.value || 'fallback', personId, personName, props.model.state);
+    if (!mounted || seq !== loadSeq || scope.value !== partition || selectedPersonId.value !== personId) return;
+    if (changed) {
+      const personName = people.value.find(p => p.id === personId)?.name ?? '手账';
+      book.value = createInitialScrapbook(partition, personId, personName, props.model.state);
+      readerSide.value = 'left';
+    }
     notice.value = error instanceof Error ? error.message : '加载手账失败';
   } finally {
     if (seq === loadSeq) loading.value = false;
@@ -609,16 +652,57 @@ async function loadPersonBook(personId: string) {
 }
 
 async function selectPerson(personId: string) {
-  if (personId === selectedPersonId.value && book.value) return;
+  if (!people.value.some(person => person.id === personId) || (personId === selectedPersonId.value && readyBook.value)) return;
   selectedPersonId.value = personId;
   shelfOpen.value = false;
   composeSide.value = 'right';
   await loadPersonBook(personId);
 }
 
-watch([scope, () => props.model.notebookRevision], () => {
+watch([scope, currentProtagonist, () => props.model.notebookRevision], ([part, protagonist], [previous, oldProtagonist]) => {
+  if (part !== previous || protagonist !== oldProtagonist) {
+    selectedPersonId.value = protagonist;
+    shelfOpen.value = menuOpen.value = false;
+    summaries.value = new Map();
+    search.value = '';
+    workbench.value = false;
+  }
   void loadPersonBook(selectedPersonId.value);
 });
+
+function selectReadingPage(target: ReadingAddress) {
+  if (!resolveReadingSide(readyBook.value, target) || !readyBook.value) return;
+  readerSide.value = target.side;
+  selectPageSide(target.side);
+  if (readyBook.value.activeSpreadIndex !== target.index) {
+    readyBook.value.activeSpreadIndex = target.index;
+    markDirty();
+  }
+}
+function changeReaderStar(target: ReadingAddress) {
+  const side = resolveReadingSide(readyBook.value, target);
+  if (!side || !isOwnBook.value) return;
+  if (side.readerStarred) delete side.readerStarred; else side.readerStarred = true;
+  markDirty(true);
+}
+function changeReaderAnnotation(target: ReadingAddress, value: string) {
+  const side = resolveReadingSide(readyBook.value, target);
+  if (!side || !isOwnBook.value) return;
+  const text = value.trim().slice(0,120);
+  if (text) side.readerAnnotation = text; else delete side.readerAnnotation;
+  markDirty(true);
+}
+function switchWorkbench(open: boolean) {
+  shelfOpen.value = menuOpen.value = false;
+  if (open) {
+    if (!pose.value.isOpen) openFromCover();
+    selectPageSide(readerSide.value);
+  } else {
+    if (activeSide.value !== 'cover') readerSide.value = activeSide.value;
+  }
+  workbench.value = open;
+  void nextTick(recomputeBookScale);
+}
 
 onMounted(() => {
   ensureScrapbookFontsLoaded(stageViewport.value?.ownerDocument ?? document);
@@ -628,15 +712,17 @@ onMounted(() => {
   void loadPersonBook(selectedPersonId.value);
   escapeWindow = rootEl.value?.ownerDocument.defaultView ?? null;
   escapeWindow?.addEventListener('keydown', onEscape, true);
-  if (typeof ResizeObserver !== 'undefined' && stageViewport.value) {
+  if (typeof ResizeObserver !== 'undefined') {
     resizeObs = new ResizeObserver(recomputeBookScale);
-    resizeObs.observe(stageViewport.value);
     if (rootEl.value) resizeObs.observe(rootEl.value);
+    if (stageViewport.value) resizeObs.observe(stageViewport.value);
   }
   recomputeBookScale();
 });
 
 onBeforeUnmount(() => {
+  mounted = false;
+  loadSeq++;
   void flushSave();
   clearTimeout(saveTimer);
   clearTimeout(flipTimer);
@@ -894,7 +980,9 @@ async function askModelCompose() {
   if (!book.value || composing.value || !props.actions?.composeNotebookPage) return;
   ensureOpenSpreadForAction();
   const targetPersonId = book.value.personId;
+  const targetScope = scope.value;
   const targetSpreadIdx = activeSpreadIndex.value;
+  const targetSpreadId = activeSpread.value.id;
   const targetSide = composeSide.value;
   composing.value = true;
   notice.value = `正在请 ${selectedPerson.value?.name ?? '对方'} 书写并装饰这一页…`;
@@ -905,14 +993,15 @@ async function askModelCompose() {
       targetSide,
       instruction: composeHint.value.trim() || undefined,
     });
-    if (!draft || !book.value || book.value.personId !== targetPersonId) return;
+    if (!draft || !readyBook.value || draft.personId !== targetPersonId || scope.value !== targetScope
+      || readyBook.value.personId !== targetPersonId || readyBook.value.spreads[targetSpreadIdx]?.id !== targetSpreadId) return;
     const updated = applyDraftToScrapbook(book.value, draft, props.model.state, {
       spreadIndex: targetSpreadIdx,
       targetSide,
       applyCoverDecorations: false,
     });
     book.value = updated;
-    activeSide.value = targetSide;
+    activeSide.value = readerSide.value = targetSide;
     composeHint.value = '';
     markDirty(true);
     notice.value = `已写好并装饰「${draft.title}」，所有文字和贴纸均可继续调整。`;
@@ -1143,6 +1232,19 @@ async function uploadBackup(event: Event) {
     data-notebook
     @pointerdown.capture="closePopovers"
   >
+    <NotebookReader
+      v-if="readyBook && selectedPerson && !workbench"
+      :book="readyBook" :owner="selectedPerson" :people="people" :summaries="summaries"
+      :active="readerSide" :theme="theme" :world-date="worldHeader.dateText"
+      :can-modify="isOwnBook" :expanded="expanded" :embedded="embedded"
+      :status="notice || (saving ? '保存中…' : dirty ? '待保存' : statusText)"
+      :dirty="dirty || !!notice"
+      @select="selectReadingPage" @owner="selectPerson" @star="changeReaderStar" @annotate="changeReaderAnnotation"
+      @workbench="switchWorkbench(true)" @edit="startWriting" @expand="emit('toggle-expand')"
+    />
+    <p v-else-if="!readyBook" class="nb-helper-text" role="status">{{ notice || '正在取出手账…' }}</p>
+    <template v-if="readyBook && workbench">
+    <button type="button" class="nb-pill-btn nb-reader-return" data-notebook-reader @click="switchWorkbench(false)">回到手账本</button>
     <header class="nb-bar">
       <button type="button" class="nb-owner" :aria-expanded="shelfOpen" aria-label="换一本手账" @click="shelfOpen = !shelfOpen; menuOpen = false">
         <i class="nb-owner-mark" :style="{ background: theme.coverColor, color: theme.inkColor }" aria-hidden="true">{{ selectedPerson?.name.slice(0, 1) }}</i>
@@ -2036,7 +2138,8 @@ async function uploadBackup(event: Event) {
       </aside>
     </div>
 
-    <div v-if="writing && book" class="nb-writer" role="dialog" aria-label="放大写字" :style="writing === 'left' ? leftPageStyleVars : rightPageStyleVars">
+    </template>
+    <div v-if="writing && readyBook" class="nb-writer" role="dialog" aria-label="放大写字" :style="writing === 'left' ? leftPageStyleVars : rightPageStyleVars">
       <div class="nb-writer-head">
         <div role="group" aria-label="选择页面">
           <button type="button" class="nb-pill-btn" :class="{ active: writing === 'left' }" @click="startWriting('left')">左页</button>

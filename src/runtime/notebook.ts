@@ -417,7 +417,7 @@ const BLANK_DEFAULT_BODIES = new Set([
 function hasPageContent(side: BookSpread['left'] | BookSpread['right']): boolean {
   const title = side.title.trim();
   const body = side.body.trim();
-  return Boolean((title && !BLANK_DEFAULT_TITLES.has(title)) || (body && !BLANK_DEFAULT_BODIES.has(body)));
+  return Boolean((title && !BLANK_DEFAULT_TITLES.has(title)) || (body && !BLANK_DEFAULT_BODIES.has(body)) || side.readerAnnotation || side.readerStarred);
 }
 
 /** Materialize a validated draft or stored page directly onto a spread side, preserving user editability. */
@@ -600,6 +600,9 @@ function normalizeSavedScrapbook(raw: unknown, scope: string, fallbackPersonId: 
         inkColor: sideInk,
         ...(sideMark !== 'none' ? { titleMark: sideMark } : {}),
         ...(d.dateCircled === true ? { dateCircled: true } : {}),
+        ...(typeof d.readerAnnotation === 'string' && d.readerAnnotation.trim()
+          ? { readerAnnotation: d.readerAnnotation.trim().slice(0, 120) } : {}),
+        ...(d.readerStarred === true ? { readerStarred: true } : {}),
       };
     };
     const items = Array.isArray(s.items)

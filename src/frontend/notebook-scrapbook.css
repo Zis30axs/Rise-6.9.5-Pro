@@ -1,3 +1,4 @@
+@import './notebook-reader/reader.css';
 /* 3D Tactile Scrapbook docked inside Unread City right-column panel (ShadowRoot stylesheet). */
 .floating-window[data-window="notebook"] .window-content {
   padding: 10px 14px 14px;

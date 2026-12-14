@@ -37,6 +37,9 @@ export interface SpreadSideContent {
   inkColor?: string;
   titleMark?: string;
   dateCircled?: boolean;
+  /** Reader annotations never enter the generated-draft contract. */
+  readerAnnotation?: string;
+  readerStarred?: boolean;
 }
 
 export interface ScrapItemSourceRef {
