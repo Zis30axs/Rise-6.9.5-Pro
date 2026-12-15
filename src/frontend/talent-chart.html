@@ -418,7 +418,7 @@ function update(next){
  if(first||prior.field!==page.field)showNodes();
  if(first){sizeMap();sky()}
  render();
- if(first)fx.run();
+ if(first){fx.run();channel.postMessage({action:'ready'});}
  if(first||page.hidden.length!==prior.hidden.length){
    $('discovery').innerHTML=page.hidden.map(([title],i)=>`<b style="left:${[16,84,44,79,29,53][i]}%;top:${[8,12,93,82,85,3][i]}%;animation-delay:${i*.12}s">✦</b>`).join('');
  }
@@ -433,9 +433,11 @@ function update(next){
 // A fixed star map, regenerated on mapViewport changes only.
 function sky(){
 const canvas=$('sky'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,1.75),random=randomSeed(428);
-canvas.width=w*dpr;canvas.height=h*dpr;
-const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
-const off=document.createElement('canvas'),ow=off.width=Math.min(w,1060),oh=off.height=Math.round(ow*h/w),oc=off.getContext('2d');
+if(w<1||h<1)return;
+canvas.width=Math.min(2048,Math.round(w*dpr));canvas.height=Math.min(2048,Math.round(h*dpr));
+const ctx=canvas.getContext('2d');if(!ctx)return;ctx.scale(canvas.width/w,canvas.height/h);
+const off=document.createElement('canvas'),ow=off.width=Math.min(w,1060),oh=off.height=Math.max(1,Math.min(1060,Math.round(ow*h/w))),oc=off.getContext('2d');
+if(!oc)return;
 const buf=oc.createImageData(ow,oh),p=buf.data;
 const N=256,samples=Array.from({length:N*N},()=>random()),at=(x,y)=>samples[(x&255)+256*(y&255)];
 function noise(x,y){
@@ -466,8 +468,8 @@ let x=random()*w,y=random()*h;ctx.beginPath();ctx.moveTo(x,y);
 for(let k=0;k<5;k++){x+=random()*80-28;y+=random()*110-59;ctx.lineTo(x,y);ctx.fillStyle='#c4e2ff77';ctx.fillRect(x-1,y-1,2,2)}
 ctx.strokeStyle='#aac8e01c';ctx.lineWidth=.7;ctx.stroke();
 }
-const city=$('city'),cw=w,ch=city.clientHeight;city.width=cw*dpr;city.height=ch*dpr;
-const g=city.getContext('2d');g.scale(dpr,dpr);
+const city=$('city'),cw=w,ch=city.clientHeight;if(ch<1)return;city.width=canvas.width;city.height=Math.min(1024,Math.round(ch*dpr));
+const g=city.getContext('2d');if(!g)return;g.scale(city.width/cw,city.height/ch);
 for(let layer=0;layer<3;layer++){
 const fill=['#102132','#0a1b2b','#041120'][layer];
 for(let x=-20;x<cw;){
@@ -774,6 +776,10 @@ mapViewport.addEventListener('focusin',e=>{let id=e.target.dataset.id;if(id&&!to
 // clock-based, so a skipped frame never changes the outcome of an action.
 const fx=(()=>{
  const canvas=$('rays'),ctx=canvas.getContext('2d'),root=$('game'),play=$('preview');
+ if(!ctx){
+  const noop=()=>{};
+  return {run:noop,resize:noop,fire:noop,focus:noop,retract:noop,revealMap:noop,enterModal:noop,preference:noop,still:()=>true,clear:noop};
+ }
  const PI=Math.PI,TAU=2*PI,{sin,cos,sqrt,pow,hypot,atan2,abs,min,max}=Math;
  const gold='#ffcb69',snow='#fff5d9',sea='#6af7e0',blue='#8bbfff';
  const colors=['#ffe19b','#ffadc7','#69e6ff','#9affe1','#b9aeff'];
@@ -800,6 +806,7 @@ const fx=(()=>{
  function resize(){
   const box=root.getBoundingClientRect(),v=mapViewport.getBoundingClientRect();
   left=v.left-box.left;top=v.top-box.top;let w=Math.round(box.width),h=Math.round(box.height);
+  if(w<1||h<1)return;
   const ratio=min(devicePixelRatio||1,2,sqrt(2750000/(w*h)));
   if(w===W&&h===H&&dpr===ratio)return;
   W=w;H=h;dpr=ratio;

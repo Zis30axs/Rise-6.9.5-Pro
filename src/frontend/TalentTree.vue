@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onBeforeUnmount, watch } from 'vue';
+import { computed, nextTick, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import type { ShellActions, ShellModel } from './types';
 import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
 import { achievements, discoveries, talentTree } from '../runtime/talent-catalog';
@@ -8,12 +8,34 @@ import { nearbyFriends, talentOffers } from '../runtime/talent-world';
 import { getAcademicMajor } from '../runtime/academics';
 import { getBook } from '../runtime/book-reading';
 import chart from './talent-chart.html?raw';
+import TalentTreeNative from './TalentTreeNative.vue';
+import { useNativeTalentTree } from './talent-tree-host';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const emit = defineEmits<{ close: []; compose: [text: string] }>();
 const frame = ref<HTMLIFrameElement>();
 const owner = activeProtagonist(props.model.state);
+const native = ref(props.model.mode === 'tavern' || useNativeTalentTree(window));
+const nativePane = ref<InstanceType<typeof TalentTreeNative>>();
+const feedback = ref('');
 let port: MessagePort | undefined;
+let handshake: ReturnType<typeof setTimeout> | undefined;
+const view = computed(snapshot);
+function disconnect() {
+  clearTimeout(handshake);
+  handshake = undefined;
+  if (port) {
+    port.onmessage = null;
+    port.onmessageerror = null;
+    port.close();
+    port = undefined;
+  }
+}
+function showNative() {
+  disconnect();
+  native.value = true;
+  nextTick(() => nativePane.value?.focusClose());
+}
 let lastSent: ShellModel['state'] | undefined;
 function snapshot() {
   const s = props.model.state,
@@ -54,11 +76,15 @@ function snapshot() {
 function send(error = '', ack = '') {
   // Send a projection, never the Vue proxy, world save or host capabilities.
   lastSent = props.model.state;
-  port?.postMessage(JSON.parse(JSON.stringify({ ...snapshot(), error, ack })));
+  feedback.value = error;
+  if (!port) return;
+  try { port.postMessage(JSON.parse(JSON.stringify({ ...view.value, error, ack }))); }
+  catch { showNative(); }
 }
-function handle({ data }: MessageEvent) {
+function handle(data: { action?: string; key?: string; use?: string; text?: string } | null) {
   const s = props.model.state;
   if (!data || typeof data !== 'object') return;
+  if (data.action === 'ready') { clearTimeout(handshake); return; }
   if (data.action === 'close' || activeProtagonist(s) !== owner) {
     emit('close');
     return;
@@ -69,7 +95,7 @@ function handle({ data }: MessageEvent) {
   }
   const key = String(data.key ?? '');
   if (data.action === 'compose') {
-    const { suggestions } = snapshot();
+    const { suggestions } = view.value;
     const suggestion = Object.hasOwn(suggestions, key) ? suggestions[key] : undefined;
     if (suggestion) emit('compose', suggestion);
     else send('请先和身边的熟人交谈。');
@@ -93,13 +119,20 @@ function handle({ data }: MessageEvent) {
   send(props.model.notice || (props.model.state === prior ? '这次操作未能保存。' : ''), data.action);
 }
 function connect() {
-  port?.close();
-  const { port1, port2 } = new MessageChannel();
-  port = port1;
-  port.onmessage = handle;
-  frame.value?.contentWindow?.postMessage('uc-talents', '*', [port2]);
-  send();
-  frame.value?.focus();
+  disconnect();
+  if (native.value) return;
+  const content = frame.value?.contentWindow;
+  if (!content) { showNative(); return; }
+  try {
+    const { port1, port2 } = new MessageChannel();
+    port = port1;
+    port.onmessage = ({ data }) => handle(data);
+    port.onmessageerror = showNative;
+    handshake = setTimeout(showNative, 1800);
+    content.postMessage('uc-talents', '*', [port2]);
+    send();
+    frame.value?.focus();
+  } catch { showNative(); }
 }
 watch(
   () => props.model.state,
@@ -108,10 +141,17 @@ watch(
     else if (lastSent !== props.model.state) send();
   },
 );
-onBeforeUnmount(() => port?.close());
+onMounted(() => {
+  if (native.value) nativePane.value?.focusClose();
+  else handshake = setTimeout(showNative, 2500);
+});
+onBeforeUnmount(disconnect);
 </script>
 <template>
+  <TalentTreeNative v-if="native" ref="nativePane" :view="view" :feedback="feedback"
+    :busy="model.busy || !!model.interaction || !!model.switchingProtagonist" @action="handle" />
   <iframe
+    v-else
     ref="frame"
     title="天赋树"
     sandbox="allow-scripts"
