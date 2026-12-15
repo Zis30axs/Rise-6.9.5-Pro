@@ -39,6 +39,7 @@ function place(id: string) {
 
 export interface TravelScene {
   actor: CastId;
+  day?: number;
   from: NonNullable<ReturnType<typeof place>>;
   to: NonNullable<ReturnType<typeof place>>;
   mode: Exclude<TravelKind, 'tram'>;
@@ -82,7 +83,7 @@ export function illustratedJourney(
   return {
     kind, from: ride?.from ?? from.name, to: ride?.to ?? (door ? residentialDoorLabel(door) : to.name),
     departureHour, weather, ...(ride?.via ? { via: ride.via } : {}),
-    scene: { actor, from, to, mode: kind === 'tram' ? 'train' : kind, mood,
+    scene: { actor, day: before.clock.day, from, to, mode: kind === 'tram' ? 'train' : kind, mood,
       direction: (from.x === to.x ? from.id > to.id : from.x > to.x) ? -1 : 1 },
   };
 }

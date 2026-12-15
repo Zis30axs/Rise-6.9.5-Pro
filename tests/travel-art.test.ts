@@ -35,6 +35,38 @@ it('leaves a custom character and a no-op alone', () => {
   expect(movement(before, before, walk).journey).toBeUndefined();
 });
 
+it('keeps a single street cast for a journey and rotates walkers across days', () => {
+  const before = atStop();
+  const base = illustratedJourney('renako', before, reduceState(before, walk), walk)!.scene!;
+  const scene = { ...base, mood: 'sun' as const, to: { ...base.to, id: 'bookshop', name: '街角书店' } };
+  const draw = (day: number, atlas = 'blob:people') =>
+    renderScenery({ ...scene, day }, travelSprite('renako')!, 'street', 18.6, atlas);
+  const roles = (svg: string) => Array.from(svg.matchAll(/data-passerby="(\w+)"/g), match => match[1]);
+  const art = draw(1);
+  expect(base.day).toBe(before.clock.day);
+  expect(art.match(/xlink:href="blob:people"/g)).toHaveLength(1);
+  expect(art).toContain('xlink:href="#street-pedestrian-atlas"');
+  const people = roles(art);
+  expect(people).toContain('reader');
+  expect(new Set(people).size).toBe(people.length);
+  expect(roles(draw(1))).toEqual(people);
+  const walker = (names: string[]) => names.find(name => name === 'jogger' || name === 'backpacker');
+  expect(walker(people)).toBeDefined();
+  expect(walker(roles(draw(2)))).not.toBe(walker(people));
+  const fallback = draw(1, 'data:image/gif;base64,AA==');
+  expect(fallback).not.toContain('data-passerby');
+  expect(fallback).toContain('data-rig="renako-walk"');
+});
+
+it('keeps flight bystanders on the two terminal platforms', () => {
+  const before = atStop();
+  const base = illustratedJourney('soyo', before, reduceState(before, walk), walk)!.scene!;
+  const scene = { ...base, mode: 'plane' as const, mood: 'sun' as const };
+  const svg = renderScenery(scene, travelSprite('soyo')!, 'airport', travelShots('plane').duration, 'blob:people');
+  expect(svg.match(/data-passerby="\w+"/g)).toEqual(['data-passerby="traveler"', 'data-passerby="tourist"']);
+  expect(svg).not.toContain('data-walking="true"');
+});
+
 it('distinguishes boarding the shuttle, flying and taking the train at the destination', () => {
   let state = atStop();
   state.player.balance = 150000;

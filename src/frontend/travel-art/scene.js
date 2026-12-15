@@ -1,3 +1,4 @@
+import { streetCast } from './passersby.js';
 import { cycleDistance, drawBicycle } from './bicycle.js';
 // The same drawing coordinates and walking cycles as the approved four-person sheet.
 // No document, preset routes, playback controls or network dependencies live here.
@@ -8,7 +9,7 @@ const hash=s=>Array.from(String(s)).reduce((a,c)=>(Math.imul(31,a)+c.charCodeAt(
 const choose=(a,n)=>a[(n>>>0)%a.length];
 const all=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const short=(str,n=11)=>Array.from(str).length>n?Array.from(str).slice(0,n-1).join('')+'…':str;
-export function renderScenery({from:A,to:B,mode,mood,direction},skin,prefix,duration=18.6) {
+export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefix,duration=18.6,atlas) {
  const rain=mood==='rain'||mood==='storm', snow=mood==='snow', night=mood==='night', gold=mood==='gold';
  const walk=mode==='walk', bike=mode==='bike', boat=mode==='boat', air=mode==='plane', train=mode==='train', bus=mode==='bus', taxi=mode==='taxi';
  const wet=rain||snow;
@@ -639,12 +640,12 @@ function passenger(seat){
    stroke('M0 593Q350 557 724 596L1200 614',trim,4);
  return cushion+g(passenger,'data-pose="front" data-role="passenger"')+sill;
 }
-function platform(){
+function platform(waiting){
  let floor=boat?rr(0,538,1200,112,tint('#ae7d5d'))+all(5,i=>rr(0,543+22*i,1200,2,tint('#724741'))):
     rr(0,548,1200,98,useColor('street'))+rr(0,543,1200,6,metal)+rr(0,550,1200,4,amber)+
     all(20,i=>rr(i*66,560,54,3,amber));
  const gate=boat||air?rr(0,485,1200,6,metal)+rr(0,487,1200,2,white)+all(10,i=>rr(15+137*i,484,6,65,metal)):'';
- const stage=gate+floor+at(464,607,el(0,0,79,12,useColor('shadow'))+atRest(217)+expressArrival());
+ const stage=gate+floor+waiting+at(464,607,el(0,0,79,12,useColor('shadow'))+atRest(217)+expressArrival());
  return fade(stage,[1,1,0,0,1,1],[0,.097,.138,.843,.882,1]);
 }
  function pillowBack(seat){
@@ -1217,12 +1218,20 @@ function platform(){
     if(walk||bike)front+=use('tree',-18,673,2.24)+use('elm',Math.round(length*1.36)+1257,677,2.2);
   }
   if(boat)front=all(22,i=>el(170*i,588+(i*319)%52,52,2,white,'opacity=".65"'));
-  const street=skyLayer()+city+bed+pan(rail+line+nodes)+
+  let people = { road: '', platform: '' };
+  if (atlas && !atlas.startsWith('data:image/gif;')) {
+    defs += '<image id="pedestrian-atlas" width="1536" height="1024" xlink:href="'+esc(atlas)+'"/>';
+    people = streetCast({
+      from:A, to:B, mode, mood, day, seed, length, duration:D, reverse, start:walkBegin, end:walkEnd,
+      g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
+    });
+  }
+  const street=skyLayer()+city+bed+pan(rail+line+nodes+people.road)+
     (gold?circ(804,153,260,useColor('glare')):'')+
     (rain&&!boat?pan(op(.5,all(41,i=>el(i*115,516+i*13%88,47,1.6,metal)))):'')+
     figure+pan(front,1.36)+(air?fade(drizzle(),[1,1,0,0,1,1],[0,.19,.31,.71,.87,1]):drizzle());
   const inset=walk||bike?'':fade(inside(),[0,0,1,1,0,0],[0,.382,.408,.61,.636,1]);
-  return street+inset+(walk||bike?'':platform());
+  return street+inset+(walk||bike?'':platform(people.platform));
  }
  function hasRunway(o){return o.kind==='airport'&&o.icon!=='train'}
  function runwayMarker(name){return rr(-80,-68,160,54,navy,5)+text(0,-34,short(name,10),17,white,700)}
