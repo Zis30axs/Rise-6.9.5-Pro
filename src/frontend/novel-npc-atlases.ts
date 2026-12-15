@@ -32,7 +32,11 @@ export function campusPortraitAvatar(id: string | null | undefined) {
   if (!isCampusPortraitId(id)) return undefined;
   const src = campusSource(id);
   if (!src) return undefined;
-  return { kind: 'atlas' as const, src, x: 88, y: 626 - campusPortraitHeights[id],
+  // 红崎侧身展示相机，脸偏在画布左侧。
+  const { x, y } = id === 'oc-hongqi'
+    ? { x: 57, y: 29 }
+    : { x: 88, y: 626 - campusPortraitHeights[id] };
+  return { kind: 'atlas' as const, src, x, y,
     width: 144, height: 144, atlasWidth: 320, atlasHeight: 640 };
 }
 
