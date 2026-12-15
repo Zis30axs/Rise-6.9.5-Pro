@@ -3,6 +3,7 @@ import type { GeneratedStory } from '../src/frontend/types';
 import { travelSprite } from '../src/frontend/travel-art/cast';
 import { arrivalsAfterSave, movement, storyWithTravel } from '../src/frontend/travel-art/receipts';
 import { illustratedJourney } from '../src/frontend/travel-art/route';
+import { travelResidents } from '../src/frontend/travel-art/residents';
 import { renderScenery } from '../src/frontend/travel-art/scene.js';
 import { travelShots } from '../src/frontend/travel-art/shots';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
@@ -65,6 +66,58 @@ it('keeps flight bystanders on the two terminal platforms', () => {
   const svg = renderScenery(scene, travelSprite('soyo')!, 'airport', travelShots('plane').duration, 'blob:people');
   expect(svg.match(/data-passerby="\w+"/g)).toEqual(['data-passerby="traveler"', 'data-passerby="tourist"']);
   expect(svg).not.toContain('data-walking="true"');
+});
+
+it('places a shop worker by the arrival clock and only keeps IDs on the illustrated trip', () => {
+  const before = atStop();
+  before.clock = { day: 1, hour: 17, minute: 23 };
+  const visit = { ...walk, locationId: 'edogawa-music' };
+  const after = reduceState(before, visit);
+  const scene = illustratedJourney('sakiko', before, after, visit)!.scene!;
+  expect(scene.residents?.destination).toBe('poppin-tae');
+  expect(JSON.stringify(scene)).not.toContain('data:image/');
+  expect(travelResidents(before, after, scene)).toEqual(scene.residents);
+  const closed = { ...after, clock: { day: 1, hour: 19, minute: 30 } };
+  expect(travelResidents(before, closed, scene).destination).toBeUndefined();
+  expect(travelResidents(before, after, { ...scene, to: { ...scene.to, kind: 'home' } }).destination).toBeUndefined();
+  expect(travelResidents(before, after, { ...scene, mode: 'plane' })).toEqual({});
+  expect(travelResidents(before, after, { ...scene, from: { ...scene.from, region: 'paris' } })).toEqual({});
+});
+
+it('varies the street sighting with the trip, without repeating a resident at an endpoint', () => {
+  const state = atStop();
+  const base = illustratedJourney('soyo', state, reduceState(state, walk), walk)!.scene!;
+  const scene = { ...base, from: { ...base.from, id: 'bookshop' }, to: { ...base.to, id: 'ring-entrance' } };
+  const sightings = new Set<string | undefined>();
+  for (let minute = 0; minute < 30; minute++) {
+    const start = { ...state, clock: { day: 1, hour: 17, minute } };
+    const end = { ...start, clock: { ...start.clock, minute: minute + 8 } };
+    const cast = travelResidents(start, end, scene);
+    expect(cast.departure).toBe('bang-tomori');
+    expect(cast.destination).toBe('bang-taki');
+    const ids = Object.values(cast);
+    expect(new Set(ids).size).toBe(ids.length);
+    sightings.add(cast.road);
+  }
+  expect(sightings.has(undefined)).toBe(true);
+  expect(sightings.size).toBeGreaterThan(1);
+});
+
+it('can draw local poses independently of the street atlas and restores pedestrians when missing', () => {
+  const state = atStop();
+  const scene = illustratedJourney('soyo', state, reduceState(state, walk), walk)!.scene!;
+  const sprite = travelSprite('soyo')!;
+  const art = renderScenery(scene, sprite, 'town', 18.6, undefined, {
+    road: { id: 'side-view', src: 'blob:profile', side: true },
+    destination: { id: 'front-view', src: 'blob:standing', side: false },
+  });
+  expect(art).toContain('data-spot="road" data-view="side"');
+  expect(art).toContain('data-spot="destination" data-view="front"');
+  expect(art).not.toContain('pedestrian-atlas');
+  expect(art).not.toMatch(/NaN|Infinity/);
+  const ordinary = renderScenery(scene, sprite, 'town', 18.6, 'blob:atlas', {});
+  expect(ordinary).toContain('data-passerby=');
+  expect(ordinary).not.toContain('data-resident=');
 });
 
 it('distinguishes boarding the shuttle, flying and taking the train at the destination', () => {

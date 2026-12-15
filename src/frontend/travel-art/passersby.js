@@ -36,7 +36,7 @@ function stride(runner, t) {
 }
 
 export function streetCast({from, to, mode, mood, day, seed, length, duration, reverse, start, end,
-  g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn}) {
+  hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn}) {
   const wet = mood === 'rain' || mood === 'snow';
   const night = mood === 'night';
   const bike = mode === 'bike';
@@ -48,6 +48,7 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     ['reader','musician','florist','listener','tourist','traveler'];
   const seen = new Set();
   function pick(preferred = [], avoid = []) {
+    if (!hasAtlas) return;
     const options = [...preferred, ...pool.slice(choice%pool.length), ...pool.slice(0,choice%pool.length)];
     const role = options.find(id => !seen.has(id) && !avoid.includes(id) &&
       !(id === 'tourist' && (night || wet)));
@@ -77,6 +78,17 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     const body = (wet && !sheltered ? umbrella() : '') + sprite;
     return g(at(x,y,ground(role==='traveler'?68:51,7)+(mirror?flip(body):body),height/166),
       'data-passerby="'+role+'"');
+  }
+
+  // Replace a background spot rather than adding a second figure on top.
+  // Profile sheets face left. Front poses retain asymmetric hair and clothing.
+  function standing(slot, role, x, y, height, lookLeft, sheltered = false) {
+    const person = residents[slot];
+    if (!person) return neighbor(role, x, y, height, lookLeft, sheltered);
+    const sprite = '<image x="-83" y="-166" width="166" height="166" preserveAspectRatio="xMidYMax meet" xlink:href="'+esc(person.src)+'"/>';
+    const body = (wet && !sheltered ? umbrella() : '') + (person.side && !lookLeft ? flip(sprite) : sprite);
+    return g(at(x,y,ground(50,7)+body,(height+16)/166),
+      'data-resident="'+esc(person.id)+'" data-spot="'+slot+'" data-view="'+(person.side?'side':'front')+'"');
   }
 
   // Draw the two profile characters in right-facing coordinates. Separate the
@@ -134,10 +146,12 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     const midRole = pick([],['traveler']);
     const startX = reverse ? length+926 : 271;
     const endX = reverse ? 279 : length+925;
-    let road = neighbor(departure,startX,512,164,reverse)+neighbor(destination,endX,514,167,!reverse);
-    if (midRole && !night) road += neighbor(midRole,center-side*(bike?238:304),508,153,reverse);
+    let road = (open(from) ? standing('departure',departure,startX,512,164,reverse) : '')+
+      (open(to) ? standing('destination',destination,endX,514,167,!reverse) : '');
+    if (!night || residents.road)
+      road += standing('road',midRole,center-side*(bike?238:304),508,153,reverse);
     if (wet) road += neighbor(pick(),center+side*302,519,174,!reverse);
-    else road += walker(choice%2===0,center+side*(bike?343:284),533,-side,187,mid);
+    else if (hasAtlas) road += walker(choice%2===0,center+side*(bike?343:284),533,-side,187,mid);
     return { road, platform:'' };
   }
 
@@ -145,8 +159,8 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
   // Switch platforms under the cabin cut so nobody stands on a runway.
   const first = pick(air ? ['traveler'] : interests(from));
   const last = pick(air ? ['tourist','listener'] : interests(to));
-  const board = neighbor(first,856,583,172,true,true);
-  const arrive = neighbor(last,878,583,174,true,true);
+  const board = standing('departure',first,856,583,172,true,true);
+  const arrive = standing('destination',last,878,583,174,true,true);
   const platform = fade(board,[1,1,0,0],[0,.45,.5,1])+fade(arrive,[0,0,1,1],[0,.5,.55,1]);
   // Keep the far-side silhouettes clear of the carriages as the camera pans.
   const train = mode === 'train';

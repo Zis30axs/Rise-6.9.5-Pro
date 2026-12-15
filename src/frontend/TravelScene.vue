@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { INTERACTION_DURATION_MS } from './interaction-controller';
 import type { TravelScene } from './travel-art/route';
-import type { TravelSprite } from './travel-art/cast';
+import { streetArt, type TravelSprite } from './travel-art/cast';
 import neighbors from '../../assets/travel-pico/neighbors.webp?inline';
 import { renderScenery } from './travel-art/scene.js';
 import { travelShots } from './travel-art/shots';
@@ -10,7 +10,9 @@ import { travelShots } from './travel-art/shots';
 const props = defineProps<{ scene: TravelScene; sprite: TravelSprite; elapsed?: number }>();
 const prefix = 'uc-travel-' + useId();
 const sequence = computed(() => travelShots(props.scene.mode));
-const illustration = computed(() => renderScenery(props.scene, props.sprite, prefix, sequence.value.duration, neighbors));
+const illustration = computed(() => renderScenery(
+  props.scene, props.sprite, prefix, sequence.value.duration, neighbors, streetArt(props.scene.residents),
+));
 const svg = ref<SVGSVGElement>();
 const automatic = ref(0);
 const shot = computed(() => {

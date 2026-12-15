@@ -72,6 +72,7 @@ import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
 import ExtrasPackSettings, {extrasBusy, installExtras} from './ExtrasPackSettings.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
 import SandboxPackSettings, { sandboxPackBusy } from './SandboxPackSettings.vue';
+import TravelArtSettings from './TravelArtSettings.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import { formatGameNumber } from './format-game-number';
@@ -2090,6 +2091,7 @@ onBeforeUnmount(() => {
             <ExtrasPackSettings v-if="installExtras" :locked="live2dPackBusy || sandboxPackBusy" />
             <Live2dPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
             <SandboxPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
+            <TravelArtSettings />
             <StoryEngineSettings :memory-scope="model.memoryScope || ''" />
             <div class="me-card" style="margin-top:14px">
               <div class="me-kv">

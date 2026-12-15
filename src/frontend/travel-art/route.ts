@@ -10,6 +10,7 @@ import { locations } from '../../runtime/model';
 import { hereResidentialDoor, residentialDoor, residentialDoorLabel } from '../../runtime/residential-doors';
 import { resolveWeather } from '../../runtime/weather';
 import type { TransitJourney, WorldAction, WorldState } from '../types';
+import { travelResidents, type TravelResidents } from './residents';
 
 export type CastId = Exclude<ProtagonistId, 'custom'>;
 export type TravelAction = Extract<WorldAction, { type: 'novel_travel' | 'ride_transit' }>;
@@ -40,6 +41,7 @@ function place(id: string) {
 export interface TravelScene {
   actor: CastId;
   day?: number;
+  residents?: TravelResidents;
   from: NonNullable<ReturnType<typeof place>>;
   to: NonNullable<ReturnType<typeof place>>;
   mode: Exclude<TravelKind, 'tram'>;
@@ -80,10 +82,14 @@ export function illustratedJourney(
   const mood = weather === 'snow' ? 'snow' : weather === 'rain' || weather === 'storm' ? 'rain'
     : phase === 'night' ? 'night' : phase === 'dusk' ? 'gold' : 'sun';
   const door = residentialDoor(toId);
+  const scene: TravelScene = {
+    actor, day: before.clock.day, from, to, mode: kind === 'tram' ? 'train' : kind, mood,
+    direction: (from.x === to.x ? from.id > to.id : from.x > to.x) ? -1 : 1,
+  };
+  scene.residents = travelResidents(before, after, scene);
   return {
     kind, from: ride?.from ?? from.name, to: ride?.to ?? (door ? residentialDoorLabel(door) : to.name),
     departureHour, weather, ...(ride?.via ? { via: ride.via } : {}),
-    scene: { actor, day: before.clock.day, from, to, mode: kind === 'tram' ? 'train' : kind, mood,
-      direction: (from.x === to.x ? from.id > to.id : from.x > to.x) ? -1 : 1 },
+    scene,
   };
 }

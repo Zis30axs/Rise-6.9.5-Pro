@@ -1,4 +1,6 @@
 .uc-narrative-settings { display:flex; flex-direction:column; gap:12px; margin:16px 0; padding:18px; border:1px solid rgba(224,216,184,.24); border-radius:12px; color:#ecebdc; background:#213b2fd9; }
+.uc-travel-portraits { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); align-items:end; gap:3px; }
+.uc-travel-portraits img { width:100%; height:auto; max-height:58px; object-fit:contain; object-position:bottom; }
 .uc-narrative-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
 .uc-narrative-heading h2 { font-size:15px; color:#f1dfb5; }
 .uc-narrative-heading small { font-size:11px; color:#b9ccb9; }

@@ -4,6 +4,8 @@ import sakikoSide from '../../../assets/travel-pico/sakiko-side.webp?inline';
 import soyoFront from '../../../assets/travel-pico/soyo-front.webp?inline';
 import soyoSide from '../../../assets/travel-pico/soyo-side.webp?inline';
 import type { CastId } from './route';
+import type { TravelResidents } from './residents';
+import { pictures } from './wardrobe';
 
 type Pose = { data: string; w: number; h: number };
 export type TravelSprite =
@@ -24,4 +26,27 @@ export function travelSprite(id: CastId): TravelSprite | undefined {
   const images = 'sheet' in sprite ? [sprite.sheet] : 'front' in sprite ? [sprite.front.data, sprite.side.data] : [];
   if (images.some(url => !url || url.startsWith('data:image/gif;'))) return;
   return sprite;
+}
+
+// Resolve only the chosen appearances, never put image data in trip receipts.
+const residentImages = import.meta.glob<string>('../../../assets/travel-pico/residents/*.webp', {
+  eager: true, query: '?inline', import: 'default',
+});
+export type StreetArt = Partial<Record<keyof TravelResidents, { id: string; src: string; side: boolean }>>;
+
+export function streetArt(residents: TravelResidents = {}): StreetArt {
+  const art: StreetArt = {};
+  const image = (id: string, pose: string) => {
+    const src = residentImages['../../../assets/travel-pico/residents/' + id + '-' + pose + '.webp'];
+    return src && !src.startsWith('data:image/gif;') ? src : undefined;
+  };
+  for (const slot of ['departure', 'road', 'destination'] as const) {
+    const id = residents[slot];
+    if (!id) continue;
+    const local = pictures.value[id];
+    const side = slot === 'road' && (local?.side || image(id, 'side'));
+    const src = side || local?.front || image(id, 'front');
+    if (src) art[slot] = { id, src, side: !!side };
+  }
+  return art;
 }

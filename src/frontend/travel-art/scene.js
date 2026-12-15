@@ -9,7 +9,7 @@ const hash=s=>Array.from(String(s)).reduce((a,c)=>(Math.imul(31,a)+c.charCodeAt(
 const choose=(a,n)=>a[(n>>>0)%a.length];
 const all=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const short=(str,n=11)=>Array.from(str).length>n?Array.from(str).slice(0,n-1).join('')+'…':str;
-export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefix,duration=18.6,atlas) {
+export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefix,duration=18.6,atlas,residents={}) {
  const rain=mood==='rain'||mood==='storm', snow=mood==='snow', night=mood==='night', gold=mood==='gold';
  const walk=mode==='walk', bike=mode==='bike', boat=mode==='boat', air=mode==='plane', train=mode==='train', bus=mode==='bus', taxi=mode==='taxi';
  const wet=rain||snow;
@@ -1219,11 +1219,12 @@ function platform(waiting){
   }
   if(boat)front=all(22,i=>el(170*i,588+(i*319)%52,52,2,white,'opacity=".65"'));
   let people = { road: '', platform: '' };
-  if (atlas && !atlas.startsWith('data:image/gif;')) {
-    defs += '<image id="pedestrian-atlas" width="1536" height="1024" xlink:href="'+esc(atlas)+'"/>';
+  const hasAtlas = !!atlas && !atlas.startsWith('data:image/gif;');
+  if (hasAtlas || Object.keys(residents).length) {
+    if (hasAtlas) defs += '<image id="pedestrian-atlas" width="1536" height="1024" xlink:href="'+esc(atlas)+'"/>';
     people = streetCast({
       from:A, to:B, mode, mood, day, seed, length, duration:D, reverse, start:walkBegin, end:walkEnd,
-      g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
+      hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
     });
   }
   const street=skyLayer()+city+bed+pan(rail+line+nodes+people.road)+
