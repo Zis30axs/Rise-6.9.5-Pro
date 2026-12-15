@@ -162,3 +162,21 @@
 }
 .transit-progress[data-vehicle="bus"][data-time="day"] { --rail: #477666; }
 .transit-progress[data-vehicle="bus"][data-time="dusk"] { --rail: #805d59; }
+
+/* The art is only the view. The same progress element and stop labels serve all trips. */
+.travel-illustration {
+  width: 100%; display: block; aspect-ratio: 1.82; overflow: hidden;
+  border-radius: 10px 10px 0 0; background: #acccdd;
+}
+.travel-line { height: 4px; overflow: hidden; border-radius: 2px; background: #f8efd92c; }
+.travel-line .transit-travelled { background: #efc67d; }
+.travel-illustration + .travel-line { border-radius: 0 0 4px 4px; }
+.interaction-overlay[data-travel] { padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
+.interaction-overlay[data-travel] .interaction-dialog { width: min(476px, 100%); min-width: 0; }
+.uc-shell .interaction-overlay[data-travel] .interaction-dialog h2 { margin: 6px 0 12px; font-size: clamp(17px, 4.7vw, 22px); }
+.uc-shell .interaction-overlay[data-travel] .interaction-dialog p { margin: 10px 0 0; }
+.interaction-overlay[data-travel] .interaction-choices { margin-top: 12px; }
+@media (max-height: 640px) {
+  .interaction-overlay[data-travel] .travel-illustration { max-height: 29vh; }
+  .interaction-overlay[data-travel] .interaction-dialog { padding-block: 15px; }
+}

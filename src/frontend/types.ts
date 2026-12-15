@@ -49,7 +49,8 @@ export interface JourneyDetails {
 }
 
 export interface TransitJourney extends JourneyDetails {
-  kind: 'bus' | 'tram';
+  kind: keyof typeof import('./travel-art/route').vehicleLabels;
+  scene?: import('./travel-art/route').TravelScene;
   via?: string;
 }
 
@@ -426,6 +427,8 @@ export type StoryGenerationOptions = {
 export interface InteractionPresentation {
   phase: 'progress' | 'choice' | 'generating' | 'error';
   journey?: TransitJourney;
+  /** Visual clock is complete even if an optional event is waiting at 75%. */
+  travelProgress?: number;
   label: string;
   progress: number;
   error?: string;

@@ -19,7 +19,7 @@ import { withOptionalPhoneReplyScene } from '../runtime/phone-scene';
 import { createApp, reactive, watch, toRaw, type App as VueApp } from 'vue';
 import App from './App.vue';
 import css from './shell.css?inline';
-import { acknowledgePhoneRead, commitStoryTurn, commitWeekSkip, locations, parseState, reduceState } from '../runtime/model';
+import { acknowledgePhoneRead, commitWeekSkip, locations, parseState, reduceState } from '../runtime/model';
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
 import { makeStoryCheckpoint, type StoryTurnCheckpoint } from '../runtime/story-reroll';
 import { editStoryEntry as editSavedStoryEntry, editStorySummary as editSavedStorySummary } from '../runtime/story-editor';
@@ -28,7 +28,8 @@ import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
-import { interactionJourney, newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
+import { arrivalsAfterSave, movement, storyWithTravel, type TripViews } from './travel-art/receipts';
+import { newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
 import { hotelForRoom } from '../runtime/hotels';
 import { hotelForService } from '../runtime/lodging';
@@ -100,6 +101,7 @@ export function mountShell(
     original: WorldState;
     prepared: WorldState;
     eventState?: WorldState;
+    eventTrips?: TripViews;
     eventIds?: { userId: string; assistantId: string };
     cafeOffer?: MargoCafeOffer;
     journey?: TransitJourney;
@@ -203,9 +205,9 @@ export function mountShell(
 
   const stillCurrent = (request: number) => !dead && epoch === request && bridge.session() === session;
   const snapshot = () => parseState(toRaw(model.state));
-  function publishSavedState(before: WorldState, saved: WorldState, displayedRideIds: readonly string[] = []) {
+  function publishSavedState(before: WorldState, saved: WorldState, displayedRideIds: readonly string[] = [], trips?: TripViews) {
     model.state = saved;
-    const arrivals = newTransitJourneys(before, saved).filter(ride => !displayedRideIds.includes(ride.id));
+    const arrivals = arrivalsAfterSave(before, saved, displayedRideIds, trips);
     if (arrivals.length) (model.transitArrivals ??= []).push(...arrivals);
   }
   const hotelAction = (state: WorldState, action: WorldAction): boolean =>
@@ -213,12 +215,12 @@ export function mountShell(
     || (action.type === 'enter_interior' && !!hotelForRoom(action.roomId))
     || (action.type === 'novel_travel' && !!hotelForRoom(action.locationId))
     || (!!hotelForRoom(state.locationId) && ['novel_travel', 'leave_interior', 'interior_rest', 'interior_interact'].includes(action.type));
-  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = [], localOnly = false): WorldState {
+  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = [], localOnly = false, trips?: TripViews): WorldState {
     const before = snapshot();
     // Retire a stale SMS ticket without reserving generation during a self-contained action.
     const prepared = stageAutonomousSms(localOnly ? next : before, next);
     bridge.save(prepared);
-    publishSavedState(before, prepared, displayedRideIds);
+    publishSavedState(before, prepared, displayedRideIds, trips);
     return prepared;
   }
   function loadStoryCheckpoint(): StoryTurnCheckpoint | null {
@@ -309,9 +311,9 @@ export function mountShell(
     model.interaction = { phase: 'error', label: pending.label, journey: pending.journey, progress: 75, error: errorText, detail: pending.cafeOffer?.preview };
     model.notice = errorText;
   }
-  function publishInteraction(pending: PendingInteraction, next: WorldState) {
+  function publishInteraction(pending: PendingInteraction, next: WorldState, trips?: TripViews) {
     if (!currentInteraction(pending)) return;
-    saveWithSms(next, pending.displayedRideIds, hotelAction(pending.original, pending.action));
+    saveWithSms(next, pending.displayedRideIds, hotelAction(pending.original, pending.action), trips);
     clearInteractionTimer(pending);
     pendingInteraction = undefined;
     model.interaction = null; model.busy = false; model.notice = '';
@@ -349,12 +351,13 @@ export function mountShell(
             if (!currentInteraction(pending)) throw new StaleReply();
             const currentPrepared = mergeInteractionReceipts(pending.prepared, pending.original, snapshot());
             pending.eventIds ??= { userId: storyId(), assistantId: storyId() };
-            const candidate = commitStoryTurn(currentPrepared, eventInput, reply, pending.eventIds);
-            return candidate;
+            const candidate = storyWithTravel(currentPrepared, eventInput, reply, pending.eventIds);
+            pending.eventTrips = candidate.trips;
+            return candidate.next;
           });
       }
       const next = mergeInteractionReceipts(pending.eventState, pending.original, snapshot());
-      publishInteraction(pending, next);
+      publishInteraction(pending, next, pending.eventTrips);
     } catch (error) { interactionFailure(pending, error); }
   }
   async function interact(action: WorldAction): Promise<boolean> {
@@ -376,20 +379,22 @@ export function mountShell(
         }
       }
     } catch (error) { model.notice = message(error); return false; }
-    model.busy = true; model.notice = '';
     const label = interactionLabel(action, original);
-    const rides = action.type === 'novel_travel' || action.type === 'ride_transit'
-      ? newTransitJourneys(original, prepared) : [];
-    const journey = interactionJourney(rides);
+    const { journey, covered } = action.type === 'novel_travel' || action.type === 'ride_transit'
+      ? movement(original, prepared, action) : { journey: undefined, covered: [] };
+    model.busy = true; model.notice = '';
     model.interaction = { phase: 'progress', label, progress: 0, journey };
     return new Promise<boolean>(resolve => {
-      const pending: PendingInteraction = { request: ++epoch, action: { ...action }, label, original, prepared, cafeOffer, journey, displayedRideIds: rides.map(ride => ride.id), working: true, resolve };
+      const pending: PendingInteraction = { request: ++epoch, action: { ...action }, label, original, prepared, cafeOffer, journey, displayedRideIds: covered, working: true, resolve };
       pendingInteraction = pending;
       const startedAt = Date.now();
       pending.timer = hostWindow.setInterval(() => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
         const elapsed = Math.min(1, (Date.now() - startedAt) / INTERACTION_DURATION_MS);
-        if (model.interaction) model.interaction.progress = Math.round(elapsed * (hasEvent ? 75 : 100));
+        if (model.interaction) {
+          model.interaction.progress = Math.round(elapsed * (hasEvent ? 75 : 100));
+          if (journey?.scene) model.interaction.travelProgress = elapsed * 100;
+        }
         if (elapsed < 1) return;
         clearInteractionTimer(pending);
         pending.working = false;
@@ -626,7 +631,12 @@ export function mountShell(
           bridge.save(next, { fortuneKiosk: true });
           publishSavedState(current, next, []);
         } else {
-          saveWithSms(next, [], hotelAction(current, action));
+          let trips: TripViews | undefined;
+          if (action.type === 'novel_travel' || action.type === 'ride_transit') {
+            const { journey, covered } = movement(current, next, action);
+            if (journey?.scene) trips = { covered, receipts: [{ id: next.journal.at(-1)?.id ?? 'trip-' + gameMinute(next), journey }] };
+          }
+          saveWithSms(next, [], hotelAction(current, action), trips);
         }
         worldPhone.notify();
         model.notice = '';
@@ -650,13 +660,14 @@ export function mountShell(
           : reply;
         const ids = { userId: storyId(), assistantId: storyId() };
         const before = snapshot();
-        const next = parseState(stageAutonomousSms(before, commitStoryTurn(before, trimmed, safeReply, ids)));
+        const turn = storyWithTravel(before, trimmed, safeReply, ids);
+        const next = parseState(stageAutonomousSms(before, turn.next));
         const pages = mode === 'story' ? (reply.notebookPages ?? []).map((draft, i) =>
           notebookPageFromDraft(draft, next, ids.assistantId, i)) : [];
         const checkpoint = mode === 'story' && bridge.loadStoryCheckpoint
           ? makeStoryCheckpoint(before, next, trimmed, ids, pages) : null;
         bridge.save(next, checkpoint ? { storyTurn: checkpoint } : undefined);
-        publishSavedState(before, next);
+        publishSavedState(before, next, [], turn.trips);
         // Saved already: nothing after this point may reopen the reply for a second commit.
         try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
         if (!checkpoint && pages.length) {
@@ -712,16 +723,16 @@ export function mountShell(
           reply => {
             if (!live()) throw new StaleReply();
             const ids = { userId: previous.userId, assistantId: storyId() };
-            const next = parseState(stageAutonomousSms(previous.before,
-              commitStoryTurn(previous.before, previous.input, reply, ids)));
+            const turn = storyWithTravel(previous.before, previous.input, reply, ids);
+            const next = parseState(stageAutonomousSms(previous.before, turn.next));
             const pages = (reply.notebookPages ?? []).map((draft, i) => notebookPageFromDraft(draft, next, ids.assistantId, i));
             const checkpoint = makeStoryCheckpoint(previous.before, next, previous.input, ids, pages);
             if (!checkpoint) throw Error('这次未能生成可保存的剧情，已保留原进度。');
             const originalRides = new Set(newTransitJourneys(previous.before, snapshot()).map(ride => ride.id));
             bridge.save(next, { storyTurn: checkpoint, replaceStoryId: previous.assistantId });
             if (model.transitArrivals?.length) model.transitArrivals =
-              model.transitArrivals.filter(ride => !originalRides.has(ride.id));
-            publishSavedState(previous.before, next);
+              model.transitArrivals.filter(ride => !originalRides.has(ride.id) && !ride.id.startsWith(previous.assistantId + ':trip:'));
+            publishSavedState(previous.before, next, [], turn.trips);
             try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
           });
       } catch (error) {

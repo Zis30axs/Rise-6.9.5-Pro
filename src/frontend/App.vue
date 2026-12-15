@@ -2189,7 +2189,7 @@ onBeforeUnmount(() => {
       </section>
     </div>
     <InteractionOverlay v-if="soyoScene?.phase !== 'playing'" :model="model" :actions="actions" />
-    <TransitArrival v-if="model.transitArrivals?.length" v-show="!model.interaction && !switchingLease"
+    <TransitArrival v-if="model.transitArrivals?.length && !model.interaction && !switchingLease"
       :key="model.transitArrivals[0].id" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />
     <ParcelOpening v-if="parcelOpening" :model="model" :actions="actions" />

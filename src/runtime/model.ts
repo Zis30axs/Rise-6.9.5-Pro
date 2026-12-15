@@ -1398,8 +1398,12 @@ function npcPersonBag(state: WorldState, personId: string): string | null {
   return npcBagOwner(contact ?? { id: personId, sourcePersonId: null });
 }
 
+/** Transient observation of validated moves, including multiple legs in one story.
+ * Callers enqueue their collected views only after the whole turn has been saved. */
+export type StoryTravelObserver = (before: WorldState, after: WorldState, action: Extract<WorldAction, { type: 'novel_travel' }>) => void;
+
 /** Apply a validated sequence on a private clone; the caller alone persists it. */
-function applyLegacyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', worldAuthority?: WorldState, ownerOverride?: ProtagonistId, evidence?: { input: string; reply: GeneratedStory }, facultyPracticeId?: string): WorldState {
+function applyLegacyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', worldAuthority?: WorldState, ownerOverride?: ProtagonistId, evidence?: { input: string; reply: GeneratedStory; onTravel?: StoryTravelObserver }, facultyPracticeId?: string): WorldState {
   const owner = worldAuthority?.protagonists?.accounts.active ?? ownerOverride ?? activeProtagonist(state);
   let next = parseStateCore(state, true);
   // The legacy view omits the four-protagonist account owner. The court's
@@ -1417,6 +1421,11 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
   const clearInteriorActivity = () => {
     if (next.interior) { next.interior.activityId = null; next.interior.lastRest = null; next.interior.lastStudy = null; }
   };
+  function travel(move: Extract<WorldAction, { type: 'novel_travel' }>, traveler = ownerOverride) {
+    const start = next;
+    next = reduceLegacyState(start, move, worldAuthority, traveler);
+    evidence?.onTravel?.(start, next, move);
+  }
   for (const [index, action] of validated.entries()) {
     switch (action.type) {
       case 'equip':
@@ -1436,7 +1445,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       case 'go_home': {
         const owner = ownerOverride ?? activeProtagonist(worldAuthority ?? next);
         if (sameHome(next.interior?.roomId, protagonistHomeRooms[owner])) break;
-        next = reduceLegacyState(next, { type: 'novel_travel', locationId: protagonistHomeRooms[owner] }, worldAuthority, owner);
+        travel({ type: 'novel_travel', locationId: protagonistHomeRooms[owner] }, owner);
         break;
       }
       case 'talk': {
@@ -1487,7 +1496,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         note(next, action.type === 'court_docket' ? '事务所公布今日三份委托。' : action.type === 'court_special' ? '特殊委托卷宗已送达。' : action.type === 'court_open' ? '随机委托已受理，庭审开始。' : action.type === 'court_quote' ? '诉前咨询与费用报价已确认。' : action.type === 'court_step' ? '庭审有了新的进展：' + action.summary : action.type === 'court_assist' ? '橘雪莉正式接手庭审。' : action.type === 'court_settlement' ? '双方提出了新的和解条件，等待原告决定。' : action.type === 'court_fulfill' ? '已记录法律义务履行：'+action.description : '庭审已结束：' + action.summary);
         break;
       }
-      case 'travel': next = reduceLegacyState(next, { type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }, worldAuthority, ownerOverride); break;
+      case 'travel': travel({ type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }); break;
       case 'service': {
         if (action.serviceId === COURT_OBSERVE_ID && next.academics && studyEfficiency(next) === STUDY_EFFICIENCY_MIN) throw new Error(STUDY_EXHAUSTED);
         if (action.serviceId !== COURT_OBSERVE_ID) {
@@ -1742,6 +1751,7 @@ function commitLegacyStoryTurn(
   ids: { userId: string; assistantId: string },
   now = Date.now(),
   worldAuthority?: WorldState,
+  onTravel?: StoryTravelObserver,
 ): WorldState {
   let next = parseStateCore(state, true);
   if (typeof input !== 'string' || !input.trim() || input.length > STATE_LIMITS.inputText || input.includes('\u0000')) {
@@ -1776,7 +1786,7 @@ function commitLegacyStoryTurn(
     throw new Error('剧情记录 ID 冲突；本轮未写入。');
   }
   if (recordedActions.length) throw new Error('剧情行动 ID 冲突；本轮未写入。');
-  next = applyLegacyStoryActions(next, worldActions, ids.assistantId, worldAuthority, undefined, { input: inputText, reply });
+  next = applyLegacyStoryActions(next, worldActions, ids.assistantId, worldAuthority, undefined, { input: inputText, reply, onTravel });
   const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
   const messages = reply.phoneMessages.map((message, index) => ({
     id: `${ids.assistantId}:phone:${index}`, npcId: message.npcId, text: message.text, read: false, at,
@@ -3174,7 +3184,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
   const withTransfers = acknowledgeCourtTransfers(applyStoryTransferLegs(withGiftDaily, actions, turnId), actions, turnId, withGiftDaily);
   return parseState(withTransfers, ownerOverride);
 }
-export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now()): WorldState {
+export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now(), onTravel?: StoryTravelObserver): WorldState {
   const parsed = parseState(state);
   const needsWorld = (!parsed.protagonists && (storyUsesHotel(result.worldActions ?? []) || storyUsesBooks(parsed, result.worldActions ?? []) || giftNeedsPersonalInventory(parsed, result.worldActions ?? []))) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
     result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type)));
@@ -3211,7 +3221,7 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   // Saying "I go and talk to her" settles like pressing the talk button: a leading talk opens
   // the turn so this turn's dialogue is already face to face; replays keep the saved state.
   const turnStart = alreadyCommitted ? before : openStoryTalk(before, narrativeActions);
-  const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, now, turnStart), '剧情结算', reservedOtherSide));
+  const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, now, turnStart, onTravel), '剧情结算', reservedOtherSide));
   if (!alreadyCommitted) deliverInstruments(committed, narrativeActions);
   const finished = alreadyCommitted ? committed : recordLateStoryTalk(committed, narrativeActions);
   const withSkills = applySocialSkillTurn(finished, narrativeActions, ids.assistantId, turnStart);

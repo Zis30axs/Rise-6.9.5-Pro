@@ -40,11 +40,11 @@ onBeforeUnmount(() => { previousFocus = null; });
 
 <template>
   <div ref="anchor" style="display: contents">
-  <div v-if="interaction" :class="inline ? 'interaction-inline' : 'interaction-overlay'" :data-interaction-overlay="inline ? undefined : ''" :data-interaction-phase="interaction.phase">
+  <div v-if="interaction" :data-travel="interaction.journey?.scene ? '' : undefined" :class="inline ? 'interaction-inline' : 'interaction-overlay'" :data-interaction-overlay="inline ? undefined : ''" :data-interaction-phase="interaction.phase">
     <section ref="dialog" class="interaction-dialog" :role="inline ? 'group' : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
       <header><small>此刻的行动</small><button type="button" aria-label="取消本次交互" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button></header>
       <h2 id="uc-interaction-heading">{{ interaction.label }}</h2>
-      <TransitProgress v-if="interaction.journey" :journey="interaction.journey" :progress="progress" />
+      <TransitProgress v-if="interaction.journey" :journey="interaction.journey" :progress="progress" :elapsed="interaction.phase === 'progress' ? interaction.travelProgress ?? progress : 100" />
       <div v-else class="interaction-progress" :class="{ 'is-generating': interaction.phase === 'generating' }" role="progressbar" aria-label="交互进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress" data-interaction-progress><span :style="{ width: progress + '%' }"></span></div>
       <template v-if="interaction.phase === 'choice'">
         <p class="interaction-question">{{ interaction.detail ?? '似乎出现了不同寻常的事……' }}<br>需要继续吗？</p>
