@@ -31,6 +31,7 @@ import type { RegionalVenueHours } from './regional-service-effects';
 import { beijingServices, beijingVenueHours } from './regional-venues-beijing';
 import { parisServices, parisVenueHours } from './regional-venues-paris';
 import { californiaServices, californiaVenueHours } from './regional-venues-california';
+import { leisureVenues, luneRates } from './leisure-data';
 import { HOTELS, hotelForRoom } from './hotels';
 import { HOTEL_DESK_MINUTES, hotelDeskBlocked, hotelForService } from './lodging';
 import { londonServices, londonVenueHours } from './london';
@@ -71,6 +72,7 @@ interface Venue extends RegionalVenueHours {
 
 /** Authored prototype hours describe services at an existing outdoor location. */
 export const venues: readonly Venue[] = [
+  ...leisureVenues.map(place => ({ ...place, opens: null, closes: null, outdoor: false })),
   ...HOTELS.map(h => ({ locationId: h.lobbyId, label: h.name + '前台', hoursLabel: '全天营业',
     opens: null, closes: null, outdoor: false, description: '可在前台办理入住、退房。' })),
   ...beijingVenueHours, ...parisVenueHours, ...californiaVenueHours, ...londonVenueHours, ...moscowVenueHours,
@@ -384,8 +386,11 @@ const ringVisitServices = authoredLocationServices.flatMap(service => {
 });
 export const locationServiceCatalog: readonly LocationService[] = Object.freeze([
   ...HOTELS.flatMap(h => [
-    { id: h.id + '-check-in', locationIds: [h.lobbyId], label: '办理入住', minutes: HOTEL_DESK_MINUTES.checkIn,
-      description: '单人客房一晚，房费一次付清。退房时间为当地上午十一点。', price: h.price, effects: effects({}) },
+    ...(h.id === 'hotel-lune' ? luneRates.map(rate => ({
+      id: rate.id, locationIds: [h.lobbyId], label: rate.name + ' · ' + rate.period, minutes: HOTEL_DESK_MINUTES.checkIn,
+      description: rate.detail, price: rate.price, effects: effects({}),
+    })) : [{ id: h.id + '-check-in', locationIds: [h.lobbyId], label: '办理入住', minutes: HOTEL_DESK_MINUTES.checkIn,
+      description: '单人客房一晚，房费一次付清。退房时间为当地上午十一点。', price: h.price, effects: effects({}) }]),
     { id: h.id + '-check-out', locationIds: [h.lobbyId], label: '办理退房', minutes: HOTEL_DESK_MINUTES.checkOut,
       description: '交回房卡，提前退房不退还房费。', price: 0, effects: effects({}) },
   ]),

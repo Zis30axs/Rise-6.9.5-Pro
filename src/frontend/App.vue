@@ -6,6 +6,8 @@ import { schoolCompletionCg, universityCompletionCg } from './university-complet
 import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
+import { leisureTitles } from '../runtime/leisure-data';
+import LeisurePanel from './LeisurePanel.vue';
 import HotelDesk from './HotelDesk.vue';
 import { bedRestChoices, hotelEntry, hotelRoomBlock, quickLocationServices } from './hotel-desk';
 import { activeHotelStay, hotelCheckoutLabel } from '../runtime/lodging';
@@ -271,7 +273,7 @@ watch(currentProtagonist, protagonist => {
   invitationPortraitFocus.value = null;
   novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' };
 });
-type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock' | 'instruments' | 'fortune';
+type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock' | 'instruments' | 'leisure' | 'fortune';
 type NavId = 'story' | 'map' | 'phone' | 'route' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
 const activeWindow = ref<WindowPanel | null>(null);
@@ -764,7 +766,8 @@ const civilShortDateLabel = computed(() => {
   const day = props.model.state.clock.day;
   return `${formatGameDate(day)} ${gameCalendar(day).weekdayLabel}`;
 });
-const hasHereActions = computed(() => atKiosk.value ||
+const leisureTitle = computed(() => leisureTitles[props.model.state.locationId]);
+const hasHereActions = computed(() => !!leisureTitle.value || atKiosk.value ||
   Boolean(
     (props.model.state.locationId === 'court-hearing' && props.model.state.courtroom?.active) ||
     nearbyPeople.value.length ||
@@ -783,6 +786,7 @@ const hasHereActions = computed(() => atKiosk.value ||
 );
 const windowTitle = computed(() => {
   switch (activeWindow.value) {
+    case 'leisure': return leisureTitle.value ?? '休闲';
     case 'instruments': return '江户川琴行';
     case 'fortune': return fortuneKiosk.name + (fortuneObject.value === 'ticket' ? ' · 刮卡' : ' · 签筒');
     case 'store': return hereStore.value.shop?.label ?? '商店';
@@ -904,7 +908,7 @@ async function travelFromInvitationBook(id: string) {
 }
 async function prepareInvitationAction(text: string) {
   const combined = [draft.value.trim(), text].filter(Boolean).join('\n');
-  if (combined.length > 2000) { props.model.notice = '正文草稿太长，请先整理后再加入邀请。'; return; }
+  if (combined.length > 2000) { props.model.notice = '正文草稿太长，请先整理后再添加。'; return; }
   await prepareAction(combined);
 }
 
@@ -1500,6 +1504,13 @@ function durationPickerKeydown(event: KeyboardEvent) {
   if (event.shiftKey && event.target === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && event.target === last) { event.preventDefault(); first.focus(); }
 }
+watch(() => props.model.state.locationId, (place, previous) => {
+  if (activeWindow.value !== 'leisure' || place === previous) return;
+  closeWindow(false);
+  if (previous === 'hotel-lune-room' && place === 'hotel-lune-lobby') {
+    props.model.notice = '已到退房时间，房卡已失效。你回到了月隐大堂。';
+  }
+});
 watch([() => props.model.state.locationId, () => currentProtagonist.value], () => { mysteryDialog.value = null; mysteryGiftReceipt.value = ''; livehouseMode.value = null; bedRestPicker.value = false; cookOpen.value = false; bookReadingPicker.value = false; studyInteractionId.value = ''; studySubjectId.value = ''; localActivityReceipt.value = null; });
 function sceneEncounter(personId: string) {
   if (props.model.busy) return;
@@ -1648,7 +1659,7 @@ onBeforeUnmount(() => {
     :class="{
       'is-drawer-dragging': drawerDragHeight !== null,
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
-      'is-wide-panel': activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'instruments',
+      'is-wide-panel': activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'leisure' || activeWindow === 'instruments',
     }"
     :data-reading-mode="readingMode"
     :data-active-window="activeWindow ?? ''"
@@ -1938,6 +1949,7 @@ onBeforeUnmount(() => {
             <button v-if="hereHotel" type="button" class="hchip hchip-shop" :data-hotel-entry="hereHotel.hotel.id"
               :title="hereHotel.hotel.name + hereHotel.walk" :disabled="model.busy || !!model.interaction" @click="openHotel">{{ hereHotel.label }}<small>{{ hereHotel.detail }}</small></button>
             <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
+            <button v-if="leisureTitle" type="button" class="hchip hchip-shop" data-leisure-entry @click="openWindow('leisure')">{{ leisureTitle }}</button>
             <button v-if="currentRoom?.id === EDOGAWA" type="button" class="hchip hchip-shop" @click="openWindow('instruments')">乐器保养与改装</button>
             <button v-if="hereStore.shop" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy || !storeAvailable" :title="hereStore.blockedReason ?? undefined" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>{{ hereStore.shop.entry }}<small>{{ storeAvailable ? '货架' : '已打烊' }}</small></button>
             <button v-if="stationeryAvailable" type="button" class="hchip hchip-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="openStationery"><span class="hchip-icon" aria-hidden="true">✒</span>逛文具店</button>
@@ -2033,7 +2045,7 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <div v-else class="window-content">
-            <WorldPanels panel="phone" :model="model" :actions="actions" :refresh-token="graphicsRevision" @compose="name => prepareAction(`给${name}发消息：`)" />
+            <WorldPanels @practice="prepareInvitationAction" panel="phone" :model="model" :actions="actions" :refresh-token="graphicsRevision" @compose="name => prepareAction(`给${name}发消息：`)" />
           </div>
         </template>
 
@@ -2042,6 +2054,9 @@ onBeforeUnmount(() => {
           :people="sceneRoster.map(({ person }) => ({ id: person.id, name: personLabel(person) }))"
           :activities="floorActivities" :can-cook="!!kitchenAvailable" @activity="quickRoomActivity" @cook="openCooking"
           :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" >
+          <div v-if="leisureTitle" class="floor-activities">
+            <button type="button" data-room-service :disabled="model.busy" @click="openWindow('leisure')">{{ leisureTitle }} ↗</button>
+          </div>
           <HotelDesk v-if="hereHotel?.inside" :model="model" :actions="actions" :hotel="hereHotel.hotel" @move="moveOnFloorPlan" />
           <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
           <div v-if="hereServices.some(item => item.service.id === 'uni-set-meal')" class="floor-activities">
@@ -2061,7 +2076,7 @@ onBeforeUnmount(() => {
           :model="model" :actions="actions" :initial-tab="routeInitialTab"
           @close="closeWindow()" />
 
-        <MePanel v-else-if="activeWindow === 'me'" :key="currentProtagonist"
+        <MePanel @practice="prepareInvitationAction" v-else-if="activeWindow === 'me'" :key="currentProtagonist"
           :model="model" :actions="actions"
           :initial-tab="meInitialTab" :initial-note-view="meInitialNoteView" :tab-nonce="meTabNonce"
           :notebook-expanded="notebookExpanded"
@@ -2114,6 +2129,11 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'transit'" class="window-content"><TransitPanel :model="model" :stop="nearbyTransitStop" @ride="takeTransit" @approach="approachTransitStop" /></div>
           <div v-else-if="activeWindow === 'notebook'" class="window-content"><NotebookPanel :model="model" :actions="actions" :expanded="notebookExpanded" @toggle-expand="notebookExpanded = !notebookExpanded" /></div>
           <div v-else-if="activeWindow === 'law'" class="window-content"><LawCareerPanel :model="model" :actions="actions" @close="closeWindow(false)" /></div>
+          <div v-else-if="activeWindow === 'leisure'" class="window-content uc-leisure-view">
+            <LeisurePanel v-if="leisureTitle" :key="model.state.locationId + currentProtagonist" :model="model" :actions="actions"
+              @write="prepareInvitationAction" @invitations="openWindow('invitations')" />
+            <p v-else>已离开活动地点。</p>
+          </div>
           <div v-else-if="activeWindow === 'instruments'" class="window-content"><InstrumentBench :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
@@ -2123,7 +2143,7 @@ onBeforeUnmount(() => {
           <div v-else-if="activeWindow === 'fortune' && atKiosk" class="window-content"><FortuneKioskPanel :model="model" :actions="actions" :mode="fortuneObject" /></div>
           <div v-else-if="activeWindow === 'location'" class="window-content">
             <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
-            <PlaceActions :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
+            <PlaceActions @leisure="openWindow('leisure')" :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>
               <h2>同地人物</h2><p v-if="!locationPeople.length">此刻这里没有其他人。</p>
               <template v-for="({person, kind, canTalk}, index) in locationPeople" :key="person.id">
@@ -2137,10 +2157,10 @@ onBeforeUnmount(() => {
               </template>
             </section>
             <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" :hide-consumable-effect="localEffectSurface !== 'location'" /></div>
-            <LocationServices @instruments="openWindow('instruments')" :model="model" :actions="actions" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
+            <LocationServices @leisure="openWindow('leisure')" @instruments="openWindow('instruments')" :model="model" :actions="actions" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
           </div>
           <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society' || activeWindow === 'focus' || activeWindow === 'decisions'" class="window-content">
-            <WorldPanels :panel="activeWindow" :model="model" :actions="actions" :refresh-token="graphicsRevision" @travelled="mapTravelled" @compose="name => prepareAction(`给${name}发消息：`)" @invitations="openWindow('invitations')" @transit="openWindow('transit')" @store="openStore" @inventory="openWindow('inventory')" @phone="openWindow('phone')" @stock="openStockWorkbench" />
+            <WorldPanels @practice="prepareInvitationAction" :panel="activeWindow" :model="model" :actions="actions" :refresh-token="graphicsRevision" @travelled="mapTravelled" @compose="name => prepareAction(`给${name}发消息：`)" @invitations="openWindow('invitations')" @transit="openWindow('transit')" @store="openStore" @inventory="openWindow('inventory')" @phone="openWindow('phone')" @stock="openStockWorkbench" />
           </div>
         </template>
       </section>

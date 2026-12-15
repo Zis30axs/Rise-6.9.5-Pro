@@ -14,8 +14,8 @@ export function hotelEntry(state: WorldState) {
   const stay = activeHotelStay(state, hotel.id);
   return {
     hotel, inside, stay,
-    label: inside ? (stay ? '旅馆户型图' : '旅馆前台') : (stay ? '返回旅馆' : '去旅馆前台'),
-    detail: stay ? stay.roomNumber + ' 号房' : '¥' + formatGameNumber(hotel.price) + ' / 晚',
+    label: hotel.id === 'hotel-lune' && inside && !stay ? '自助入住' : inside ? (stay ? '旅馆户型图' : '旅馆前台') : (stay ? '返回旅馆' : '去旅馆前台'),
+    detail: stay ? stay.roomNumber + ' 号房' : hotel.id === 'hotel-lune' ? '¥3,800 起' : '¥' + formatGameNumber(hotel.price) + ' / 晚',
     walk: inside ? '' : ' · 步行 ' + HOTEL_WALK_MINUTES + ' 分钟',
   };
 }

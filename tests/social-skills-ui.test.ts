@@ -22,9 +22,10 @@ describe('能力面板UI（星盘雷达图、交互推演台与专业实务隔�
   function mountSkills(state: WorldState) {
     host = document.createElement('div');
     document.body.append(host);
-    app = createApp(SocialSkills, { state });
+    const prompts: string[] = [];
+    app = createApp(SocialSkills, { state, onPractice: (value: string) => prompts.push(value) });
     app.mount(host);
-    return { host };
+    return { host, prompts };
   }
 
   const world = () => parseState(enableProtagonists(createInitialState()));
@@ -71,7 +72,7 @@ describe('能力面板UI（星盘雷达图、交互推演台与专业实务隔�
     document.body.append(composer);
 
     try {
-      const { host } = mountSkills(state);
+      const { host, prompts } = mountSkills(state);
       await nextTick();
 
       // 点击坦诚表达卡片（素世 Lv.2，减免为 0）
@@ -97,12 +98,13 @@ describe('能力面板UI（星盘雷达图、交互推演台与专业实务隔�
       expect(host.querySelector('[data-quote-xp]')?.textContent).toBe('+6 XP');
       expect(host.querySelector('[data-quote-affinity]')?.textContent).toBe('60%');
 
-      // 点击行动预设芯片，自动填入 #uc-action-input
+      // 只向宿主提交草稿，不能改写酒馆里碰巧同名的输入框。
       const chip = host.querySelector<HTMLButtonElement>('[data-practice-chip="0"]')!;
       chip.click();
       await nextTick();
-      expect(composer.value).toContain('鼓起勇气放下顾虑');
-      expect(host.querySelector('[data-practice-feedback]')?.textContent).toContain('已带入行动输入框');
+      expect(prompts).toEqual([expect.stringContaining('鼓起勇气放下顾虑')]);
+      expect(composer.value).toBe('');
+      expect(host.querySelector('[data-practice-feedback]')).toBeNull();
     } finally {
       composer.remove();
     }

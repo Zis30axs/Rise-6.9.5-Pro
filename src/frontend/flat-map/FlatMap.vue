@@ -29,7 +29,7 @@ import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-
 import { protagonistHomeRooms } from '../../runtime/natural-interactions';
 import { activeProtagonist } from '../../runtime/protagonist-world';
 import { getLocationStatus, getLocationServices, isTimedTravelDestination } from '../../runtime/location-services';
-import { hotelAtLocation } from '../../runtime/hotels';
+import { hotelAtLocation, hotelForRoom } from '../../runtime/hotels';
 import { activeHotelStay } from '../../runtime/lodging';
 import sfoAerial from '../../../assets/california-sandbox/sfo-aerial.webp?inline';
 
@@ -104,7 +104,7 @@ const minZoom = computed(() => atlas.value ? Math.min(.8, fullZoom.value) : Math
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
 const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
-const chosenHotel = computed(() => chosen.value?.kind === 'place' ? hotelAtLocation(chosen.value.id) : undefined);
+const chosenHotel = computed(() => chosen.value?.kind === 'place' ? hotelAtLocation(chosen.value.id) ?? hotelForRoom(chosen.value.id) : undefined);
 const roomKey = computed(() => chosenHotel.value && activeHotelStay(props.model.state, chosenHotel.value.id));
 /** Views that exist only for the map card; story scenes keep their own art. */
 const cardViews: Readonly<Record<string, string>> = { 'sfo-airport': sfoAerial };
@@ -156,7 +156,7 @@ const legToChosen = computed(() => !previewOnly.value && chosen.value?.kind === 
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
 function hotelKeywords(id: string) {
-  const hotel = hotelAtLocation(id);
+  const hotel = hotelAtLocation(id) ?? hotelForRoom(id);
   return hotel ? hotel.name + '酒店住宿宾馆客房前台hotel' : '';
 }
 
@@ -784,7 +784,7 @@ const visibleChips = computed(() => {
           </div>
 
           <div v-if="chosenHotel" class="fm-siblings fm-hotel" :data-hotel-at="chosenHotel.id">
-            <span>{{ chosenHotel.name }} · {{ roomKey ? roomKey.roomNumber + ' 号房' : '¥' + formatGameNumber(chosenHotel.price) + ' / 晚' }}</span>
+            <span>{{ chosenHotel.name }} · {{ roomKey ? roomKey.roomNumber + ' 号房' : chosenHotel.id === 'hotel-lune' ? '¥3,800 起' : '¥' + formatGameNumber(chosenHotel.price) + ' / 晚' }}</span>
             <button v-if="!previewOnly && !model.state.interior && chosen.id === here" type="button" :data-hotel-entry="chosenHotel.id"
               :disabled="model.busy || sending" @click="emit('hotel')">{{ roomKey ? '返回旅馆' : '去前台' }} ↗</button>
           </div>

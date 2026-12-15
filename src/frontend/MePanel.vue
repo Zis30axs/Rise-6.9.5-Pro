@@ -52,7 +52,7 @@ const props = defineProps<{
   canImportPersona?: boolean;
 }>();
 
-const emit = defineEmits<{
+const emit = defineEmits<{ practice: [text: string];
   close: [];
   settings: [];
   switchProtagonist: [id: ProtagonistId];
@@ -338,7 +338,7 @@ function courseTravelBlocked(locationId: string) {
                 </div>
               </div>
               <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
-              <SocialSkills :state="model.state" />
+              <SocialSkills :state="model.state" @practice="emit('practice', $event)" />
               <AcademicCorrection :model="model" :actions="actions" />
             </div>
           </details>

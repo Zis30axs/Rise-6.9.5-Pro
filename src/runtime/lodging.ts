@@ -2,6 +2,7 @@ import type { WorldState } from '../frontend/types';
 import { travelLocalClock } from './california';
 import { isProtagonistId, type ProtagonistId } from './dual-protagonists';
 import { GAME_DAY_LIMIT, gameCalendar, gameMinute } from './game-calendar';
+import { luneRates } from './leisure-data';
 import { HOTELS, hotelForRoom, type Hotel } from './hotels';
 
 /** The last paid stay for each owner. All instants are absolute world minutes. */
@@ -22,6 +23,7 @@ export const HOTEL_DESK_MINUTES = { checkIn: 5, checkOut: 2 };
 export const HOTEL_WALK_MINUTES = 3;
 
 export function hotelForService(serviceId: string): Hotel | undefined {
+  if (luneRates.some(rate => rate.id === serviceId)) return HOTELS.find(h => h.id === 'hotel-lune');
   return HOTELS.find(h => serviceId === h.id + '-check-in' || serviceId === h.id + '-check-out');
 }
 
@@ -64,14 +66,15 @@ export function hotelCheckoutLabel(stay: HotelStay): string {
   return `${month}月${date}日 ${time}`;
 }
 
-function prepareStay(state: StayView, hotel: Hotel, owner: ProtagonistId): HotelStay {
+function prepareStay(state: StayView, hotel: Hotel, owner: ProtagonistId, serviceId?: string): HotelStay {
   const checkedInAt = gameMinute(state) + HOTEL_DESK_MINUTES.checkIn;
-  return { hotelId: hotel.id, roomNumber: roomNumbers[owner], price: hotel.price,
-    checkedInAt, expiresAt: nextCheckout(hotel, checkedInAt) };
+  const rate = hotel.id === 'hotel-lune' && luneRates.find(r => r.id === serviceId);
+  return { hotelId: hotel.id, roomNumber: roomNumbers[owner], price: rate ? rate.price : hotel.price,
+    checkedInAt, expiresAt: rate && rate.short ? checkedInAt + 180 : nextCheckout(hotel, checkedInAt) };
 }
 
-export function hotelStayQuote(state: StayView, hotel: Hotel, owner = state.protagonists?.accounts.active ?? 'soyo') {
-  const stay = prepareStay(state, hotel, owner);
+export function hotelStayQuote(state: StayView, hotel: Hotel, owner = state.protagonists?.accounts.active ?? 'soyo', serviceId?: string) {
+  const stay = prepareStay(state, hotel, owner, serviceId);
   return { ...stay, checkoutLabel: hotelCheckoutLabel(stay) };
 }
 
@@ -80,7 +83,7 @@ export function hotelDeskBlocked(state: WorldState, hotel: Hotel, serviceId: str
   const stay = activeHotelStay(state, undefined, owner);
   if (serviceId === hotel.id + '-check-out') return stay?.hotelId === hotel.id ? null : '这里没有你的入住记录。';
   if (stay) return stay.hotelId === hotel.id ? `你已入住 ${stay.roomNumber} 号房，无需再次付款。` : '请先退掉上一间客房，或等到退房时间。';
-  if (prepareStay(state, hotel, owner).expiresAt >= limit) return '剩余时间不够办理入住。';
+  if (prepareStay(state, hotel, owner, serviceId).expiresAt >= limit) return '剩余时间不够办理入住。';
   const notices = (state.protagonists ?? authority?.protagonists)?.devices[owner]?.notifications;
   return notices && notices.length >= 200 && notices.every(n => !n.read) ? '未读通知已满，请先阅读。' : null;
 }
@@ -102,9 +105,10 @@ export function applyHotelDesk(state: WorldState, hotel: Hotel, serviceId: strin
     stay.checkedOutAt = gameMinute(state) + HOTEL_DESK_MINUTES.checkOut;
     return `在${hotel.name}办理退房，交回了 ${stay.roomNumber} 号房的房卡。`;
   }
-  const stay = prepareStay(state, hotel, owner);
+  const stay = prepareStay(state, hotel, owner, serviceId);
   (state.lodging ??= {})[owner] = stay;
-  return `在${hotel.name}办理入住。支付 ¥${stay.price}，${stay.roomNumber} 号房，当地时间 ${hotelCheckoutLabel(stay)} 退房。`;
+  const rate = luneRates.find(r => r.id === serviceId);
+  return `在${hotel.name}办理入住${rate ? ' · ' + rate.name + ' · ' + rate.period : ''}。支付 ¥${stay.price}，${stay.roomNumber} 号房，当地时间 ${hotelCheckoutLabel(stay)} 退房。`;
 }
 
 export function parseLodging(raw: unknown): LodgingState {
@@ -116,10 +120,11 @@ export function parseLodging(raw: unknown): LodgingState {
     const { hotelId, roomNumber, price, checkedInAt, expiresAt, checkedOutAt } = value as HotelStay;
     const hotel = HOTELS.find(h => h.id === hotelId);
     // Historical bills keep the tariff and deadline paid for at the time.
-    if (!hotel || roomNumber !== roomNumbers[owner] || !Number.isSafeInteger(price) || price <= 0 || price > 20_000_000 ||
+    if ((hotelId === 'hotel-lune' && !luneRates.some(rate => rate.price === price && rate.short === (expiresAt - checkedInAt === 180))) ||
+        !hotel || roomNumber !== roomNumbers[owner] || !Number.isSafeInteger(price) || price <= 0 || price > 20_000_000 ||
         Object.keys(value).length !== (checkedOutAt === undefined ? 5 : 6) ||
         !Number.isSafeInteger(checkedInAt) || checkedInAt < 0 || checkedInAt >= limit ||
-        !Number.isSafeInteger(expiresAt) || expiresAt >= limit || expiresAt - checkedInAt < 480 || expiresAt - checkedInAt > 34 * 60 ||
+        !Number.isSafeInteger(expiresAt) || expiresAt >= limit || (expiresAt - checkedInAt < 480 && !(hotelId === 'hotel-lune' && expiresAt - checkedInAt === 180)) || expiresAt - checkedInAt > 34 * 60 ||
         (checkedOutAt !== undefined && (!Number.isSafeInteger(checkedOutAt) || checkedOutAt < checkedInAt || checkedOutAt > expiresAt + HOTEL_DESK_MINUTES.checkOut))) return invalid();
     result[owner] = { hotelId, roomNumber, price, checkedInAt, expiresAt, ...(checkedOutAt === undefined ? {} : { checkedOutAt }) };
   }

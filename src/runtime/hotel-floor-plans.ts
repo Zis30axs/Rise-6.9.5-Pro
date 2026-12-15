@@ -4,6 +4,10 @@ import type { HomeRoom } from './home-floor-plan';
 // Only the current guest's suite is represented. The station inns open on the
 // opposite side of the floor from the airport inns; neither has a public bath.
 const details: Record<string, [string, string]> = {
+  'hotel-lune': [
+    '池袋西口的情侣酒店。月牙灯照着自助终端，选好房型与时段后，房卡从柜台下方滑出。',
+    '纱帘后透着城市的灯光。床头有调光旋钮，沙发旁放着投影遥控器和客房餐单。',
+  ],
   'hotel-heathrow': [
     '前台旁夹着一叠航站楼导览图，玻璃门外不时有接驳车驶过。',
     '厚窗帘边留了一线光。关上窗，飞机掠过的声音就只剩低低的嗡鸣。',

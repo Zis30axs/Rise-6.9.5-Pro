@@ -433,7 +433,7 @@ export function mountShell(
       // All duration and study rolls happen once, before any visible progress.
       arrival = reduceState(original, action);
       prepared = arrival;
-      if (!hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
+      if (action.type !== 'leisure' && !hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
         hasEvent = Math.random() < INTERACTION_EVENT_PROBABILITY;
         prepared = recordInteractionEventCheck(prepared, action, hasEvent);
         if (hasEvent) {

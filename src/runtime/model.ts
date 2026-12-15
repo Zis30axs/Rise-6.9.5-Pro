@@ -1,4 +1,5 @@
 import { RETIRED_CAMPUS_ID, savedPortrait } from './legacy-campus';
+import { parseLeisure, planLeisure } from './leisure';
 import { hotelForRoom, type Hotel } from './hotels';
 import { activeHotelStay, applyHotelDesk, hotelActivityBlocked, hotelForService, HOTEL_WALK_MINUTES, isHotelGuestRoom, isPrivateHotelRoom, parseLodging } from './lodging';
 import { EDOGAWA, SOYO_BASS, isGiftInstrument, changeInstrument, inventoryInstrument, parseBass, shopIsOpen, workshopQuote } from './edogawa';
@@ -291,7 +292,8 @@ function walkHotelEntrance(next: WorldState, hotel: Hotel, entering: boolean): v
   if (entering) hotelLobby(next, hotel);
   else {
     next.interior = null;
-    next.scene = null;
+    next.scene = hotel.id === 'hotel-lune'
+      ? { ...sceneCoordinates(165, 140, 0), seed: 'novel-world-v1', encounterId: null } : null;
     next.locationId = hotel.locationId;
   }
   const destination = entering ? hotel.name + '前台' : locations.find(place => place.id === hotel.locationId)!.name;
@@ -335,10 +337,22 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     note(next, `走到${room.label}。`);
     return { next, quote };
   }
+  if (!fromHotel && toHotel?.id === 'hotel-lune' && locationId === toHotel.lobbyId &&
+      (next.interior || next.locationId !== toHotel.locationId)) {
+    const leg: { next: WorldState; quote: NovelTravelQuote } = planNovelTravel(state, toHotel.locationId, vehicleId, authority, allowTraining, owner, checkOpening);
+    if (!leg.quote.blockedReason) {
+      walkHotelEntrance(leg.next, toHotel, true);
+      leg.quote.minutes += HOTEL_WALK_MINUTES;
+      leg.quote.alreadyThere = false;
+      leg.quote.foodEnergyCost = departure.foodEnergy - leg.next.player.foodEnergy;
+      leg.quote.satietyCost = departure.satiety - leg.next.player.satiety;
+    }
+    return leg;
+  }
   if (fromHotel || toHotel) {
     const hotel = fromHotel ?? toHotel!;
     try {
-      if (fromHotel && locationId !== hotel.locationId) throw new Error('请先离开旅馆，回到车站或机场。');
+      if (fromHotel && locationId !== hotel.locationId) throw new Error(hotel.id === 'hotel-lune' ? '请先离开月隐，回到商业街。' : '请先离开旅馆，回到车站或机场。');
       if (toHotel && locationId !== hotel.lobbyId) throw new Error('请从旅馆大堂进入客房。');
       walkHotelEntrance(next, hotel, !!toHotel);
       quote.minutes = HOTEL_WALK_MINUTES;
@@ -1163,6 +1177,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasNpcProfessions = version === '1.11.0' && Object.hasOwn(value, 'npcProfessions');
   const hasFortuneKiosk = version === '1.11.0' && Object.hasOwn(value, 'fortuneKiosk');
   const hasHygiene = version === '1.11.0' && Object.hasOwn(value, 'hygiene');
+  const hasLeisure = version === '1.11.0' && Object.hasOwn(value, 'leisure');
   const hasLodging = version === '1.11.0' && Object.hasOwn(value, 'lodging');
   const hasGymTraining = version === '1.11.0' && Object.hasOwn(value, 'gymTraining');
   const hasFengjinClinic = version === '1.11.0' && Object.hasOwn(value, 'fengjinClinic');
@@ -1184,7 +1199,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
   const hasTransit = version === '1.6.0' || hasInventory;
   const hasInterior = version === '1.3.0' || version === '1.4.0' || version === '1.5.0' || hasTransit;
   const hasYen = Object.hasOwn(value, 'currency');
-  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasLodging ? ['lodging'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasFortuneKiosk ? ['fortuneKiosk'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
+  const state = object(value, ['schema_version', ...(hasYen ? ['currency'] : []), 'clock', 'locationId', 'player', 'phone', 'contacts', 'schedule', 'journal', 'story', ...(version !== '1.0.0' ? ['scene'] : []), ...(hasInterior ? ['interior'] : []), ...(hasTransit ? ['transit'] : []), ...(hasInventory ? ['inventory'] : []), ...(hasStoryItems ? ['storyItems'] : []), ...(hasBass ? ['soyoBass'] : []), ...(hasBookReading ? ['bookReading'] : []), ...((version === '1.9.0' || version === '1.10.0' || version === '1.11.0') ? ['academics'] : []), ...(hasInteractionEventRate ? ['interactionEventRate'] : []), ...(hasAutonomousSms ? ['autonomousSms'] : []), ...(hasMargoCafeDaily ? ['margoCafeDaily'] : []), ...(hasLivehouse ? ['livehouse'] : []), ...(hasLawCareer ? ['lawCareer'] : []), ...(hasCourtroom ? ['courtroom'] : []), ...(hasNpcProfessions ? ['npcProfessions'] : []), ...(hasFengjinClinic ? ['fengjinClinic'] : []), ...(hasGymTraining ? ['gymTraining'] : []), ...(hasLeisure ? ['leisure'] : []), ...(hasLodging ? ['lodging'] : []), ...(hasHygiene ? ['hygiene'] : []), ...(hasFortuneKiosk ? ['fortuneKiosk'] : []), ...(hasWeather ? ['weather'] : []), ...(hasCooking ? ['cooking'] : []), ...(hasLivehouseVisit ? ['livehouseVisit'] : []), ...(hasWorldChronicle ? ['worldChronicle'] : []), ...(hasNpcGiftDaily ? ['npcGiftDaily'] : []), ...(hasWardrobe ? ['wardrobe'] : []), ...(hasNpcWorld ? ['npcWorld'] : []), ...(hasCalifornia ? ['california'] : []), ...(hasMysteryVisitor ? ['mysteryVisitor'] : []), ...(hasAnthropicVisitor ? ['anthropicVisitor'] : [])], 'state');
   if (hasYen && state.currency !== 'JPY') return invalid('currency');
   const clock = object(state.clock, ['day', 'hour', 'minute'], 'clock');
   const player = object(state.player, ['energy', 'balance', ...(hasInventory ? ['health', 'stress', 'satiety', 'foodEnergy'] : []), ...(hasMorale ? ['morale'] : [])], 'player');
@@ -1241,6 +1256,7 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     courtroom: hasCourtroom ? parseCourtroom(state.courtroom) : initialCourtroom(),
     npcProfessions: hasNpcProfessions ? parseNpcProfessions(state.npcProfessions) : initialNpcProfessions(),
     ...(hasGymTraining ? { gymTraining: parseGymTraining(state.gymTraining, parsedClock) } : {}),
+    ...(hasLeisure ? { leisure: parseLeisure(state.leisure) } : {}),
     ...(hasLodging ? { lodging: parseLodging(state.lodging) } : {}),
     ...(hasHygiene ? { hygiene: parseHygiene(state.hygiene, parsedClock) } : {}),
     ...(hasFortuneKiosk ? { fortuneKiosk: parseFortuneKiosk(state.fortuneKiosk) } : {}),
@@ -1502,6 +1518,9 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'travel': travel({ type: 'novel_travel', locationId: action.locationId, ...(action.mode ? { mode: action.mode } : {}) }); break;
+      case 'leisure':
+        next = reduceLegacyState(next, action, worldAuthority, ownerOverride);
+        break;
       case 'service': {
         if (action.serviceId === COURT_OBSERVE_ID && next.academics && studyEfficiency(next) === STUDY_EFFICIENCY_MIN) throw new Error(STUDY_EXHAUSTED);
         if (action.serviceId !== COURT_OBSERVE_ID) {
@@ -2167,6 +2186,18 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       next.player.balance -= quote.total;
       advance(next, quote.minutes);
       note(next, quote.inst.name + '完成整备：' + quote.lines.map(row => row.name).join('、') + '。共 ' + quote.total + ' 日元，耗时 ' + quote.minutes + ' 分钟。');
+      break;
+    }
+    case 'leisure': {
+      const plan = planLeisure({ ...next, protagonists: worldAuthority?.protagonists }, action, equipmentOwner);
+      next.leisure = { ...next.leisure, [equipmentOwner]: plan.visit };
+      next.player.balance -= plan.price;
+      advance(next, plan.minutes);
+      next.player.energy = adjustEnergy(next.player.energy, plan.energy);
+      next.player.stress = Math.max(0, next.player.stress + plan.stress);
+      next.player.foodEnergy = Math.min(3000, next.player.foodEnergy + plan.kcal);
+      next.player.satiety = Math.min(100, next.player.satiety + Math.round(plan.kcal / 20));
+      note(next, plan.label + ' · ' + plan.minutes + ' 分钟' + (plan.price ? ' · 支付 ¥' + plan.price : ''));
       break;
     }
     case 'location_service': {
@@ -2916,7 +2947,7 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
     || parsed.inventory.some(row => !!getBook(row.itemId)));
   const before = (action?.type === 'interior_interact' && ['livehouse-create-band', 'livehouse-booking'].includes(action.interactionId))
     || (!parsed.protagonists && (startsReadingWorld || giftNeedsPersonalInventory(parsed, [action])
-      || (action?.type === 'location_service' && hotelForService(action.serviceId)))) ? enableProtagonists(parsed) : parsed;
+      || action?.type === 'leisure' || (action?.type === 'location_service' && hotelForService(action.serviceId)))) ? enableProtagonists(parsed) : parsed;
   if (isCourtInSession(before) && !['switch_protagonist','phone_app','courtroom','read_phone','debug_update'].includes(action.type))
     throw new Error('当前正在庭审，结案前不能离开法庭或进行其他活动。');
   if (action?.type === 'handset_store') {
@@ -3044,7 +3075,12 @@ export function reduceState(state: WorldState, action: WorldAction, ownerOverrid
     return parseState(clearDepartedProtagonistEncounters(next));
   }
   const next = reduceLegacyState(legacyView(before), action, before, ownerOverride);
-  const candidate = clearDepartedProtagonistEncounters(finishPersonalChange(before, next, `世界行动：${action.type}`, undefined, ownerOverride));
+  const candidate = clearDepartedProtagonistEncounters(finishPersonalChange(before, next, action.type === 'leisure'
+    ? (action.kind === 'watch' ? '星映电影院' : action.kind === 'room' ? '月隐 · 客房服务' : '东池袋电竞漫画网吧')
+    : `世界行动：${action.type}`, undefined, ownerOverride));
+  if (action.type === 'leisure' && action.kind === 'reflect') {
+    return parseState(applySocialSkillTurn(candidate, [action], 'cinema:' + activeProtagonist(before) + ':' + action.at, before), ownerOverride);
+  }
   if (action.type === 'gift_item') deliverInstruments(candidate, [action]);
   if (action.type === 'interior_interact' && action.booking) syncPerformanceCalendars(candidate, action.booking.id);
   return parseState(action.type === 'encounter' && !(candidate.protagonists && isProtagonistEncounter(action.personId))
@@ -3140,8 +3176,8 @@ function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[])
   return recordNpcEncounter(state, talk.personId);
 }
 
-function storyUsesHotel(actions: readonly StoryAction[]): boolean {
-  return actions.some(action => action.type === 'service' && hotelForService(action.serviceId));
+function storyUsesLodgingOrLeisure(actions: readonly StoryAction[]): boolean {
+  return actions.some(action => action.type === 'leisure' || action.type === 'service' && hotelForService(action.serviceId));
 }
 
 function storyUsesBooks(state: WorldState, actions: readonly StoryAction[]): boolean {
@@ -3176,7 +3212,7 @@ function deliverInstruments(state: WorldState, actions: readonly (WorldAction | 
 
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
   const parsed = parseState(state, ownerOverride);
-  const needsWorld = (!parsed.protagonists && (storyUsesHotel(actions) || (!ownerOverride && storyUsesBooks(parsed, actions)) || giftNeedsPersonalInventory(parsed, actions))) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
+  const needsWorld = (!parsed.protagonists && (storyUsesLodgingOrLeisure(actions) || (!ownerOverride && storyUsesBooks(parsed, actions)) || giftNeedsPersonalInventory(parsed, actions))) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
   const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
   deliverInstruments(after, actions);
@@ -3191,7 +3227,7 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
 }
 export function commitStoryTurn(state: WorldState, input: string, result: GeneratedStory, ids: {userId: string; assistantId: string}, now = Date.now(), onTravel?: StoryTravelObserver): WorldState {
   const parsed = parseState(state);
-  const needsWorld = (!parsed.protagonists && (storyUsesHotel(result.worldActions ?? []) || storyUsesBooks(parsed, result.worldActions ?? []) || giftNeedsPersonalInventory(parsed, result.worldActions ?? []))) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
+  const needsWorld = (!parsed.protagonists && (storyUsesLodgingOrLeisure(result.worldActions ?? []) || storyUsesBooks(parsed, result.worldActions ?? []) || giftNeedsPersonalInventory(parsed, result.worldActions ?? []))) || !!(result.strategyUpdates?.length || result.strategyMajor?.length || result.otherSide?.length ||
     result.worldActions?.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk'].includes(action.type)));
   const before = needsWorld ? enableProtagonists(parsed) : parsed;
   // The legacy single-protagonist reducer cannot validate a world-level weekly

@@ -1,3 +1,4 @@
+import { reflections } from './leisure-data';
 import { socialEquipmentMultiplier } from './equipment';
 import type { StoryAction, WorldState } from '../frontend/types';
 import { adjustEnergy } from './energy';
@@ -274,6 +275,12 @@ export function socialSkillQuote(state: WorldState, owner: ProtagonistId, skillI
 
 export function applySocialSkillTurn(state: WorldState, actions: readonly StoryAction[], turnId: string, equipmentBefore: WorldState = state): WorldState {
   const awards = actions.filter((action): action is Extract<StoryAction, { type: 'social_skill' }> => action.type === 'social_skill');
+  // The reducer has already checked the ticket, deadline and single-use stamp.
+  for (const a of actions) {
+    if (a.type !== 'leisure' || a.kind !== 'reflect') continue;
+    const practice = reflections.find(r => r.skill === a.key)!;
+    awards.push({ type: 'social_skill', skillId: practice.skill, deviation: 0, reason: practice.text });
+  }
   if (!awards.length) return state;
   if (awards.length !== 1 || !state.protagonists) throw new Error('社交能力结算需要一位当前主角和一项实际交流');
   const current = state.protagonists.socialSkills ?? createSocialSkills();
@@ -285,7 +292,8 @@ export function applySocialSkillTurn(state: WorldState, actions: readonly StoryA
   const quote = socialSkillQuote(state, owner, award.skillId, award.deviation);
   const person = skillState.people[owner];
   const earnedToday = person.daily.day === next.clock.day ? person.daily.earned : 0;
-  const multiplier = socialEquipmentMultiplier(equipmentBefore, owner, actions);
+  const multiplier = socialEquipmentMultiplier(equipmentBefore, owner,
+    actions.map(a => a.type === 'leisure' && a.kind === 'reflect' ? award : a));
   const advisorRate = advisorModifierMultiplier(equipmentBefore, owner, 'social_xp_rate');
   const combinedMultiplier = advisorRate === 1 ? multiplier : multiplier * advisorRate;
   const previousRemainder = person.xpRemainders?.[award.skillId] ?? 0;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { leisureTitles } from '../runtime/leisure-data';
 import { highSchoolStudy } from '../runtime/high-schools';
 import { STUDY_EXHAUSTED, STUDY_EFFICIENCY_MIN, studyEfficiency } from '../runtime/study-efficiency';
 import { computed } from 'vue';
@@ -20,7 +21,7 @@ import { formatGameNumber } from './format-game-number';
 import type { ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; catalog?: boolean }>();
-const emit = defineEmits<{ travel: [locationId: string]; service: [serviceId: string]; package: [serviceId: string]; activity: [interactionId: string]; store: []; counter: []; stationery: []; books: []; law: []; map: []; more: []; enter: [roomId: string]; cook: []; homeDoor: []; hotel: [] }>();
+const emit = defineEmits<{ leisure: []; travel: [locationId: string]; service: [serviceId: string]; package: [serviceId: string]; activity: [interactionId: string]; store: []; counter: []; stationery: []; books: []; law: []; map: []; more: []; enter: [roomId: string]; cook: []; homeDoor: []; hotel: [] }>();
 const hereHotel = computed(() => hotelEntry(props.model.state));
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(activeProtagonist(props.model.state),homeDoor.value.id));
@@ -70,6 +71,7 @@ const activityDisabled = (id: string) => {
     <div class="place-action-row">
       <span class="place-row-label">此地<br><small v-if="status && !status.isOpen">休息中</small><small v-else>可做</small></span>
       <div class="place-action-options" tabindex="0" aria-label="此地活动，可左右滚动">
+        <button v-if="leisureTitles[model.state.locationId]" type="button" class=+css+ @click="emit('leisure')"><span>{{ leisureTitles[model.state.locationId] }} ↗</span></button>
         <button v-if="hereHotel" type="button" class="place-action-shop" :data-hotel-entry="hereHotel.hotel.id" :disabled="model.busy || !!model.interaction" @click="emit('hotel')">
           <span>{{ hereHotel.label }} ↗</span><small>{{ hereHotel.hotel.name }} · {{ hereHotel.detail }}{{ hereHotel.walk }}</small>
         </button>

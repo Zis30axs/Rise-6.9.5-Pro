@@ -71,6 +71,8 @@ export function illustratedJourney(
   if (actor === 'custom') return ride;
   const fromId = before.interior?.roomId ?? hereResidentialDoor(before)?.id ?? before.locationId;
   const toId = action.type === 'novel_travel' ? action.locationId : after.locationId;
+  // A walk across the guest floor must not start a street trip or a roadside meeting.
+  if (hotelForRoom(fromId) && hotelForRoom(fromId) === hotelForRoom(toId)) return ride;
   if (fromId === toId || (before.clock.day === after.clock.day && before.clock.hour === after.clock.hour &&
     before.clock.minute === after.clock.minute && before.locationId === after.locationId)) return ride;
   const from = place(fromId), to = place(toId);

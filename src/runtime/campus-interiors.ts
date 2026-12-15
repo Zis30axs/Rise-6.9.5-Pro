@@ -3,6 +3,7 @@ import { schoolCorridors, schoolRoomById } from './high-schools';
 import { campusActivityEffects, universityBuildings, roomIds } from './university-campus';
 import { EDOGAWA, shopDescription } from './edogawa';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME, homeRoom, homeRooms } from './home-floor-plan';
+import { leisureVenues } from './leisure-data';
 import { HOTELS, hotelForRoom } from './hotels';
 import { furnishingRooms, homeRoomActivities, relocatedHomeActivities } from './home-room-activities';
 import { allHousings } from './majo-housing';
@@ -119,6 +120,10 @@ const residentialRooms: CampusInterior[] = allHousings.flatMap(home => {
 
 /** Locations shared by movement, deterministic state and rendering. */
 const campusInteriorRooms: readonly CampusInterior[] = [
+  ...leisureVenues.map(({locationId: id, label, description}, i) => ({
+    id, label, description, parentLocationId: 'commercial',
+    entrance: { x: i ? 206 : 186, z: i ? 162 : 137, yaw: 0 }, bounds, spawn, obstacles: [], interactions: [],
+  })),
   { id: EDOGAWA, label: '江户川乐器店', parentLocationId: 'downtown', description: shopDescription,
     entrance: { x: 78, z: 160, yaw: 0 }, bounds, spawn,
     obstacles: [{ id: 'edogawa-workbench', kind: 'desk', minX: 2.8, maxX: 5, minZ: -4, maxZ: -2 },
@@ -801,7 +806,7 @@ for (const hotel of HOTELS) {
     });
     existingInteriors.set(id, {
       id, label: hotel.name + ' · ' + room.name, description: room.detail,
-      parentLocationId: hotel.locationId, entrance: { x: 0, z: 0, yaw: 0 }, outdoors: false,
+      parentLocationId: hotel.locationId, entrance: hotel.id === 'hotel-lune' ? { x: 165, z: 140, yaw: 0 } : { x: 0, z: 0, yaw: 0 }, outdoors: false,
       bounds, spawn, obstacles: [], interactions,
     });
   }

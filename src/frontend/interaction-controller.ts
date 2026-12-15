@@ -39,6 +39,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
       ? '承接' + (lawCases.find(item => item.id === action.caseId)?.title ?? '法律委托')
       : action.phase === 'investigate' ? '调查案件' : action.phase === 'present' ? '提交证据' : '请雪莉协助推理';
     case 'instrument_work': return '乐器整备';
+    case 'leisure': return { watch: '检票入场', reflect: '映后谈', start: '开通席位', net: '电竞漫画吧', room: '客房服务' }[action.kind];
     case 'location_service': return locationServiceCatalog.find(item => item.id === action.serviceId)?.label ?? '地点服务';
     case 'pack_service': return `打包${locationServiceCatalog.find(item => item.id === action.serviceId)?.label ?? '餐点'}`;
     case 'pack_item':

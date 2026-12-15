@@ -36,7 +36,6 @@ const expandedSkillId = ref<string | null>(null);
 const selectedSkillId = ref<SocialSkillId>('perception');
 const selectedDeviation = ref<SocialDeviation>(1);
 const compareOwner = ref<ProtagonistId | null>(null);
-const copiedPrompt = ref('');
 
 watch(owner, () => {
   if (compareOwner.value === owner.value) {
@@ -71,19 +70,6 @@ function toggleSkill(id: SocialSkillId) {
 function selectRadarSkill(id: SocialSkillId) {
   selectedSkillId.value = id;
   expandedSkillId.value = id;
-}
-
-function applyPracticePrompt(text: string) {
-  emit('practice', text);
-  copiedPrompt.value = text;
-  if (typeof document !== 'undefined') {
-    const input = document.querySelector<HTMLTextAreaElement>('#uc-action-input');
-    if (input) {
-      input.value = text;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.focus({ preventScroll: true });
-    }
-  }
 }
 
 // 六维星盘雷达图几何计算
@@ -717,7 +703,6 @@ const cookingStats = computed(() => {
         <div class="uc-practice-presets">
           <div class="uc-presets-head">
             <span>行动参考（点击带入输入栏）</span>
-            <small v-if="copiedPrompt" class="uc-preset-feedback" data-practice-feedback>已带入行动输入框 ✓</small>
           </div>
           <div class="uc-preset-chips">
             <button
@@ -726,7 +711,7 @@ const cookingStats = computed(() => {
               type="button"
               class="uc-preset-chip"
               :data-practice-chip="idx"
-              @click="applyPracticePrompt(promptText)"
+              @click="emit('practice', promptText)"
             >
               <span>「{{ promptText }}」</span>
               <b>填入 ↗</b>

@@ -1,0 +1,77 @@
+.uc-shell .floating-window[data-window="leisure"] { width:min(840px,calc(100% - var(--rail)));background:#141322; }
+.uc-shell .uc-leisure-view.window-content { padding:0;container-type:size; }
+.uc-venue {
+  --tone:#ffd49f; --soft:#c5bfd4; --tint:#3b2b40;
+  position:relative; min-height:100%; background:linear-gradient(150deg,#242139,#11131e 75%);
+  font-size:14px; line-height:1.6; font-variant-numeric:tabular-nums; color:#fbf4e9;
+}
+.uc-venue[data-venue="star-net"] { --tone:#a2ebda;--tint:#204145; background:linear-gradient(145deg,#172a35,#0b171e); }
+.uc-venue[data-venue="hotel-lune-room"] { --tone:#ffcfc0;--tint:#4c3449; background:linear-gradient(135deg,#2b1c31,#15151f); }
+.uv-hero,.uv-projector { position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:end; }
+.uv-hero { min-height:clamp(196px,33cqw,260px);padding:58px 5% 18px; }
+.uv-hero img,.uv-projector img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:filter .6s; }
+.dim .uv-hero img { filter:brightness(.52) saturate(.88) hue-rotate(-18deg); }
+.uv-hero::before,.uv-projector::before { content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#111321fc,rgba(13,13,25,.68) 34%,transparent 85%); }
+.uv-hero aside { position:absolute;right:14px;top:14px;background:#11121ed1;border:1px solid #ffffff26;padding:4px 12px;border-radius:40px;font-size:12px; }
+.uc-venue h2,.uc-venue h3,.uc-venue p { margin:0; }
+.uc-venue h2,.lune-cover strong { font-family:Georgia,"Songti SC",serif;font-size:clamp(24px,5cqw,36px);color:#fff8e7;line-height:1.36;letter-spacing:.025em; }
+.uc-venue h3 { font-size:16px;line-height:1.55;color:#fff1dc; }
+.uc-venue p { color:var(--soft);font-size:13px;line-height:1.65; }
+.uv-hero p { color:#f3ecf5;margin-top:4px;max-width:42em; }
+.uv-body { display:grid;gap:15px;padding:14px 5% 24px; }
+.uc-venue small,.lune-cover small { color:var(--tone,#ffe4c4);letter-spacing:.09em;font-size:11px; }
+.uc-shell .uc-venue button,.uc-shell .lune-grid button {
+  border:1px solid #ffffff26;border-radius:11px;background:#ffffff06;min-height:40px;
+  padding:8px 13px;color:inherit;font-size:13px;line-height:1.45;transition:background .16s,border-color .16s;
+}
+.uc-shell .uc-venue button:hover:not(:disabled),.uc-shell .uc-venue button[aria-pressed="true"] { color:var(--tone);border-color:var(--tone);background:var(--tint); }
+.uc-shell .uc-venue button:disabled { opacity:.47; }
+.uv-row { display:flex;flex-wrap:wrap;align-items:center;gap:7px; }
+.uv-row h3 { margin-right:auto; }
+.uc-shell .uc-venue button.uv-link { padding:6px 0;color:var(--tone);border-color:transparent;background:none;text-align:left; }
+.uv-grid,.lune-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+.uv-grid.uv-bill,.uv-grid.uv-trio { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.uc-shell .uv-grid button,.uc-shell .lune-grid button { display:flex;flex-direction:column;align-items:start;text-align:left;gap:6px;padding:14px; }
+.uc-shell .uv-grid b { color:inherit;font-size:14px; }
+.uc-shell .uv-grid span { color:var(--soft);font-size:12px; }
+.uc-shell .uv-bill button { justify-content:end;min-height:92px; background:linear-gradient(155deg,#564463,#262136); }
+.uc-shell .uv-bill button:nth-child(2) { background:linear-gradient(155deg,#275768,#1b242e); }
+.uc-shell .uv-bill button:nth-child(3) { background:linear-gradient(155deg,#623647,#322631); }
+.uv-hall { background:#0d0e18;border:1px solid #ffffff14;border-radius:16px;padding:16px 4% 12px;text-align:center; }
+.uv-screen { width:75%;max-width:346px;margin:0 auto 12px;padding-top:4px;font-size:11px;letter-spacing:.24em;color:#dde2fa;border-top:2px solid #c3cdeb;border-radius:50%;background:linear-gradient(#abb7ed34,transparent); }
+.uv-seats { display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:430px;margin:0 auto 12px;gap:7px; }
+.uc-shell .uv-seats button { font-size:11px;min-height:32px;padding:0;border-radius:7px 7px 4px 4px;border-bottom-width:4px;background:#313449;color:#eeeaf4; }
+.uc-shell .uv-seats button.pair { background:#673c59; }
+.uc-shell .uv-seats button.vip { background:#55432e; }
+.uc-shell .uv-seats button.sold { background:#232333;opacity:.5; }
+.uc-shell .uc-venue .uv-seats button[aria-pressed="true"],.uc-shell .uc-venue button.uv-main { background:var(--tone);color:#1a1520;font-weight:700; }
+.uc-shell .uc-venue button.uv-main { min-height:46px;padding:10px 20px;border-radius:24px;flex-shrink:0; }
+.uv-pay,.uv-ticket { display:flex;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px dashed #ffffff40; }
+.uv-ticket { flex-wrap:wrap;background:#ffe5bf;color:#392638;padding:12px 16px;border-radius:8px;border:0;font-size:13px; }
+.uc-venue .uv-notice { color:var(--tone);padding:10px 14px;background:var(--tint);border-radius:10px; }
+.uv-projector { min-height:100cqh;padding:50px 8%;justify-content:center;align-items:center;text-align:center;background:#03030c; }
+.uv-projector img { object-fit:cover;animation:uv-dim 4s ease both; }
+.uv-projector div { max-width:430px;animation:uv-roll 2s .25s both; }
+.uv-projector p { color:white;margin:20px auto 26px;line-height:2;font-size:16px; }
+@keyframes uv-dim { 0% { opacity:0; } 27% { opacity:1; } 100% { opacity:.32; } }
+@keyframes uv-roll { from { opacity:0; transform:translateY(14px); } to { opacity:1;transform:none; } }
+@media(prefers-reduced-motion:reduce) { .uv-projector img,.uv-projector div {animation:none;} .uv-projector img {opacity:.35;} }
+.lune-desk { display:grid;gap:10px; }
+.lune-cover { display:grid;gap:5px;background-size:cover;background-position:center;padding:30px 16px 16px;color:#fff0e6;border-radius:14px; }
+.lune-cover strong { font-size:24px; }
+.lune-cover span { font-size:13px; }
+.uc-shell .lune-grid button { color:#e4d4dd;gap:2px;padding:10px 12px; }
+.uc-shell .lune-grid button span { color:#ffdaaf; }
+.uc-shell .lune-grid button[aria-pressed=true] { background:#48303d;border-color:#ffcc99; }
+@container (max-width:480px) {
+  .uv-body { padding-inline:14px;gap:12px; }
+  .uc-shell .uv-grid button { padding:10px; }
+  .uc-shell .uv-bill button { padding:9px 7px; }
+  .uv-grid.uv-bill,.uv-grid.uv-trio { gap:6px; }
+  .uc-shell .uv-bill button b { font-size:12px; }
+  .uv-seats { gap:5px; }
+  .uv-hall { padding-inline:8px; }
+  .uv-hall p { font-size:11px; }
+  .uc-shell .uv-row button { padding:7px 10px;font-size:12px; }
+}
+@media(max-width:700px) { .uc-shell .floating-window[data-window="leisure"] { width:100%;right:0; } }

@@ -1,3 +1,4 @@
+import { parseLeisureAction } from './leisure';
 import { validBuild } from './edogawa';
 import { isConfessionStatus } from './affinity-tiers';
 import { MAX_STORY_ITEM_TYPES, parseStoryItemDetails, storyItemId } from './story-items';
@@ -57,7 +58,7 @@ function destination(value: unknown, path: string): string {
 /** A narrow action language; no dynamic keys, arbitrary object patches, or executable model data. */
 export function validateStoryActions(value: unknown, state: WorldState, replayTurnId?: string): StoryAction[] {
   if (!Array.isArray(value) || value.length > STORY_ACTION_LIMITS.actions) return invalid('每轮最多 12 项行动');
-  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_skill').length > 1)
+  if (value.filter(item => !!item && typeof item === 'object' && ((item as Record<string, unknown>).type === 'social_skill' || (item.type === 'leisure' && item.kind === 'reflect'))).length > 1)
     return invalid('每轮最多一次社交技能练习');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'talk').length > 1)
     return invalid('每轮最多当面搭话一位人物');
@@ -413,6 +414,7 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         if (typeof item.npcId !== 'string' || !state.contacts.some(contact => contact.id === item.npcId)) return invalid(`${path} 联系人`);
         return { type: 'relationship', npcId: item.npcId, delta: number(item.delta, -STORY_ACTION_LIMITS.relationshipDelta, STORY_ACTION_LIMITS.relationshipDelta, `${path} 关系变化`), reason: text(item.reason, 240, `${path} 关系依据`) };
       }
+      case 'leisure': return parseLeisureAction(raw);
       case 'social_skill': {
         const hasNpcId = Object.hasOwn(raw, 'npcId');
         const item = record(raw, ['type', 'skillId', 'deviation', 'reason', ...(hasNpcId ? ['npcId'] : [])], path);

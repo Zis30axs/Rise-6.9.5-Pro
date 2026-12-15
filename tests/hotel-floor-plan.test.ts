@@ -8,7 +8,7 @@ import { getAdjacentLocations } from '../src/runtime/location-links';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { positionOfMapPresence } from '../src/frontend/flat-map/presence';
 
-describe('海外旅馆平面图', () => {
+describe('旅馆平面图', () => {
   it.each(HOTELS)('$name 的客房和浴室只通过相连的房门开放', hotel => {
     const { lobbyId, roomId, bathroomId } = hotel;
     const route = [lobbyId, roomId, bathroomId];
@@ -56,12 +56,12 @@ describe('海外旅馆平面图', () => {
     expect(doors(paid)).not.toContain(hotel.bathroomId);
     const bath = parseState(reduceState(paid, { type: 'novel_travel', locationId: hotel.bathroomId }));
     expect(doors(bath)).toEqual([hotel.roomId]);
-    expect(positionOfMapPresence(bath)?.pin.id).toBe(hotel.locationId);
+    expect(positionOfMapPresence(bath)?.pin.id).toBe(hotel.id === 'hotel-lune' ? hotel.lobbyId : hotel.locationId);
     const returned = reduceState(bath, { type: 'novel_travel', locationId: hotel.lobbyId });
     const checkedOut = reduceState(returned, { type: 'location_service', serviceId: hotel.id + '-check-out' });
     expect(doors(checkedOut)).toEqual([hotel.locationId]);
     expect(reduceState(checkedOut, { type: 'leave_interior' })).toMatchObject({
-      locationId: hotel.locationId, interior: null, scene: null,
+      locationId: hotel.locationId, interior: null, scene: hotel.id === 'hotel-lune' ? expect.objectContaining({ x:165, z:140 }) : null,
     });
   });
 });

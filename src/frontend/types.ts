@@ -201,6 +201,7 @@ export interface WorldState {
   /** Per-protagonist cooking sessions. Absent until someone starts a dish. */
   cooking?: import('../runtime/cooking').CookingState;
   /** Each protagonist keeps one hotel receipt; expiry uses the shared world clock. */
+  leisure?: import('../runtime/leisure').LeisureState;
   lodging?: import('../runtime/lodging').LodgingState;
   /** Shared claim receipts; absent from legacy saves. */
   california?: import('../runtime/california').CaliforniaState;
@@ -239,6 +240,7 @@ export interface WorldState {
 }
 
 export type WorldAction =
+  | import('../runtime/leisure').LeisureAction
   | import('../runtime/handset-store').HandsetStoreAction
   | { type: 'receive_cafe_gift'; offerId: string }
   | import('../runtime/fortune-kiosk').FortuneKioskAction
@@ -306,6 +308,7 @@ export interface Location {
 
 /** Validated narrative output. IDs, timestamps and read state are assigned by the runtime. */
 export type StoryAction =
+  | import('../runtime/leisure').LeisureAction
   | { type: 'go_home' }
   /** Walk up to a present person and start talking face to face; same settlement as the talk button. */
   | { type: 'talk'; personId: string }

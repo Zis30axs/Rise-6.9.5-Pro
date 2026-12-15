@@ -1,4 +1,5 @@
 import { schoolRoomById } from '../runtime/high-schools';
+import { leisureArt } from './leisure-art';
 import edogawaBackground from '../../assets/backgrounds/edogawa-music.webp?inline';
 import { homeRoom, type HomeRoom } from '../runtime/home-floor-plan';
 import { housingForInterior, type MajoHousingType } from '../runtime/majo-housing';
@@ -311,6 +312,9 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
     const imagePhase = variants[phase] ? phase : 'day';
     return {id:locationId+'-'+imagePhase,src:variants[imagePhase]!,phase,imagePhase,source:'legacy'};
   }
+  if (Object.hasOwn(leisureArt, locationId)) return {
+    id: locationId, src: leisureArt[locationId]!, phase: novelBackgroundPhase(hour), imagePhase: 'night', source: 'city-art',
+  };
   const place = homeRoom(locationId);
   if (place) {
     const art = getHomeArt(place, hour);
