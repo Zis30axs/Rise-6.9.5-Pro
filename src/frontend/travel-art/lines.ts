@@ -1,0 +1,114 @@
+import type { Resident, Slot } from './residents';
+import type { CastId, TravelScene } from './route';
+
+interface Lines {
+  name: string;
+  passing: string;
+  here: string;
+  thought: Record<CastId, string>;
+}
+
+// The resident speaks in the bubble. The viewpoint character's thought is
+// only a choice prompt. Neither is submitted as a line spoken by the player.
+const lines: Record<Resident, Lines> = {
+  'bang-tomori': {
+    name: '灯', passing: '等一下……这个，像不像星星？', here: '这个……可以一起看吗？',
+    thought: {
+      soyo: '小灯好像发现了什么。去看看？', sakiko: '灯……她有话想对我说吗？',
+      renako: '她想给我看什么呢……过去看看？', emma: '她好像有点紧张。走近一点听吧？',
+    },
+  },
+  'bang-anon': {
+    name: '爱音', passing: '喂——这边！看我刚换的发夹！', here: '来得正好！帮我挑个颜色嘛！',
+    thought: {
+      soyo: '爱音酱都挥了半天手了。过去吧？', sakiko: '千早同学？她倒是很有精神呢。',
+      renako: '啊，真的是在招呼我！要过去吗？', emma: '她好像在等我的意见。去看看吧？',
+    },
+  },
+  'bang-taki': {
+    name: '立希', passing: '喂，等下。听听这段鼓点？', here: '我还有几分钟。要聊就现在。',
+    thought: {
+      soyo: '立希难得肯歇一会儿。陪陪她？', sakiko: '椎名同学……去听听她要说什么？',
+      renako: '眼神好凶……但她好像在等我过去。', emma: '是鼓手啊。问问她平时在哪儿练习？',
+    },
+  },
+  'bang-rana': {
+    name: '乐奈', passing: '嘘。猫。', here: '抹茶芭菲。一起去？',
+    thought: {
+      soyo: '乐奈酱，怎么又一个人跑出来了？', sakiko: '她就这么盯着我……过去问问吧？',
+      renako: '我、我吗？她一直在看我这边。', emma: '她给我让了点位置。要过去吗？',
+    },
+  },
+  'bang-mutsumi': {
+    name: '小睦', passing: '……要一起走吗？', here: '……这里很安静。',
+    thought: {
+      soyo: '欸？是小睦，要不要看看她？', sakiko: '欸？是小睦，要不要看看她？',
+      renako: '她刚刚……是不是朝我点头了？', emma: '她看起来有话想说。去听听？',
+    },
+  },
+  'bang-uika': {
+    name: '初华', passing: '你看，那边的天空好漂亮。', here: '有空吗？陪我待一小会儿吧。',
+    thought: {
+      soyo: '那是初华吧？要过去打声招呼吗？', sakiko: '初华…？要不要去一趟？',
+      renako: '咦，三角初华本人？我可以过去吗？', emma: '这声音好耳熟。去和她聊几句？',
+    },
+  },
+  'bang-umiri': {
+    name: '海铃', passing: '我刚好空出十分钟。你呢？', here: '耳机分你一边。听听低音？',
+    thought: {
+      soyo: '好难得，能跟海铃聊聊贝斯呢。', sakiko: '海铃居然有空。正好问问她的近况？',
+      renako: '看上去好酷……我能接上话吗？', emma: '那是贝斯吧？想跟她聊聊音乐。',
+    },
+  },
+  'bang-nyamu': {
+    name: '喵梦', passing: '先别走呀！这边的光超好！', here: '帮喵梦看看，哪个角度比较好？',
+    thought: {
+      soyo: '喵梦在调镜头。要去帮她一下吗？', sakiko: '若麦……这次又想拍什么？',
+      renako: '等、等一下，我也要入镜吗？', emma: '她还在找角度。过去帮她掌镜？',
+    },
+  },
+  'poppin-tae': {
+    name: '多惠', passing: '刚才那声音，像不像吉他泛音？', here: '我刚调好一把琴。想听吗？',
+    thought: {
+      soyo: '是多惠前辈。想听听她今天的音色。', sakiko: '花园前辈在试琴。听一小段再走？',
+      renako: '只听一首……应该赶得上吧？', emma: '她一说起吉他，眼睛都亮了。去听听？',
+    },
+  },
+};
+
+export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
+  const { actor } = scene;
+  const { name, passing, here, thought } = lines[id];
+  const place = slot === 'departure' ? scene.from : scene.to;
+  let voice = slot === 'road' ? passing : here;
+  if (id === 'bang-uika' && actor === 'sakiko') voice = '小祥小祥！快过来！';
+  if (id === 'bang-anon' && actor === 'soyo') voice = slot === 'road' ? '素世世！这边这边！' : '素世世，帮我挑个颜色嘛！';
+  if (id === 'bang-mutsumi' && actor === 'sakiko') voice = '祥子……我在这儿。';
+  if (id === 'bang-tomori' && slot !== 'road' && place.id === 'bookshop') voice = '这本诗集……有一句，好像歌词。';
+  if (id === 'bang-taki' && slot !== 'road' && place.id.startsWith('ring-')) voice = '刚好换班。进来坐会儿？';
+  if (id === 'bang-rana' && slot !== 'road' && place.id === 'pocket-park') voice = '看。那只猫又来了。';
+  if (id === 'bang-mutsumi' && actor === 'soyo' && slot === 'road') voice = '……素世？';
+  if (id === 'bang-tomori' && actor === 'renako' && place.id === 'bookshop' && slot !== 'road')
+    return { name, voice, question: '她把书挪过来了。一起读读看？' };
+  return { name, voice, question: thought[actor] };
+}
+
+// Allow at most one unsolicited interruption per leg. Keep the same choice
+// across redraws without changing the story's random rolls.
+export function callingSlot(scene: TravelScene): Slot | undefined {
+  const { actor, residents, day, from, to, mode } = scene;
+  if (!residents) return;
+  const slots = ['road', 'destination'] as const;
+  if (actor === 'sakiko') {
+    const uika = slots.find(slot => residents[slot] === 'bang-uika');
+    if (uika) return uika;
+  }
+  for (const slot of slots) {
+    const id = residents[slot];
+    if (!id || (slot === 'road' && id === 'bang-mutsumi')) continue;
+    let seed = day ?? 1;
+    for (const ch of [actor, from.id, to.id, mode, id, slot].join('/'))
+      seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+    if (seed % 5 === 0) return slot;
+  }
+}

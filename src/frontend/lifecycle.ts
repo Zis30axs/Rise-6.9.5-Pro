@@ -28,6 +28,8 @@ import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
+import { TRAVEL_DURATION_MS } from './travel-art/shots';
+import { travelSprite } from './travel-art/cast';
 import { planMeeting, sightingStops, SIGHTING_MS, type Sighting } from './travel-art/encounters';
 import { arrivalsAfterSave, movement, storyWithTravel, type TripViews } from './travel-art/receipts';
 import { newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
@@ -110,6 +112,8 @@ export function mountShell(
     stop?: { person: Sighting; until: number; faced?: WorldState };
     arrival: WorldState;
     hasEvent: boolean;
+    skipTravel?: boolean;
+    declinedMeeting?: boolean;
     timer?: number;
     working: boolean;
     resolve(result: boolean): void;
@@ -398,6 +402,7 @@ export function mountShell(
     if (!pending?.stop || !currentInteraction(pending) || view?.phase !== 'sighting') return false;
     if (!accept) {
       pending.stop = undefined;
+      pending.declinedMeeting = true;
       view.phase = 'progress';
       view.meeting = undefined;
       view.spotlight = undefined;
@@ -447,6 +452,7 @@ export function mountShell(
       };
       pendingInteraction = pending;
       const stops = sightingStops(journey?.scene);
+      const duration = journey?.scene && travelSprite(journey.scene.actor) ? TRAVEL_DURATION_MS : INTERACTION_DURATION_MS;
       let elapsedMs = 0, lastTick = Date.now();
       pending.timer = hostWindow.setInterval(() => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
@@ -455,18 +461,21 @@ export function mountShell(
         const delta = Math.max(0, now - lastTick);
         lastTick = now;
         if (!view || view.phase !== 'progress') return;
-        if (pending.stop && now < pending.stop.until) return;
+        if (pending.skipTravel) {
+          stops.length = 0;
+          elapsedMs = duration;
+        } else if (pending.stop && now < pending.stop.until) return;
         pending.stop = undefined;
         view.spotlight = undefined;
         elapsedMs += delta;
         const stop = stops[0];
-        if (stop && elapsedMs >= stop.at) {
+        if (stop && !pending.declinedMeeting && elapsedMs >= stop.at) {
           stops.shift();
           elapsedMs = stop.at;
           pending.stop = { person: stop.person, until: now + SIGHTING_MS };
           view.spotlight = stop.person;
         }
-        const elapsed = Math.min(1, elapsedMs / INTERACTION_DURATION_MS);
+        const elapsed = Math.min(1, elapsedMs / duration);
         view.progress = Math.round(elapsed * (pending.hasEvent ? 75 : 100));
         if (journey?.scene) view.travelProgress = elapsed * 100;
         if (pending.stop?.person.call) inspectTraveler(pending.stop.person.id);
@@ -685,6 +694,10 @@ export function mountShell(
     },
     interact,
     resolveInteraction,
+    skipTravel() {
+      if (pendingInteraction?.journey?.scene && model.interaction?.phase === 'progress')
+        pendingInteraction.skipTravel = true;
+    },
     inspectTraveler,
     answerTraveler,
     cancelInteraction,
@@ -1087,6 +1100,7 @@ export function mountShell(
       }
       else if (model.interaction?.phase === 'sighting') answerTraveler(false);
       else if (pendingInteraction) cancelInteraction();
+      else if (model.transitArrivals?.[0]?.journey.scene && !model.switchingProtagonist) model.transitArrivals.shift();
       else if (!dismissOverlay?.()) dispose();
       return;
     }

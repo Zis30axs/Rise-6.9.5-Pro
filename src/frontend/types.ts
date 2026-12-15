@@ -508,6 +508,7 @@ export interface ShellActions {
   dispatch(action: WorldAction): void;
   interact?(action: WorldAction): Promise<boolean>;
   resolveInteraction?(accept: boolean): Promise<void>;
+  skipTravel?(): void;
   inspectTraveler?(id: string): void;
   answerTraveler?(accept: boolean): boolean;
   cancelInteraction?(): void;

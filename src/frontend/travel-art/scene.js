@@ -102,14 +102,21 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefi
   return z+el(269,1,177,6,cloud)+el(73,11,69,3,cloud);
  }
  adopt('cloud',cumulus(33));adopt('plume',cumulus(28));
+ // Portrait framing reveals the upper sky and the near edge of the street.
+ defs+=grad('altitude',[tone(zenith,navy,.85),tone(zenith,navy,.45),zenith])+
+   grad('foreground',[ink,tone(ink,navy,.65),navy]);
  function skyLayer(){
   let rnd=prng(235);
   let skyDisc=night?circ(864,108,30,sun)+circ(850,98,29,tone(zenith,sky,.4)):circ(835,gold?197:126,gold?55:44,sun);
   let banks=all(10,i=>at(Math.round(-460+i*234),Math.round(73+rnd()*223),use(i%3?'cloud':'plume'),Math.round(42+rnd()*63)/100));
-  return rr(0,0,1200,640,useColor('sky'))+
+  const high=all(11,i=>use(i%2?'cloud':'plume',Math.round(rnd()*1460),-55-Math.round(rnd()*550),.45+.7*rnd()));
+  return rr(0,-1700,1200,1701,useColor('altitude'))+rr(0,0,1200,640,useColor('sky'))+
+    (night?all(128,i=>circ(Math.round(rnd()*1200),-Math.round(rnd()*710),i%7?.9:1.7,white,'opacity=".8"')):'')+
+    op(night?.13:wet?.56:.42,g(drift(-130,0,high),'class="travel-drift"'))+
+    (wet||night?'':op(.45,drift(75,0,path('M19 -55L891 -287L18 -50Z',white)+path('M15 -36L888 -284L12 -31Z',white))))+
     (night?all(92,i=>circ(Math.round(rnd()*1200),Math.round(rnd()*245),i%6?.92:1.6,white,'opacity=".82"')):'')+
     (wet?'':circ(845,gold?197:112,203,useColor('sunlight'))+skyDisc)+
-    op(night?.19:wet?.54:gold?.69:.71,drift(air?-370:-103,0,banks))+
+    op(night?.19:wet?.54:gold?.69:.71,g(drift(air?-370:-103,0,banks),'class="travel-drift"'))+
     op(.57,drift(-158,0,all(13,i=>el(Math.round(rnd()*1500),83+Math.round(rnd()*160),10+Math.round(rnd()*108),1+Math.round(rnd()*3),cloud))))+
     (!wet&&!air&&!night?drift(193,-70,at(566,130,all(5,i=>at([0,-36,43,60,-68][i],[0,-13,-9,2,-2][i],stroke('M-9 -4Q-2 -5 0 1Q2 -4 8 -3',ink,2),i%2?.7:1)),1)):'' );
  }
@@ -636,8 +643,11 @@ function passenger(seat){
  const trim=tone(seat,white,.27);
  const cushion=at(434,585,pillowBack(seat),.95,-5);
  const passenger=move(getSprite('front',548,705,565),['0 0','1 -2','0 0','-1 1','0 0'],null,6.2);
- const sill=path('M0 593Q350 557 724 596L1200 614V645H0Z',tone(seat,ink,.66))+
-   stroke('M0 593Q350 557 724 596L1200 614',trim,4);
+ const sill=path('M0 593Q350 557 724 596L1200 614V1760H0Z',tone(seat,ink,.66))+
+   stroke('M0 593Q350 557 724 596L1200 614',trim,4)+
+   stroke('M0 623Q350 587 724 626L1200 644',seat,3)+
+   rr(275,664,541,318,seat,36)+rr(287,677,517,295,tone(seat,ink,.48),29)+
+   rr(476,665,136,31,trim,13)+rr(503,675,82,8,ink,4);
  return cushion+g(passenger,'data-pose="front" data-role="passenger"')+sill;
 }
 function platform(waiting){
@@ -1133,10 +1143,12 @@ function platform(waiting){
       turn(rr(-6,1,12,63,metal,4)+stroke('M-5 55L-25 96Q-27 105 -16 105H18Q27 106 22 95L5 55Z',paper,8),[-5,5,-5],0,0,3.1)));
      if(bus)seatDetails=ln(948,0,948,640,'#eeb853',14)+ln(944,0,944,640,'#ffdf81',2)+ln(32,50,1170,50,'#deb449',7)+rr(929,287,38,66,navy,12)+rr(938,298,19,38,'#de503c',9);
    }
-   return frame+seatDetails+
+   const ceiling=rr(0,-1700,1200,1702,wall)+rr(0,-118,1200,76,near)+rr(0,-118,1200,9,navy)+
+     all(6,i=>rr(i*220+4,-103,190,46,metal,9)+rr(i*220+9,-97,180,34,white,7));
+   return ceiling+rr(0,638,1200,1500,seat)+frame+seatDetails+
     passenger(seat)+
     (air?rr(995,282,235,410,seat,61)+rr(991,258,243,131,white,48):'')+
-    op(.095,rr(0,0,1200,640,sky));
+    op(.095,rr(0,-1700,1200,3600,sky));
  }
  function streetScene(){
   const length=walk?1610:bike?cycleDistance:boat?2210:air?2940:2740;
@@ -1213,8 +1225,7 @@ function platform(waiting){
   }
   let front='';
   if(!air&&!boat){
-    front=all(walk?7:10,i=>use('shrub',-87+i*(walk?475:503),671,i%3===0?2.13:1.41))+
-     ((!walk&&!bike)?all(7,i=>rr(i*735,593,477,9,ink,2)+all(5,j=>rr(i*735+j*118,591,7,49,ink))):'');
+    if(!walk&&!bike)front=all(7,i=>rr(i*735,593,477,9,ink,2)+all(5,j=>rr(i*735+j*118,591,7,49,ink)));
     if(walk||bike)front+=use('tree',-18,673,2.24)+use('elm',Math.round(length*1.36)+1257,677,2.2);
   }
   if(boat)front=all(22,i=>el(170*i,588+(i*319)%52,52,2,white,'opacity=".65"'));
@@ -1227,7 +1238,14 @@ function platform(waiting){
       hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
     });
   }
-  const street=skyLayer()+city+bed+pan(rail+line+nodes+people.road)+
+  const ground=rr(0,639,1200,1500,useColor('foreground'))+
+    (walk||bike ? rr(0,739,1200,9,near)+rr(0,746,1200,4,metal)+
+      pan(all(22,i=>rr(i*295,690,183,6,metal,2,'opacity=".22"'))+
+        rr(0,845,6100,800,leaf4)+all(33,i=>use('shrub',-138+i*185,845,1.96+(i*31%16)/14))+
+        rr(0,936,6400,700,leaf3)+all(26,i=>use('shrub',-133+i*234,936,2.7+(i*97%14)/9)),1.36) :
+      op(.6,rr(0,640,1200,480,useColor('street'))));
+  const pavement=city+bed+pan(rail+line+nodes+people.road);
+  const street=skyLayer()+ground+(walk||bike?pavement:clip(rr(0,-1700,1200,2340,white),pavement))+
     (gold?circ(804,153,260,useColor('glare')):'')+
     (rain&&!boat?pan(op(.5,all(41,i=>el(i*115,516+i*13%88,47,1.6,metal)))):'')+
     figure+pan(front,1.36)+(air?fade(drizzle(),[1,1,0,0,1,1],[0,.19,.31,.71,.87,1]):drizzle());

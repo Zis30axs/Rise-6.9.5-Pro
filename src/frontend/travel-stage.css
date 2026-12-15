@@ -1,0 +1,161 @@
+/* Both interactive trips and saved travel replay occupy the full game surface. */
+.interaction-overlay[data-travel], .transit-arrival[data-travel] {
+  --edge: max(4vw, env(safe-area-inset-left), 20px);
+  --top: max(3.6vh, env(safe-area-inset-top), 15px);
+  --bottom: max(5.6vh, calc(env(safe-area-inset-bottom) + 10px), 20px);
+  --light: #fff9eb;
+  --star: #ffe2a5;
+  display: block; inset: 0; width: 100%; height: 100%; padding: 0;
+  overflow: hidden; background: #222132; color: var(--light);
+  backdrop-filter: none; transform: none; border: 0; border-radius: 0; pointer-events: auto;
+}
+.interaction-overlay[data-travel] .interaction-dialog {
+  width: 100%; height: 100%; padding: 0; overflow: hidden;
+  border: 0; border-radius: 0; box-shadow: none; background: transparent; color: inherit;
+}
+[data-travel] .transit-progress, .travel-stage, .travel-illustration {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; color: inherit;
+}
+.travel-stage { isolation: isolate; }
+.travel-stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg,#12142499,transparent min(28%,220px),transparent 78%,#1918295c);
+}
+[data-travel]:not([data-interaction-phase="progress"]):not(.transit-arrival) .travel-stage::after {
+  background: linear-gradient(180deg,#121424a6,transparent min(27%,220px),transparent 62%,#18162847 72%,#161526eb 91%,#121322);
+}
+.travel-route, .travel-controls {
+  position: absolute; top: var(--top); text-shadow: 0 1px 5px #20193578;
+}
+.travel-route {
+  left: var(--edge); width: fit-content; max-width: calc(100% - 2 * var(--edge) - 162px);
+  pointer-events: none; font-size: clamp(15px,1.4vw,22px);
+}
+.travel-stops { display: flex; align-items: center; gap: .65em; line-height: 1.45; }
+.travel-stops svg { flex-shrink: 0; color: var(--star); }
+.travel-stops strong { font-weight: 700; }
+.travel-stops span { opacity: .94; }
+.travel-track { height: 2px; margin: 11px 0 7px; background: #fff6; }
+.travel-track .transit-travelled { position: relative; background: var(--star); }
+.travel-track .transit-travelled::after {
+  content: ""; position: absolute; right: -3px; top: -2px; width: 7px; height: 7px;
+  background: #fff6d4; transform: rotate(45deg); box-shadow: 0 0 9px #ffd479;
+}
+.travel-method { font-size: .76em; letter-spacing: .1em; }
+[data-travel] .travel-controls {
+  z-index: 2; right: max(var(--edge), env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 12px; color: inherit; letter-spacing: 0; font-size: 14px;
+}
+[data-travel] .travel-controls button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; min-width: 44px; font-size: inherit; margin: 0;
+  border-radius: 25px; padding: 0 17px; background: #17172747; border: 1px solid #fffcf34d;
+  backdrop-filter: blur(9px); touch-action: manipulation;
+}
+[data-travel] .travel-controls [data-interaction-cancel] { font: 25px/1 sans-serif; padding: 0; }
+[data-travel] .travel-controls button:hover { background: #19172880; }
+
+/* The bubble and the tap target share the exact centre of the on-screen sprite. */
+.travel-target {
+  position: absolute; z-index: 1; transform: translateX(-50%); left: var(--actor-x); top: var(--actor-y);
+  width: calc(var(--actor-size) * .75); height: var(--actor-size);
+  min-width: 44px; min-height: 44px; border-radius: 40%; touch-action: manipulation;
+}
+.travel-target span, .travel-call {
+  position: absolute; z-index: 1; width: max-content; border-radius: 23px; padding: .64em 1.1em;
+  line-height: 1.45; font-weight: 650; background: var(--light); color: #392d35;
+  font-size: clamp(16px,1.6vw,25px); box-shadow: 0 3px 0 #efd6b8, 0 5px 22px #26123733;
+}
+.travel-target span {
+  bottom: calc(100% + 13px); left: 50%; transform: translateX(-50%); font-size: clamp(14px,1.25vw,19px);
+}
+.travel-target span b { margin-left: 4px; font-size: .82em; color: #aa6438; letter-spacing: .12em; }
+.travel-target:hover span, .travel-target:focus-visible span { background: var(--star); }
+.travel-call {
+  --half: min(42vw, 10em);
+  bottom: calc(100% - var(--actor-y) + 19px); max-width: calc(var(--half) * 2);
+  left: var(--bubble-x); transform: translateX(-50%); text-align: center; text-wrap: balance;
+}
+.travel-call::after, .travel-target span::after {
+  content: ""; position: absolute; bottom: -10px; left: 50%; width: 20px; height: 12px;
+  transform: translateX(-50%); background: inherit; clip-path: polygon(0 0,100% 0,50% 100%);
+}
+.travel-call::after { left: clamp(23px,calc(50% + var(--actor-x) - var(--bubble-x)),calc(100% - 23px)); }
+
+.travel-caption {
+  position: absolute; bottom: var(--bottom); left: var(--edge); right: var(--edge);
+  max-height: calc(95% - var(--bottom)); overflow: auto; padding: 6px;
+  display: flex; justify-content: space-between; align-items: center; gap: 20px;
+  text-shadow: 0 2px 10px #13152991;
+}
+.travel-name { display: flex; align-items: center; gap: 11px; letter-spacing: .13em; color: var(--star); font-size: clamp(14px,1.25vw,20px); }
+.travel-name::before { content: ""; width: .56em; height: .56em; transform: rotate(45deg); background: currentColor; }
+.travel-name::after { content: ""; height: 1px; width: 5em; background: linear-gradient(90deg,currentColor,transparent); }
+.uc-shell .travel-caption p {
+  margin: .2em 0; color: var(--light); font: 600 clamp(22px,2.12vw,36px)/1.45 "Songti SC","Noto Serif SC",serif;
+  letter-spacing: .022em; text-wrap: pretty;
+}
+.travel-meeting-detail { font-size: clamp(13px,1.15vw,18px); color: #efe9ef; line-height: 1.55; }
+.travel-caption .interaction-choices { flex: 0 0 auto; gap: 14px; margin: 0; }
+.travel-caption .interaction-choices button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 1.6em; min-width: 8em;
+  border-radius: 42px; font-size: clamp(15px,1.28vw,21px); font-weight: 600; white-space: nowrap;
+  transition: transform .16s ease;
+}
+.travel-caption .interaction-choices button:hover { transform: translateY(-2px); }
+.travel-caption .interaction-primary { background: var(--star); color: #3c2b26; }
+.travel-caption .interaction-primary::after {
+  content: ""; width: .42em; height: .42em; margin-left: .65em;
+  transform: rotate(45deg); border-top: 2px solid; border-right: 2px solid;
+}
+.travel-caption .interaction-secondary { border-color: #fff8; background: #fffcf00d; }
+.travel-caption .interaction-error { font-size: 14px; }
+@media (max-width: 860px) and (min-height: 520px) {
+  .travel-caption { flex-direction: column; align-items: stretch; gap: 16px; }
+  .travel-caption .interaction-choices button { min-width: 0; min-height: 49px; }
+}
+@media (max-width: 600px) {
+  .interaction-overlay[data-travel], .transit-arrival[data-travel] {
+    --edge: max(5vw, env(safe-area-inset-left), 15px);
+    --bottom: max(4vh, calc(env(safe-area-inset-bottom) + 12px));
+  }
+  .travel-route { max-width: calc(100% - 2 * var(--edge) - 118px); font-size: 15px; }
+  .travel-stops { display: grid; grid-template-columns: 16px 1fr; gap: 3px 7px; }
+  .travel-stops svg { width: 16px; height: 16px; }
+  .travel-stops svg:nth-of-type(2) { transform: rotate(90deg); }
+  .travel-stops span { font-size: 13px; }
+  .travel-stops strong { font-size: clamp(15px,4.3vw,17px); }
+  [data-travel]:not([data-interaction-phase=progress]) .travel-route { max-width: calc(100% - 2 * var(--edge) - 60px); }
+  .travel-track { margin: 9px 0 5px; }
+  .travel-method { font-size: 12px; }
+  [data-travel] .travel-controls { gap: 6px; font-size: 13px; }
+  [data-travel] .travel-controls button { padding: 0 10px; }
+  .travel-caption { padding: 5px; }
+  .travel-caption .interaction-choices { gap: 10px; }
+  .travel-caption .interaction-choices button { padding: 0 8px; font-size: 15px; }
+  .uc-shell .travel-caption p { font-size: clamp(18px,5vw,24px); }
+  .travel-call { font-size: clamp(14px,4.1vw,16px); }
+}
+@media (max-height: 660px) {
+  .travel-caption { gap: 9px; }
+  .travel-name { font-size: 13px; }
+  .travel-caption .interaction-choices button { min-height: 44px; }
+  .travel-meeting-detail { font-size: 12px; }
+}
+@media (max-height: 519px) {
+  [data-travel].interaction-overlay, [data-travel].transit-arrival { --bottom: 9px; --top: 10px; --edge: 16px; }
+  .uc-shell .travel-caption p { font-size: 16px; }
+  .travel-caption .interaction-choices button { font-size: 13px; min-width: 88px; padding: 0 10px; }
+  .travel-route { font-size: 13px; }
+  .travel-call { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .travel-caption { animation: uc-thought .25s ease-out both; }
+  .travel-target span b { animation: uc-hello-dots .98s ease-in-out infinite alternate; }
+  .travel-illustration .travel-drift { animation: uc-travel-drift 14s ease-in-out infinite alternate; }
+  .travel-target span, .travel-call { animation: uc-travel-hello .24s ease-out both; }
+}
+@keyframes uc-hello-dots { from { opacity: .4; } to { opacity: 1; } }
+@keyframes uc-travel-drift { to { transform: translateX(-90px); } }
+@keyframes uc-travel-hello { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
+@keyframes uc-thought { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

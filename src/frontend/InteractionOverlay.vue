@@ -2,12 +2,18 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from './types';
 import TransitProgress from './TransitProgress.vue';
+import { travelSprite } from './travel-art/cast';
+import { protagonistNames } from '../runtime/protagonist-world';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; inline?: boolean }>();
 const emit = defineEmits<{ met: [] }>();
 const anchor = ref<HTMLElement>();
 const dialog = ref<HTMLElement>();
 const interaction = computed(() => props.model.interaction);
+const actor = computed(() => {
+  const scene = interaction.value?.journey?.scene;
+  return !props.inline && scene && travelSprite(scene.actor) ? scene.actor : undefined;
+});
 const progress = computed(() => Math.round(Math.max(0, Math.min(100, interaction.value?.progress ?? 0))));
 let previousFocus: HTMLElement | null = null;
 let previousReplyId = '';
@@ -51,36 +57,46 @@ onBeforeUnmount(() => { previousFocus = null; });
 
 <template>
   <div ref="anchor" style="display: contents">
-  <div v-if="interaction" :data-travel="interaction.journey?.scene ? '' : undefined" :class="inline ? 'interaction-inline' : 'interaction-overlay'" :data-interaction-overlay="inline ? undefined : ''" :data-interaction-phase="interaction.phase">
+  <div v-if="interaction" :data-travel="actor" :class="inline ? 'interaction-inline' : 'interaction-overlay'" :data-interaction-overlay="inline ? undefined : ''" :data-interaction-phase="interaction.phase">
     <section ref="dialog" class="interaction-dialog" :role="inline ? 'group' : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
-      <header><small>此刻的行动</small><button type="button" aria-label="取消本次交互" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button></header>
-      <h2 id="uc-interaction-heading">{{ interaction.label }}</h2>
+      <header :class="{ 'travel-controls': actor }">
+        <small v-if="!actor">此刻的行动</small>
+        <button v-if="actor && interaction.phase === 'progress'" type="button" data-skip-travel aria-label="跳过行程动画" @click="actions.skipTravel?.()">
+          跳过 <svg aria-hidden="true" width="15" height="13" viewBox="0 0 16 14" fill="currentColor"><path d="M1 1L8 7L1 13ZM8 1L15 7L8 13Z"/></svg>
+        </button>
+        <button type="button" :aria-label="actor ? '取消本次行程' : '取消本次交互'" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button>
+      </header>
+      <h2 id="uc-interaction-heading" :class="{ 'sr-only': actor }">{{ interaction.label }}</h2>
       <TransitProgress v-if="interaction.journey" :journey="interaction.journey" :progress="progress"
         :elapsed="interaction.travelProgress ?? (interaction.phase === 'progress' ? progress : 100)" :spotlight="interaction.spotlight" :meeting="interaction.meeting"
         @inspect="actions.inspectTraveler?.($event)" />
       <div v-else class="interaction-progress" :class="{ 'is-generating': interaction.phase === 'generating' }" role="progressbar" aria-label="交互进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress" data-interaction-progress><span :style="{ width: progress + '%' }"></span></div>
+      <div v-if="!actor || interaction.phase !== 'progress'" :class="{ 'travel-caption': actor }">
       <template v-if="interaction.meeting">
-        <p class="interaction-question" role="status" data-meeting-question>{{ interaction.meeting.question }}</p>
-        <div class="travel-meeting-detail">{{ interaction.meeting.detail }}</div>
-        <p v-if="interaction.error" class="interaction-error" role="alert">{{ interaction.error }}</p>
+        <div class="travel-thought">
+          <div v-if="actor" class="travel-name">{{ protagonistNames[actor] }}</div>
+          <p class="interaction-question" role="status" data-meeting-question>{{ interaction.meeting.question }}</p>
+          <div class="travel-meeting-detail">{{ interaction.meeting.detail }}</div>
+          <p v-if="interaction.error" class="interaction-error" role="alert">{{ interaction.error }}</p>
+        </div>
         <div class="interaction-choices">
           <button type="button" class="interaction-secondary" data-interaction-reject @click="actions.answerTraveler?.(false)">继续赶路</button>
           <button v-if="!interaction.meeting.unavailable" type="button" class="interaction-primary" data-travel-accept @click="meet">
-            {{ interaction.error ? '再试一次' : interaction.meeting.call ? '去找初华' : '去看看' }}
+            {{ interaction.error ? '再试一次' : interaction.meeting.call ? '去找' + interaction.meeting.name : '去看看' }}
           </button>
         </div>
       </template>
       <template v-else-if="interaction.phase === 'choice'">
-        <p class="interaction-question">{{ interaction.detail ?? '似乎出现了不同寻常的事……' }}<br>需要继续吗？</p>
-        <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">否，正常进行</button><button type="button" class="interaction-primary" data-interaction-accept @click="actions.resolveInteraction?.(true)">是，继续看看</button></div>
+        <p class="interaction-question">{{ interaction.detail ?? (actor ? '附近好像有动静……' : '似乎出现了不同寻常的事……') }}<br v-if="!actor">{{ actor ? '要看看吗？' : '需要继续吗？' }}</p>
+        <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">{{ actor ? '就此抵达' : '否，正常进行' }}</button><button type="button" class="interaction-primary" data-interaction-accept @click="actions.resolveInteraction?.(true)">{{ actor ? '去看看' : '是，继续看看' }}</button></div>
       </template>
       <template v-else-if="interaction.phase === 'error'">
         <p class="interaction-error" role="alert">{{ interaction.error || '本次交互尚未保存，请重试。' }}</p>
         <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">正常完成原交互</button><button type="button" class="interaction-primary" data-interaction-retry @click="actions.resolveInteraction?.(true)">重试突发事件</button></div>
         <small>也可取消，本次行动不会结算。</small>
       </template>
-      <p v-else-if="interaction.spotlight" class="interaction-status" role="status">点一下{{ interaction.spotlight.name }}，和她打个招呼</p>
       <p v-else class="interaction-status" role="status">{{ interaction.phase === 'generating' ? '故事正在发生，稍候片刻……' : '正在进行……' }}</p>
+      </div>
     </section>
   </div>
   </div>

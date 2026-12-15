@@ -12,10 +12,6 @@ export type Resident = typeof residents[number];
 export type Slot = 'departure' | 'road' | 'destination';
 export type TravelResidents = Partial<Record<Slot, Resident>>;
 
-export function callsOut(actor: TravelScene['actor'] | undefined, id: Resident, slot: Slot) {
-  return actor === 'sakiko' && id === 'bang-uika' && slot !== 'departure';
-}
-
 // Honor the same precedence as worldScenePeople, including the gap between
 // setting out for an appointment and actually getting there.
 export function residentAt(state: WorldState, id: Resident) {

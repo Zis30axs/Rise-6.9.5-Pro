@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import type { GeneratedStory } from '../src/frontend/types';
+import { sceneCamera } from '../src/frontend/travel-art/camera';
+import { callingSlot, encounterLines } from '../src/frontend/travel-art/lines';
 import { planMeeting, sightingStops } from '../src/frontend/travel-art/encounters';
 import { streetArt, travelSprite } from '../src/frontend/travel-art/cast';
 import { arrivalsAfterSave, movement, storyWithTravel } from '../src/frontend/travel-art/receipts';
@@ -156,7 +158,7 @@ it('keeps the two possible routes independent when stopping for Mutsumi', () => 
   expect(faced.story).toEqual(start.story);
 });
 
-it('only Uika calls out to Sakiko, with no forced call when leaving a place', () => {
+it('reserves the special Uika greeting for Sakiko and never forces a call at departure', () => {
   const start = atStop();
   start.clock = { day: 1, hour: 17, minute: 0 };
   const visit = { ...walk, locationId: 'circle' };
@@ -170,10 +172,50 @@ it('only Uika calls out to Sakiko, with no forced call when leaving a place', ()
   expect(faced.clock).toEqual(end.clock);
   expect(faced.player.balance).toBe(end.player.balance);
   expect(faced.scene?.encounterId).toBe('bang-uika');
-  expect(sightingStops({ ...scene, actor: 'soyo' })[0].person.call).toBeUndefined();
+  expect(sightingStops({ ...scene, actor: 'soyo' })[0].person.call).not.toBe(person.call);
   expect(sightingStops({ ...scene, residents: { departure: 'bang-uika' } })[0].person.call).toBeUndefined();
   expect(sightingStops({ ...scene, residents: {} })).toEqual([]);
-  expect(streetArt({ road: 'bang-uika' }, undefined, 'sakiko').road).toMatchObject({ side: false, calling: true });
+  expect(streetArt({ road: 'bang-uika' }, undefined, 'road').road).toMatchObject({ side: false, calling: true });
+});
+
+it('gives each resident a voice, a viewpoint-specific thought and a chance to call out', () => {
+  const state = atStop();
+  const scene = illustratedJourney('soyo', state, reduceState(state, walk), walk)!.scene!;
+  const voices = new Set<string>();
+  for (const id of residents) {
+    const thoughts = new Set<string>();
+    for (const actor of ['soyo', 'sakiko', 'renako', 'emma'] as const) {
+      const { voice, question } = encounterLines({ ...scene, actor }, id, 'destination');
+      expect(voice + question).not.toMatch(/LLM|MVU|world_actions|模型|存档|bang-/);
+      thoughts.add(question);
+    }
+    expect(thoughts.size).toBeGreaterThanOrEqual(3);
+    voices.add(encounterLines(scene, id, 'destination').voice);
+    const cast = { ...scene, residents: { destination: id } };
+    const days = Array.from({ length: 100 }, (_, day) => callingSlot({ ...cast, day: day + 1 }));
+    expect(days).toContain('destination');
+    expect(days).toContain(undefined);
+  }
+  expect(voices.size).toBe(residents.length);
+  const priority = { ...scene, actor: 'sakiko' as const, residents: { road: 'bang-anon', destination: 'bang-uika' } as const };
+  expect(sightingStops(priority).filter(stop => stop.person.call).map(stop => stop.person.id)).toEqual(['bang-uika']);
+});
+
+it('keeps the traveller and a roadside speaker within the same frame on wide and tall screens', () => {
+  const state = atStop();
+  const base = illustratedJourney('soyo', state, reduceState(state, walk), walk)!.scene!;
+  for (const [width, height] of [[320,568],[390,844],[844,390],[1280,800],[1440,900]]) {
+    for (const direction of [1,-1] as const) for (const caller of ['road', undefined] as const) {
+      const scene = { ...base, direction, residents: { road: 'bang-umiri' } as const };
+      const [x,y,w,h] = sceneCamera(scene, 'moving', caller, { width, height }).split(' ').map(Number);
+      const speaker = 600 + direction * (caller ? 248 : -304);
+      expect(w / h).toBeCloseTo(width / height, 3);
+      expect(x).toBeLessThan(Math.min(510, speaker - 70));
+      expect(x + w).toBeGreaterThan(Math.max(690, speaker + 70));
+      expect(y).toBeLessThan(310);
+      expect(y + h).toBeGreaterThan(560);
+    }
+  }
 });
 
 it('distinguishes boarding the shuttle, flying and taking the train at the destination', () => {
