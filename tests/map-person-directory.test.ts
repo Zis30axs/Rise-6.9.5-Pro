@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { busyHouseholdResidents, mapPersonDirectory, mapPersonMatches, mapPersonResults } from '../src/frontend/map-person-directory';
+import { householdElsewhere, mapPersonDirectory, mapPersonMatches, mapPersonResults, selectedPublicSchedule } from '../src/frontend/map-person-directory';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { residentPresence } from '../src/runtime/npc-cast';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { getInteriorPeople, getInteriorPeopleForValidation } from '../src/runtime/scene-context';
+import { worldMapRadarPeople } from '../src/runtime/world-presence';
+import { gameDayFromISO, gameMinute } from '../src/runtime/game-calendar';
 
 const haruna = 'watanare-haruna';
 const miyoko = 'watanare-miyoko';
@@ -44,20 +46,65 @@ describe('map person directory', () => {
     expect(mapPersonResults(s, radar, rows, 'Sukhoi')[0]?.id).toBe('oc-sukhoi');
   });
 
-  it('keeps family on the household card while busy, without changing who is really in the room', () => {
+  it('uses actual school activities for the household card, and removes the link on return', () => {
+    const s = reduceState(state(), {type:'switch_protagonist',target:'renako'});
+    const away = () => householdElsewhere(s, home, worldMapRadarPeople(s), id => id);
+    s.clock = time(7,55);
+    expect(away().find(row=>row.id===haruna)?.locationId).toBeUndefined();
+    s.clock = time(10);
+    expect(away()).toEqual([expect.objectContaining({
+      id:haruna, locationId:'tsukinomori-gym', place:'月之森女子学园 · 体育馆', activity:expect.stringContaining('羽毛球'),
+    })]);
+    expect(getInteriorPeople(home, [], s.clock).map(row=>row.id)).toContain(miyoko);
+    expect(getInteriorPeople(home, [], s.clock).map(row=>row.id)).not.toContain(haruna);
+    s.clock = time(11,30);
+    expect(away()).toEqual([]);
+    s.clock = time(17);
+    expect(away()).toEqual([expect.objectContaining({id:miyoko,locationId:'convenience'})]);
+    expect(householdElsewhere(s, 'sports', [], id=>id)).toEqual([]);
+  });
+
+  it('offers a public club lead without tracking strangers at home or putting them on remote radar', () => {
     const s = state();
-    for (const townClock of [time(7, 55), time(10), time(17)]) {
-      const present = getInteriorPeople(home, [], townClock).map(p=>p.id);
-      expect(present).not.toContain(haruna);
-      expect(present).not.toContain(miyoko);
-      const busy = busyHouseholdResidents(s, home, new Set(present));
-      expect(busy.map(row=>row.id)).toEqual(expect.arrayContaining([haruna,miyoko]));
-      expect(busy.every(row => row.busy && row.where==='繁忙中')).toBe(true);
+    s.contacts = s.contacts.filter(c => c.id!==haruna && c.sourcePersonId!==haruna);
+    s.clock = time(10);
+    const radar = worldMapRadarPeople(s);
+    expect(radar.some(r=>r.person.id===haruna)).toBe(false);
+    const rows = mapPersonDirectory(s,radar,id=>id);
+    expect(mapPersonResults(s,radar,rows,'遥奈')[0]).toMatchObject({id:haruna,locationId:'tsukinomori-gym'});
+    expect(mapPersonResults(s,radar,rows,'').some(r=>r.id===haruna)).toBe(false);
+    expect(selectedPublicSchedule(s,haruna,radar,id=>id)?.activity).toContain('羽毛球');
+    const now = gameMinute(s);
+    s.protagonists!.otherSideNpc = { [haruna]:{at:now,until:now+30,locationId:home,status:'提前回家'} };
+    expect(selectedPublicSchedule(s,haruna,radar,id=>id)).toBeUndefined();
+    s.clock=time(13);
+    expect(mapPersonDirectory(s,worldMapRadarPeople(s),id=>id).find(r=>r.id===haruna)?.locationId).toBeUndefined();
+  });
+
+  it('keeps a known story character visible only until their stored presence expires', () => {
+    const s = state();
+    s.clock = time(10);
+    const id = 'npc-club-visitor';
+    const definition = {name:'林夏',identity:'社团访客',description:'在看球赛。'};
+    const presence = {x:0,z:1,locationId:'tsukinomori-gym',until:gameMinute(s)+10};
+    s.npcWorld = {npcs:[{npcId:id,definition,presence}],bags:{},items:[]};
+    const locate = () => worldMapRadarPeople(s).find(r=>r.person.id===id);
+    expect(locate()).toBeUndefined();
+    s.contacts.push({id,sourcePersonId:id,name:definition.name,tag:'同学',summary:'社团访客',
+      status:'已互加好友',affinity:0,portraitId:'deepseek',isMain:false});
+    expect(locate()).toMatchObject({locationId:presence.locationId,atCurrentPlace:false,canTalk:false});
+    s.clock.minute = 10;
+    expect(locate()).toBeUndefined();
+  });
+
+  it('does not hide a resident without a shift every morning', () => {
+    for (const [id, room] of [[miyoko,home],['watanare-seira','onigawara-laundry-home'],
+      ['watanare-hiroki','sena-family-home'],['bang-rana','residential-rana'],['majo-yuki','emma-yuki-home']]) {
+      expect(getInteriorPeople(room,[],time(10)).map(p=>p.id)).toContain(id);
+      expect(residentPresence(id,time(3))?.available).toBe(false);
     }
-    const presentAfter = getInteriorPeople(home, [], {day:3,hour:12,minute:0}).map(p=>p.id);
-    expect(presentAfter).toEqual(expect.arrayContaining([haruna,miyoko]));
-    expect(busyHouseholdResidents(s, home, new Set(presentAfter)).find(row=>row.id===haruna)).toBeUndefined();
-    expect(busyHouseholdResidents(s, 'sports', new Set())).toEqual([]);
+    expect(residentPresence('majo-sherry',time(10))?.locationId).toBe('legal-office');
+    expect(residentPresence('bang-rana',{...time(10),day:gameDayFromISO('2025-09-01')})?.locationId).toBe('hanasakigawa-court');
   });
 
   it('does not give Nyamu a generic morning shift, and leaves her afternoon outing intact', () => {
@@ -68,7 +115,7 @@ describe('map person directory', () => {
   });
 });
 
-it('renders busy residents in the real 2D map and offers no fake locate action', async () => {
+it('links the household card to the gym and offers no fake locate action for a private address', async () => {
   const {createApp,nextTick} = await import('vue');
   const {default:FlatMap} = await import('../src/frontend/flat-map/FlatMap.vue');
   const renako = reduceState(state(), {type:'switch_protagonist',target:'renako'});
@@ -81,10 +128,15 @@ it('renders busy residents in the real 2D map and offers no fake locate action',
   try {
     await nextTick();
     const roster = root.querySelector('[data-here-people]')!;
-    for (const name of ['甘织遥奈','甘织美代子']) {
-      const row = [...roster.querySelectorAll('li')].find(el=>el.textContent?.includes(name));
-      expect(row?.textContent).toContain('繁忙中');
-    }
+    expect(roster.querySelector('ul')?.textContent).toContain('甘织美代子');
+    expect(roster.querySelector('ul')?.textContent).not.toContain('甘织遥奈');
+    const gym = roster.querySelector<HTMLButtonElement>('.fm-household button')!;
+    expect(gym.textContent).toContain('甘织遥奈');
+    expect(gym.textContent).toContain('羽毛球');
+    gym.click();
+    await nextTick();
+    expect(root.querySelector('[data-here-people] li')?.textContent).toContain('甘织遥奈');
+    expect(current.interior?.roomId).toBe(home);
     [...root.querySelectorAll('button')].find(el=>el.textContent==='找人物')!.click();
     await nextTick();
     const input = root.querySelector<HTMLInputElement>('[aria-label="搜索人物姓名"]')!;
@@ -95,7 +147,7 @@ it('renders busy residents in the real 2D map and offers no fake locate action',
     await nextTick();
     const row = root.querySelector('.map-person-results li')!;
     expect(row.textContent).toContain('祐天寺若麦');
-    expect(row.textContent).toContain('繁忙中');
+    expect(row.textContent).toContain('暂无位置消息');
     expect(row.querySelector('button')).toBeNull();
   } finally {app.unmount();}
 });

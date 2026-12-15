@@ -330,7 +330,8 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   };
   const campus = campusRoutine(person,clock,savedMajor);
   if (campus) return { anchorId: null, ...campus, available: true, housing: housing?.id ?? null, district: 'campus', outfit: residentOutfit(id) };
-  const highSchool = !person.campusYear && !savedMajor ? highSchoolRoutine(id, clock) : null;
+  // A saved subject alone doesn't enroll a school student in university.
+  const highSchool = !person.campusYear ? highSchoolRoutine(id, clock) : null;
   if (highSchool) return { ...highSchool, available: true, housing: housing?.id ?? null, district: 'campus', outfit: highSchool.outfit ?? residentOutfit(id) };
   if (campusIndividuals.has(id)) return { anchorId: null, locationId: person.home,
     activity: minute < 420 || minute >= 1350 ? '在住处休息' : '处理自己的私人事务',
@@ -354,9 +355,9 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   }
   const sleeping = minute < 8 * 60 || minute >= 23 * 60;
   const streaming = id === 'majo-koko' && minute >= 20 * 60;
-  // Nyamu has her own afternoon filming slot, not a fixed morning shift.
-  const working = !person.campusYear && id !== 'bang-nyamu' && minute >= 9 * 60 && minute < 12 * 60;
-  const outdoorSlot = !sleeping && !streaming && !working
+  // Missing university enrollment is not a work shift. Real jobs, school and
+  // appointments take precedence above; an unscheduled morning is free time.
+  const outdoorSlot = !sleeping && !streaming
     ? RESIDENT_OUTDOOR_SLOTS[id]?.find(slot => minute >= slot.from && minute < slot.until) ?? null
     : null;
   const anchorId = outdoorSlot?.anchorId ?? null;
@@ -365,8 +366,8 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
     // At home the authored housing interior is a real map location; the older
     // home marker string remains authoritative only when no interior exists.
     locationId: anchorId ? anchorLocationId(anchorId) : housing?.interiorId ?? person.home,
-    activity: sleeping ? '休息' : streaming ? '直播中' : working ? '处理自己的日常事务' : outdoorSlot ? outdoorSlot.activity : '在住处休息',
-    available: !sleeping && !streaming && !working,
+    activity: sleeping ? '休息' : streaming ? '直播中' : outdoorSlot ? outdoorSlot.activity : '在住处休息',
+    available: !sleeping && !streaming,
     housing: housing?.id ?? null,
     district: housing?.district ?? null,
     outfit: residentOutfit(id),

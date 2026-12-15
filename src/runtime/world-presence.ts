@@ -1,6 +1,11 @@
 import { isPrivateHotelRoom } from './lodging';
 import { campusWorkshops } from './campus-originals';
-import { gameCalendar } from './game-calendar';
+import { gameCalendar, gameMinute } from './game-calendar';
+import { highSchoolAt } from './high-schools';
+import { universityRoomIndex } from './university-campus';
+import { EDOGAWA } from './edogawa';
+import { CIRCLE_CAFE_ROOM_ID } from './circle-venue';
+import { MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
 import { characterForPerson } from '../frontend/character-appearance';
 import { sceneLandmarks } from '../frontend/scene-layout';
@@ -325,6 +330,24 @@ export interface WorldMapRadarPerson {
   kind: 'person' | 'passerby';
   canTalk: boolean;
   distance: number;
+  activity?: string;
+}
+
+// A name search may point to an advertised class, club or staffed counter.
+// It must never turn a private itinerary into a remote radar marker.
+const publicWorkplaces = new Set([EDOGAWA, CIRCLE_CAFE_ROOM_ID, 'ring-desk', 'clinic', 'legal-office']);
+export function publicResidentSchedule(state: WorldState, id: string) {
+  if (PROTAGONIST_PERSON_ID_LIST.includes(id) || state.scene?.encounterId === id ||
+      isNpcUnderCourtRestriction(state, id, state.clock.day, state.clock.hour) ||
+      residentSocialAgendaPresence(state, id) || activeOtherSideNpcLocation(state, id)) return;
+  const slot = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
+  if (!slot?.available) return;
+  const { locationId, activity } = slot;
+  const university = universityRoomIndex.get(locationId);
+  const onCampus = slot.district === 'campus' && (highSchoolAt(locationId) || (university && university.building.id !== 'uni-dorm'));
+  if (!onCampus && !publicWorkplaces.has(locationId) &&
+      !(id === MARGO_CAFE_OWNER_ID && locationId === MARGO_CAFE_ROOM_ID)) return;
+  return { locationId, activity };
 }
 
 /** Map radar: full active-location roster plus known contacts & protagonists elsewhere.
@@ -418,6 +441,7 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
       let locationId: string | null = null;
       let pt: { x: number; z: number } | null = null;
       let description = contact?.summary ?? resident.publicProfile;
+      let activity: string | undefined;
       if (agenda?.phase === 'present') {
         if (!contact && !acceptedInviteTargets.has(resident.id)) continue;
         locationId = agenda.locationId;
@@ -433,6 +457,7 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
         } else if (scheduled?.available) {
           locationId = scheduled.locationId;
           pt = resolveAnchorPoint(scheduled.anchorId, scheduled.locationId);
+          if (scheduled.district === 'campus') activity = scheduled.activity;
         }
       }
       if (!locationId || !pt) continue;
@@ -447,7 +472,26 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
           portraitId: contact?.portraitId ?? characterForPerson(resident.id),
           contactId: contact?.id ?? null, isMain: contact?.isMain ?? true,
         },
-        locationId, placeId, atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0,
+        locationId, placeId, atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0, activity,
+      });
+      continue;
+    }
+
+    const story = state.npcWorld?.npcs.find(npc => npc.npcId === targetId);
+    if (story && contact) {
+      const spot = story.presence;
+      if (!spot || spot.until <= gameMinute(state) || spot.locationId === currentLocationId || isPrivateHotelRoom(spot.locationId)) continue;
+      const room = getCampusInterior(spot.locationId);
+      const point = room?.entrance ?? spot;
+      result.push({
+        person: {
+          id: targetId, name: contact.name, candidateName: story.definition.name,
+          identity: story.definition.identity, tags: ['剧情人物'], description: story.definition.description,
+          x: point.x, z: point.z, locationId: spot.locationId, color: 0x8a7f99,
+          portraitId: contact.portraitId, contactId: contact.id, isMain: contact.isMain,
+        },
+        locationId: spot.locationId, placeId: room?.parentLocationId ?? spot.locationId,
+        atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0,
       });
       continue;
     }

@@ -18,7 +18,7 @@ import TokyoAnnotations from './TokyoAnnotations.vue';
 import { tokyoAtlas, tokyoDrawingPath } from './tokyo-atlas';
 import { tokyoArt } from './tokyo-art';
 import MapPersonSearch from '../MapPersonSearch.vue';
-import { busyHouseholdResidents } from '../map-person-directory';
+import { campusRoomLabel, householdElsewhere, selectedPublicSchedule } from '../map-person-directory';
 import MapCharacterAvatar from '../MapCharacterAvatar.vue';
 import { worldMapRadarPeople } from '../../runtime/world-presence';
 import { scenePersonLabel } from '../../runtime/scene-context';
@@ -311,18 +311,30 @@ function fitRoute() {
   bounded((left + right) / 2, (top + bottom) / 2);
 }
 
-/** Always listed under the place name: named people first, then passers-by, the ones within talking range first. */
+const radar = computed(() => worldMapRadarPeople(props.model.state));
+const searchedPerson = ref('');
+const scheduleLead = computed(() => {
+  if (!searchedPerson.value) return;
+  const lead = selectedPublicSchedule(props.model.state, searchedPerson.value, radar.value, personLocationLabel);
+  if (lead?.locationId && positionOf(lead.locationId)?.pin.id === chosen.value?.id) return lead;
+});
+const household = computed(() => chosen.value && residentialDoor(chosen.value.id)
+  ? householdElsewhere(props.model.state, chosen.value.id, radar.value, personLocationLabel) : []);
+
+/** Group classrooms at the same pin without claiming they are in the same room. */
 const nearby = computed(() => {
   const place = chosen.value;
   if (!place) return [];
-  const present = worldMapRadarPeople(props.model.state)
-    .filter(row => row.locationId === place.id || (row.atCurrentPlace && place.id === here.value))
+  return radar.value
+    .filter(row => row.locationId === place.id ||
+      (campusRoomLabel(row.locationId) && positionOf(row.locationId)?.pin.id === place.id) ||
+      (row.atCurrentPlace && place.id === here.value && !residentialDoor(place.id)))
     .map(row => ({ id: row.person.id, name: scenePersonLabel(row.person), personId: row.person.id,
       portraitId: row.person.portraitId, protagonistId: row.person.protagonistId,
-      kind: row.kind, far: row.atCurrentPlace && !row.canTalk, busy: false,
+      kind: row.kind, far: row.atCurrentPlace && !row.canTalk,
+      room: campusRoomLabel(row.locationId)?.split(' · ').at(-1),
       where: !row.atCurrentPlace ? '在这里' : row.canTalk ? '近处' : '远处' }))
     .sort((a, b) => Number(a.kind === 'passerby') - Number(b.kind === 'passerby') || Number(a.far) - Number(b.far));
-  return [...present, ...busyHouseholdResidents(props.model.state, place.id, new Set(present.map(row => row.id)))];
 });
 
 const siblings = computed(() => {
@@ -348,6 +360,7 @@ function setRegion(r: Region) {
   region.value = r; regionOpen.value = false; catOpen.value = false; mobilityPanel.value = false; previewTram.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
 }
 function focus(pin: Pin) {
+  searchedPerson.value = '';
   // Locate/home/person results always arrive in game coordinates; resolve the drawing by ID.
   const target = sheet.value.pins.find(p=>p.id===pin.id) ?? pin;
   selected.value = target.id; previewTram.value = false;
@@ -367,12 +380,13 @@ function closePersonSearch() {
   directory.value = null;
   personSearchButton.value?.focus({ preventScroll: true });
 }
-function locatePlace(locationId: string) {
+function locatePlace(locationId: string, personId = '') {
   const position = positionOf(locationId);
   if (!position || !choices.value.includes(position.region)) return;
   if (directory.value === 'people') closePersonSearch();
   setRegion(position.region);
   focus(position.pin);
+  searchedPerson.value = personId;
 }
 function locateHome() {
   catOpen.value = false;
@@ -798,14 +812,26 @@ const visibleChips = computed(() => {
           <section v-if="quote" class="fm-here-people" data-here-people aria-label="此处人物">
             <h4>此处人物<span v-if="nearby.length"> · {{ nearby.length }}</span></h4>
             <ul v-if="nearby.length">
-              <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far, 'is-busy': p.busy }" :title="p.name + ' · ' + p.where">
+              <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far }" :title="p.name + ' · ' + (p.room || p.where)">
                 <MapCharacterAvatar :name="p.name" :person-id="p.personId" :portrait-id="p.portraitId" :protagonist-id="p.protagonistId" />
                 <span>{{ p.name }}</span>
-                <small v-if="p.busy">繁忙中</small>
+                <small v-if="p.room">{{ p.room }}</small>
                 <span v-else class="fm-sr-only"> · {{ p.where }}</span>
               </li>
             </ul>
-            <p v-else>{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
+            <p v-else-if="!scheduleLead">{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
+            <p v-if="scheduleLead">{{ scheduleLead.name }} · {{ scheduleLead.place }}<br>{{ scheduleLead.activity }}</p>
+            <div v-if="household.length" class="fm-household">
+              <h4>其他住户</h4>
+              <div v-for="p in household" :key="p.id" class="fm-household-row">
+                <MapCharacterAvatar :name="p.name" :person-id="p.id" :portrait-id="p.portraitId" />
+                <button v-if="p.locationId" type="button" @click="locatePlace(p.locationId, p.id)">
+                  <strong>{{ p.name }}</strong> · {{ p.place }} ↗
+                  <small v-if="p.activity">{{ p.activity }}</small>
+                </button>
+                <span v-else>{{ p.name }} · {{ p.status }}</span>
+              </div>
+            </div>
           </section>
 
           <div class="fm-extra">

@@ -9,6 +9,7 @@ import { getLocationStatus } from '../src/runtime/location-services';
 import { nearbyTokyoBusStop } from '../src/runtime/transit';
 import { positionOf, solveRoutePath } from '../src/frontend/flat-map/maps';
 import { residentPresence } from '../src/runtime/npc-cast';
+import { getInteriorPeople } from '../src/runtime/scene-context';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 
 type State = ReturnType<typeof createInitialState>;
@@ -20,6 +21,33 @@ function at(hour=13, minute=0, date='2025-09-08') {
 const walk = (s:State, locationId:string) => { try { return reduceState(s,{type:'novel_travel',locationId,mode:'walk'}); } catch(e) { throw new Error(s.locationId+'→'+locationId+': '+e); } };
 const interact = (s:State, interactionId:string) => applyStoryActions(s,[{type:'interact',interactionId}]);
 describe('三所高中：地图、楼层、结算、学籍',()=>{
+  it('开学前校舍开放只安排暑期活动，九月恢复课堂',()=>{
+    const gym = 'tsukinomori-gym', home = 'amaori-family-home', haruna = 'watanare-haruna';
+    const time = (date:string, hour:number, minute=0) => ({day:gameDayFromISO(date), hour, minute});
+    for (const date of ['2025-08-28', '2025-08-29', '2026-08-31']) {
+      const morning = time(date,10);
+      for (const school of highSchools) {
+        expect(getInteriorPeople(school.id+'-court',[],morning)).toEqual([]);
+      }
+      expect(schoolIsOpen(gym,morning)).toBe(true);
+      expect(getInteriorPeople(gym,[],morning)).toContainEqual(expect.objectContaining({
+        id:haruna, description:expect.stringContaining('暑期羽毛球训练'),
+      }));
+      expect(residentPresence(haruna,time(date,8,59))).toMatchObject({locationId:home,available:true});
+      expect(residentPresence(haruna,time(date,9))?.locationId).toBe(gym);
+      expect(residentPresence(haruna,morning,'music')?.locationId).toBe(gym);
+      expect(residentPresence(haruna,time(date,11,29))?.locationId).toBe(gym);
+      expect(residentPresence(haruna,time(date,11,30))?.locationId).toBe(home);
+    }
+    for (const date of ['2025-08-30','2025-08-31','2025-09-15','2026-08-11']) {
+      expect(residentPresence(haruna,time(date,10))).toMatchObject({locationId:home,available:true});
+    }
+    expect(residentPresence('bang-rana',time('2025-08-28',14))?.locationId).toBe('hanasakigawa-music');
+    expect(residentPresence('hs-haneoka-natsumi',time('2025-08-29',9))?.locationId).toBe('haneoka-field');
+    expect(residentPresence(haruna,time('2025-09-01',10))?.locationId).toBe('tsukinomori-court');
+    expect(residentPresence(haruna,time('2025-09-01',16))?.locationId).toBe(gym);
+    expect(residentPresence(haruna,time('2028-08-28',10))?.locationId).toBe(home);
+  });
   it('到三校门口，进每栋楼，上楼进指定房间，再返回门外，可存读档',()=>{
     for(const school of highSchools){
       const gate=walk(at(),school.anchor);

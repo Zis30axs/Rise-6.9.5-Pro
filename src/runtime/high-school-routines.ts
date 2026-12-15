@@ -1,4 +1,4 @@
-import { gameDayFromISO, gameWeekday } from './game-calendar';
+import { gameCalendar, gameDayFromISO } from './game-calendar';
 import { highSchoolWorkday, schoolIsOpen } from './high-schools';
 
 type SchoolId = 'tsukinomori' | 'hanasakigawa' | 'haneoka';
@@ -34,6 +34,32 @@ const classDay = (arrival: string, morning: string, lunch: string, afternoon: st
   [515, 735, 'court', morning],
   [735, 780, 'court', lunch],
   [780, 920, 'court', afternoon],
+];
+
+// An open building does not imply a teaching day. Use the same civil calendar
+// for the opening week and subsequent summers, independently of university terms.
+function summerBreak({ month, date }: ReturnType<typeof gameCalendar>) {
+  return (month === 7 && date >= 21) || month === 8;
+}
+
+const summerStops: Readonly<Partial<Record<string, readonly Stop[]>>> = {
+  'watanare-haruna': [
+    [540, 690, 'gym', '在月之森体育馆参加暑期羽毛球训练，和部员轮换双打', [1, 2, 4, 5]],
+  ],
+  'hs-tsukinomori-ayaka': [[540, 630, 'garden', '趁早上还凉快，给庭院里的幼苗浇水', [2, 4]]],
+  'hs-tsukinomori-shiori': [[840, 1020, 'club', '和吹奏乐部的同伴排练暑期曲目', [1, 3, 5]]],
+  'hs-tsukinomori-mizuki': [[585, 720, 'library', '替新学期的读书会选书', [2, 4]]],
+  'bang-rana': [[810, 900, 'music', '趁音乐教室空着，背着吉他来弹一会儿', [2, 4]]],
+  'hs-hanasakigawa-makoto': [[810, 960, 'club', '给轻音部暑期合奏的新曲试音', [2, 4]]],
+  'hs-hanasakigawa-riko': [[555, 660, 'gym', '在体育馆清点暑期外借的球筐和跳绳', [1, 3, 5]]],
+  'hs-hanasakigawa-yuki': [[780, 945, 'music', '整理合奏谱，陪来练习的学生试几个和弦', [2, 4]]],
+  'hs-haneoka-ayano': [[900, 1035, 'observatory', '核对夏夜的星图，调试天文望远镜', [2, 4]]],
+  'hs-haneoka-natsumi': [[510, 630, 'field', '在操场参加跑步社的暑期晨练', [1, 3, 5]]],
+  'hs-haneoka-ritsuko': [[900, 1020, 'observatory', '帮天文部检查观测器材', [2, 4]]],
+};
+const summerClinic: readonly Stop[] = [
+  [510, 720, 'clinic', '给晨练的社团准备冰袋和补水用品'],
+  [780, 1020, 'clinic', '在保健室值班，照看暑期返校活动的学生'],
 ];
 
 /** Timetables are fallback whereabouts; the existing encounter and story overrides remain authoritative. */
@@ -142,15 +168,19 @@ export function highSchoolRoutine(id: string, clock: Clock) {
   const resident = roster[id];
   if (!resident || !schoolResidentIdentity(id, day) || !highSchoolWorkday(day)) return null;
   const minute = clock.hour * 60 + clock.minute;
-  const weekday = gameWeekday(day);
-  for (const [from, until, stop, activity, weekdays] of resident.stops) {
+  const date = gameCalendar(day);
+  const weekday = date.weekday;
+  const summer = summerBreak(date);
+  const stops = !summer ? resident.stops : summerStops[id] ?? (resident.role === '保健室老师' ? summerClinic : []);
+  for (const [from, until, stop, activity, weekdays] of stops) {
     if (minute < from || minute >= until || (weekdays && !weekdays.includes(weekday))) continue;
     const locationId = stop === 'arrival' ? schoolYard[resident.school]
       : resident.school === 'haneoka' && stop === 'music' ? 'haneoka-music-room'
         : `${resident.school}-${stop}`;
     if (!schoolIsOpen(locationId, clock)) continue;
     return {
-      locationId, activity, outfit: resident.student ? schoolUniform[resident.school] : null,
+      locationId, activity, outfit: summer && (stop === 'gym' || stop === 'field') && resident.student
+        ? '夏季运动服和运动鞋' : resident.student && !summer ? schoolUniform[resident.school] : null,
       anchorId: stop === 'arrival' ? locationId : null,
     };
   }
@@ -160,6 +190,8 @@ export function highSchoolRoutine(id: string, clock: Clock) {
 /** Original gate faces use stable IDs for existing contacts and saved encounters. */
 export function tsukinomoriGateStudentsPresent(clock: Clock) {
   const minute = clock.hour * 60 + clock.minute;
-  return highSchoolWorkday(clock.day ?? 1) && schoolIsOpen(schoolYard.tsukinomori, clock)
-    && ((minute >= 450 && minute < 515) || (minute >= 965 && minute < 1070));
+  if (!schoolIsOpen(schoolYard.tsukinomori, clock)) return false;
+  if (summerBreak(gameCalendar(clock.day ?? 1))) return (minute >= 510 && minute < 540)
+    || (minute >= 690 && minute < 720) || (minute >= 1020 && minute < 1060);
+  return (minute >= 450 && minute < 515) || (minute >= 965 && minute < 1070);
 }
