@@ -49,6 +49,7 @@
 @import './civil-credential.css';
 /* The shell mounts in a ShadowRoot; component styles must ship in this inline sheet. */
 @import './decisions-panel.css';
+@import './talent-tree-native.css';
 @import './society-panel.css';
 @import './strategy-status-hero.css';
 @import './notebook-scrapbook.css';

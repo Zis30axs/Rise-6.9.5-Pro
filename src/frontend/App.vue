@@ -424,11 +424,11 @@ const encounterPerson = computed(() => {
 });
 // Click-selected dialogue is authoritative in the novel reader.
 const portraitSpeaker = computed(() => heldPortrait.value?.speaker ?? segmentSpeaker.value);
-// Keep standing portraits visible on the desktop left stage when browsing book-column panels; mute only for phone pose or full map.
-const portraitStageActive = computed(() => !novelHistory.value && activeWindow.value !== 'phone' && activeWindow.value !== 'map'
+// Keep the portrait cached behind a full-screen talent tree, but pause the hidden renderer.
+const portraitStageActive = computed(() => !talentsOpen.value && !novelHistory.value && activeWindow.value !== 'phone' && activeWindow.value !== 'map'
   && !(activeWindow.value === 'settings' && (extrasBusy.value || live2dPackBusy.value || sandboxPackBusy.value)));
 const portraitActive = computed(() => portraitStageActive.value
-  || (!novelHistory.value && activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
+  || (!talentsOpen.value && !novelHistory.value && activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
 const novelNpcContext = computed(() => ({
   contacts: props.model.state.contacts,
   scenePeople: [...new Map([...portraitPeople.value, ...scenePeople.value].map(person => [person.id, person])).values()],
@@ -1761,7 +1761,8 @@ onBeforeUnmount(() => {
       <WeekSkipDialog :preview="weekPreview" :loading="weekLoading" :error="weekError"
         @close="closeWeek" @retry="openWeek" @apply="applyWeek" />
     </div>
-    <div :inert="sceneBlocked || weekOpen" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
+    <!-- Omit false inert attributes on hosts without the reflected HTMLElement.inert property. -->
+    <div :inert="sceneBlocked || weekOpen || undefined" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
       <NovelBackdrop v-if="!parcelOpening && !atKiosk" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
       <FortuneKioskScene v-if="atKiosk && !parcelOpening" :hour="model.state.clock.hour" :open="fortuneKioskOpen(model.state.clock)"
         :blocked="!!activeWindow || menuOpen || model.busy || !!model.switchingProtagonist" @object="openFortuneObject" />
@@ -1923,7 +1924,7 @@ onBeforeUnmount(() => {
 
       <!-- Right Book Column (Desktop) / Draggable 3-Snap Drawer (Mobile) -->
       <section v-show="activeWindow !== 'map'"
-        :inert="readerBlocked" :aria-hidden="readerBlocked || undefined" class="reading-layer" data-reading-layer aria-label="小说正文"
+        :inert="readerBlocked || undefined" :aria-hidden="readerBlocked || undefined" class="reading-layer" data-reading-layer aria-label="小说正文"
         :class="{ 'reading-expanded': readingMode === 'expanded' }"
         :style="drawerDragHeight !== null ? { height: `${drawerDragHeight}px` } : undefined">
         <button type="button" class="reading-resize-grip" aria-label="上下拖动调整正文高度" title="拖动或点击切换抽屉高度"
@@ -2093,7 +2094,7 @@ onBeforeUnmount(() => {
       </section>
 
 
-    <div :inert="sceneBlocked || weekOpen" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
+    <div :inert="sceneBlocked || weekOpen || undefined" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
       <!-- Active Panel Host (Map / Phone / Route / Me / Workbenches) -->
       <section v-if="activeWindow" :key="activeWindow" class="floating-window"
         :class="{

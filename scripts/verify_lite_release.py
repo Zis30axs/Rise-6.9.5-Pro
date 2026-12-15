@@ -7,6 +7,7 @@ Content-addressed names remain the runtime installer's cache keys.
 from __future__ import annotations
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile
@@ -16,6 +17,21 @@ from build_lite_release import PNG_LIMIT
 from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, MAX_EXTRAS_BYTES
 from build_sandbox_pack import PACK_PATH, SOURCES as SANDBOX_SOURCES
 from verify_downtown_art import extract_v2
+
+
+def verify_talent_overlay(script: str) -> None:
+    # Tavern Helper receives only the card script. An extracted Vue CSS file
+    # cannot style its parent ShadowRoot, even when the DOM tests find buttons.
+    required = {
+        '[data-talent-native]': ('position:absolute', 'z-index:12000', 'pointer-events:auto'),
+        '.tn-body': ('overflow:auto',),
+        '.tn-star': ('position:absolute',),
+    }
+    for selector, declarations in required.items():
+        rule = re.search(re.escape(selector) + r'\s*\{([^{}]*)\}', script)
+        actual = set(''.join(rule.group(1).split()).split(';')) if rule else set()
+        if not actual.issuperset(declarations):
+            raise ValueError('Lite PNG 缺少天赋树内嵌样式：' + selector)
 
 
 def verify() -> dict:
@@ -33,6 +49,7 @@ def verify() -> dict:
     scripts = [x for x in data['extensions']['tavern_helper']['scripts'] if x.get('id') == IMMERSIVE_SCRIPT_ID]
     if len(scripts) != 1 or scripts[0]['content'] != lite.read_text('utf-8'):
         raise ValueError('Lite script differs from the built Lite IIFE')
+    verify_talent_overlay(scripts[0]['content'])
     if data['extensions']['unread_city']['immersive']['bundle'] != 'lite-offline-zip-v1':
         raise ValueError('Lite card has incorrect metadata')
     if not any('丰川祥子' in x.get('name','') for x in data['character_book']['entries']):
