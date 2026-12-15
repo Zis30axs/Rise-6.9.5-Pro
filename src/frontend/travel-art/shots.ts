@@ -21,6 +21,7 @@ const aboard: Shot[] = [
 ];
 
 export function travelShots(mode: TravelScene['mode']) {
-  if (mode === 'walk' || mode === 'bike') return { shots: street, duration: 18.6 };
+  if (mode === 'bike') return { shots: street, duration: 7.35 };
+  if (mode === 'walk') return { shots: street, duration: 18.6 };
   return { shots: aboard, duration: mode === 'plane' ? 2.55 : 5.5 };
 }

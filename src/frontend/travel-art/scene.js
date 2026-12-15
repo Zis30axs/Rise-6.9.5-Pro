@@ -1,3 +1,4 @@
+import { cycleDistance, drawBicycle } from './bicycle.js';
 // The same drawing coordinates and walking cycles as the approved four-person sheet.
 // No document, preset routes, playback controls or network dependencies live here.
 
@@ -44,7 +45,7 @@ export function renderScenery({from:A,to:B,mode,mood,direction},skin,prefix,dura
  const move=(contents,vals,times,d=D)=>g(transform('translate',vals,times,d)+contents,`transform="translate(${vals[0]})"`);
  const turn=(contents,angles,x=0,y=0,d=D,times)=>g(transform('rotate',angles.map(a=>a+' '+x+' '+y),times,d)+contents,`transform="rotate(${angles[0]} ${x} ${y})"`);
  const fade=(contents,v,t,d=D)=>g(animate('opacity',v,t,d)+contents,'opacity="'+v[0]+'"');
- const drift=(x,y,c,d=D)=>walk&&d===D&&y===0?move(c,(reverse?[x,x,0,0]:[0,0,x,x]).map(k=>k+' 0'),[0,walkBegin,walkEnd,1]):move(c,['0 0',x+' '+y],null,d);
+ const drift=(x,y,c,d=D)=>(walk||bike)&&d===D&&y===0?move(c,(reverse?[x,x,0,0]:[0,0,x,x]).map(k=>k+' 0'),[0,walkBegin,walkEnd,1]):move(c,['0 0',x+' '+y],null,d);
  let defs='',num=0;
  function clip(shape,contents){let id='crop'+num++;defs+='<'+'clipPath id="'+id+'">'+shape+'</clipPath>';return g(contents,'clip-path="url(#'+id+')"')}
  function pattern(id,w,h,contents){defs+=`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${contents}</pattern>`;}
@@ -215,7 +216,7 @@ export function renderScenery({from:A,to:B,mode,mood,direction},skin,prefix,dura
    return z;
  }
 // All coordinates are in the traveller's space, with the shoe soles at y=0.
-const reverse = walk && direction < 0;
+const reverse = (walk || bike) && direction < 0;
 const walkBegin=.10, walkEnd=.875, stride=D/20;
 const getSprite=(kind,x=0,y=0,h=242)=>at(x,y,use('traveler-'+kind),h/242);
 // Gan Zhi Renako. All components are in the native coordinates of the turnaround.
@@ -646,15 +647,6 @@ function platform(){
  const stage=gate+floor+at(464,607,el(0,0,79,12,useColor('shadow'))+atRest(217)+expressArrival());
  return fade(stage,[1,1,0,0,1,1],[0,.097,.138,.843,.882,1]);
 }
-function cycling(){
- // This view shows the rider next to a parked bike at both ends, with the bicycle in motion in between.
- const h=192;
- const parked=at(574,561,el(27,0,157,10,useColor('shadow'))+at(76,-86,bikeParked(),1.03)+atRest(h)+expressArrival());
- const ride=at(590,559,el(13,0,146,10,useColor('shadow'))+
-    move(getSprite('side',-8,-17,h),['0 0','0 -2','0 0'],null,stride/2)+at(0,-88,bikeParked(1),1.06));
- const staticPart=fade(parked,[1,1,0,0,1,1],[0,.10,.126,.847,.875,1]);
- return staticPart+fade(ride,[0,0,1,1,0,0],[0,.10,.126,.847,.875,1]);
-}
  function pillowBack(seat){
    const rim=tone(seat,mid,.24);
    const f=path('M-26 4V-425Q-32 -485 12 -502Q47 -519 117 -497Q139 -484 148 -438L182 -29Q177 17 122 37L7 31Z',seat,'stroke="'+ink+'" stroke-width="4"')+
@@ -670,19 +662,6 @@ function cycling(){
  function wheel(r,motor=false){
   return circ(0,0,r,'#152136')+circ(0,0,r-(motor?7:3),motor?'#9dabaf':'#d9e5e3')+(!motor?circ(0,0,r-5,'#688098'):circ(0,0,r-10,'#54617b'))+
    turn(all(motor?6:10,j=>at(0,0,ln(0,motor?4:0,0,r-(motor?8:4),motor?'#d8e0e7':'#c2d3da',motor?3:1.2),1,j*(motor?60:36))),[0,360],0,0,motor?1.03333:1.55)+circ(0,0,4,navy)
- }
- function stationaryWheel(){
-    return circ(0,0,38,'#152136')+circ(0,0,35,'#d9e5e3')+circ(0,0,33,'#688098')+
-      all(10,i=>at(0,0,ln(0,0,0,34,'#c2d3da',1.2),1,i*36))+circ(0,0,4,navy);
- }
- function bikeParked(spin=0){
-   const tire=()=>spin?turn(stationaryWheel(),[0,360],0,0,D/11):stationaryWheel();
-   const w=at(-43,45,tire())+at(83,45,tire());
-   return w+
-    stroke('M-43 45L-6 -4L9 52L-43 45 M9 52L65 4L-6 -4M83 45L58 -31L67 -37','#1b3854',6)+
-    stroke('M-43 45L-6 -4L9 52L-43 45 M9 52L65 4L-6 -4 M83 45L58 -31L67 -37','#e8a252',3.5)+
-    rr(-20,-5,32,7,navy,3)+circ(9,52,15,metal)+
-    ln(9,37,9,67,ink,4)+rr(3,66,17,3,ink,1)+rr(-2,37,17,3,ink,1)+rr(17,-19,29,11,'#3a4753',1)
  }
  function buildingPane(x,y,w,h,glow=false){
    return rr(x,y,w,h,glow?useColor('shoplight'):useColor('frontage'))+
@@ -1159,9 +1138,9 @@ function cycling(){
     op(.095,rr(0,0,1200,640,sky));
  }
  function streetScene(){
-  const length=walk?1610:bike?2460:boat?2210:air?2940:2740;
-  const key=walk?[0,walkBegin,walkEnd,1]:[0,.104,.205,.796,.899,1];
-  const pct=walk?[0,0,1,1]:[0,.018,.109,.892,.981,1];
+  const length=walk?1610:bike?cycleDistance:boat?2210:air?2940:2740;
+  const key=walk||bike?[0,walkBegin,walkEnd,1]:[0,.104,.205,.796,.899,1];
+  const pct=walk||bike?[0,0,1,1]:[0,.018,.109,.892,.981,1];
   const pan=(z,s=1)=>move(z,pct.map(t=>Math.round(-s*length*(reverse?1-t:t))+' 0'),key);
   const start=A.id==='soyo-house'?398:walk||bike?478:510, end=walk||bike?746:695;
   const baseline=walk||bike?496:boat?416:air?405:train?425:431;
@@ -1219,7 +1198,10 @@ function cycling(){
     stroke(`M${i*673+55} 193q291 117 673 0L${(i+1)*673+55} 196`,ink,2)):'';
   let figure;
   if(walk||bike){
-   figure=walk?streetTraveler():cycling();
+   figure=walk?streetTraveler():drawBicycle({
+     rig:skin.rig, reverse, duration:D, start:walkBegin, end:walkEnd,
+     g,at,flip,op,el,circ,rr,path,stroke,ln,move,turn,animate,fade,clip,use,atRest,expressArrival,night,
+   });
   }else if(air){
     const plane=turn(jet(),[0,0,-12,-11,-2,2,-3,0,0],0,0,D,[0,.14,.21,.27,.44,.635,.747,.835,1]);
     figure=fade(el(557,525,215,13,useColor('shadow')),[.95,.94,0,0,.89,.97],[0,.175,.25,.723,.837,1])+

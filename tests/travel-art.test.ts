@@ -83,3 +83,24 @@ it('escapes labels inside the SVG', () => {
   expect(art).toContain('&lt;script&gt;');
   expect(art).not.toContain('<script>');
 });
+
+it.each(['soyo', 'sakiko', 'renako', 'emma'] as const)('separates the two pedalling legs and grips for %s in both directions', actor => {
+  const before = atStop();
+  const base = illustratedJourney(actor, before, reduceState(before, walk), walk)!.scene!;
+  for (const direction of [-1, 1] as const) {
+    const svg = renderScenery({ ...base, direction, mode: 'bike' }, travelSprite(actor)!, 'bike', travelShots('bike').duration);
+    const view = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    view.innerHTML = svg;
+    const rig = view.querySelector('[data-rig="' + actor + '-bike"]')!;
+    expect(rig.getAttribute('data-facing')).toBe(direction < 0 ? 'left' : 'right');
+    const rider = rig.querySelector('[data-cycle-part="rider"]')!;
+    for (const side of ['far', 'near']) {
+      expect(rider.querySelector('[data-cycle-part="' + side + '-grip"]')).toBeTruthy();
+      const leg = rider.querySelector('[data-cycle-part="' + side + '-leg"]')!;
+      expect(leg.querySelectorAll('animateTransform[type="translate"]').length).toBeGreaterThanOrEqual(3);
+      expect(leg.querySelectorAll('animateTransform[type="rotate"]').length).toBeGreaterThanOrEqual(4);
+    }
+    expect(rider.innerHTML).not.toContain('#bike-traveler-side"');
+    expect(svg).not.toMatch(/NaN|Infinity/);
+  }
+});
