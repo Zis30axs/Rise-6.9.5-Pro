@@ -4,7 +4,7 @@ import sakikoSide from '../../../assets/travel-pico/sakiko-side.webp?inline';
 import soyoFront from '../../../assets/travel-pico/soyo-front.webp?inline';
 import soyoSide from '../../../assets/travel-pico/soyo-side.webp?inline';
 import type { CastId } from './route';
-import type { TravelResidents } from './residents';
+import { callsOut, type Slot, type TravelResidents } from './residents';
 import { pictures } from './wardrobe';
 
 type Pose = { data: string; w: number; h: number };
@@ -32,9 +32,9 @@ export function travelSprite(id: CastId): TravelSprite | undefined {
 const residentImages = import.meta.glob<string>('../../../assets/travel-pico/residents/*.webp', {
   eager: true, query: '?inline', import: 'default',
 });
-export type StreetArt = Partial<Record<keyof TravelResidents, { id: string; src: string; side: boolean }>>;
+export type StreetArt = Partial<Record<keyof TravelResidents, { id: string; src: string; side: boolean; calling?: boolean }>>;
 
-export function streetArt(residents: TravelResidents = {}): StreetArt {
+export function streetArt(residents: TravelResidents = {}, facing?: Slot, actor?: CastId): StreetArt {
   const art: StreetArt = {};
   const image = (id: string, pose: string) => {
     const src = residentImages['../../../assets/travel-pico/residents/' + id + '-' + pose + '.webp'];
@@ -44,9 +44,10 @@ export function streetArt(residents: TravelResidents = {}): StreetArt {
     const id = residents[slot];
     if (!id) continue;
     const local = pictures.value[id];
-    const side = slot === 'road' && (local?.side || image(id, 'side'));
+    const calling = callsOut(actor, id, slot);
+    const side = !calling && facing !== slot && slot === 'road' && (local?.side || image(id, 'side'));
     const src = side || local?.front || image(id, 'front');
-    if (src) art[slot] = { id, src, side: !!side };
+    if (src) art[slot] = { id, src, side: !!side, calling };
   }
   return art;
 }

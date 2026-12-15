@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import type { GeneratedStory } from '../src/frontend/types';
-import { travelSprite } from '../src/frontend/travel-art/cast';
+import { planMeeting, sightingStops } from '../src/frontend/travel-art/encounters';
+import { streetArt, travelSprite } from '../src/frontend/travel-art/cast';
 import { arrivalsAfterSave, movement, storyWithTravel } from '../src/frontend/travel-art/receipts';
 import { illustratedJourney } from '../src/frontend/travel-art/route';
-import { travelResidents } from '../src/frontend/travel-art/residents';
+import { residents, travelResidents } from '../src/frontend/travel-art/residents';
 import { renderScenery } from '../src/frontend/travel-art/scene.js';
 import { travelShots } from '../src/frontend/travel-art/shots';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
@@ -118,6 +119,61 @@ it('can draw local poses independently of the street atlas and restores pedestri
   const ordinary = renderScenery(scene, sprite, 'town', 18.6, 'blob:atlas', {});
   expect(ordinary).toContain('data-passerby=');
   expect(ordinary).not.toContain('data-resident=');
+});
+
+it('ships a different profile and front pose for each of the nine residents', () => {
+  const pictures = new Set<string>();
+  for (const id of residents) {
+    const art = streetArt({ road: id, destination: id });
+    expect(art.road).toMatchObject({ id, side: true });
+    expect(art.destination).toMatchObject({ id, side: false });
+    pictures.add(art.road!.src);
+    pictures.add(art.destination!.src);
+  }
+  expect(pictures.size).toBe(18);
+});
+
+it('keeps the two possible routes independent when stopping for Mutsumi', () => {
+  const start = atStop();
+  start.locationId = 'gate';
+  start.clock = { day: 1, hour: 17, minute: 0 };
+  const end = reduceState(start, walk);
+  const scene = illustratedJourney('soyo', start, end, walk)!.scene!;
+  scene.residents = { road: 'bang-mutsumi' };
+  const [{ person }] = sightingStops(scene);
+  const { meeting, faced } = planMeeting(start, end, scene, person);
+  expect(meeting.question).toBe('欸？是小睦，要不要看看她？');
+  expect(meeting.detail).toContain('神田川');
+  expect(meeting.detail + meeting.question).not.toMatch(/LLM|MVU|world_actions|模型|存档|bang-/);
+  expect(faced.scene?.encounterId).toBe('bang-mutsumi');
+  const direct = reduceState(start, { ...walk, locationId: 'city-park' });
+  expect(faced.clock).toEqual(direct.clock);
+  expect(faced.player.energy).toBe(direct.player.energy);
+  expect(faced.locationId).toBe('city-park');
+  expect(start.locationId).toBe('gate');
+  expect(end.locationId).toBe('commercial');
+  expect(end.scene?.encounterId).toBeFalsy();
+  expect(faced.story).toEqual(start.story);
+});
+
+it('only Uika calls out to Sakiko, with no forced call when leaving a place', () => {
+  const start = atStop();
+  start.clock = { day: 1, hour: 17, minute: 0 };
+  const visit = { ...walk, locationId: 'circle' };
+  const end = reduceState(start, visit);
+  const scene = illustratedJourney('sakiko', start, end, visit)!.scene!;
+  scene.residents = { destination: 'bang-uika' };
+  const [{ person }] = sightingStops(scene);
+  expect(person.call).toBe('小祥小祥！快过来！');
+  const { meeting, faced } = planMeeting(start, end, scene, person);
+  expect(meeting.question).toBe('初华…？要不要去一趟？');
+  expect(faced.clock).toEqual(end.clock);
+  expect(faced.player.balance).toBe(end.player.balance);
+  expect(faced.scene?.encounterId).toBe('bang-uika');
+  expect(sightingStops({ ...scene, actor: 'soyo' })[0].person.call).toBeUndefined();
+  expect(sightingStops({ ...scene, residents: { departure: 'bang-uika' } })[0].person.call).toBeUndefined();
+  expect(sightingStops({ ...scene, residents: {} })).toEqual([]);
+  expect(streetArt({ road: 'bang-uika' }, undefined, 'sakiko').road).toMatchObject({ side: false, calling: true });
 });
 
 it('distinguishes boarding the shuttle, flying and taking the train at the destination', () => {

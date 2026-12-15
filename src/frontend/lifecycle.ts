@@ -28,6 +28,7 @@ import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
+import { planMeeting, sightingStops, SIGHTING_MS, type Sighting } from './travel-art/encounters';
 import { arrivalsAfterSave, movement, storyWithTravel, type TripViews } from './travel-art/receipts';
 import { newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
@@ -106,6 +107,9 @@ export function mountShell(
     cafeOffer?: MargoCafeOffer;
     journey?: TransitJourney;
     displayedRideIds: string[];
+    stop?: { person: Sighting; until: number; faced?: WorldState };
+    arrival: WorldState;
+    hasEvent: boolean;
     timer?: number;
     working: boolean;
     resolve(result: boolean): void;
@@ -317,7 +321,8 @@ export function mountShell(
     clearInteractionTimer(pending);
     pendingInteraction = undefined;
     model.interaction = null; model.busy = false; model.notice = '';
-    pending.resolve(true);
+    // Interrupted trips must not advance arrival-only tasks such as an invitation.
+    pending.resolve(!pending.stop?.faced || pending.stop.person.slot === 'destination');
     worldPhone.notify();
   }
   async function resolveInteraction(accept: boolean) {
@@ -360,16 +365,67 @@ export function mountShell(
       publishInteraction(pending, next, pending.eventTrips);
     } catch (error) { interactionFailure(pending, error); }
   }
+  function inspectTraveler(id: string) {
+    const pending = pendingInteraction;
+    const stop = pending?.stop;
+    const scene = pending?.journey?.scene;
+    const view = model.interaction;
+    if (!pending || !stop || !scene || !currentInteraction(pending) || view?.phase !== 'progress' ||
+        stop.person.id !== id || scene.residents?.[stop.person.slot] !== id) return;
+    try {
+      const { meeting, faced } = planMeeting(pending.original, pending.arrival, scene, stop.person);
+      stop.faced = faced;
+      view.meeting = meeting;
+    } catch (error) {
+      // An unreachable detour should never interrupt the player with an invitation.
+      if (stop.person.call) {
+        pending.stop = undefined;
+        view.spotlight = undefined;
+        return;
+      }
+      view.meeting = { ...stop.person, unavailable: true, question: '没能赶上' + stop.person.name + '。', detail: message(error) };
+    }
+    // An actual encounter replaces the unrelated tentative random event
+    // and its check. Merely passing someone changes nothing.
+    pending.prepared = pending.arrival;
+    pending.hasEvent = false;
+    pending.cafeOffer = undefined;
+    view.phase = 'sighting';
+  }
+  function answerTraveler(accept: boolean): boolean {
+    const pending = pendingInteraction;
+    const view = model.interaction;
+    if (!pending?.stop || !currentInteraction(pending) || view?.phase !== 'sighting') return false;
+    if (!accept) {
+      pending.stop = undefined;
+      view.phase = 'progress';
+      view.meeting = undefined;
+      view.spotlight = undefined;
+      view.error = undefined;
+      model.notice = '';
+      return false;
+    }
+    if (!pending.stop.faced) return false;
+    try {
+      publishInteraction(pending, mergeInteractionReceipts(pending.stop.faced, pending.original, snapshot()));
+      return true;
+    } catch (error) {
+      // Retain the validated candidate for a retry, or let the player carry on.
+      view.error = message(error);
+      return false;
+    }
+  }
   async function interact(action: WorldAction): Promise<boolean> {
     if (dead || model.busy || model.switchingProtagonist || bridge.session() !== session) return false;
     if (!isGameplayInteraction(action)) return false;
-    let original: WorldState; let prepared: WorldState;
+    let original: WorldState, prepared: WorldState, arrival: WorldState;
     let hasEvent = false;
     let cafeOffer: MargoCafeOffer | undefined;
     try {
       original = snapshot();
       // All duration and study rolls happen once, before any visible progress.
-      prepared = reduceState(original, action);
+      arrival = reduceState(original, action);
+      prepared = arrival;
       if (!hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
         hasEvent = Math.random() < INTERACTION_EVENT_PROBABILITY;
         prepared = recordInteractionEventCheck(prepared, action, hasEvent);
@@ -385,20 +441,39 @@ export function mountShell(
     model.busy = true; model.notice = '';
     model.interaction = { phase: 'progress', label, progress: 0, journey };
     return new Promise<boolean>(resolve => {
-      const pending: PendingInteraction = { request: ++epoch, action: { ...action }, label, original, prepared, cafeOffer, journey, displayedRideIds: covered, working: true, resolve };
+      const pending: PendingInteraction = {
+        request: ++epoch, action: { ...action }, label, original, prepared, arrival, hasEvent,
+        cafeOffer, journey, displayedRideIds: covered, working: true, resolve,
+      };
       pendingInteraction = pending;
-      const startedAt = Date.now();
+      const stops = sightingStops(journey?.scene);
+      let elapsedMs = 0, lastTick = Date.now();
       pending.timer = hostWindow.setInterval(() => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
-        const elapsed = Math.min(1, (Date.now() - startedAt) / INTERACTION_DURATION_MS);
-        if (model.interaction) {
-          model.interaction.progress = Math.round(elapsed * (hasEvent ? 75 : 100));
-          if (journey?.scene) model.interaction.travelProgress = elapsed * 100;
+        const view = model.interaction;
+        const now = Date.now();
+        const delta = Math.max(0, now - lastTick);
+        lastTick = now;
+        if (!view || view.phase !== 'progress') return;
+        if (pending.stop && now < pending.stop.until) return;
+        pending.stop = undefined;
+        view.spotlight = undefined;
+        elapsedMs += delta;
+        const stop = stops[0];
+        if (stop && elapsedMs >= stop.at) {
+          stops.shift();
+          elapsedMs = stop.at;
+          pending.stop = { person: stop.person, until: now + SIGHTING_MS };
+          view.spotlight = stop.person;
         }
+        const elapsed = Math.min(1, elapsedMs / INTERACTION_DURATION_MS);
+        view.progress = Math.round(elapsed * (pending.hasEvent ? 75 : 100));
+        if (journey?.scene) view.travelProgress = elapsed * 100;
+        if (pending.stop?.person.call) inspectTraveler(pending.stop.person.id);
         if (elapsed < 1) return;
         clearInteractionTimer(pending);
         pending.working = false;
-        if (hasEvent) model.interaction = { phase: 'choice', label, journey, progress: 75, detail: cafeOffer?.preview };
+        if (pending.hasEvent) model.interaction = { phase: 'choice', label, journey, progress: 75, detail: pending.cafeOffer?.preview };
         else void resolveInteraction(false);
       }, 40);
     });
@@ -610,6 +685,8 @@ export function mountShell(
     },
     interact,
     resolveInteraction,
+    inspectTraveler,
+    answerTraveler,
     cancelInteraction,
     dispatch(action) {
       if (dead || bridge.session() !== session || model.switchingProtagonist) return;
@@ -1008,6 +1085,7 @@ export function mountShell(
         const back = new CustomEvent('handset-back', {cancelable:true});
         if (phoneAnchor?.dispatchEvent(back)) actions.closePhone();
       }
+      else if (model.interaction?.phase === 'sighting') answerTraveler(false);
       else if (pendingInteraction) cancelInteraction();
       else if (!dismissOverlay?.()) dispose();
       return;

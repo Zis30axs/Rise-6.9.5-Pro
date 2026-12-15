@@ -9,12 +9,16 @@ import type { TravelScene } from './route';
 
 export const residents = [...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, TAE] as const;
 export type Resident = typeof residents[number];
-type Slot = 'departure' | 'road' | 'destination';
+export type Slot = 'departure' | 'road' | 'destination';
 export type TravelResidents = Partial<Record<Slot, Resident>>;
+
+export function callsOut(actor: TravelScene['actor'] | undefined, id: Resident, slot: Slot) {
+  return actor === 'sakiko' && id === 'bang-uika' && slot !== 'departure';
+}
 
 // Honor the same precedence as worldScenePeople, including the gap between
 // setting out for an appointment and actually getting there.
-function presence(state: WorldState, id: Resident) {
+export function residentAt(state: WorldState, id: Resident) {
   const { day, hour } = state.clock;
   if (isNpcUnderCourtRestriction(state, id, day, hour)) return;
   const agenda = residentSocialAgendaPresence(state, id);
@@ -43,7 +47,7 @@ export function travelResidents(
   const draw = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const starts: Resident[] = [], ends: Resident[] = [], passing: Resident[] = [];
   for (const id of residents) {
-    const begin = presence(before, id), end = presence(after, id);
+    const begin = residentAt(before, id), end = residentAt(after, id);
     // Favor the arrival shot if a resident could appear at both ends.
     if (matches(to, end?.place)) ends.push(id);
     else if (matches(from, begin?.place)) starts.push(id);

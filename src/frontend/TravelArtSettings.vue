@@ -2,12 +2,16 @@
 import { computed, ref } from 'vue';
 import { residentById } from '../runtime/npc-cast';
 import { pictures, readSheets, setPictures, SheetError } from './travel-art/wardrobe';
+import { streetArt } from './travel-art/cast';
 import { residents } from './travel-art/residents';
 
 const input = ref<HTMLInputElement>();
 const busy = ref(false);
 const notice = ref('');
-const installed = computed(() => residents.filter(id => pictures.value[id]));
+const installed = computed(() => residents.flatMap(id => {
+  const pose = streetArt({ destination: id }).destination;
+  return pose ? [pose] : [];
+}));
 async function selectFile() {
   const picker = input.value!;
   const file = picker.files?.[0];
@@ -31,14 +35,14 @@ function clearPictures() {
 <template>
   <section class="uc-narrative-settings" aria-label="沿途偶遇">
     <div class="uc-narrative-heading"><h2>沿途偶遇</h2><small>{{ installed.length }} / {{ residents.length }} 人</small></div>
-    <p class="uc-narrative-note">熟悉的身影会出现在街边或目的地。选择包含人物双视图的 ZIP，图片只保存在本机。</p>
+    <p class="uc-narrative-note">出门时，点一下头顶有气泡的人，就能和她打招呼。用双视图 ZIP 更换的图片只保存在本机。</p>
     <div v-if="installed.length" class="uc-travel-portraits">
-      <img v-for="id in installed" :key="id" :src="pictures[id]?.front" :alt="residentById(id)?.name" :title="residentById(id)?.name">
+      <img v-for="{ id, src } in installed" :key="id" :src="src" :alt="residentById(id)?.name" :title="residentById(id)?.name">
     </div>
     <input ref="input" type="file" accept=".zip,application/zip" style="display:none" @change="selectFile">
     <div class="uc-narrative-buttons">
-      <button type="button" :disabled="busy" @click="input?.click()">导入双视图</button>
-      <button v-if="installed.length" type="button" :disabled="busy" @click="clearPictures">恢复默认</button>
+      <button type="button" :disabled="busy" @click="input?.click()">{{ installed.length ? '更换双视图' : '导入双视图' }}</button>
+      <button v-if="Object.keys(pictures).length" type="button" :disabled="busy" @click="clearPictures">恢复默认</button>
     </div>
     <p v-if="notice" class="uc-narrative-notice" role="status">{{ notice }}</p>
   </section>

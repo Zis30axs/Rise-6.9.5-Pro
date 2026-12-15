@@ -164,13 +164,43 @@
 .transit-progress[data-vehicle="bus"][data-time="dusk"] { --rail: #805d59; }
 
 /* The art is only the view. The same progress element and stop labels serve all trips. */
+.travel-stage { position: relative; isolation: isolate; }
+.travel-target {
+  position: absolute; transform: translateX(-50%); width: 13%; min-width: 44px;
+  min-height: 44px; border-radius: 40%; touch-action: manipulation;
+}
+.travel-target span, .travel-call {
+  position: absolute; background: #fff9e8; color: #304737; border-radius: 16px;
+  box-shadow: 0 2px 9px #14251447; white-space: nowrap;
+}
+.travel-target span {
+  bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%);
+  font-size: 13px; letter-spacing: 1px; line-height: 18px; padding: 0 7px 1px 8px;
+}
+.travel-target:hover span, .travel-target:focus-visible span { background: #ffe096; }
+.travel-target span::after, .travel-call::after {
+  content: ''; position: absolute; bottom: -4px; left: calc(50% - 4px);
+  width: 8px; height: 8px; transform: rotate(45deg); background: inherit;
+}
+.travel-call {
+  top: 17%; right: 6%; padding: 7px 12px; color: #453728; font-weight: 650;
+  font-size: clamp(13px, 3.7vw, 16px); line-height: 1.3;
+}
+.travel-call::after { left: 61%; }
+@media (prefers-reduced-motion: no-preference) {
+  .travel-call, .travel-target span { animation: uc-travel-hello .2s ease-out both; }
+}
+@keyframes uc-travel-hello { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+.travel-call.from-left { right: auto; left: 6%; }
+.travel-call.from-left::after { left: 24%; }
+.travel-meeting-detail { font-size: 12px; line-height: 1.6; color: #c8cdbd; }
 .travel-illustration {
   width: 100%; display: block; aspect-ratio: 1.82; overflow: hidden;
   border-radius: 10px 10px 0 0; background: #acccdd;
 }
 .travel-line { height: 4px; overflow: hidden; border-radius: 2px; background: #f8efd92c; }
 .travel-line .transit-travelled { background: #efc67d; }
-.travel-illustration + .travel-line { border-radius: 0 0 4px 4px; }
+.travel-stage + .travel-line { border-radius: 0 0 4px 4px; }
 .interaction-overlay[data-travel] { padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
 .interaction-overlay[data-travel] .interaction-dialog { width: min(476px, 100%); min-width: 0; }
 .uc-shell .interaction-overlay[data-travel] .interaction-dialog h2 { margin: 6px 0 12px; font-size: clamp(17px, 4.7vw, 22px); }

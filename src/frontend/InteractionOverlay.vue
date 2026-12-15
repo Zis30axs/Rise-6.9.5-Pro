@@ -4,6 +4,7 @@ import type { ShellActions, ShellModel } from './types';
 import TransitProgress from './TransitProgress.vue';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; inline?: boolean }>();
+const emit = defineEmits<{ met: [] }>();
 const anchor = ref<HTMLElement>();
 const dialog = ref<HTMLElement>();
 const interaction = computed(() => props.model.interaction);
@@ -23,11 +24,21 @@ watch(() => interaction.value?.phase, async (phase, previous) => {
     if (latestReplyId === previousReplyId && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     previousFocus = null; previousReplyId = ''; return;
   }
-  if (phase === 'choice' || phase === 'error') dialog.value?.querySelector<HTMLElement>('[data-interaction-reject]')?.focus({ preventScroll: true });
+  if (phase === 'choice' || phase === 'error' || phase === 'sighting') dialog.value?.querySelector<HTMLElement>('[data-interaction-reject]')?.focus({ preventScroll: true });
   else dialog.value?.focus({ preventScroll: true });
 }, { immediate: true });
+function meet() {
+  if (!props.actions.answerTraveler?.(true)) return;
+  previousFocus = null;
+  emit('met');
+}
 function keydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); props.actions.cancelInteraction?.(); return; }
+  if (event.key === 'Escape') {
+    event.preventDefault(); event.stopPropagation();
+    if (interaction.value?.meeting) props.actions.answerTraveler?.(false);
+    else props.actions.cancelInteraction?.();
+    return;
+  }
   if (props.inline || event.key !== 'Tab' || !dialog.value) return;
   const controls = Array.from(dialog.value.querySelectorAll<HTMLElement>('button:not(:disabled)'));
   const first = controls[0], last = controls.at(-1);
@@ -44,9 +55,22 @@ onBeforeUnmount(() => { previousFocus = null; });
     <section ref="dialog" class="interaction-dialog" :role="inline ? 'group' : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
       <header><small>此刻的行动</small><button type="button" aria-label="取消本次交互" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button></header>
       <h2 id="uc-interaction-heading">{{ interaction.label }}</h2>
-      <TransitProgress v-if="interaction.journey" :journey="interaction.journey" :progress="progress" :elapsed="interaction.phase === 'progress' ? interaction.travelProgress ?? progress : 100" />
+      <TransitProgress v-if="interaction.journey" :journey="interaction.journey" :progress="progress"
+        :elapsed="interaction.travelProgress ?? (interaction.phase === 'progress' ? progress : 100)" :spotlight="interaction.spotlight" :meeting="interaction.meeting"
+        @inspect="actions.inspectTraveler?.($event)" />
       <div v-else class="interaction-progress" :class="{ 'is-generating': interaction.phase === 'generating' }" role="progressbar" aria-label="交互进度" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress" data-interaction-progress><span :style="{ width: progress + '%' }"></span></div>
-      <template v-if="interaction.phase === 'choice'">
+      <template v-if="interaction.meeting">
+        <p class="interaction-question" role="status" data-meeting-question>{{ interaction.meeting.question }}</p>
+        <div class="travel-meeting-detail">{{ interaction.meeting.detail }}</div>
+        <p v-if="interaction.error" class="interaction-error" role="alert">{{ interaction.error }}</p>
+        <div class="interaction-choices">
+          <button type="button" class="interaction-secondary" data-interaction-reject @click="actions.answerTraveler?.(false)">继续赶路</button>
+          <button v-if="!interaction.meeting.unavailable" type="button" class="interaction-primary" data-travel-accept @click="meet">
+            {{ interaction.error ? '再试一次' : interaction.meeting.call ? '去找初华' : '去看看' }}
+          </button>
+        </div>
+      </template>
+      <template v-else-if="interaction.phase === 'choice'">
         <p class="interaction-question">{{ interaction.detail ?? '似乎出现了不同寻常的事……' }}<br>需要继续吗？</p>
         <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">否，正常进行</button><button type="button" class="interaction-primary" data-interaction-accept @click="actions.resolveInteraction?.(true)">是，继续看看</button></div>
       </template>
@@ -55,6 +79,7 @@ onBeforeUnmount(() => { previousFocus = null; });
         <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">正常完成原交互</button><button type="button" class="interaction-primary" data-interaction-retry @click="actions.resolveInteraction?.(true)">重试突发事件</button></div>
         <small>也可取消，本次行动不会结算。</small>
       </template>
+      <p v-else-if="interaction.spotlight" class="interaction-status" role="status">点一下{{ interaction.spotlight.name }}，和她打个招呼</p>
       <p v-else class="interaction-status" role="status">{{ interaction.phase === 'generating' ? '故事正在发生，稍候片刻……' : '正在进行……' }}</p>
     </section>
   </div>

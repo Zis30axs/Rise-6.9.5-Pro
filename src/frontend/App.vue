@@ -1544,6 +1544,7 @@ function dismissOverlay() {
   if (mysteryDialog.value) { mysteryDialog.value = null; return true; }
   if (pendingCourtSwitch.value) { pendingCourtSwitch.value=null; return true; }
   if (switchingLease.value) { void switchOverlay.value?.skip(); return true; }
+  if (props.model.interaction?.meeting) { props.actions.answerTraveler?.(false); return true; }
   if (props.model.interaction) { props.actions.cancelInteraction?.(); return true; }
   if (studyPickerOpen.value) { closeStudyPicker(); return true; }
   if (livehouseMode.value) { livehouseMode.value = null; return true; }
@@ -1884,7 +1885,7 @@ onBeforeUnmount(() => {
         </section>
 
         <SoyoBassPractice v-if="soyoScene" :entry="soyoScene" @confirm="finishBassPractice" @close="closeBassPractice">
-          <InteractionOverlay inline :model="model" :actions="actions" />
+          <InteractionOverlay inline :model="model" :actions="actions" @met="focusComposer" />
         </SoyoBassPractice>
         <NovelDialogue ref="novelDialogue" v-show="!soyoScene && !novelHistory" :protagonist="nameOf(currentProtagonist)" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
@@ -2190,7 +2191,7 @@ onBeforeUnmount(() => {
         <footer><span>{{ editingSummaryDraft.length }} / {{ TURN_SUMMARY_LIMIT }} 字</span><button type="button" @click="cancelSummaryEdit">取消</button><button type="button" class="story-editor-save" data-summary-save :disabled="model.busy || editingSummaryDraft.trim() === editingSummaryOriginal" @click="saveSummaryEdit">保存总结</button></footer>
       </section>
     </div>
-    <InteractionOverlay v-if="soyoScene?.phase !== 'playing'" :model="model" :actions="actions" />
+    <InteractionOverlay v-if="soyoScene?.phase !== 'playing'" :model="model" :actions="actions" @met="focusComposer" />
     <TransitArrival v-if="model.transitArrivals?.length && !model.interaction && !switchingLease"
       :key="model.transitArrivals[0].id" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />

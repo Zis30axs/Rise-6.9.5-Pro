@@ -425,7 +425,9 @@ export type StoryGenerationOptions = {
 };
 
 export interface InteractionPresentation {
-  phase: 'progress' | 'choice' | 'generating' | 'error';
+  phase: 'progress' | 'sighting' | 'choice' | 'generating' | 'error';
+  spotlight?: import('./travel-art/encounters').Sighting;
+  meeting?: import('./travel-art/encounters').Meeting;
   journey?: TransitJourney;
   /** Visual clock is complete even if an optional event is waiting at 75%. */
   travelProgress?: number;
@@ -506,6 +508,8 @@ export interface ShellActions {
   dispatch(action: WorldAction): void;
   interact?(action: WorldAction): Promise<boolean>;
   resolveInteraction?(accept: boolean): Promise<void>;
+  inspectTraveler?(id: string): void;
+  answerTraveler?(accept: boolean): boolean;
   cancelInteraction?(): void;
   /** Narrative-only recaps may not submit additional world effects. */
   send(text: string, mode?: 'story' | 'law_narration'): Promise<void>;

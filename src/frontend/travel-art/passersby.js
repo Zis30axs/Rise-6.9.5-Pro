@@ -87,7 +87,7 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     if (!person) return neighbor(role, x, y, height, lookLeft, sheltered);
     const sprite = '<image x="-83" y="-166" width="166" height="166" preserveAspectRatio="xMidYMax meet" xlink:href="'+esc(person.src)+'"/>';
     const body = (wet && !sheltered ? umbrella() : '') + (person.side && !lookLeft ? flip(sprite) : sprite);
-    return g(at(x,y,ground(50,7)+body,(height+16)/166),
+    return g(at(x,y,ground(50,7)+body,(person.calling ? 216 : height+16)/166),
       'data-resident="'+esc(person.id)+'" data-spot="'+slot+'" data-view="'+(person.side?'side':'front')+'"');
   }
 
@@ -148,10 +148,14 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     const endX = reverse ? 279 : length+925;
     let road = (open(from) ? standing('departure',departure,startX,512,164,reverse) : '')+
       (open(to) ? standing('destination',destination,endX,514,167,!reverse) : '');
-    if (!night || residents.road)
-      road += standing('road',midRole,center-side*(bike?238:304),508,153,reverse);
-    if (wet) road += neighbor(pick(),center+side*302,519,174,!reverse);
-    else if (hasAtlas) road += walker(choice%2===0,center+side*(bike?343:284),533,-side,187,mid);
+    if (residents.road?.calling) {
+      road += standing('road',midRole,center+side*(bike?315:248),549,200,!reverse);
+    } else {
+      if (!night || residents.road)
+        road += standing('road',midRole,center-side*(bike?260:304),508,153,reverse);
+      if (wet) road += neighbor(pick(),center+side*302,519,174,!reverse);
+      else if (hasAtlas) road += walker(choice%2===0,center+side*(bike?343:284),533,-side,187,mid);
+    }
     return { road, platform:'' };
   }
 
