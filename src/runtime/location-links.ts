@@ -3,7 +3,8 @@ import { universityBuildings, universityRoomIndex, universityPlazas } from './un
 import { canVisitHomeRoom, homeRoom, homeFloorNeighbors, isHiddenHomeRoom } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import { novelScenePlaces, getCampusInterior } from './campus-interiors';
-import { isAtResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
+import { buildingPassages, hereResidentialDoor, residentialDoor, residentialDoorLabel } from './residential-doors';
+import { hostedHomeVisit } from './world-presence';
 import { novelDestinations } from './model';
 import { hanedaWalkLeg, internationalConnections } from './california';
 import { beijingConnections } from './beijing';
@@ -38,7 +39,7 @@ const outdoorLinks: readonly (readonly [string, string])[] = [
 ];
 
 /** Only offer destinations supported by the existing travel engine; rooms expose their door first. */
-export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene' | 'protagonists' | 'lodging' | 'clock'>>): AdjacentLocation[] {
+export function getAdjacentLocations(state: WorldState | Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'scene' | 'protagonists' | 'lodging' | 'clock'>>): AdjacentLocation[] {
   const room = getCampusInterior(state.interior?.roomId ?? state.locationId);
   const origin = room?.parentLocationId ?? state.locationId;
   const result: AdjacentLocation[] = [];
@@ -46,12 +47,14 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     const destination = novelDestinations.find(item => item.id === id);
     if (!destination || id === state.locationId || result.some(item => item.id === id)) return;
     const door = residentialDoor(id);
-    if (door && isAtResidentialDoor({ ...state, scene: state.scene ?? null },door)) return;
+    // Location-only queries are a catalogue. In a live save the current
+    // threshold has its own button and other homes require actual map travel.
+    if (door && !room && state.scene !== undefined) return;
     result.push({ id, label: door ? residentialDoorLabel(door) : destination.name, kind: door ? 'nearby' : kind });
   };
   if (room) {
     const floorRoom = homeRoom(room.id);
-    const linkedFront = ({ 'clinic-room': 'clinic', 'onigawara-laundry-home': 'onigawara-laundry' } as Record<string, string>)[floorRoom?.plan.address ?? ''];
+    const linkedFront = buildingPassages.find(([, back]) => back === floorRoom?.plan.address)?.[0];
     if (linkedFront && (room.id === floorRoom?.plan.address || floorRoom?.room.key === 'entry')) add(linkedFront, 'exit');
     if (floorRoom) {
       const hotel = hotelForRoom(room.id);
@@ -61,8 +64,9 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
         if (hotel) add(hotel.locationId, 'exit');
         else result.push({ id: room.parentLocationId, label: '门外', kind: 'exit' });
       }
+      const visit = 'schema_version' in state ? hostedHomeVisit(state) : undefined;
       for (const id of homeFloorNeighbors(room.id)) {
-        if (!canVisitHomeRoom(id, state.protagonists?.accounts.active ?? 'soyo', stay?.hotelId)) continue;
+        if (!canVisitHomeRoom(id, state.protagonists?.accounts.active ?? 'soyo', stay?.hotelId, visit)) continue;
         result.push({ id, label: homeRoom(id)!.room.name, kind: 'enter' });
       }
       return result;
@@ -71,10 +75,16 @@ export function getAdjacentLocations(state: Pick<WorldState, 'locationId' | 'int
     if (room.id === 'tsukinomori-gate') add('tsukinomori-campus','nearby');
     if (hanedaWalkLeg(room.id, 'haneda-airport')) add('haneda-airport', 'nearby');
     // These doors connect two rooms in a single building.
-    for (const [front, back] of [['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio']]) {
+    for (const [front, back] of buildingPassages) {
       if (room.id === front) add(back, 'enter');
       if (room.id === back) add(front, 'exit');
     }
+    return result;
+  }
+  const threshold = state.scene && hereResidentialDoor({ ...state, scene: state.scene });
+  if (threshold) {
+    const front = buildingPassages.find(([, back]) => back === threshold.id)?.[0];
+    if (front) add(front, 'enter');
     return result;
   }
   novelScenePlaces.filter(item => item.parentLocationId === origin && !isHiddenHomeRoom(item.id) &&

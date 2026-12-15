@@ -4,7 +4,6 @@ import WorldMap from './MapView.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
 import StrategyStatusHero from './StrategyStatusHero.vue';
 import SocietyPanel from './SocietyPanel.vue';
-import FocusTreePanel from './FocusTreePanel.vue';
 import DecisionsPanel from './DecisionsPanel.vue';
 import AcademicProgress from './AcademicProgress.vue';
 import SocialSkills from './SocialSkills.vue';
@@ -29,11 +28,11 @@ import { instrumentSkill, INSTRUMENT_SKILL_CAP } from '../runtime/livehouse-visi
 import type { ShellActions, ShellModel } from './types';
 import WardrobePanel from './WardrobePanel.vue';
 
-type Panel = 'phone' | 'map' | 'schedule' | 'status' | 'abilities' | 'society' | 'focus' | 'decisions';
+type Panel = 'phone' | 'map' | 'schedule' | 'status' | 'abilities' | 'society' | 'decisions';
 const props = defineProps<{ panel: Panel; model: ShellModel; actions: ShellActions; refreshToken?: number }>();
 const emit = defineEmits<{ practice: [text: string]; compose: [name: string]; invitations: []; transit: []; travelled: []; store: []; inventory: []; phone: []; stock: [code: string] }>();
 const labels: Record<Panel, string> = {
-  phone: '演示手机消息', map: '探索地图', schedule: '今日日程', status: '个人状态与日记', abilities: '能力体系 · 星盘与专长', society: '阵营与社交圈', focus: '个人国策与决议', decisions: '日常决议终端',
+  phone: '演示手机消息', map: '探索地图', schedule: '今日日程', status: '个人状态与日记', abilities: '能力体系 · 星盘与专长', society: '阵营与社交圈', decisions: '日常决议终端',
 };
 const selectedContactId = ref('');
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
@@ -159,9 +158,6 @@ const lastActivity = computed(() => interior.value ? getInteriorActivity(interio
     </template>
     <template v-else-if="panel === 'society'">
       <SocietyPanel :model="model" :actions="actions" />
-    </template>
-    <template v-else-if="panel === 'focus'">
-      <FocusTreePanel :model="model" :actions="actions" />
     </template>
     <template v-else-if="panel === 'decisions'">
       <DecisionsPanel :model="model" :actions="actions" />

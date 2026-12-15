@@ -120,7 +120,25 @@ function openSpeakerProfile() {
   emit('profile', personId);
 }
 
-defineExpose({ closeSpeakerDetails });
+const speechBox = ref<HTMLButtonElement>();
+watch(() => current.value?.id, () => {
+  // A long paragraph can be scrolled independently. Always start the new one at its first line.
+  if (speechBox.value) speechBox.value.scrollTop = 0;
+}, { flush: 'post' });
+
+const turnSheet = ref<HTMLDialogElement>();
+function openTurnSheet(event: MouseEvent) {
+  if (!turnSheet.value || turnSheet.value.open) return;
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+  turnSheet.value.showModal();
+}
+function closeTurnSheet() {
+  if (!turnSheet.value?.open) return false;
+  turnSheet.value.close();
+  return true;
+}
+watch([() => current.value?.id, () => props.active, () => props.memoryScope, () => props.protagonist], closeTurnSheet);
+defineExpose({ closeSpeakerDetails, closeTurnSheet });
 watch([current, () => props.active, () => props.memoryScope, () => props.protagonist], closeSpeakerDetails);
 
 // A text edit can reduce the number of dialogue segments without changing entry IDs.
@@ -244,15 +262,25 @@ function onDialogueWheel(event: WheelEvent) {
 <template>
   <div class="novel-dialogue" data-novel-dialogue :data-segment="cursor" :data-segment-count="rows.length"
     :data-speaker="current?.speaker ?? ''" :data-emotion="current?.emotion ?? ''" @wheel="onDialogueWheel">
-    <div v-if="speakerAvatar" class="novel-speaker-line">
-      <button type="button" class="novel-speaker-avatar" :aria-label="`查看${current?.speaker}的人物详情`"
-        aria-haspopup="dialog" @click.stop="openSpeakerDetails">
-        <MapCharacterAvatar v-bind="speakerAvatar" />
-      </button>
-      <span class="novel-speaker">{{ current?.speaker }}</span>
+    <div class="novel-reader-head">
+      <div class="novel-speaker-line">
+        <button v-if="speakerAvatar" type="button" class="novel-speaker-avatar" :aria-label="`查看${current?.speaker}的人物详情`"
+          aria-haspopup="dialog" @click.stop="openSpeakerDetails">
+          <MapCharacterAvatar v-bind="speakerAvatar" />
+        </button>
+        <span class="novel-speaker">{{ current?.speaker || '旁白' }}</span>
+      </div>
+      <div class="reading-actions">
+        <slot />
+        <button type="button" class="story-history" aria-label="全文回看" @click="emit('history')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M4 9a8.5 8.5 0 1 1 .2 7M12 7v5l3.5 2"/></svg>回看
+        </button>
+        <button v-if="current" type="button" class="story-turn-open" aria-label="本轮操作" aria-haspopup="dialog" @click="openTurnSheet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l13-13-4-4L4 16v4Zm10-14 4 4M13 20h7"/></svg>
+        </button>
+      </div>
     </div>
-    <button type="button" class="novel-dialogue-text" aria-label="点击推进剧情" :disabled="!canAdvance || !!sideChoice" @click="advance">
-      <span v-if="!speakerAvatar" class="novel-speaker">{{ current?.speaker || '旁白' }}</span>
+    <button ref="speechBox" type="button" class="novel-dialogue-text" aria-label="点击推进剧情" :disabled="!canAdvance || !!sideChoice" @click="advance">
       <span class="novel-speech" aria-live="polite">{{ current?.text || '故事即将开始。' }}</span>
     </button>
     <div v-if="sideChoice" class="other-side-choices" data-other-side-choices aria-label="旁线视角选择">
@@ -261,14 +289,25 @@ function onDialogueWheel(event: WheelEvent) {
         @click="emit('switchSide', target)">切换到{{ protagonistNames[target] }}的视角</button>
     </div>
     <div class="novel-dialogue-controls">
-      <button v-if="current" :disabled="busy" aria-label="编辑本条剧情消息" @click="emit('edit', current.entryId)">编辑本条</button>
-      <button v-if="current && currentIsReply" type="button" data-summary-open :disabled="busy" aria-label="查看或修改本轮总结" @click="emit('summary', current.entryId)">本轮总结</button>
-      <button v-if="current && current.entryId === rerollEntryId" type="button" data-story-reroll :disabled="busy || rerollDisabled"
-        aria-label="重写本轮剧情并重新结算" @click="emit('reroll', current.entryId)">{{ rerolling ? '重写中…' : '重写本轮' }}</button>
-      <button :disabled="cursor === 0" aria-label="上一句剧情" @click="retreat">上一句</button>
-      <button @click="emit('history')">全文回看</button>
-      <button v-if="!sideChoice" :disabled="!canAdvance" aria-label="下一句剧情" @click="advance">{{ canAdvance ? '点击继续 ▸' : busy ? '等待下一段…' : '本段已读完' }}</button>
+      <button type="button" :disabled="cursor === 0" aria-label="上一句剧情" @click="retreat">上一句</button>
+      <div v-if="rows.length" class="story-position" aria-hidden="true">
+        <i><b :style="{ width: `${(cursor + 1) / rows.length * 100}%` }" /></i>
+        <span>{{ cursor + 1 }} / {{ rows.length }}</span>
+      </div>
+      <button v-if="!sideChoice" type="button" :disabled="!canAdvance" aria-label="下一句剧情" @click="advance">{{ canAdvance ? '下一句' : busy ? '等待下一段…' : '本段已读完' }}</button>
     </div>
+    <dialog ref="turnSheet" class="story-sheet story-turn-sheet" aria-label="本轮操作"
+      @cancel.prevent="closeTurnSheet" @click.self="closeTurnSheet" @wheel.stop>
+      <section>
+        <header><strong>本轮操作</strong><button type="button" autofocus aria-label="关闭本轮操作" @click="closeTurnSheet">×</button></header>
+        <div class="story-turn-actions">
+          <button v-if="current" type="button" :disabled="busy" aria-label="编辑本条剧情消息" @click="closeTurnSheet(); emit('edit', current.entryId)">编辑本条</button>
+          <button v-if="current && currentIsReply" type="button" data-summary-open :disabled="busy" aria-label="查看或修改本轮总结" @click="closeTurnSheet(); emit('summary', current.entryId)">本轮总结</button>
+          <button v-if="current && current.entryId === rerollEntryId" type="button" data-story-reroll :disabled="busy || rerollDisabled"
+            aria-label="重写本轮剧情并重新结算" @click="closeTurnSheet(); emit('reroll', current.entryId)">{{ rerolling ? '重写中…' : '重写本轮' }}</button>
+        </div>
+      </section>
+    </dialog>
     <dialog ref="speakerDialog" class="novel-speaker-dialog" :aria-label="`${current?.speaker}的人物详情`"
       @cancel.prevent="closeSpeakerDetails" @click.self="closeSpeakerDetails" @wheel.stop>
       <section class="novel-speaker-card">

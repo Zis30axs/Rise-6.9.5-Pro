@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { wakabaEntrance } from '../../runtime/highland';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
-import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
+import { clamp, glyph, labels, pinColor, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { sandboxReady, setMapMode } from './preference';
-import { positionOfMapPresence } from './presence';
+import { positionOfMapAddress as positionOf, positionOfMapPresence } from './presence';
 import { mapTransfer, submitMapTransfer } from '../map-transfer';
 import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
@@ -25,7 +25,8 @@ import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
 import { travelLocalClock } from '../../runtime/california';
-import { hereResidentialDoor, residentialDoor } from '../../runtime/residential-doors';
+import { getResidentialDoorBackground } from '../residential-door-art';
+import { hereResidentialDoor, residentialDoor, residentialDoorLabel } from '../../runtime/residential-doors';
 import { protagonistHomeRooms } from '../../runtime/natural-interactions';
 import { activeProtagonist } from '../../runtime/protagonist-world';
 import { getLocationStatus, getLocationServices, isTimedTravelDestination } from '../../runtime/location-services';
@@ -41,7 +42,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ travelled: []; close: []; transit: []; hotel: [] }>();
 
-const here = computed(() => props.model.state.interior?.roomId || hereResidentialDoor(props.model.state)?.id || props.model.state.locationId);
+const homeDoor = computed(() => hereResidentialDoor(props.model.state));
+const here = computed(() => props.model.state.interior?.roomId || homeDoor.value?.id || props.model.state.locationId);
 const actual = computed(() => positionOfMapPresence(props.model.state));
 const herePin = computed(() => actual.value?.pin.id ?? here.value);
 const homeAddress = computed(() => protagonistHomeRooms[activeProtagonist(props.model.state)]);
@@ -104,6 +106,8 @@ const minZoom = computed(() => atlas.value ? Math.min(.8, fullZoom.value) : Math
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
 const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
+const chosenHome = computed(() => residentialDoor(chosen.value?.id));
+const atChosenHome = computed(() => !!chosenHome.value && chosenHome.value.id === herePin.value);
 const chosenHotel = computed(() => chosen.value?.kind === 'place' ? hotelAtLocation(chosen.value.id) ?? hotelForRoom(chosen.value.id) : undefined);
 const roomKey = computed(() => chosenHotel.value && activeHotelStay(props.model.state, chosenHotel.value.id));
 /** Views that exist only for the map card; story scenes keep their own art. */
@@ -115,16 +119,18 @@ const chosenBg = computed(() => {
   const scene = placeId === 'residential-mutsumi'
     ? getNovelBackground('highland', hour, wakabaEntrance)
     : getNovelBackground(placeId, hour);
+  const door = homeDoor.value?.id === placeId ? getResidentialDoorBackground(placeId, hour) : undefined;
+  if (door) return { ...scene, ...door, caption: '门口' };
   const view = cardViews[chosen.value.id];
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
 const quote = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
-const transfer = computed(() => quote.value?.blocked && chosen.value && !sending.value
+const transfer = computed(() => !atChosenHome.value && quote.value?.blocked && chosen.value && !sending.value
   ? mapTransfer(props.model, chosen.value.id) : undefined);
-const walk = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
-const tram = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
+const walk = computed(() => !atChosenHome.value && !previewOnly.value && chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
+const tram = computed(() => !atChosenHome.value && !previewOnly.value && chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
 const footOnly = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
-const bike = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
+const bike = computed(() => !atChosenHome.value && !previewOnly.value && chosen.value?.kind === 'place' ? mapBike(props.model, chosen.value.id) : undefined);
 const timedHighlights = computed(() => new Set(sheet.value.pins
   .filter(pin => isTimedTravelDestination(pin.id) && getLocationStatus(pin.id, props.model.state.clock)?.isOpen)
   .map(pin => pin.id)));
@@ -162,7 +168,7 @@ function hotelKeywords(id: string) {
 
 const available = computed(() => sheet.value.pins.filter(p =>
   (!group.value || p.group === group.value) &&
-  (!cat.value || p.cat === cat.value) &&
+  (!cat.value || p.cat === cat.value || (cat.value === 'home' && residentialDoor(p.id))) &&
   (!query.value || normalize(p.name + p.id + p.group + (p.sub || '') + (p.short || '') + hotelKeywords(p.id)).includes(normalize(query.value)))
 ));
 
@@ -333,12 +339,12 @@ const nearby = computed(() => {
       portraitId: row.person.portraitId, protagonistId: row.person.protagonistId,
       kind: row.kind, far: row.atCurrentPlace && !row.canTalk,
       room: campusRoomLabel(row.locationId)?.split(' · ').at(-1),
-      where: !row.atCurrentPlace ? '在这里' : row.canTalk ? '近处' : '远处' }))
+      where: row.atDoor ? '门口' : chosenHome.value ? '屋内' : !row.atCurrentPlace ? '在这里' : row.canTalk ? '近处' : '远处' }))
     .sort((a, b) => Number(a.kind === 'passerby') - Number(b.kind === 'passerby') || Number(a.far) - Number(b.far));
 });
 
 const siblings = computed(() => {
-  const native = sheets[region.value].pins;
+  const native = sheet.value.pins;
   const address = native.find(p => p.id === chosen.value?.id);
   if (!address) return [];
   return native.filter(p => p.id!==address.id && p.x===address.x && p.y===address.y);
@@ -365,7 +371,7 @@ function focus(pin: Pin) {
   const target = sheet.value.pins.find(p=>p.id===pin.id) ?? pin;
   selected.value = target.id; previewTram.value = false;
   if (target.priority !== -1) bounded(target.x, target.y);
-  const detail = tokyo.value ? (target.cat==='school' && !target.icon ? 1.65 : .79)/openingScale.value : region.value==='world' ? 1.1 : regional.value ? 1.55 : 2.1;
+  const detail = tokyo.value ? (target.cat==='school' && !target.icon ? 1.65 : residentialDoor(target.id) ? 1.2 : .79)/openingScale.value : region.value==='world' ? 1.1 : regional.value ? 1.55 : 2.1;
   zoom.value = clamp(Math.max(zoom.value,detail),minZoom.value,maxZoom.value);
   directory.value = null; query.value = '';
   if (atlas.value) { catOpen.value = false; mobilityPanel.value = false; }
@@ -505,7 +511,8 @@ onMounted(() => {
   measure();
   // Fit the first view after the actual stage (not the whole screen) is measured.
   // Keep central landmarks visible while allowing for the current pin and floating tools.
-  if (tokyo.value && chosen.value && chosen.value.priority !== -1) {
+  if (tokyo.value && atChosenHome.value && chosen.value) focus(chosen.value);
+  else if (tokyo.value && chosen.value && chosen.value.priority !== -1) {
     const { x, y } = chosen.value, { w, h } = size.value;
     const dx = Math.max(0, w / 2 - 59) / scale.value;
     const dy = Math.max(0, h / 2 - 90) / scale.value;
@@ -593,7 +600,7 @@ const visibleChips = computed(() => {
         <svg ref="svg" class="fm-svg" :style="regional ? { background: theme === 'day' ? sheet.base : '#253446' } : undefined" :viewBox="'0 0 ' + size.w + ' ' + size.h" :role="atlas ? 'group' : 'img'" :aria-label="sheet.name + '地点图'"
              @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel">
           <TokyoStreetLayers v-if="tokyo" :view="atlasView" :day="theme==='day'" :buildings="showBuildings"
-                             :rail="tokyoRail" :transform="matrix" />
+                             :rail="tokyoRail" :transform="matrix" @choose="choose" />
           <MapLayers v-else :sheet="sheet" :scale="scale" :show-atlas-rail="atlasRail" :theme="theme" :show-buildings="showBuildings" :detail="scale >= 1.7" :transform="matrix"/>
 
           <TokyoMobilityLayers v-if="region === 'tokyo'"
@@ -736,7 +743,7 @@ const visibleChips = computed(() => {
             <div class="fm-detail-titles">
               <img v-if="tokyo && chosen.icon" class="fm-tokyo-thumb" :src="tokyoArt(chosen.icon)" alt="" />
               <small>{{ [chosen.group, chosen.sub || (chosen.kind === 'sight' ? '观景点' : '地点')].filter(Boolean).join(' · ') }}</small>
-              <h3>{{ chosen.name }}</h3>
+              <h3>{{ homeDoor && chosen.id === homeDoor.id ? residentialDoorLabel(homeDoor) : chosen.name }}</h3>
               <p v-if="opening || localTime" class="fm-place-hours" data-place-hours
                 :data-closed="openingStatus && !openingStatus.isOpen ? 'true' : undefined">
                 {{ [opening, localTime].filter(Boolean).join(' · ') }}
@@ -744,6 +751,7 @@ const visibleChips = computed(() => {
               <p v-if="previewOnly" data-atlas-preview class="fm-quote" role="status">
                 地图预览 · {{ routeFrom === chosen.id ? '请选择终点' : routeSvgPath ? '从' + (routeOrigin?.pin.short || routeOrigin?.pin.name) + '出发' : '暂无连通路线' }}
               </p>
+              <p v-else-if="atChosenHome" class="fm-quote" role="status">当前地点</p>
               <p v-else-if="transfer" class="fm-quote" role="status" data-transfer-quote>
                 {{ transfer.blocked || ('全程约 ' + transfer.minutes + ' 分钟 · 精力 −' + formatGameNumber(transfer.energy) + ' · ¥' + transfer.fare) }}
               </p>
@@ -771,11 +779,12 @@ const visibleChips = computed(() => {
             </div>
             <div class="fm-detail-cta">
               <button v-if="previewOnly" type="button" class="fm-route-preview" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
+              <button v-else-if="atChosenHome" class="fm-go" type="button" disabled>当前在此</button>
               <button v-else-if="transfer" class="fm-go" type="button" data-quick-transfer :disabled="!!transfer.blocked || model.busy || sending" @click="depart('transfer')">
                 快捷转程 <span>→</span>
               </button>
               <button v-else-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
-                {{ chosen.id === here ? '当前在此' : quote.via.length ? '快捷转程' : residentialDoor(chosen.id) ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
+                {{ chosen.id === here ? '当前在此' : quote.via.length ? '快捷转程' : chosenHome ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">
@@ -815,11 +824,11 @@ const visibleChips = computed(() => {
               <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far }" :title="p.name + ' · ' + (p.room || p.where)">
                 <MapCharacterAvatar :name="p.name" :person-id="p.personId" :portrait-id="p.portraitId" :protagonist-id="p.protagonistId" />
                 <span>{{ p.name }}</span>
-                <small v-if="p.room">{{ p.room }}</small>
+                <small v-if="p.room || chosenHome">{{ p.room ?? p.where }}</small>
                 <span v-else class="fm-sr-only"> · {{ p.where }}</span>
               </li>
             </ul>
-            <p v-else-if="!scheduleLead">{{ chosen.id === here ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
+            <p v-else-if="!scheduleLead">{{ chosen.id === here || atChosenHome ? '此刻没有看到其他人。' : '此刻没有人的消息。' }}</p>
             <p v-if="scheduleLead">{{ scheduleLead.name }} · {{ scheduleLead.place }}<br>{{ scheduleLead.activity }}</p>
             <div v-if="household.length" class="fm-household">
               <h4>其他住户</h4>

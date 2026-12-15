@@ -27,7 +27,7 @@ const buy=(state:WorldState, kind:'market'|'limit'='market', limit:number|null=n
   trade:{type:'submit',code:'2874',side:'buy',kind,quantity:1,limit},
 });
 const setControl=(state:WorldState, controller:'auto'|'manual') =>
-  reduceState(state,{type:'strategy',requestId:'test-control-'+controller,command:{type:'set_control',owner:'soyo',controller,includeInPrompt:false}});
+  reduceState(state,{type:'strategy',requestId:'test-control-'+controller,command:{type:'set_control',owner:'soyo',controller}});
 
 describe('东都证券接入角色卡',()=>{
   it('旧存档的关注列表为空，收藏只写本人的设备，无须先开户',()=>{

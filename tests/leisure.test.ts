@@ -77,7 +77,7 @@ describe('池袋休闲场所', () => {
     else expect(stay.expiresAt%1440).toBe(660);
     const move = {type:'novel_travel',locationId:'hotel-lune-room'} as const;
     const room = reduceState(paid,move);
-    expect(illustratedJourney('soyo',paid,room,move)).toBeUndefined();
+    expect(illustratedJourney('soyo',paid,room,move)?.indoor?.rooms).toEqual(['hotel-lune-lobby', 'hotel-lune-room']);
     if (rate.short) {
       const expired = applyStoryActions(room,[{type:'rest',kind:'sleep',minutes:180}]);
       expect(expired.locationId).toBe(lobby.locationId);

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { applyStoryActions, createInitialState, getNovelWalkQuote, parseState, reduceState } from '../src/runtime/model';
-import { highSchools, highSchoolBuildings, highSchoolWalk, schoolActivityById, schoolIsOpen, schoolRoomById } from '../src/runtime/high-schools';
+import { highSchools, highSchoolBuildings, highSchoolWalk, isHighSchoolRoutineTime, schoolActivityById, schoolRoomById } from '../src/runtime/high-schools';
 import { getAdjacentLocations } from '../src/runtime/location-links';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { homeFloorRoute, homeRoom } from '../src/runtime/home-floor-plan';
 import { gameDayFromISO } from '../src/runtime/game-calendar';
-import { getLocationStatus } from '../src/runtime/location-services';
+import { getLocationStatus, timedTravelClosure } from '../src/runtime/location-services';
 import { nearbyTokyoBusStop } from '../src/runtime/transit';
 import { positionOf, solveRoutePath } from '../src/frontend/flat-map/maps';
 import { residentPresence } from '../src/runtime/npc-cast';
@@ -29,7 +29,7 @@ describe('三所高中：地图、楼层、结算、学籍',()=>{
       for (const school of highSchools) {
         expect(getInteriorPeople(school.id+'-court',[],morning)).toEqual([]);
       }
-      expect(schoolIsOpen(gym,morning)).toBe(true);
+      expect(isHighSchoolRoutineTime(gym,morning)).toBe(true);
       expect(getInteriorPeople(gym,[],morning)).toContainEqual(expect.objectContaining({
         id:haruna, description:expect.stringContaining('暑期羽毛球训练'),
       }));
@@ -103,15 +103,24 @@ describe('三所高中：地图、楼层、结算、学籍',()=>{
     academy.academics!.studyEfficiency.minutes=480;
     expect(()=>interact(academy,'haneoka-court-activity')).toThrow(/学习疲劳/);
   });
-  it('开放时间由门卡、房间跳转和行动共同校验，保留旧月之森校门',()=>{
-    for(const school of highSchools){
-      const night=at(18,30);
-      const room=school.id+'-court';
-      expect(getLocationStatus(room,night.clock)?.isOpen).toBe(false);
-      expect(getNovelWalkQuote(night,room).blockedReason).toBeTruthy();
-      const weekend=at(13,0,'2025-09-07');
-      expect(schoolIsOpen(room,weekend.clock)).toBe(false);
-      expect(getNovelWalkQuote(weekend,room).blockedReason).toBeTruthy();
+  it('三校夜间、周末及法定假日都能进校进楼、换房并完成活动',()=>{
+    for(const [hour, minute, date] of [[23, 45, '2025-09-08'], [13, 0, '2025-09-07'], [13, 0, '2025-09-15']] as const){
+      for(const school of highSchools){
+        const state=at(hour,minute,date);
+        expect(timedTravelClosure(school.anchor,state.clock)).toBeNull();
+        const gate=walk(state,school.anchor);
+        expect(gate.locationId).toBe(school.anchor);
+        for(const building of highSchoolBuildings.filter(b=>b.school===school)){
+          const entry=walk(gate,building.address);
+          for(const room of building.rooms){
+            expect(getLocationStatus(room.id,state.clock)).toMatchObject({isOpen:true,hoursLabel:'全天开放',minutesUntilClose:null});
+            const visited=walk(entry,room.id);
+            const result=interact(visited,room.id+'-activity');
+            expect(result.interior?.roomId).toBe(room.id);
+            expect(result.clock).not.toEqual(visited.clock);
+          }
+        }
+      }
     }
     const riverside=walk(at(),'city-park');
     const oldGate=walk(riverside,'tsukinomori-gate');
@@ -120,11 +129,14 @@ describe('三所高中：地图、楼层、结算、学籍',()=>{
     expect(walk(oldGate,'tsukinomori-campus').locationId).toBe('tsukinomori-campus');
     const gym=walk(at(),'haneoka-gym');
     gym.clock.hour=17; gym.clock.minute=35;
-    expect(()=>interact(gym,'haneoka-gym-activity')).toThrow(/关闭/);
+    const finish=interact(gym,'haneoka-gym-activity').clock;
+    expect(finish.hour*60+finish.minute).toBeGreaterThan(17*60+45);
   });
   it('要乐奈的日程落在花咲川；大学角色不被安排回高中',()=>{
     const state=at(10);
     expect(residentPresence('bang-rana',state.clock)?.locationId).toBe('hanasakigawa-court');
+    for (const inactive of [at(23), at(10,0,'2025-09-07'), at(10,0,'2025-09-15')])
+      expect(schoolRoomById.has(residentPresence('bang-rana',inactive.clock)?.locationId ?? '')).toBe(false);
     for(const id of ['bang-tomori','bang-anon','bang-taki','bang-mutsumi','bang-umiri']) {
       expect(schoolRoomById.has(residentPresence(id,state.clock)?.locationId ?? '')).toBe(false);
     }

@@ -1,11 +1,10 @@
 import { createApp, h, reactive } from 'vue';
-import FocusTreePanel from '../../src/frontend/FocusTreePanel.vue';
 import SocietyPanel from '../../src/frontend/SocietyPanel.vue';
 import shellCss from '../../src/frontend/shell.css?inline';
 // @ts-expect-error The existing phone renderer is JavaScript without a declaration file.
 import { renderBandPanel } from '../../integration/dual-protagonists/phone-messenger.js';
 import { createInitialState, parseState, reduceState } from '../../src/runtime/model';
-import { enableProtagonists } from '../../src/runtime/protagonist-world';
+import { enableProtagonists, gameMinute } from '../../src/runtime/protagonist-world';
 import { livehousePhoneView } from '../../src/runtime/livehouse';
 import type { ShellActions, ShellModel, WorldAction } from '../../src/frontend/types';
 
@@ -13,10 +12,11 @@ const scenario = new URLSearchParams(location.search).get('scenario');
 let state = enableProtagonists(createInitialState());
 if (scenario === 'sakiko') state = reduceState(state, { type: 'switch_protagonist', target: 'sakiko' });
 if (scenario === 'departed') {
-  const strategy = state.protagonists!.strategy!;
-  strategy.people.soyo.completed.push('soyo_face_past');
-  strategy.people.soyo.active = { id: 'soyo_rebuild_crychic', startedAt: strategy.cursor, progress: 4319 };
-  state = reduceState(parseState(state), { type: 'wait', minutes: 1 });
+  const band = state.livehouse!.bands.find(b => b.established === 'mygo')!;
+  const member = band.members.find(m => m.personId === 'protagonist-soyo')!;
+  band.members = band.members.filter(m => m !== member);
+  band.formerMembers = [{ ...member, leftAt: gameMinute(state) }];
+  state = parseState(state);
 }
 const owner = scenario === 'sakiko' ? 'sakiko' : 'soyo';
 const model = reactive({ state, busy: false, notice: '' } as ShellModel);
@@ -32,6 +32,6 @@ style.textContent = shellCss + ':host{display:block;color:#dce0e8;font-family:sy
 shadow.append(style);
 const mount = document.createElement('div'); shadow.append(mount);
 createApp({ render: () => h('main', [
-  h(SocietyPanel, { model, actions }), h(FocusTreePanel, { model, actions }),
+  h(SocietyPanel, { model, actions }),
   h('section', { 'data-testid': 'band-phone', innerHTML: renderBandPanel({ owner, music: livehousePhoneView(model.state, owner) }, helpers) }),
 ]) }).mount(mount);

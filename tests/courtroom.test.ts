@@ -47,7 +47,7 @@ describe('freeform courtroom and legal services', () => {
     const before = structuredClone(state);
     expect(() => applyStoryActions(state, [{
       type: 'court_step', kind: 'insight', key: 'clock-check', summary: '核对证言与笔录中的时间差',
-    }], 'court-stale-clock')).toThrow(/国策时钟与权威时间不同步/);
+    }], 'court-stale-clock')).toThrow(/个人状态时钟与权威时间不同步/);
     expect(state).toEqual(before);
   });
 

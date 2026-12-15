@@ -38,7 +38,7 @@ test('consent boundaries and MePanel relationship integration remain visible', (
 });
 
 test('compact decisions list lives under RoutePanel with SVG and energy-backed foundational decisions', () => {
-  assert.match(app, /id:\s*'route',\s*title:\s*'路线'/);
+  assert.match(app, /data-daily-decisions[\s\S]*?@click="openWindow\('route'\)"/);
   assert.match(routeUi, /import DecisionsPanel/);
   assert.match(routeUi, /<DecisionsPanel/);
   assert.match(decisionsUi, /data-testid="decisions-panel"/);

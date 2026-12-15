@@ -14,7 +14,12 @@ vi.mock('../src/frontend/sandbox-dev-assets',()=>({readSandboxSource:async()=>({
 const model=()=>({state:createInitialState(),busy:false,notice:''} as ShellModel);
 it('covers the authoritative destinations once, including overseas airports, with no travel IDs for exhibits',()=>{
  const pins=regions.flatMap(k=>sheets[k].pins.filter(p=>p.kind==='place').map(p=>p.id));
- expect(pins.sort()).toEqual(novelDestinations.map(p=>p.id).sort());
+ const destinations = new Map(novelDestinations.map(place => [place.id, place]));
+ expect(new Set(pins).size).toBe(pins.length);
+ expect(pins.filter(id => !destinations.has(id))).toEqual([]);
+ const unmapped = novelDestinations.filter(place => !positionOf(place.id)
+   && (!place.parentLocationId || !positionOf(place.parentLocationId))).map(place => place.id);
+ expect(unmapped).toEqual([]);
  for(const k of regions){const s=sheets[k];expect(Object.values(s.layers).every(p=>p.startsWith('M')&&!p.includes('NaN'))).toBe(true);
  for(const p of s.pins){expect(p.x).toBeGreaterThanOrEqual(s.bounds[0]);expect(p.x).toBeLessThanOrEqual(s.bounds[2]);expect(p.y).toBeGreaterThanOrEqual(s.bounds[1]);expect(p.y).toBeLessThanOrEqual(s.bounds[3])}}
  expect(positionOf('haneda-airport')?.region).toBe('tokyo');

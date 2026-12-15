@@ -1,3 +1,4 @@
+@import './campus-corridor.css';
 .floor-plan {
   --floor-line: #45473e;
   --floor-muted: #a3a59b;
@@ -71,3 +72,51 @@
 .floor-people li > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff4db; background: #75886c; }
 .floor-people strong { font-size: 13px; font-weight: 550; }
 .floor-return { align-self: flex-start; margin: .4rem .75rem; }
+
+/* Room changes use the same floor sheet, including when replayed from a story.
+   The map below stays inert until the transaction completes or is cancelled. */
+.uc-shell .interaction-overlay[data-indoor], .uc-shell .transit-arrival[data-indoor],
+.uc-shell [data-indoor] .interaction-dialog {
+  display: flex; inset: 0; width: 100%; height: 100%; max-height: none;
+  transform: none; margin: 0; padding: 0; overflow: hidden; pointer-events: auto;
+  border: none; border-radius: 0; background: #252622; box-shadow: none; backdrop-filter: none;
+}
+.uc-shell [data-indoor] .interaction-dialog { color: inherit; }
+.uc-shell .floor-plan[data-walking] { width: 100%; }
+.uc-shell .floor-plan[data-walking] .floor-title { color: #eeece3; font-size: inherit; letter-spacing: normal; }
+.uc-shell .floor-plan[data-walking] .floor-title > div:first-child { min-width: 0; }
+.uc-shell .floor-plan[data-walking] h1 {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.uc-shell .floor-plan[data-walking] .floor-tabs button:disabled { opacity: 1; cursor: default; }
+.uc-shell .floor-move-controls { gap: 5px; }
+.uc-shell .floor-move-controls button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 4px;
+  margin: 0; min-width: 44px; min-height: 44px; padding: 0 9px; touch-action: manipulation;
+  color: #f6e9c8; border: 1px solid #56594d; border-radius: 11px; background: #30332b;
+  font: 600 13px/1 system-ui,sans-serif; font-variant-numeric: tabular-nums;
+}
+.uc-shell .floor-move-controls [data-interaction-cancel] { font: 22px/1 sans-serif; border-color: transparent; background: transparent; }
+.uc-shell .floor-move-controls [data-travel-speed]:not([data-travel-speed="1"]) { color: #292b26; background: #dcc69b; }
+.floor-walker {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.floor-walker [data-floor-traveler] { filter: drop-shadow(0 1px 1px #1915143d); }
+.floor-walker[data-arrived="false"] [data-pose="front"],
+.floor-walker[data-arrived="true"] [data-pose="side"] { display: none; }
+.floor-move-summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.3fr);
+  align-items: center; gap: 10px; margin-top: 14px; color: #c2c7b7; font-size: 13px;
+}
+.floor-move-summary span { text-align: end; }
+.floor-move-summary strong { color: #f3dfae; }
+.floor-move-summary [role="progressbar"] { height: 3px; grid-column: 1/-1; background: #ffffff21; }
+.floor-move-summary i { display: block; height: 100%; background: #ddc392; }
+@media (min-width:761px) {
+  .uc-shell[data-active-window="map"] .floor-plan[data-walking] { padding-right: var(--rail); }
+}
+@media (max-height: 640px) {
+  .floor-plan[data-walking] .floor-page { padding-block: 10px; }
+  .floor-plan[data-walking] .floor-tabs { margin: 4px 0 8px; }
+  .floor-plan[data-walking] .floor-drawing { max-height: calc(100dvh - 178px); width: auto; margin-inline: auto; }
+}

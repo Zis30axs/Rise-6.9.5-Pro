@@ -74,7 +74,7 @@ const furnishingRoutines: Record<string, (keyof typeof routines)[]> = {
   'residential-tomori-bed2': ['notes', 'nap'], 'residential-taki-bed1': ['score','nap'],
 };
 const roomUses: Record<string, (keyof typeof routines)[]> = {
-  entry: ['shoes'], kit: ['table'], bed1: ['nap'], bed2: ['nap'], bed3: ['nap'], guest: ['bed'], loft: ['nap'],
+  entry: ['shoes'], kit: ['table'], bed1: ['nap'], bed2: ['nap'], bed3: ['nap'], guest: ['bed', 'nap'], loft: ['nap'],
   main: ['lounge'], living: ['lounge'], garden: ['breeze'], deck: ['breeze'], engawa: ['breeze'], bal: ['breeze'],
   office: ['books'], library: ['books'], salon: ['lounge'], tatami: ['lounge'],
 };
@@ -87,8 +87,9 @@ export function homeRoomActivities({ room, plan }: HomeRoom): InteriorInteractio
     const effects = [['精力', routine.energyDelta], ['精神', routine.moraleDelta], ['压力', routine.stressDelta]] as const;
     const details = effects.flatMap(([label, amount]) => amount ? [label + (amount > 0 ? ' +' : ' ') + amount] : []);
     if (key === 'strings') details.push('积累乐器熟练度');
-    return { ...routine, id: room.id + '-' + key, x: index ? 2 : -1, z: 2,
+    const base = { ...routine, id: room.id + '-' + key, x: index ? 2 : -1, z: 2,
       description: [routine.minutes + ' 分钟', ...details].join(' · '), prompt: routine.result };
+    return key === 'nap' ? { ...base, bedSleep: true as const, label: '上床睡觉', description: '选定睡眠时长和起床时间。' } : base;
   });
 }
 

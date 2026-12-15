@@ -45,8 +45,9 @@ describe('旅馆平面图', () => {
   });
 
   it.each(HOTELS)('$name 办理入住才显示客房入口，退房后收回，出门返回原站点', hotel => {
-    const stop = createInitialState();
-    stop.locationId = hotel.locationId;
+    const stop = hotel.id === 'hotel-lune'
+      ? reduceState(createInitialState(), { type: 'novel_travel', locationId: 'commercial' })
+      : { ...createInitialState(), locationId: hotel.locationId };
     stop.player.balance = 100_000;
     const lobby = reduceState(parseState(stop), { type: 'novel_travel', locationId: hotel.lobbyId });
     const doors = (state: typeof lobby) => getAdjacentLocations(state).map(item => item.id);

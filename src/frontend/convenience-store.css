@@ -1,3 +1,14 @@
+@import './akihabara-store.css';
+@import './otome-store.css';
+@import './harajuku-pop-up-store.css';
+@import './jinbocho-store.css';
+@import './ochanomizu-music-store.css';
+@import './edogawa-store.css';
+
+/* Shared geometry only. Classic shelves and the stationery counter retain the original padding. */
+.uc-shell [data-window="store"] .window-content:has(> .specialty-store) { padding:0!important; overflow:hidden!important; }
+.specialty-store { width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; }
+
 .convenience-store, .inventory-panel { color:#eae9d7; min-width:0; font-size:13px; line-height:1.65; }
 .convenience-store { width:100%; max-height:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#637565 transparent; }
 .convenience-store *, .inventory-panel * { box-sizing:border-box; }

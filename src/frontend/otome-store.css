@@ -1,0 +1,189 @@
+/* Otome Road: a pearlescent merchandising window in the existing store drawer. */
+.uc-shell [data-window=store]:has(.otome) .window-heading {
+  color:#663150; border-color:#eacad6; background:#fff7f5;
+  min-height:50px; padding:3px 12px 3px 18px;
+}
+.uc-shell [data-window=store]:has(.otome) .window-heading h1 { color:inherit; }
+.uc-shell [data-window=store]:has(.otome) .window-heading button {
+  width:44px; height:44px; border:0; color:inherit; background:none; font-size:24px;
+}
+.otome {
+  --o-ink:#462944; --o-berry:#993962; --o-sub:#765269; --o-paper:#fffaf6;
+  position:relative; width:100%; height:100%; overflow:auto; overscroll-behavior:contain;
+  container-type:inline-size; scrollbar-color:#cb91ab transparent; scrollbar-width:thin;
+  color:var(--o-ink); background:linear-gradient(155deg,#ffefef,#f2edf8);
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;
+  font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums;
+}
+.uc-shell .otome button:focus-visible, .otome summary:focus-visible,
+.uc-shell [data-window=store]:has(.otome) .window-heading button:focus-visible {
+  outline:3px solid #79325c; outline-offset:-3px;
+}
+.otome-shop { background:var(--o-paper); border-bottom:1px solid #e0c6d3; }
+.otome-sign, .otome-row, .otome-checkout, .otome-wordmark, .otome-bag summary {
+  display:flex; align-items:center; gap:10px; justify-content:space-between;
+}
+.otome-sign {
+  position:relative; padding:13px 5%; z-index:1; background:#fff7f5;
+  border-bottom:3px solid #f3bccc; box-shadow:0 2px 0 #fff5f9,0 8px 14px #7834501f;
+}
+.otome-sign::after {
+  content:''; position:absolute; inset:auto 0 -10px; height:8px;
+  background:radial-gradient(8px 7px at 50% 0,#fff5f5 87%,#eebac8 92%,transparent 100%) center top/16px 8px repeat-x;
+}
+.otome-wordmark { gap:8px; }
+.otome-wordmark svg { flex:none; transform:rotate(-9deg); }
+.otome-wordmark b { display:block; white-space:nowrap; font:bold italic clamp(20px,6.5cqw,33px)/1.1 Georgia,'Times New Roman',serif; color:#893c64; letter-spacing:-.04em; }
+.otome-wordmark small { display:block; font-size:11px; letter-spacing:.08em; color:var(--o-sub); }
+.otome-wallet { text-align:right; min-width:0; color:var(--o-sub); font-size:11px; }
+.otome-wallet strong { display:block; color:var(--o-ink); font:700 clamp(15px,4.35cqw,22px)/1.3 ui-rounded,system-ui,sans-serif; overflow-wrap:anywhere; }
+
+/* A single stage, not a list of cards. The two smaller pieces remain live controls. */
+.otome-case {
+  height:clamp(210px,min(88cqw,45dvh),435px); position:relative; overflow:hidden;
+  isolation:isolate; user-select:none; -webkit-user-select:none;
+  background:
+    radial-gradient(ellipse at 50% 28%,#fffbf8 3%,#ffe4e857 55%,transparent 73%),
+    repeating-linear-gradient(90deg,#fff3f6a6 0 6%,transparent 6% 12%),
+    linear-gradient(165deg,#fcbccb,#edc5de 52%,#cbcced 78%,#ebcada);
+}
+.otome-arch {
+  position:absolute; inset:6% 9% 12%; border-radius:50% 50% 12px 12px/64% 64% 12px 12px;
+  background:
+    radial-gradient(circle,#fffdf8c9 1px,transparent 1.8px) center / 13px 13px,
+    radial-gradient(ellipse at 62% 12%,#fff4ed 8%,#fbdae6 47%,#cec9ef 100%);
+  box-shadow:0 0 0 4px #fff7fb,0 0 0 6px #f1bfd5,0 0 0 9px #fff9ffc9,inset 0 0 0 2px #f6c6d6,inset 0 10px 20px #b653941a;
+}
+.otome-hanger { position:absolute; top:0; width:100%; left:0; filter:drop-shadow(0 3px 2px #a6608224); pointer-events:none; }
+.otome-case::before {
+  content:''; position:absolute; inset:66% -5% 0; z-index:1; pointer-events:none;
+  background:
+    linear-gradient(180deg,#e5afc7,#fffbfa 2%,#fcdfef 9%,#ffecf0 41%,#fff 44%,#efbbd6 47%,#f8d7e4 62%,#fff4f5 65%,#fcdde7 95%,#ecb5c6),
+    #f8d4e5;
+  border-radius:48% 48% 0 0/8% 8% 0 0;
+}
+.otome-plinth {
+  position:absolute; bottom:11%; left:26%; width:48%; height:14%; z-index:2;
+  background:linear-gradient(90deg,#c8a2cc,#fbdef0 12%,#fcf9fa 17%,#f2c0d9 45%,#f8bdd2 61%,#ffedeb 84%,#fff7fb 90%,#cd98b9);
+  border:1px solid #c393b4; border-radius:50%/34%;
+  box-shadow:0 7px 5px #9c58843b,inset 0 -3px #f5ddf4;
+}
+.otome-plinth::before {
+  content:''; position:absolute; inset:-1px 0 34%; border-radius:50%;
+  background:linear-gradient(165deg,#fff9fd,#f5cedf 54%,#e4d9fa); border:2px solid #fff7fa;
+}
+.otome-plinth::after {
+  content:''; position:absolute; top:71%; height:17%; left:20%; width:60%;
+  background:radial-gradient(3px 3px at 50% 50%,#fff7e6 80%,transparent) center/14px 100% repeat-x;
+}
+.otome-piece {
+  position:absolute; bottom:0; width:26%; height:68%; z-index:3; touch-action:pan-y pinch-zoom;
+  left:1.5%; -webkit-touch-callout:none; border-radius:15px; transform-origin:50% 80%;
+  transition:left .36s cubic-bezier(.28,.7,.15,1),width .36s ease,height .36s ease;
+}
+.otome-piece[data-position=right] { left:72.5%; }
+.otome-piece[data-position=center] { width:45%; height:97%; left:27.5%; z-index:4; }
+.otome-piece::before {
+  content:''; position:absolute; left:11%; right:11%; height:4%; bottom:27%;
+  border-radius:50%; background:#7e4a8559; filter:blur(3px);
+}
+.otome-piece[data-position=center]::before { bottom:18%; }
+.otome-object {
+  position:absolute; inset:0 0 28%; display:flex; justify-content:center; align-items:flex-end;
+  pointer-events:none; transform:rotate(-6deg); transform-origin:50% 92%;
+  transition:transform .36s cubic-bezier(.22,.68,.35,1.24);
+}
+.otome-piece[data-position=right] .otome-object { transform:rotate(6deg); }
+.otome-piece[data-position=center] .otome-object { inset:0 0 19%; transform:rotate(0); }
+.otome-art { display:block; width:100%; height:auto; max-height:100%; overflow:visible; filter:drop-shadow(2px 4px 3px #61356336); }
+.otome-reflection { transform:translateX(var(--otome-shine,12px)); opacity:.47; pointer-events:none; transition:transform .2s ease-out; }
+.otome-piece[data-product-id=goods-badge-blind] .otome-object { bottom:21%; }
+.otome-piece[data-product-id=goods-badge-blind][data-position=center] .otome-object { bottom:10%; }
+.otome-piece[data-product-id=goods-doujinshi] .otome-object { bottom:24%; }
+.otome-piece[data-product-id=goods-doujinshi][data-position=center] .otome-object { bottom:14.5%; }
+.otome-tag {
+  position:absolute; left:50%; bottom:4.4%; transform:translateX(-50%); pointer-events:none;
+  background:#fffaf2; border:1px solid #dfa6bc; border-radius:5px;
+  color:#74425d; display:inline-flex; align-items:center; justify-content:center;
+  min-width:52px; padding:3px 8px; white-space:nowrap; gap:4px; font-size:12px; line-height:1.4;
+  box-shadow:0 2px #ce95b4,0 4px 4px #a8789226; font-weight:600;
+}
+.otome-piece[data-position=center] .otome-tag {
+  color:#fffaf9; background:#704769; border-color:#704769; min-width:80px; border-radius:20px; bottom:3.8%;
+  padding:5px 13px; box-shadow:0 2px #553351,0 4px 7px #9e5d8740;
+}
+.otome-piece:active .otome-tag { translate:0 2px; box-shadow:none; }
+.otome-shop[data-close-up=true] .otome-case { height:clamp(286px,min(111cqw,51dvh),485px); }
+.otome-shop[data-close-up=true] .otome-piece[data-position=center] { left:14%; width:72%; height:98%; }
+.otome-shop[data-close-up=true] .otome-object {
+  transform:perspective(620px) rotateX(var(--otome-rx,0deg)) rotateY(var(--otome-ry,0deg));
+  transform-origin:center; transition:transform .15s ease-out;
+}
+.otome-shop[data-close-up=true] .otome-art { filter:drop-shadow(4px 9px 6px #61356342); }
+.otome-shop[data-close-up=true] .otome-reflection { opacity:.8; }
+.otome-arrow {
+  position:absolute; top:45%; left:1%; z-index:6; width:44px; height:44px; display:grid; place-items:center;
+  color:#623659; border:1px solid white; box-shadow:0 3px 12px #7a4a6926; background:#fff9fade; border-radius:50%;
+}
+.otome-next { left:auto; right:1%; }
+
+.otome-slip { position:relative; padding:20px 5% 22px; }
+.otome-source { font-size:12px; color:var(--o-sub); }
+.otome-source > span:first-child { position:relative; padding-left:16px; }
+.otome-source > span:first-child::before { content:''; position:absolute; left:3px; top:50%; width:7px; height:7px; background:#df7e9d; transform:translateY(-50%) rotate(45deg); }
+.otome-name { margin-top:6px; flex-wrap:wrap; align-items:baseline; gap:2px 8px; }
+.otome-name h2 { font-size:clamp(18px,5.6cqw,27px); line-height:1.36; font-weight:750; letter-spacing:.02em; }
+.otome-name > span { color:var(--o-sub); font-size:12px; }
+.otome-name strong { color:var(--o-berry); font:750 clamp(17px,5cqw,24px)/1.3 ui-rounded,system-ui,sans-serif; }
+.otome .otome-description { color:var(--o-sub); font-size:13px; margin:7px 0 16px; }
+.otome-checkout { border-top:1px dashed #e1bacd; padding-top:16px; gap:10px; }
+.otome-amounts { display:flex; gap:3px; }
+.otome-amounts button, .otome-buy {
+  min-height:46px; min-width:44px; border-radius:12px; font-size:13px; font-weight:600; touch-action:manipulation;
+}
+.otome-amounts button { color:#745068; padding:0 4px; width:clamp(44px,12cqw,55px); }
+.otome-amounts button[aria-pressed=true] { color:#8b345b; background:#ffe7ee; box-shadow:inset 0 0 0 1.5px #ca7899; }
+.otome-buy {
+  color:#fff7f7; flex:1; display:flex; align-items:baseline; justify-content:center; padding:11px 5px;
+  flex-wrap:wrap; gap:3px 10px; font-size:14px; background:linear-gradient(#bd4773,#a43460);
+  box-shadow:inset 0 1px #dc7c9e,0 3px #802953,0 6px 13px #8e2c5729;
+}
+.otome-buy strong { font:750 clamp(15px,4.35cqw,20px)/1.35 ui-rounded,system-ui,sans-serif; }
+.otome-buy:active:not(:disabled) { transform:translateY(2px); box-shadow:0 1px #802953; }
+.uc-shell .otome-buy:focus-visible { outline-color:white; outline-offset:-5px; }
+.otome .otome-block, .otome .otome-receipt { font-size:13px; padding-top:12px; color:#ab3053; }
+.otome .otome-receipt { color:#35585a; }
+.otome-bag { background:#f6eaf2; border-bottom:1px solid #dfc9d7; }
+.otome-bag summary { min-height:55px; padding:2px 5%; list-style:none; cursor:pointer; font-size:14px; font-weight:600; color:#6a4664; }
+.otome-bag summary::-webkit-details-marker { display:none; }
+.otome-caret { margin-left:auto; }
+.otome-bag[open] .otome-caret { transform:rotate(180deg); }
+.otome-bag .inventory-panel { background:#262237; padding:16px 5% 22px; }
+.otome-bag .inventory-list { grid-template-columns:minmax(0,1fr); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .otome-shop[data-close-up=false] .otome-piece:hover .otome-object { translate:0 -4px; }
+  .otome-piece:hover .otome-tag { outline:2px solid #faadc8; outline-offset:2px; }
+  .otome-buy:hover:not(:disabled) { background:#982954; }
+}
+@container (max-width:350px) {
+  .otome-wordmark svg { width:34px; }
+  .otome-wordmark { gap:5px; }
+  .otome-wallet { font-size:10px; }
+  .otome-checkout { gap:6px; }
+  .otome-amounts { gap:1px; }
+}
+@media (max-height:650px) {
+  .otome-sign { padding-block:5px; }
+  .otome-case { height:clamp(188px,39dvh,247px); }
+  .otome-slip { padding-block:9px 13px; }
+  .otome-name { margin-top:2px; }
+  .otome .otome-description { margin-block:3px 8px; }
+  .otome-checkout { padding-top:9px; }
+  .otome-tag { bottom:4%; }
+  .otome-piece[data-position=center] .otome-tag { bottom:2.6%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .otome-piece, .otome-object, .otome-reflection { transition:none!important; }
+  .otome .otome-piece:active .otome-tag, .otome .otome-buy:active { translate:none; transform:none; }
+  .otome .otome-piece:active .otome-tag { transform:translateX(-50%); }
+}

@@ -249,10 +249,20 @@ describe('cooking catalog balance', () => {
     previous.protagonists!.orders[0]!.totalCents = 150 * 2 * 100;
     const invalid = JSON.parse(saved) as WorldState;
     invalid.protagonists!.orders[0]!.totalCents += 1;
-    expect(() => parseState(invalid)).toThrow(/订单金额/);
+    // The UI uses a general save warning. Check the specific validation cause.
+    expect(() => parseState(invalid)).toThrow(expect.objectContaining({ cause: '订单金额无效' }));
     const receive = (input: WorldState) => {
-      const waited = reduceState(parseState(input), { type: 'wait', minutes: shopArrivalMinute(gameMinute(state)) - gameMinute(state) });
-      return reduceState(reduceState(reduceState(waited, { type: 'novel_travel', locationId: home }), { type: 'enter_interior', roomId: home }), {
+      let waited = parseState(input);
+      const due = shopArrivalMinute(gameMinute(state));
+      for (let remaining = due - gameMinute(waited); remaining > 0; remaining -= 120) {
+        waited = reduceState(waited, { type: 'wait', minutes: Math.min(120, remaining) });
+      }
+      expect(gameMinute(waited)).toBe(due);
+      const atDoor = reduceState(waited, { type: 'novel_travel', locationId: home });
+      const entered = reduceState(atDoor, { type: 'enter_interior', roomId: home });
+      const pickup = reduceState(entered, { type: 'novel_travel', locationId: home });
+      expect(pickup.locationId).toBe(home);
+      return reduceState(pickup, {
         type: 'phone_app', owner: 'soyo', requestId: 'egg-receive', command: { type: 'receive_order', id: 'egg-order' },
       });
     };

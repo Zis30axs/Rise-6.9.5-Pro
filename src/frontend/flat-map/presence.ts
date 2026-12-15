@@ -1,20 +1,26 @@
+import { hotelForRoom } from '../../runtime/hotels';
 import { getCampusInterior } from '../../runtime/campus-interiors';
-import { homeRoom } from '../../runtime/home-floor-plan';
-import { hereResidentialDoor } from '../../runtime/residential-doors';
+import { streetOrigin } from '../../runtime/residential-doors';
 import type { WorldState } from '../types';
 import { positionOf } from './maps';
+import { tokyoAtlasPin } from './tokyo-atlas';
 
 type MapPresence = Pick<WorldState, 'interior' | 'locationId' | 'scene'>;
 
-/** Detailed rooms live in floor-plan space; on a street map they share the building pin. */
+/** Scene metres, travel-graph coordinates and the Tokyo drawing are different grids. */
+export function positionOfMapAddress(id: string) {
+  const place = positionOf(id);
+  if (place?.region !== 'tokyo') return place;
+  const pin = tokyoAtlasPin(place.pin.id);
+  return pin && { region: place.region, pin };
+}
+
+/** The switch camera and live location use the same address as the trip origin. */
 export function positionOfMapPresence(view: MapPresence) {
-  const roomId = view.interior?.roomId;
-  if (roomId) {
-    const address = homeRoom(roomId)?.plan.address;
-    const parent = getCampusInterior(roomId)?.parentLocationId;
-    return positionOf(roomId) ?? (address ? positionOf(address) : undefined)
-      ?? (parent ? positionOf(parent) : undefined) ?? positionOf(view.locationId);
-  }
-  const door = hereResidentialDoor(view);
-  return (door ? positionOf(door.id) : undefined) ?? positionOf(view.locationId);
+  const hotel = hotelForRoom(view.interior?.roomId ?? view.locationId);
+  if (hotel?.id === 'hotel-lune') return positionOfMapAddress(hotel.lobbyId);
+  const address = positionOfMapAddress(streetOrigin(view));
+  if (address) return address;
+  const parent = getCampusInterior(view.interior?.roomId)?.parentLocationId;
+  return (parent && positionOfMapAddress(parent)) || positionOfMapAddress(view.locationId);
 }

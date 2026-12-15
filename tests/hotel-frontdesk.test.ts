@@ -69,8 +69,12 @@ describe('旅馆前台与房卡', () => {
     await click('[data-floor-activity="dorm-rest"]');
     expect(root.querySelector('[data-bed-rest-picker]')?.textContent).toContain(h.name);
     expect(root.querySelector('[data-bed-rest-picker]')?.textContent).not.toContain('宿舍');
+    const beforeRest = model.state.clock;
     await click('[data-rest-option="dorm-rest-short"]');
-    expect(model.state.interior?.lastRest?.minutes).toBeGreaterThanOrEqual(15);
+    expect(model.state.clock).toEqual(beforeRest);
+    await click('[data-bed-rest-confirm]');
+    expect(model.state.interior?.lastRest?.minutes).toBe(20);
+    await click('[data-bed-rest-awake]');
     await click(strip);
     await click(bath);
     expect(model.state.locationId).toBe(h.bathroomId);
@@ -108,8 +112,9 @@ describe('旅馆前台与房卡', () => {
   });
 
   it.each(HOTELS)('$name：按剩余房时截短休息，保留原有宿舍选项', hotel => {
-    const start = createInitialState();
-    start.locationId = hotel.locationId;
+    const start = hotel.id === 'hotel-lune'
+      ? reduceState(createInitialState(), { type: 'novel_travel', locationId: 'commercial' })
+      : { ...createInitialState(), locationId: hotel.locationId };
     start.player.balance = 50_000;
     expect(hotelEntry(start)?.hotel.id).toBe(hotel.id);
     const lobby = reduceState(start, { type: 'novel_travel', locationId: hotel.lobbyId });

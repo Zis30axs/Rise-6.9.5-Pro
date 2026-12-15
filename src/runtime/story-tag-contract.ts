@@ -5,7 +5,7 @@ export const MANDATORY_STORY_TAG_CONTRACT = [
   '【人物手账】角色确有记录意愿时追加 <notebook_pages>[{"personId":"人物ID","title":"标题","text":"手账正文","weather":"晴朗","mood":"平静","paperStyle":"lined","side":"right","items":[{"type":"sticker","presetId":"素材ID","side":"right","x":76,"y":28,"rotate":-6,"scale":0.95}]}]</notebook_pages>。标题和正文使用简体中文，标题2–24字、正文80–360字，简洁记录；每轮最多两页、每人一页；可选 fontStyle、inkColor、titleMark、dateCircled、coverStyle、charmId 和最多10项装饰，使用可用素材ID；祥子可用 anthropic-serif。内容限本人所知与真实经历，手账不写入小说正文。',
 ].join('\n');
 
-const OTHER_SIDE_TAG_CONTRACT = '【旁线】仅 otherSideOpportunity.allowed=true 且确有事件时输出 <otherside>[{"protagonists":["sakiko"],"text":"旁线剧情","locationId":"地点ID","variables":{"sakiko":{"morale":-2}},"npcs":[{"id":"人物ID","status":"状态"}],"messages":[{"from":"sakiko","to":"soyo","text":"短信"}]}]</otherside>。protagonists、text 必填，其他字段按实际影响添加。按授权分组，同场主角共用一项，异地交流走 messages，NPC 仅取同场候选。重大国策仅在对应旁线成立时使用 strategy_major。有旁线后才可追加 <story_continue>当前主角后续正文</story_continue>。';
+const OTHER_SIDE_TAG_CONTRACT = '【旁线】仅 otherSideOpportunity.allowed=true 且确有事件时输出 <otherside>[{"protagonists":["sakiko"],"text":"旁线剧情","locationId":"地点ID","variables":{"sakiko":{"morale":-2}},"npcs":[{"id":"人物ID","status":"状态"}],"messages":[{"from":"sakiko","to":"soyo","text":"短信"}]}]</otherside>。protagonists、text 必填，其他字段按实际影响添加。按授权分组，同场主角共用一项，异地交流走 messages，NPC 仅取同场候选。有旁线后才可追加 <story_continue>当前主角后续正文</story_continue>。';
 
 const PHONE_ONLY_KINDS = new Set(['phone_reply', 'npc_phone_reply', 'band_invitation_reply', 'autonomous_sms']);
 

@@ -1,5 +1,5 @@
 import { gameCalendar, gameDayFromISO } from './game-calendar';
-import { highSchoolWorkday, schoolIsOpen } from './high-schools';
+import { highSchoolWorkday, isHighSchoolRoutineTime } from './high-schools';
 
 type SchoolId = 'tsukinomori' | 'hanasakigawa' | 'haneoka';
 type Clock = { day?: number; hour: number; minute: number };
@@ -177,7 +177,7 @@ export function highSchoolRoutine(id: string, clock: Clock) {
     const locationId = stop === 'arrival' ? schoolYard[resident.school]
       : resident.school === 'haneoka' && stop === 'music' ? 'haneoka-music-room'
         : `${resident.school}-${stop}`;
-    if (!schoolIsOpen(locationId, clock)) continue;
+    if (!isHighSchoolRoutineTime(locationId, clock)) continue;
     return {
       locationId, activity, outfit: summer && (stop === 'gym' || stop === 'field') && resident.student
         ? '夏季运动服和运动鞋' : resident.student && !summer ? schoolUniform[resident.school] : null,
@@ -190,7 +190,7 @@ export function highSchoolRoutine(id: string, clock: Clock) {
 /** Original gate faces use stable IDs for existing contacts and saved encounters. */
 export function tsukinomoriGateStudentsPresent(clock: Clock) {
   const minute = clock.hour * 60 + clock.minute;
-  if (!schoolIsOpen(schoolYard.tsukinomori, clock)) return false;
+  if (!isHighSchoolRoutineTime(schoolYard.tsukinomori, clock)) return false;
   if (summerBreak(gameCalendar(clock.day ?? 1))) return (minute >= 510 && minute < 540)
     || (minute >= 690 && minute < 720) || (minute >= 1020 && minute < 1060);
   return (minute >= 450 && minute < 515) || (minute >= 965 && minute < 1070);

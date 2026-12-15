@@ -1,0 +1,57 @@
+.campus-corridor {
+  position: relative; flex: 1; min-width: 0; isolation: isolate;
+  overflow: hidden; background: #223948; color: #fffbea;
+  --gutter: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right), 16px);
+}
+.corridor-panorama, .corridor-hud { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.corridor-panorama[data-front="false"] [data-pose="front"],
+.corridor-panorama[data-front="true"] [data-pose="side"] { display: none; }
+.corridor-hud {
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(180deg,#0b172cc9, #0c223333 17%, transparent 29%, transparent 69%, #10203329 77%, #0d1b31e6);
+  padding: max(4vh, env(safe-area-inset-top), 15px) var(--gutter) max(4.3vh, calc(env(safe-area-inset-bottom) + 12px), 18px);
+  text-shadow: 0 2px 12px #12243899; pointer-events: none;
+}
+.corridor-mast, .corridor-mast .floor-move-controls {
+  display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 10px; justify-content: space-between;
+}
+.corridor-mast .floor-move-controls { pointer-events: auto; flex-shrink: 0; }
+.uc-shell .corridor-mast .floor-move-controls button {
+  background: #16273e57; border: 1px solid #fff9e766; color: #fff9e7; backdrop-filter: blur(8px);
+  border-radius: 24px; font-size: 14px; padding-inline: 13px;
+}
+.uc-shell .corridor-mast .floor-move-controls [data-interaction-cancel] { font-size: 24px; }
+.corridor-identity, .corridor-label { display: grid; gap: .28em; min-width: 0; }
+.corridor-identity span, .corridor-label span { font-size: clamp(12px,1.16vw,17px); letter-spacing: .09em; color: #fff4d9; }
+.corridor-identity strong { font-size: clamp(16px,1.7vw,25px); letter-spacing: .06em; }
+.corridor-caption {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px 16px;
+}
+.corridor-label strong { font-size: clamp(19px,2.1vw,32px); line-height: 1.35; font-weight: 650; }
+.corridor-label svg { display: inline-block; margin-right: .31em; vertical-align: middle; color: #ffdf91; }
+.corridor-locator { display: flex; align-items: center; gap: 12px; }
+.corridor-locator b { font: 600 clamp(20px,2.2vw,34px)/1 system-ui,sans-serif; color: #ffdfa1; }
+.corridor-locator svg { width: clamp(88px,15vw,184px); max-height: 12vh; }
+.corridor-track { grid-column: 1 / -1; height: 2px; background: #ffffff54; }
+.corridor-track i { display: block; position: relative; height: 100%; background: #ffdf98; }
+.corridor-track i::after { content:""; position: absolute; right: -2px; top: -2px; background: #fff4c6; width: 6px; height: 6px; transform: rotate(45deg); }
+@media (max-width: 600px) {
+  .corridor-locator { flex-direction: column; gap: 6px; align-items: flex-end; }
+  .corridor-locator b { font-size: 17px; }
+  .corridor-label strong { font-size: clamp(16px,4.6vw,21px); }
+  .corridor-label svg { width: 17px; margin-right: .18em; }
+  .corridor-caption { gap: 11px 7px; }
+  .corridor-identity span { letter-spacing: .02em; }
+  .corridor-mast .floor-move-controls { gap: 4px; }
+  .uc-shell .corridor-mast .floor-move-controls button { font-size: 13px; padding-inline: 8px; }
+  .uc-shell .corridor-mast .floor-move-controls [data-interaction-cancel] { font-size: 22px; }
+}
+@media (max-width: 350px) {
+  .corridor-locator svg { width: 77px; }
+}
+@media (max-height: 480px) {
+  .corridor-hud { padding-block: 10px; }
+  .corridor-caption { gap: 5px; }
+  .corridor-locator svg { width: 88px; }
+  .corridor-label strong { font-size: 16px; }
+}

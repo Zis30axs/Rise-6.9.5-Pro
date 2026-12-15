@@ -1,7 +1,17 @@
-import type { StoreItem } from '../runtime/convenience-store';
+import { getUseItemQuote, type StoreItem } from '../runtime/convenience-store';
 import { chooseDessertEffect, isDessertItem, isDessertService, type DessertEffect } from './dessert-effect';
 
+import type { WorldAction, WorldState } from './types';
+
 export type ConsumableEffect = DessertEffect | 'tea' | 'meal';
+// One complete spoon/chopsticks cycle; view time only, not the simulated duration.
+export const MEAL_PLAYBACK_MS = 3400;
+export function isMealInteraction(state: WorldState, action: WorldAction): boolean {
+  if (action.type === 'location_service') return mealServices.has(action.serviceId);
+  if (action.type !== 'use_item') return false;
+  const item = getUseItemQuote(state, action.itemId).item;
+  return item?.category === 'meal' && !isDessertItem(item.id);
+}
 
 // Use catalog identities rather than action copy or nutrition deltas. A shift can include food,
 // while tea might have no calories. Neither case should be guessed from the receipt text.

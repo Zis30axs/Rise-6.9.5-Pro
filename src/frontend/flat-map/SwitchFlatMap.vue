@@ -21,16 +21,8 @@ const props = defineProps<{
   day: boolean;
 }>();
 
-// Resolve rooms and doorways before projecting the resulting address. Native
-// scene coordinates (including unmapped future addresses) aren't atlas points.
-function streetPosition(endpoint: SwitchEndpoint) {
-  const place = positionOfMapPresence(endpoint);
-  if (place?.region !== 'tokyo') return place;
-  const pin = tokyoAtlas().pins.find(p => p.id === place.pin.id && p.priority >= 0);
-  return pin && { region: place.region, pin };
-}
-const from = computed(() => streetPosition(props.source));
-const to = computed(() => streetPosition(props.target));
+const from = computed(() => positionOfMapPresence(props.source));
+const to = computed(() => positionOfMapPresence(props.target));
 // Only two positive, distinct map matches justify a globe transition.
 const crossRegion = computed(() => !!from.value && !!to.value && from.value.region !== to.value.region);
 function atlasPin(region?: Region) {

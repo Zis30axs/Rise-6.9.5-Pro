@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Component } from 'vue';
+import AkihabaraStore from './AkihabaraStore.vue';
+import OtomeStore from './OtomeStore.vue';
+import HarajukuPopUpStore from './HarajukuPopUpStore.vue';
+import JinbochoStore from './JinbochoStore.vue';
+import OchanomizuMusicStore from './OchanomizuMusicStore.vue';
+import EdogawaStore from './EdogawaStore.vue';
 import InventoryPanel from './InventoryPanel.vue';
 import StoreProductImage from './StoreProductImage.vue';
 import { bookRewardText, getBook } from '../runtime/book-reading';
@@ -9,6 +15,16 @@ import { getPurchaseQuote, getShopFront, getStoreAvailability, shopFronts, type 
 import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
+const emit = defineEmits<{ encounter: [personId: string]; instruments: [] }>();
+// Each room owns its presentation. Only the storefront selected by the world can route here.
+const specialtyStores = new Map<string, Component>([
+  ['akihabara-games', AkihabaraStore],
+  ['otome-road', OtomeStore],
+  ['harajuku-pop-up', HarajukuPopUpStore],
+  ['jinbocho-books', JinbochoStore],
+  ['ochanomizu-music', OchanomizuMusicStore],
+  ['edogawa-music', EdogawaStore],
+]);
 const allCategories: { id: StoreItem['category']; label: string; description: string }[] = [
   { id: 'meal', label: '饭食', description: '带上一份热量，继续今天的行程。' },
   { id: 'snack', label: '零食', description: '课间与路上的小小补给。' },
@@ -33,6 +49,7 @@ function toggleDetails(itemId: string) {
 const quantity = ref(1);
 const receipt = ref('');
 const availability = computed(() => getStoreAvailability(props.model.state));
+const specialty = computed(() => availability.value.shop && specialtyStores.get(availability.value.shop.locationId));
 const currentStats = computed(() => [
   { id: 'energy', label: '精力', value: props.model.state.player.energy, unit: '/ 100' },
   { id: 'morale', label: '精神', value: props.model.state.player.morale, unit: '/ 100' },
@@ -62,7 +79,11 @@ async function buy(itemId: string) {
 </script>
 
 <template>
-  <section class="convenience-store" data-convenience-store :data-shop="shop.locationId" :aria-label="`${shop.label}货架`">
+  <section v-if="specialty" class="specialty-store" data-convenience-store :data-shop="shop.locationId" :aria-label="`${shop.label}货架`">
+    <component :is="specialty" :key="[model.memoryScope, model.state.protagonists?.accounts.active].join(':')" :model="model" :actions="actions" :shop="shop"
+      @encounter="emit('encounter', $event)" @instruments="emit('instruments')" />
+  </section>
+  <section v-else class="convenience-store" data-convenience-store :data-shop="shop.locationId" :aria-label="`${shop.label}货架`">
     <header class="store-heading"><div><small>{{ shop.tagline }}</small><h2>{{ shop.label }}</h2></div><div class="store-wallet"><span>可用余额</span><strong data-store-balance>¥{{ model.state.player.balance.toFixed(2) }}</strong></div></header>
     <p v-if="!availability.available" class="store-unavailable" role="status">{{ availability.blockedReason }}</p>
     <p v-if="receipt" class="store-receipt" role="status" data-purchase-receipt>{{ receipt }}</p>

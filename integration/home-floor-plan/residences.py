@@ -10,7 +10,7 @@ HOMES = [
     ('residential-rana', '要家', 'house',
      {'bed2':'乐奈的卧室','tatami':'和室','study':'琴谱间'}, {'engawa':'木缘侧与琴袋','bed2':'吉他和琴盒'}, {'bed2':'bang-rana'}),
     ('residential-uika', '初华的公寓', 'loft',
-     {'living':'起居室','loft':'睡眠阁楼'}, {'living':'窗边的木吉他和谱架','loft':'寝具与床头灯'}, {}),
+     {'living':'起居室','loft':'睡眠阁楼'}, {'living':'窗边的木吉他和谱架','loft':'寝具与床头灯'}, {'loft':'bang-uika'}),
     ('residential-umiri', '海铃的公寓', 'studio',
      {'main':'起居兼卧室'}, {'main':'贝斯架、备用弦与导线','entry':'琴包通道'}, {}),
     ('residential-nyamu', '若麦的公寓', 'family',

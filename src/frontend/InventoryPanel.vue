@@ -53,10 +53,12 @@ function equippedSlot(itemId: string): EquipmentSlot | undefined {
   const value = props.model.state.inventory.find(row => row.itemId === itemId)?.equipped;
   return typeof value === 'string' ? value as EquipmentSlot : value === true ? 'special' : undefined;
 }
-async function changeEquipment(itemId: string, slot: EquipmentSlot | null) {
-  if (props.model.busy || props.model.switchingProtagonist || (slot !== null && equippedSlot(itemId) === slot)) return;
+function changeEquipment(itemId: string, slot: EquipmentSlot | null) {
+  if (props.model.busy || props.model.switchingProtagonist || (equippedSlot(itemId) ?? null) === slot) return;
   receipt.value = '';
-  if (!await runInteraction(props.model, props.actions, { type: 'equip_item', itemId, slot })) return;
+  // Equipment is an instant action. The gameplay interaction controller rejects it.
+  props.actions.dispatch({ type: 'equip_item', itemId, slot });
+  if ((equippedSlot(itemId) ?? null) !== slot) return;
   receipt.value = slot === null ? '道具已收起，仍保留在背包中。' : `已装备至${slotLabels[slot]}。`;
 }
 watch(owner, () => { receipt.value = ''; });
@@ -90,7 +92,8 @@ async function useItem(itemId: string) {
     return;
   }
   receipt.value = `已使用 1 ${quote.item.useUnit}${quote.item.name}。`;
-  consumableEffect.value = consumableEffectForItem(quote.item);
+  const effect = consumableEffectForItem(quote.item);
+  if (effect !== 'meal') consumableEffect.value = effect;
 }
 </script>
 

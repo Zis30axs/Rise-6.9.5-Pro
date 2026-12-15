@@ -1,3 +1,5 @@
+import { residentialDoor, streetOrigin } from './residential-doors';
+import { canUseHomeBed, canVisitHomeRoom, homeRoom, homeRooms, sameHome, type HostedHomeVisit } from './home-floor-plan';
 import { isPrivateHotelRoom } from './lodging';
 import { campusWorkshops } from './campus-originals';
 import { gameCalendar, gameMinute } from './game-calendar';
@@ -9,13 +11,14 @@ import { MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
 import { characterForPerson } from '../frontend/character-appearance';
 import { sceneLandmarks } from '../frontend/scene-layout';
-import { PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } from './dual-protagonists';
+import { PROTAGONISTS, PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, otherProtagonists, personState, protagonistName, protagonistNames, type PersonalState } from './protagonist-world';
 import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, isSameScenePlace, residentEncounterPerson, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
-import { allResidentCast, residentPresence } from './npc-cast';
+import { allResidentCast, residentById, residentPresence } from './npc-cast';
+import { housingForPerson } from './majo-housing';
 import { courseAction, prepareCoursework } from './university-coursework';
 import { getCampusInterior, sakikoPianoPractice } from './campus-interiors';
-import { activeOtherSideNpcLocation } from './other-side';
+import { activeOtherSideNpcLocation, npcAt } from './other-side';
 import { isNpcUnderCourtRestriction } from './court-legal-effects';
 import { residentSocialAgendaPresence } from './social-agenda';
 import { resolveWeather, weatherNarrative } from './weather';
@@ -55,6 +58,46 @@ export function residentCurrentLocationId(state: WorldState, residentId: string)
     ?? activeOtherSideNpcLocation(state, residentId)?.locationId
     ?? residentPresence(residentId, state.clock, state.npcProfessions?.people[residentId]?.majorId)?.locationId
     ?? resident.home;
+}
+
+/**
+ * Decide each bedroom separately. A roommate, future appointment, district marker,
+ * working shift or stale NPC copy of a playable character is not a host.
+ */
+export function hostedHomeVisit(state: WorldState): HostedHomeVisit | undefined {
+  const home = homeRooms.get(state.locationId);
+  if (!home || state.interior?.roomId !== state.locationId || !residentialDoor(home.plan.address)) return;
+  const visitor = activeProtagonist(state);
+  const access = new Map<string, string | null>();
+  for (const floor of home.plan.floors) for (const room of floor.rooms) {
+    const owner = room.owner;
+    if (!room.private || !owner || canVisitHomeRoom(room.id, visitor)) continue;
+    // Only a real sleeping space with an identified occupant can receive visitors.
+    // A family bedroom, office or staff lounge remains a private space.
+    if (owner === 'watanare-koto-mother' || !getCampusInterior(room.id)?.interactions.some(item => item.bedSleep)) continue;
+    const actor = PROTAGONISTS.find(id => protagonistSceneId(id) === owner);
+    let name: string, away = false, busy = false;
+    if (actor && state.protagonists) {
+      const host = personState(state, actor);
+      const activity = state.protagonists.backgroundLife?.people[actor].pending?.kind;
+      name = protagonistName(state, actor);
+      away = !sameHome(host.interior?.roomId, room.id);
+      busy = activity === 'travel' || activity === 'rest' || activity === 'study'
+        || state.clock.hour >= 23 || state.clock.hour < 6;
+    } else {
+      const resident = residentById(owner);
+      if (!resident || (housingForPerson(owner)?.interiorId ?? resident.home) !== home.plan.address) continue;
+      const host = npcAt(state, owner);
+      name = resident.name;
+      away = !!host && (host.kind !== 'room' || !sameHome(host.locationId, room.id));
+      // The chairman receives visitors at work, not in his personal suite.
+      busy = !host || (owner === 'toyokawa-sadaharu' && host.locationId !== room.id);
+    }
+    const restricted = isNpcUnderCourtRestriction(state, owner, state.clock.day, state.clock.hour);
+    access.set(room.id, busy || restricted ? name + '现在不方便接待，私人卧室暂不开放。'
+      : away ? name + '不在家，私人卧室暂不开放。' : null);
+  }
+  return access.size ? access : undefined;
 }
 
 /** The current protagonist's city, counting a room as its parent place. */
@@ -254,6 +297,8 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
     if (courtAttendees.has(owner)) continue;
     const personal = personState(state, owner);
     if (state.interior ? personal.interior?.roomId !== state.interior.roomId : !!personal.interior) continue;
+    // A district can contain many doorsteps. Keep the other player on the radar, not in this conversation.
+    if (!state.interior && state.locationId === personal.locationId && streetOrigin(state) !== streetOrigin(personal)) continue;
     const position = worldScenePosition(personal);
     if (!position) continue;
     const otherLocationId = personal.interior?.roomId ?? (personal.scene ? sceneLocationId(personal.scene.areaId) : personal.locationId);
@@ -281,8 +326,11 @@ export function campusCourseQuote(state: WorldState, id: string, population?: re
 
 /** Apply room-specific restrictions to the visible and executable action list. */
 export function isInteriorInteractionAvailable(
-  state: WorldState, interactionId: string, population?: readonly WorldScenePerson[],
+  state: WorldState, interactionId: string, population?: readonly WorldScenePerson[], roomId = state.interior?.roomId,
 ): boolean {
+  // A hosted visit grants the room, not the host's bed.
+  if (roomId && homeRooms.has(roomId) && !canUseHomeBed(roomId, activeProtagonist(state)) &&
+      getCampusInterior(roomId)?.interactions.some(item => item.id === interactionId && item.bedSleep)) return false;
   if (interactionId === sakikoPianoPractice.id) {
     return state.interior?.roomId === 'toyokawa-house' && activeProtagonist(state) === 'sakiko';
   }
@@ -326,6 +374,8 @@ export interface WorldMapRadarPerson {
   person: WorldScenePerson;
   locationId: string;
   placeId: string;
+  /** The mapped address can be a building even when person.locationId is a district or room. */
+  atDoor?: boolean;
   atCurrentPlace: boolean;
   kind: 'person' | 'passerby';
   canTalk: boolean;
@@ -350,6 +400,18 @@ export function publicResidentSchedule(state: WorldState, id: string) {
   return { locationId, activity };
 }
 
+/** Keep indoor scene IDs (and therefore access) private to the scene. Only
+ * residential subrooms collapse to their street number on the city map. */
+function radarRoom(roomId: string) {
+  const address = homeRoom(roomId)?.plan.address;
+  return address && residentialDoor(address) ? address : roomId;
+}
+
+function radarStreet(view: Pick<PersonalState, 'locationId' | 'interior' | 'scene'>) {
+  const locationId = view.interior ? radarRoom(view.interior.roomId) : streetOrigin(view);
+  return { locationId, atDoor: !view.interior && !!residentialDoor(locationId) };
+}
+
 /** Map radar: full active-location roster plus known contacts & protagonists elsewhere.
  * Never exposes unacquainted strangers in remote districts or unarrived private itineraries.
  */
@@ -357,15 +419,17 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
   const currentLocationId = state.interior?.roomId ?? (state.scene ? sceneLocationId(state.scene.areaId) : state.locationId);
   const currentRoster = worldSceneRoster(state);
   const currentIds = new Set(currentRoster.map(row => row.person.id));
-  const result: WorldMapRadarPerson[] = currentRoster.map(({ person, distance, kind, canTalk }) => ({
-    person,
-    locationId: currentLocationId,
-    placeId: state.interior ? getCampusInterior(state.interior.roomId)?.parentLocationId ?? currentLocationId : currentLocationId,
-    atCurrentPlace: true,
-    kind,
-    canTalk,
-    distance,
-  }));
+  const here = radarStreet(state);
+  const district = getCampusInterior(currentLocationId)?.parentLocationId ?? currentLocationId;
+  const result: WorldMapRadarPerson[] = currentRoster.map(({ person, distance, kind, canTalk }) => {
+    // Outdoor rosters cover the whole district. Sharing it is not evidence
+    // of sharing a doorstep. Indoor rosters and active encounters are local.
+    const address = state.interior ? here
+      : person.protagonistId ? radarStreet(personState(state, person.protagonistId))
+      : person.id === state.scene?.encounterId ? here : { locationId: currentLocationId };
+    return { person, ...address, placeId: district, atCurrentPlace: address.locationId === here.locationId,
+      kind, canTalk, distance };
+  });
 
   const seenRemote = new Set<string>();
   const resolveAnchorPoint = (anchorId?: string | null, locationId?: string | null) => {
@@ -409,7 +473,7 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
           color: 0x859c6d, portraitId: contact?.portraitId ?? characterForPerson(id),
           contactId: contact?.id ?? null, isMain: true,
         },
-        locationId, placeId, atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0,
+        ...radarStreet(personal), placeId, atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0,
       });
     }
   }
@@ -472,7 +536,7 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
           portraitId: contact?.portraitId ?? characterForPerson(resident.id),
           contactId: contact?.id ?? null, isMain: contact?.isMain ?? true,
         },
-        locationId, placeId, atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0, activity,
+        locationId: radarRoom(locationId), placeId, atCurrentPlace: false, kind: 'person', canTalk: false, distance: 0, activity,
       });
       continue;
     }

@@ -36,6 +36,17 @@ for (const viewport of viewports) {
     await expect(avatar.locator('img')).toBeVisible();
     await expect(reader.locator('.novel-speaker')).toHaveText('甘織玲奈子');
     const line = await reader.getAttribute('data-segment');
+    const tools = page.getByRole('button', { name: '本轮操作', exact: true });
+    const sheet = page.getByRole('dialog', { name: '本轮操作', exact: true });
+    await expect(page.getByRole('button', { name: '全文回看', exact: true })).toHaveCount(1);
+    await tools.click();
+    await expect(sheet.getByRole('button', { name: '编辑本条剧情消息' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: '查看或修改本轮总结' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(tools).toBeFocused();
+    await expect(reader).toHaveAttribute('data-segment', line!);
+
     await avatar.click();
     const profile = page.getByRole('dialog', { name: '甘織玲奈子的人物详情' });
     await expect(profile).toBeVisible();

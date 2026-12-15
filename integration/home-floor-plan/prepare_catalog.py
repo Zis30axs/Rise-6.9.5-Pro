@@ -85,6 +85,23 @@ for p in [*plans, *extra]:
 if descriptions:
     raise ValueError('世界书中找不到对应户型的房间：' + ', '.join(descriptions))
 (ROOT/'catalog.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':'))+'\n', encoding='utf-8')
+
+# Keep drawn thresholds, including two different doors between the same rooms.
+# The compact companion index avoids shipping the furniture drafting source.
+def write_door_centers(layouts):
+    centers = {}
+    for plan in layouts:
+        if not plan.get('locationId'):
+            continue
+        pairs = centers[plan['id']] = {}
+        for floor in plan['floors']:
+            for door in floor['doors']:
+                key = '/'.join(sorted([door['a'], door['b']]))
+                xy = [door['start'] + door['width'] / 2, door['fixed']]
+                pairs.setdefault(key, []).append(xy if door['axis'] == 'h' else xy[::-1])
+    (ROOT/'door-centers.json').write_text(json.dumps(centers, separators=(',', ':')) + '\n', encoding='utf-8')
+
+write_door_centers([*plans, *extra])
 with (ROOT/'backgrounds.csv').open('w', encoding='utf-8-sig', newline='') as out:
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(columns)

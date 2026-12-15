@@ -263,6 +263,6 @@ describe('小说模式逐句阅读（切换角色与切换聊天重进）', () =
 
     // 新回合自动从新故事的第一句（第五句）开始读
     expect(host.querySelector('.novel-speech')?.textContent).toContain('刚生成的第五句');
-    expect(host.querySelector('.novel-dialogue-controls button:last-child')?.textContent).toBe('点击继续 ▸');
+    expect(host.querySelector('.novel-dialogue-controls button:last-child')?.textContent).toBe('下一句');
   });
 });

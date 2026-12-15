@@ -41,11 +41,20 @@ describe('居民住宅入口', () => {
     expect(residentPresence(personId, { day: 1, hour: 3, minute: 0 })?.locationId).toBe(room.id);
   });
 
-  it.each([['clinic', 'clinic-room'], ['ring-desk', 'ring-studio']])('从 %s 直接往返里间', (front, back) => {
+  it.each([['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio']])('从 %s 直接往返里间', (front, back) => {
     const initial = enableProtagonists(createInitialState());
     const entered = reduceState(initial, { type: 'novel_travel', locationId: front });
     expect(getAdjacentLocations(entered).map(p => p.id)).toContain(back);
+    expect(getNovelTravelQuote(entered, back)).toMatchObject({ fare: 0, minutes: 0, energyCost: 0 });
+    expect(hereResidentialDoor(reduceState(entered, { type: 'leave_interior' }))).toBeUndefined();
     const atHome = reduceState(entered, { type: 'novel_travel', locationId: back });
+    if (getCampusInterior(back)?.privateHome) {
+      expect(atHome.interior).toBeNull();
+      expect(hereResidentialDoor(atHome)?.id).toBe(back);
+      const inside = reduceState(atHome, { type: 'enter_interior', roomId: back });
+      expect(getNovelTravelQuote(inside, front)).toMatchObject({ fare: 0, minutes: 0, energyCost: 0 });
+      expect(reduceState(inside, { type: 'novel_travel', locationId: front }).interior?.roomId).toBe(front);
+    }
     expect(getAdjacentLocations(atHome).map(p => p.id)).toContain(front);
     expect(getNovelTravelQuote(atHome, front)).toMatchObject({ fare: 0, minutes: 0 });
     expect(reduceState(atHome, { type: 'novel_travel', locationId: front }).interior?.roomId).toBe(front);

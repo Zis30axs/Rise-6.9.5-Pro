@@ -1,0 +1,67 @@
+/* Calendar. The selected date and Today are different visual states. */
+.handset[data-app=worldcalendar]:not([data-wall]) {--app-tint:var(--app-red);--cal-today:#df3935}
+.handset[data-app=worldcalendar]:not([data-wall]):has(.cal-edit) {--hs-bg:var(--app-pale)}
+.handset[data-app=worldcalendar]:not([data-wall]):not(:has(.cal-edit)) > .hs-nav {height:0;position:relative;z-index:2}
+.handset[data-app=worldcalendar]:not([data-wall]):not(:has(.cal-edit)) > .hs-nav strong {display:none}
+.handset[data-app=worldcalendar]:not([data-wall]):not(:has(.cal-edit)) > .hs-nav .hs-back {position:absolute;top:0;left:4px}
+.handset .ga[data-ga=worldcalendar] {gap:0;padding:0}
+.ga[data-ga=worldcalendar]>[role=alert] {order:1}
+.ga[data-ga=worldcalendar]>.cal-edit {padding:2px 13px 16px}
+.cal-edit>input {background:var(--app-paper);color:var(--hs-fg);font-size:16px}
+.handset .cal-edit header button:first-child {font-weight:450}
+.handset .cal-edit header button:last-child {font-weight:680}
+.cal-tools {display:flex;align-items:center;padding:0 9px 0 43px;min-height:44px}
+.handset .cal-tools button,.handset .ga-month header button,.handset .cal-all,.handset .cal-jump {display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0;min-width:44px;min-height:44px;background:none;color:var(--app-tint);font-size:15px;font-weight:550}
+.handset .cal-tools button:first-child {margin-right:auto}
+.cal-tools svg,.ga-month header svg {width:21px;height:21px;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;fill:none}
+.cal-tools button:last-child svg {width:27px;height:27px}
+.handset .cal-tools button[aria-pressed=true] {background:var(--app-pale)}
+.ga-month {padding:0 10px 12px}
+.ga-month header {display:flex;align-items:center;padding:3px 0 7px 6px}
+.ga-month h2 {display:flex;align-items:baseline;gap:7px;line-height:1.2;letter-spacing:-.04em;font-size:27px;margin:0 auto 0 0;font-weight:720}
+.ga-month h2 small {font-size:17px;font-weight:530}
+.ga-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;align-items:center;animation:cal-turn .21s ease-out}
+@keyframes cal-turn {from{opacity:.4;transform:translateY(-4px)}}
+.ga-days small {font-size:12px;color:var(--hs-muted);padding-bottom:6px}
+.handset .ga-days button {display:grid;align-content:start;place-items:center;position:relative;width:100%;height:clamp(36px,11.8cqw,47px);min-height:35px;padding:2px 0;border-radius:0;background:transparent;font-size:15px;font-variant-numeric:tabular-nums;font-weight:500;line-height:1.1}
+.handset .ga-days :is(button,small):is(:nth-child(7n),:nth-child(7n-1)) {color:var(--hs-muted)}
+.handset .ga-days button>span {display:grid;place-items:center;width:clamp(26px,8.7cqw,34px);aspect-ratio:1;padding:1px;border-radius:50%}
+.handset .ga-days button[aria-current=date] span {background:var(--cal-today);color:white;font-weight:700}
+.handset .ga-days button[aria-pressed=true] span {animation:ms-select .24s ease-out;color:var(--app-paper);background:var(--hs-fg);font-weight:650}
+.handset .ga-days button[aria-current=date][aria-pressed=true] span {background:var(--cal-today);color:white}
+.handset .ga-days:has(button[aria-pressed=true]:not([aria-current])) button[aria-current=date] span {background:none;color:var(--app-red)}
+.ga-days button i {display:flex;gap:2px;margin-top:1px}
+.ga-days b {width:5px;height:5px;border-radius:50%;background:var(--cal-tone)}
+.ga [data-cal-tone=stock] {--cal-tone:#2aa36c}
+.ga [data-cal-tone=live] {--cal-tone:#a86bf0}
+.ga [data-cal-tone=personal] {--cal-tone:#2084ed}
+.ga [data-cal-tone=plan] {--cal-tone:#df893b}
+.cal-date {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 10px;border-top:1px solid var(--hs-line)}
+.cal-date h3 {margin:0;font-size:17px;font-weight:650}
+.cal-date small {font-size:13px;color:var(--hs-muted)}
+.cal-agenda {padding:0 14px 10px;animation:hs-rise .22s ease-out}
+.ga-event {display:grid;align-items:start;grid-template-columns:49px minmax(0,1fr);gap:9px;padding:6px 2px;border-radius:8px}
+.ga-event time {display:grid;justify-items:end;gap:4px;padding-top:3px;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums}
+.ga-event time small {font-size:11px;font-weight:450;color:var(--hs-muted)}
+.ga-event>div {border-left:3px solid var(--cal-tone);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--cal-tone) 9%,var(--app-paper));padding:7px 11px;display:grid;gap:2px}
+.ga-event b {font-weight:620;font-size:14px}
+.ga-event>div>small {font-size:12px;color:var(--hs-muted)}
+.ga-event-actions {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.handset .ga-event-actions button {background:none;padding:0 2px;color:var(--app-blue);font-size:12px;min-height:36px;font-weight:500}
+.handset .ga-event-actions .hs-danger {color:var(--app-red);margin-left:auto}
+.handset .cal-all {font-size:14px;width:100%;margin-top:14px;border-top:1px solid var(--hs-line);border-radius:0}
+.handset .cal-jump {display:flex;width:100%;justify-content:space-between;font-size:14px}
+@container hs-app (height < 545px) {
+  .ga-month {padding-bottom:7px}
+  .ga-month header {padding-block:0 5px}
+  .ga-month h2 {font-size:24px}
+  .handset .ga-days button {height:35px;min-height:35px}
+  .handset .ga-days button>span {width:26px}
+  .cal-date {padding-block:11px 6px}
+}
+@container hs-app (width < 255px) {
+  .ga-month {padding-inline:4px}
+  .ga-month h2 {gap:3px;font-size:21px}
+  .ga-month h2 small {font-size:14px}
+  .ga-event {grid-template-columns:42px minmax(0,1fr);gap:6px}
+}

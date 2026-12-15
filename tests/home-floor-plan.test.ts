@@ -56,7 +56,7 @@ describe('长崎家室内平面', () => {
     expect(homeFloorRoute('kiyoaki-house', 'kiyoaki-house-bed2', 'sakiko')).toBeTruthy();
     expect(homeFloorRoute('kiyoaki-house', 'kiyoaki-house-bed1', 'sakiko')).toBeNull();
     expect(homeFloorRoute('emma-yuki-home', 'emma-yuki-home-bed1', 'emma')).toBeTruthy();
-    expect(homeFloorRoute('residential-uika', 'residential-uika-loft', 'sakiko')).toBeTruthy();
+    expect(homeFloorRoute('residential-uika', 'residential-uika-loft', 'sakiko')).toBeNull();
   });
 
   it('每间房在世界书、户型和场景中共用一份简介', () => {

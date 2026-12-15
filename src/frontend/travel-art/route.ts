@@ -5,15 +5,21 @@ import { isLondonLocation } from '../../runtime/london';
 import { isMoscowLocation } from '../../runtime/moscow';
 import { isParisLocation } from '../../runtime/paris';
 import { dayPhase } from '../../runtime/day-phase';
+import { hostedHomeVisit } from '../../runtime/world-presence';
+import { homeRoom, sameHome } from '../../runtime/home-floor-plan';
+import { activeHotelStay } from '../../runtime/lodging';
+import { indoorWalk, type IndoorWalk } from './indoor';
+import { campusPath, inCorridor, openAir, thresholdWalk } from './campus';
+import { getCampusInterior } from '../../runtime/campus-interiors';
 import { hotelForRoom } from '../../runtime/hotels';
 import { locations } from '../../runtime/model';
-import { hereResidentialDoor, residentialDoor, residentialDoorLabel } from '../../runtime/residential-doors';
+import { hereResidentialDoor, residentialDoor, residentialDoorLabel, sameBuildingPassage, streetOrigin } from '../../runtime/residential-doors';
 import { resolveWeather } from '../../runtime/weather';
 import type { TransitJourney, WorldAction, WorldState } from '../types';
 import { travelResidents, type TravelResidents } from './residents';
 
 export type CastId = Exclude<ProtagonistId, 'custom'>;
-export type TravelAction = Extract<WorldAction, { type: 'novel_travel' | 'ride_transit' }>;
+export type TravelAction = Extract<WorldAction, { type: 'novel_travel' | 'ride_transit' | 'enter_interior' | 'leave_interior' }>;
 export const vehicleLabels = {
   walk: '步行', bike: '骑行', bus: '公交', tram: '轻轨', train: '列车', plane: '航班', boat: '渡船', taxi: '出租车',
 };
@@ -42,6 +48,9 @@ export interface TravelScene {
   actor: CastId;
   day?: number;
   residents?: TravelResidents;
+  campus?: ReturnType<typeof campusPath>;
+  exit?: IndoorWalk;
+  entry?: IndoorWalk;
   from: NonNullable<ReturnType<typeof place>>;
   to: NonNullable<ReturnType<typeof place>>;
   mode: Exclude<TravelKind, 'tram'>;
@@ -52,6 +61,7 @@ export interface TravelScene {
 /** Read the leg that was actually taken. Never ask the planner to roll another trip. */
 function travelKind(before: WorldState, after: WorldState, action: TravelAction): TravelKind {
   if (action.type === 'ride_transit') return action.vehicleId === 'zbd04a' ? 'train' : 'bus';
+  if (action.type === 'enter_interior' || action.type === 'leave_interior') return 'walk';
   if (action.mode) return action.mode;
   if (after.transit.sequence !== before.transit.sequence)
     return after.transit.lastRide?.vehicleId === 'zbd04a' ? 'train' : 'bus';
@@ -68,11 +78,39 @@ function travelKind(before: WorldState, after: WorldState, action: TravelAction)
 export function illustratedJourney(
   actor: ProtagonistId, before: WorldState, after: WorldState, action: TravelAction, ride?: TransitJourney,
 ): TransitJourney | undefined {
-  if (actor === 'custom') return ride;
-  const fromId = before.interior?.roomId ?? hereResidentialDoor(before)?.id ?? before.locationId;
-  const toId = action.type === 'novel_travel' ? action.locationId : after.locationId;
-  // A walk across the guest floor must not start a street trip or a roadside meeting.
-  if (hotelForRoom(fromId) && hotelForRoom(fromId) === hotelForRoom(toId)) return ride;
+  const origin = before.interior?.roomId, destination = after.interior?.roomId;
+  const fromId = origin ?? hereResidentialDoor(before)?.id ?? before.locationId;
+  const toId = action.type === 'novel_travel' ? action.locationId : action.type === 'enter_interior' ? action.roomId : after.locationId;
+  if (hotelForRoom(fromId) && hotelForRoom(fromId) === hotelForRoom(toId) && !sameHome(fromId, toId)) return ride;
+  const campus = !ride && action.type !== 'ride_transit' ? campusPath(fromId, toId, before.clock) : undefined;
+  const courtyard = openAir(campus?.from) || openAir(campus?.to);
+  // A street address can double as a living room. Check both actual interiors
+  // against the same floor-plan identity, never district names or outdoor pins.
+  if (!ride && action.type === 'novel_travel' && origin && destination &&
+      destination === action.locationId && sameHome(origin, destination) && !courtyard) {
+    const indoor = indoorWalk(origin, destination, actor, activeHotelStay(before, undefined, actor)?.hotelId, undefined, hostedHomeVisit(before));
+    if (!indoor) return;
+    return { indoor: inCorridor(indoor, before), kind: 'walk', departureHour: before.clock.hour, weather: null,
+      from: homeRoom(origin)!.room.name, to: homeRoom(destination)!.room.name };
+  }
+  // Only use a threshold when the settled snapshot actually crossed it.
+  // Some outdoor places (e.g. school fields) also have an interior record.
+  const entered = destination && (action.type === 'enter_interior' || destination === toId);
+  const entry = entered && origin !== destination ? thresholdWalk(destination, actor, after, 'entry') : undefined;
+  const exit = origin && origin !== destination ? thresholdWalk(origin, actor, before, 'exit') : undefined;
+  const insideOnly = (indoor: IndoorWalk): TransitJourney => ({
+    indoor, kind: 'walk', departureHour: before.clock.hour, weather: null,
+    from: indoor.edge === 'entry' ? '门口' : homeRoom(indoor.rooms[0])!.room.name,
+    to: indoor.edge === 'exit' ? '门口' : homeRoom(indoor.rooms.at(-1))!.room.name,
+  });
+  if (action.type === 'enter_interior') return entry && insideOnly(entry);
+  if (action.type === 'leave_interior') return exit && insideOnly(exit);
+  if (!ride && sameBuildingPassage(streetOrigin(before), toId)) return exit && insideOnly(exit);
+  if (exit && !ride && !destination && (getCampusInterior(origin)?.parentLocationId === toId ||
+      hereResidentialDoor(after)?.id === homeRoom(origin)?.plan.address)) return insideOnly(exit);
+  if (entry && !ride && campus?.from.kind === 'building' && campus.from.address === campus.to.address)
+    return insideOnly(entry);
+  if (actor === 'custom') return ride ?? (entry || exit ? insideOnly((entry ?? exit)!) : undefined);
   if (fromId === toId || (before.clock.day === after.clock.day && before.clock.hour === after.clock.hour &&
     before.clock.minute === after.clock.minute && before.locationId === after.locationId)) return ride;
   const from = place(fromId), to = place(toId);
@@ -86,6 +124,8 @@ export function illustratedJourney(
   const door = residentialDoor(toId);
   const scene: TravelScene = {
     actor, day: before.clock.day, from, to, mode: kind === 'tram' ? 'train' : kind, mood,
+    ...(campus && (kind === 'walk' || kind === 'bike') ? { campus } : {}),
+    ...(exit ? { exit } : {}), ...(entry ? { entry } : {}),
     direction: (from.x === to.x ? from.id > to.id : from.x > to.x) ? -1 : 1,
   };
   scene.residents = travelResidents(before, after, scene);

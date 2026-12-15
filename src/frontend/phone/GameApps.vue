@@ -1,29 +1,48 @@
 <script setup lang="ts">
-import {computed,nextTick,ref,watch} from 'vue';
+import {computed,nextTick,onMounted,ref,watch} from 'vue';
 import {saveDevicePrivacy} from '../phone-device-settings';
 import {phoneRequestId} from './request-id';
+import {phoneCalendarNoticeId} from './notification-center';
 import {art,cardFace} from './art';
 import {type ShellActions,type ShellModel} from '../types';
-import {gameDayFromISO,gameCalendar} from '../../runtime/game-calendar';
+import {gameDayFromISO,gameCalendar,GAME_DAY_LIMIT} from '../../runtime/game-calendar';
 import {protagonistNames,SAVINGS_ANNUAL_RATE_PERCENT,type PhoneAppearance,type PhoneCommand} from '../../runtime/protagonist-world';
-import {type FictionalCardId} from '../../runtime/dual-protagonists';
+import {FICTIONAL_CARDS,type FictionalCardId} from '../../runtime/dual-protagonists';
 import {useHandset,minuteLabel,dayLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
 import {shopProductIcon, shopProductPhoto, shopProductSymbol} from './shop-product-icons';
 import ShopProductDetail from './ShopProductDetail.vue';
 import {shopArrivalMinute} from '../../runtime/phone-commerce';
-const props=defineProps<{model:ShellModel;actions:ShellActions;page:string}>();const emit=defineEmits<{chatgpt:[]; stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
+const props=defineProps<{model:ShellModel;actions:ShellActions;page:string;calendarNotice?:string}>();const emit=defineEmits<{chatgpt:[]; stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
 const {api,act,binding,run,error,working}=useHandset(props);
 // Only mounted applications request a detailed snapshot. The clock/badge never subscribes to it.
 const data=computed(()=>{void props.model.state;return api.read();});
 const cards={gpt:'GPT 储蓄卡',claude:'Claude 联名卡',gemini:'Gemini 零钱卡'};
-const bankBackground=(key:FictionalCardId)=>`linear-gradient(90deg,#0006,transparent),url("${cardFace(data.value.owner,key)}")`;
+const bankBackground = (key:FictionalCardId) => {
+  const image=cardFace(data.value.owner,key);
+  return image ? 'url("'+image+'")' : undefined;
+};
 const card=ref<FictionalCardId>('gpt'),toCard=ref<FictionalCardId>('claude'),amount=ref<number>(),payee=ref(''),address=ref(data.value.locationId),title=ref(''),day=ref(data.value.calendarDate.iso),time=ref('19:00'),duration=ref(30);
 const money=(c:number)=>'¥'+(c/100).toFixed(2), stamp=(m:number)=>gameCalendar(Math.floor(m/1440)+1).iso+' '+minuteLabel(m);
 // A card cannot pay itself: choosing it as the source moves the destination elsewhere.
 watch(card,from=>{if(toCard.value===from)toCard.value=(Object.keys(cards) as FictionalCardId[]).find(key=>key!==from)!;});
 const total=computed(()=>Object.values(data.value.cards).reduce((sum,value)=>sum+value,0));
+const cardStack = computed(() => [...FICTIONAL_CARDS.filter(id=>id!==card.value),card.value]);
+const privacy = ref(false), transferring = ref(false), thisCard = ref(false);
+const cardAmount=(c:number)=>privacy.value?'••••':money(c);
+const ledger = computed(() => [...data.value.ledger].reverse().filter(row=>!thisCard.value || row.card===card.value));
+const transferButton=ref<HTMLButtonElement>();
+function flipWallet(show:boolean) {
+  transferring.value=show;
+  error.value=''; saved.value='';
+  void nextTick(() => {
+    const frame=root.value;
+    if (frame?.parentElement) frame.parentElement.scrollTop=0;
+    if (show) frame?.querySelector<HTMLElement>('.pay-form h2')?.focus({preventScroll:true});
+    else transferButton.value?.focus({preventScroll:true});
+  });
+}
 const appearance=ref({...data.value.appearance,lockOnOpen:data.value.appearance.lockOnOpen!==false}),locked=ref(data.value.locked),share=ref(data.value.share);
 watch(()=>appearance.value.theme,theme=>{if(props.page==='settings')emit('previewTheme',theme);});
 const themes={light:'日间',dark:'夜间',system:'跟随系统'},layouts={daily:'日常',focus:'专注'},walls={signature:'专属壁纸',plain:'纯色'},shares={none:'不共享',read:'只读',write:'允许操作'};
@@ -46,6 +65,7 @@ function pay() {
       saved.value = '已下单，可在“我的订单”里查看';
     } else {
       amount.value = undefined;
+      flipWallet(false);
       saved.value = '转账完成';
     }
   });
@@ -63,7 +83,7 @@ const shownShop = computed(() => data.value.shop
   .map(item => ({ item, photo: shopProductPhoto(item.id), icon: shopProductIcon(item.id), symbol: shopProductSymbol(item.id) })));
 const root = ref<HTMLElement>();
 watch(pending, transaction => {
-  if (transaction && props.page === 'worldshop') {
+  if (transaction && ['worldshop','appie'].includes(props.page)) {
     void nextTick(() => root.value?.querySelector<HTMLElement>('.hs-confirm .hs-primary')?.focus({preventScroll:true}));
   }
 });
@@ -106,10 +126,19 @@ function showOrders() {
   void nextTick(() => { if (root.value?.parentElement) root.value.parentElement.scrollTop = 0; });
 }
 function back() {
-  if (props.page !== 'worldshop') return false;
+  if (props.page === 'worldcalendar') {
+    if (adding.value) { if (!working.value) toggleAdd(false); return true; }
+    if (agendaOnly.value) { agendaOnly.value=false; return true; }
+    return false;
+  }
+  if (!['worldshop','appie'].includes(props.page)) return false;
   if (pending.value) {
     if (!working.value) { pending.value = null; error.value = ''; }
     return true;
+  }
+  if (props.page==='appie') {
+    if (!transferring.value) return false;
+    flipWallet(false); return true;
   }
   if (!selectedProduct.value && tab.value !== 'orders') return false;
   showCatalog();
@@ -131,39 +160,141 @@ function order(i:Product){
 }
 
 // Calendar.
-const monthOffset=ref(0),selected=ref(data.value.calendarDate.iso),adding=ref(false);
+const linkedEvent = props.page === 'worldcalendar' && props.calendarNotice
+  ? data.value.calendar.find(event => phoneCalendarNoticeId(event) === props.calendarNotice) : undefined;
+const currentDate = data.value.calendarDate;
+const initialDate = linkedEvent ? gameCalendar(Math.floor(linkedEvent.start / 1440) + 1) : currentDate;
+const monthOffset = ref((initialDate.year - currentDate.year) * 12 + initialDate.month - currentDate.month);
+const selected = ref(initialDate.iso), adding = ref(false);
+day.value = initialDate.iso;
+onMounted(() => {
+  if (!linkedEvent) return;
+  const row = root.value?.querySelector<HTMLElement>('[data-calendar-linked]');
+  row?.focus({preventScroll: true});
+  row?.scrollIntoView?.({block: 'nearest'});
+});
 const month=computed(()=>new Date(Date.UTC(data.value.calendarDate.year,data.value.calendarDate.month-1+monthOffset.value,1)));
 const year=computed(()=>month.value.getUTCFullYear()),monthNumber=computed(()=>month.value.getUTCMonth()+1);
 const blanks=computed(()=>(month.value.getUTCDay()+6)%7),days=computed(()=>new Date(Date.UTC(year.value,monthNumber.value,0)).getUTCDate());
 const isoOf=(n:number)=>`${year.value}-${String(monthNumber.value).padStart(2,'0')}-${String(n).padStart(2,'0')}`;
 const eventDay=(start:number)=>gameCalendar(Math.floor(start/1440)+1).iso;
-const marked=computed(()=>new Set(data.value.calendar.map(e=>eventDay(e.start))));
-const events=computed(()=>[...data.value.calendar].sort((a,b)=>a.start-b.start));
-const agenda=computed(()=>events.value.filter(e=>eventDay(e.start)===selected.value)),elsewhere=computed(()=>events.value.filter(e=>eventDay(e.start)!==selected.value));
-const plans=computed(()=>selected.value===data.value.calendarDate.iso?data.value.dailyPlans:[]);
+const events = computed(() => [...data.value.calendar].sort((a,b)=>a.start-b.start));
+const agendaOnly = ref(false), addButton=ref<HTMLButtonElement>(), dateTitle=ref<HTMLInputElement>();
+const displayDay = (iso:string) => {
+  const d=new Date(iso+'T00:00:00Z');
+  return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 · 周'+'日一二三四五六'[d.getUTCDay()];
+};
 const place=(id:string)=>data.value.destinations.find(p=>p.id===id)?.name??'';
-function moveMonth(step:number){monthOffset.value+=step;selected.value=monthOffset.value===0?data.value.calendarDate.iso:isoOf(1);}
-watch(selected,value=>day.value=value);
-function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))throw Error('请选择开始时间');const [h,m]=time.value.split(':').map(Number);await act({type:'calendar_save',id:phoneRequestId(),locationId:address.value,title:title.value,start:(gameDayFromISO(day.value)-1)*1440+h*60+m,duration:duration.value});title.value='';adding.value=false;});}
+const colorOf = (event:typeof events.value[number]) => event.stockCode ? 'stock' : event.id.startsWith('live:') ? 'live' : 'personal';
+const calendarRows = computed(() => {
+  const current = data.value.calendarDate.iso;
+  const daily = data.value.dailyPlans.map(plan=>({
+    key:'plan:'+plan.id, time:plan.time, date:current, tone:'plan', title:plan.title, location:place(plan.locationId),
+    detail:plan.done?'已完成':'日常安排', event:undefined,
+  }));
+  const appointments = events.value.map(event => ({
+    key:'event:'+event.id, time:minuteLabel(event.start), date:eventDay(event.start), tone:colorOf(event),
+    title:event.title, location:place(event.locationId), detail:event.duration+' 分钟', event,
+  }));
+  return [...daily,...appointments].sort((a,b) => a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+});
+const marked = computed(() => {
+  const marks=new Map<string,string[]>();
+  for (const row of calendarRows.value) {
+    const badges=marks.get(row.date)??[];
+    if (!badges.includes(row.tone)) badges.push(row.tone);
+    marks.set(row.date,badges);
+  }
+  return marks;
+});
+const timeline = computed(() => calendarRows.value.filter(row=>agendaOnly.value||row.date===selected.value));
+const firstGameDate=gameCalendar(1),lastGameDate=gameCalendar(GAME_DAY_LIMIT);
+function focusDate(iso:string) {
+  const d=new Date(iso+'T00:00:00Z'), today=data.value.calendarDate;
+  monthOffset.value=(d.getUTCFullYear()-today.year)*12+d.getUTCMonth()+1-today.month;
+  selected.value=iso;
+  agendaOnly.value=false;
+  void nextTick(() => { if (root.value?.parentElement) root.value.parentElement.scrollTop=0; });
+}
+function moveMonth(step:number) {
+  const previous=Number(selected.value.slice(-2));
+  monthOffset.value+=step;
+  selected.value=monthOffset.value===0?data.value.calendarDate.iso:isoOf(Math.min(days.value,previous));
+}
+function toggleAdd(open:boolean) {
+  adding.value=open;
+  day.value=selected.value;
+  error.value='';saved.value='';
+  void nextTick(() => {
+    if (root.value?.parentElement) root.value.parentElement.scrollTop=0;
+    if (open) dateTitle.value?.focus({preventScroll:true});
+    else addButton.value?.focus({preventScroll:true});
+  });
+}
+function saveDate() {
+  return run(async()=>{
+    if (!/^\d\d:\d\d$/.test(time.value)) throw Error('请选择开始时间');
+    const [h,m]=time.value.split(':').map(Number), iso=day.value;
+    await act({type:'calendar_save',id:phoneRequestId(),locationId:address.value,title:title.value,
+      start:(gameDayFromISO(iso)-1)*1440+h*60+m,duration:duration.value});
+    title.value=''; adding.value=false;
+    focusDate(iso);
+  });
+}
 </script>
 <template><div ref="root" class="hs-page ga" :class="{ 'ga-detail-open': detailOpen }" :data-ga="page"><p v-if="error&&!pending" role="alert">{{error}}</p><p v-if="saved" class="hs-note" role="status">{{saved}}</p>
-<div v-if="pending" class="hs-sheet"><div class="hs-confirm" role="group" aria-label="确认交易"><p>{{pending.label}}</p><p v-if="error" role="alert">{{error}}</p><button class="hs-primary" :disabled="working" @click="pay">确认支付</button><button :disabled="working" @click="pending=null;error=''">取消</button></div></div>
+<div v-if="pending" class="hs-sheet"><div class="hs-confirm" role="group" aria-label="确认交易">
+  <div v-if="page==='appie'" class="pay-approve"><Glyph name="card"/><strong>Appie Pay</strong><span>{{data.name}}</span></div><p>{{pending.label}}</p><p v-if="error" role="alert">{{error}}</p><button class="hs-primary" :disabled="working" @click="pay">确认支付</button><button :disabled="working" @click="pending=null;error=''">取消</button></div></div>
 
-<template v-if="page==='appie'">
-  <header class="ga-total"><small>{{data.name}}的钱包</small><strong>{{money(total)}}</strong></header>
-  <div class="ga-cards"><button v-for="(label,key) in cards" :key="key" type="button" class="hs-bank" :data-card-owner="data.owner" :aria-pressed="card===key" :style="{backgroundImage:bankBackground(key)}" @click="card=key"><small>{{label}}</small><strong>{{money(data.cards[key])}}</strong></button></div>
-  <p class="ga-fee" data-savings-rate>GPT 储蓄卡年利率 {{SAVINGS_ANNUAL_RATE_PERCENT}}%，每周一 08:00 按卡内余额结息。</p>
-  <button v-if="card==='gpt'" type="button" class="hs-chip" @click="emit('chatgpt')">问问 ChatGPT</button>
-  <form class="hs-form hs-card" @submit.prevent="transfer">
-    <label>转出卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}}</option></select></label>
-    <label>收款人<select v-model="payee"><option value="">我的另一张卡</option><option v-for="p in [...data.others,...data.npcPhone.contacts]" :key="p.id" :value="p.id">{{p.name}}</option></select></label>
-    <label v-if="!payee">转入卡<select v-model="toCard"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}}</option></select></label>
-    <label>金额<input v-model.number="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required></label>
-    <button class="hs-primary">转账</button></form>
-  <h3>最近流水</h3>
-  <ul v-if="data.ledger.length" class="hs-list"><li v-for="l in [...data.ledger].reverse()" :key="l.id"><i class="ga-flow" :data-in="l.deltaCents>0"><Glyph :name="l.deltaCents>0?'income':'send'"/></i><div><b>{{l.note}}</b><small>{{cards[l.card]}}</small></div><strong class="ga-money" :data-in="l.deltaCents>0">{{l.deltaCents>0?'+':'−'}}{{money(Math.abs(l.deltaCents))}}</strong></li></ul>
-  <p v-else class="hs-empty">还没有流水。</p>
-</template>
+<section v-if="page==='appie'" class="pay-wallet" :inert="!!pending">
+  <form v-if="transferring" class="hs-form pay-form" @submit.prevent="transfer">
+    <header><h2 tabindex="-1">转账</h2><button type="button" :disabled="working" @click="flipWallet(false)">取消</button></header>
+    <label class="pay-sum"><span>金额</span><span>¥<input v-model.number="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-label="金额"></span></label>
+    <section class="pay-fields">
+      <label>转出卡<select v-model="card"><option v-for="(label,key) in cards" :key="key" :value="key">{{label}}</option></select></label>
+      <label>收款人<select v-model="payee"><option value="">我的另一张卡</option><option v-for="p in [...data.others,...data.npcPhone.contacts]" :key="p.id" :value="p.id">{{p.name}}</option></select></label>
+      <label v-if="!payee">转入卡<select v-model="toCard"><option v-for="(label,key) in cards" :key="key" :disabled="key===card" :value="key">{{label}}</option></select></label>
+    </section>
+    <p>转出卡可用余额　{{cardAmount(data.cards[card])}}</p>
+    <button type="submit" class="hs-primary" :disabled="working||model.busy||!amount||amount<=0">下一步</button>
+  </form>
+  <template v-else>
+    <header class="ga-total">
+      <span>{{data.name}}的钱包</span>
+      <button type="button" :aria-label="privacy?'显示金额':'隐藏金额'" :aria-pressed="privacy" @click="privacy=!privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true">
+          <path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3.5"/><path v-if="privacy" d="m3 3 18 18"/>
+        </svg>
+      </button>
+      <strong>{{cardAmount(total)}}</strong>
+    </header>
+    <div class="ga-cards" role="group" aria-label="选择银行卡">
+      <button v-for="(label,key) in cards" :key="key" type="button" class="hs-bank" :data-card-owner="data.owner" :data-card="key"
+        :aria-pressed="card===key" :style="{'--rank':cardStack.indexOf(key)}" @click="card=key">
+        <span class="pay-face" :style="{backgroundImage:bankBackground(key)}" aria-hidden="true"></span>
+        <span class="pay-bank-title">{{label}}</span>
+        <strong>{{cardAmount(data.cards[key])}}</strong>
+      </button>
+    </div>
+    <div class="pay-controls">
+      <button ref="transferButton" type="button" @click="flipWallet(true)"><Glyph name="send"/>转账</button>
+      <button v-if="card==='gpt'" type="button" @click="emit('chatgpt')"><Glyph name="reply"/>问问 ChatGPT</button>
+    </div>
+    <p v-if="card==='gpt'" class="pay-interest" data-savings-rate>GPT 储蓄卡年利率 {{SAVINGS_ANNUAL_RATE_PERCENT}}%，每周一 08:00 按卡内余额结息。</p>
+    <header class="pay-history">
+      <h3>最近流水</h3>
+      <button type="button" :aria-pressed="thisCard" @click="thisCard=!thisCard"><Glyph name="card"/>{{thisCard?'仅本卡':'全部卡片'}}</button>
+    </header>
+    <ul v-if="ledger.length" class="hs-list pay-ledger">
+      <li v-for="l in ledger" :key="l.id">
+        <i class="ga-flow" :data-in="l.deltaCents>0"><Glyph :name="l.deltaCents>0?'income':'send'"/></i>
+        <div><b>{{l.note}}</b><small>{{cards[l.card]}}</small></div>
+        <strong class="ga-money" :data-in="l.deltaCents>0">{{l.deltaCents>0?'+':'−'}}{{cardAmount(Math.abs(l.deltaCents))}}</strong>
+      </li>
+    </ul>
+    <p v-else class="hs-empty">{{thisCard?'这张卡还没有流水。':'还没有流水。'}}</p>
+  </template>
+</section>
 
 <template v-else-if="page==='worldshop'||page==='worlddelivery'">
   <ShopProductDetail v-if="selectedProduct" tabindex="-1" :product="selectedProduct" :aisle="data.aisles[selectedProduct.aisle]"
@@ -207,16 +338,71 @@ function saveDate(){return run(async()=>{if(!/^\d\d:\d\d$/.test(time.value))thro
 </template>
 
 <template v-else-if="page==='worldcalendar'">
-  <section class="hs-card ga-month"><header><button aria-label="上个月" @click="moveMonth(-1)"><Glyph name="back"/></button><strong>{{year}} 年 {{monthNumber}} 月</strong><button aria-label="下个月" @click="moveMonth(1)"><Glyph name="next"/></button></header>
-    <div class="ga-days"><small v-for="d in ['一','二','三','四','五','六','日']" :key="d">{{d}}</small><span v-for="i in blanks" :key="'b'+i" aria-hidden="true"/>
-      <button v-for="n in days" :key="n" :aria-label="isoOf(n)" :aria-pressed="selected===isoOf(n)" :aria-current="data.calendarDate.iso===isoOf(n)?'date':undefined" :data-marked="marked.has(isoOf(n))||undefined" @click="selected=isoOf(n)">{{n}}</button></div></section>
-  <header class="ga-day"><strong>{{selected===data.calendarDate.iso?'今天':selected}}</strong><span v-if="selected===data.calendarDate.iso">{{data.calendarDate.iso}} · {{data.weather.label}}</span><button class="hs-chip" :aria-expanded="adding" @click="adding=!adding"><Glyph name="plus"/>添加日程</button></header>
-  <form v-if="adding" class="hs-form hs-card" @submit.prevent="saveDate"><label>新日程<input v-model="title" required maxlength="100" placeholder="想做什么？"></label><div class="ga-pair"><label>日期<input v-model="day" type="date" required></label><label>时间<input v-model="time" type="time" required></label></div><label>时长（分钟）<input v-model.number="duration" type="number" min="1" max="1440" required></label><label>地点<select v-model="address"><option v-for="p in data.destinations" :key="p.id" :value="p.id">{{p.name}}</option></select></label><button class="hs-primary">保存日程</button></form>
-  <article v-for="p in plans" :key="p.id" class="hs-card ga-event" data-plan><time>{{p.time}}</time><div><b>{{p.title}}</b><small>日常安排</small></div></article>
-  <template v-for="(group,index) in [agenda,elsewhere]" :key="index"><h3 v-if="index&&group.length">其他日程</h3>
-    <article v-for="e in group" :key="e.id" class="hs-card ga-event"><time>{{minuteLabel(e.start)}}<small v-if="index">{{dayLabel(e.start,data.now)}}</small></time><div><b>{{e.title}}</b><small>{{e.duration}} 分钟<template v-if="place(e.locationId)"> · {{place(e.locationId)}}</template></small>
-      <p class="ga-event-actions"><button v-if="e.stockCode" class="hs-chip" @click="$emit('stock',e.stockCode)">打开东都证券</button><button v-if="e.stockCode && e.start<=data.now && !e.reviewed" class="hs-chip" @click="run(()=>act({type:'stock_review',id:e.id}))">记录回顾</button><button class="hs-chip hs-danger" @click="run(()=>act({type:'calendar_delete',id:e.id}))">删除日程</button></p></div></article></template>
-  <p v-if="!agenda.length&&!plans.length" class="hs-empty">这一天还没有安排。</p>
+  <form v-if="adding" class="hs-form cal-edit" @submit.prevent="saveDate">
+    <header><button type="button" :disabled="working" @click="toggleAdd(false)">取消</button><h2>新日程</h2>
+      <button type="submit" :disabled="working||model.busy||!title.trim()">保存日程</button></header>
+    <input ref="dateTitle" v-model="title" aria-label="新日程" required maxlength="100" placeholder="想做什么？">
+    <section>
+      <label>日期<input v-model="day" type="date" required :min="data.calendarDate.iso" :max="lastGameDate.iso"></label>
+      <label>时间<input v-model="time" type="time" required></label>
+      <label>时长（分钟）<input v-model.number="duration" type="number" min="1" max="1440" required></label>
+      <label>地点<select v-model="address"><option v-for="p in data.destinations" :key="p.id" :value="p.id">{{p.name}}</option></select></label>
+    </section>
+  </form>
+  <template v-else>
+    <nav class="cal-tools" aria-label="日历视图">
+      <button type="button" @click="focusDate(data.calendarDate.iso)">今天</button>
+      <button type="button" :aria-label="agendaOnly?'显示月历':'日程列表'" :title="agendaOnly?'显示月历':'日程列表'"
+        :aria-pressed="agendaOnly" @click="agendaOnly=!agendaOnly">
+        <svg v-if="!agendaOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>
+        <Glyph v-else name="today"/>
+      </button>
+      <button ref="addButton" type="button" aria-label="添加日程" title="添加日程" @click="toggleAdd(true)"><Glyph name="plus"/></button>
+    </nav>
+    <section v-if="!agendaOnly" class="ga-month">
+      <header>
+        <h2 aria-live="polite"><small>{{year}}年</small>{{monthNumber}}月</h2>
+        <button type="button" aria-label="上个月" :disabled="year===firstGameDate.year&&monthNumber===firstGameDate.month" @click="moveMonth(-1)"><Glyph name="back"/></button>
+        <button type="button" aria-label="下个月" :disabled="year===lastGameDate.year&&monthNumber===lastGameDate.month" @click="moveMonth(1)"><Glyph name="next"/></button>
+      </header>
+      <div :key="year+'-'+monthNumber" class="ga-days">
+        <small v-for="d in ['一','二','三','四','五','六','日']" :key="d">{{d}}</small>
+        <span v-for="i in blanks" :key="'b'+i" aria-hidden="true"/>
+        <button v-for="n in days" :key="n" type="button" :aria-label="isoOf(n)" :aria-pressed="selected===isoOf(n)"
+          :aria-current="data.calendarDate.iso===isoOf(n)?'date':undefined" :data-marked="marked.has(isoOf(n))||undefined" @click="selected=isoOf(n)">
+          <span>{{n}}</span>
+          <i v-if="marked.has(isoOf(n))" aria-hidden="true"><b v-for="tone in marked.get(isoOf(n))" :key="tone" :data-cal-tone="tone"/></i>
+        </button>
+      </div>
+    </section>
+    <header class="cal-date">
+      <h3>{{agendaOnly?'全部日程':displayDay(selected)}}</h3>
+      <small v-if="!agendaOnly&&selected===data.calendarDate.iso">{{data.weather.label}}</small>
+      <small v-if="agendaOnly">{{timeline.length}} 项</small>
+    </header>
+    <div class="cal-agenda" :key="agendaOnly?'agenda':selected">
+      <template v-for="(r,i) in timeline" :key="r.key">
+        <button v-if="agendaOnly&&timeline[i-1]?.date!==r.date" type="button" class="cal-jump" @click="focusDate(r.date)">
+          {{displayDay(r.date)}}<Glyph name="next"/>
+        </button>
+        <article class="ga-event" :data-plan="!r.event||undefined" :data-cal-tone="r.tone"
+          :tabindex="r.event&&linkedEvent?.id===r.event.id?-1:undefined" :data-calendar-linked="(r.event&&linkedEvent?.id===r.event.id)||undefined">
+          <time>{{r.time}}<small v-if="r.event">{{minuteLabel(r.event.start+r.event.duration)}}</small></time>
+          <div>
+            <b>{{r.title}}</b>
+            <small>{{r.detail}}<template v-if="r.location"> · {{r.location}}</template></small>
+            <div v-if="r.event" class="ga-event-actions">
+              <button v-if="r.event.stockCode" type="button" @click="$emit('stock',r.event.stockCode)">打开东都证券</button>
+              <button v-if="r.event.stockCode&&r.event.start<=data.now&&!r.event.reviewed" type="button" @click="run(()=>act({type:'stock_review',id:r.event!.id}))">记录回顾</button>
+              <button type="button" class="hs-danger" :disabled="working||model.busy" @click="run(()=>act({type:'calendar_delete',id:r.event!.id}))">{{r.event.id.startsWith('live:')?'从日历移除':'删除日程'}}</button>
+            </div>
+          </div>
+        </article>
+      </template>
+      <p v-if="!timeline.length" class="hs-empty">{{agendaOnly?'还没有日程。':'这一天还没有安排。'}}</p>
+      <button v-if="!agendaOnly&&calendarRows.length>timeline.length" type="button" class="cal-all" @click="agendaOnly=true">查看全部日程<Glyph name="next"/></button>
+    </div>
+  </template>
 </template>
 
 <template v-else>

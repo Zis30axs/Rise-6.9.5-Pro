@@ -12,6 +12,7 @@ import type {ShellActions,ShellModel,ContactProfileDraft} from '../types';
 import {phoneThreads,threadBubbles,type HandsetThread} from './inbox';
 import {dayLabel,minuteLabel,useHandset,whenLabel} from './session';
 import {art} from './art';
+import {handsetImage} from './handset-media';
 import {handsetGroupAvatar} from './group-avatar';
 import {GROUP_STICKER_PACKS,phoneMessageBubbles,groupMessagePreview,groupStickerToken} from '../../runtime/group-stickers';
 import {groupStickerSource} from './group-sticker-art';
@@ -37,11 +38,54 @@ const avatarOf=(t:HandsetThread)=>authoredAvatarOf(t)??portraitAvatarOf(t);
 const usesFullSprite=(t:HandsetThread)=>!authoredAvatarOf(t)&&!!portraitAvatarOf(t);
 const unreadOf=(t:HandsetThread)=>props.model.phoneContactUnread.find(row=>row.npcId===t.contactId)?.unread;
 // Newest conversation first; threads without messages keep the contact order.
-const search=ref('');
-const list=computed(()=>{const word=search.value.trim().toLowerCase(),now=gameMinute(state.value);
-  return threads.value.filter(t=>!word||t.name.toLowerCase().includes(word)).map(t=>{const last=threadBubbles(state.value,t).at(-1);
-    return {t,at:last?.at??-1,preview:last?(last.outgoing?'我：':'')+groupMessagePreview(last.text):'还没有消息',when:last?whenLabel(last.at,now):''};}).sort((a,b)=>b.at-a.at);});
-const renderedRows=computed(()=>rows.value.map(row=>({...row,parts:phoneMessageBubbles(row.text)})));
+const search = ref('');
+const filters = ['全部', '未读', '群聊'] as const;
+const filter = ref<typeof filters[number]>('全部');
+const conversationIndex = computed(() => {
+  const now = gameMinute(state.value);
+  return threads.value.map(t => {
+    const messages = threadBubbles(state.value,t);
+    const last = messages.at(-1);
+    return { t, messages, at:last?.at ?? -1, when:last ? whenLabel(last.at,now) : '' };
+  }).sort((a,b) => b.at - a.at);
+});
+const list = computed(() => {
+  const needle = search.value.trim().toLowerCase();
+  return conversationIndex.value.flatMap(({t,messages,when}) => {
+    const unread = unreadOf(t);
+    const isGroup = t.id.startsWith('group:');
+    if ((filter.value==='未读' && !unread) || (filter.value==='群聊' && !isGroup)) return [];
+    const searchBody = !!needle && !t.name.toLowerCase().includes(needle);
+    const message = searchBody ? [...messages].reverse().find(m => groupMessagePreview(m.text).toLowerCase().includes(needle))
+      : messages.at(-1);
+    if (searchBody && !message) return [];
+    const draft = !searchBody && drafts.value[t.id]?.trim();
+    const sender = message?.outgoing ? '我：' : isGroup && message ? message.speaker+'：' : '';
+    const preview = draft || (message ? sender+groupMessagePreview(message.text) : '还没有消息');
+    return [{ t, unread, draft, preview, matchId:searchBody ? message?.id : undefined, when:searchBody && message ? whenLabel(message.at, gameMinute(state.value)) : when }];
+  });
+});
+const groupSpeakers = computed(() => new Map(social.value.messages.filter(m => m.channel==='group').map(m => [m.id,m.speakerId])));
+const renderedRows = computed(() => rows.value.map(row => ({
+  ...row, parts:phoneMessageBubbles(row.text), speakerAvatar:art.avatars[groupSpeakers.value.get(row.id) ?? ''],
+})));
+let inboxOffset = 0;
+const hit = ref<string>();
+function openThread(id:string, matchId?:string) {
+  inboxOffset = root.value?.parentElement?.scrollTop ?? 0;
+  hit.value = matchId;
+  selected.value = id;
+}
+watch(selected,(id,previous) => {
+  if (id || !previous) return;
+  void nextTick(() => {
+    const host = root.value;
+    if (!host?.parentElement) return;
+    host.parentElement.scrollTop = inboxOffset;
+    const rows = host.querySelectorAll<HTMLButtonElement>('[data-thread]');
+    Array.from(rows).find(row => row.dataset.thread === previous)?.focus({preventScroll:true});
+  });
+});
 const group=computed(()=>!!thread.value?.id.startsWith('group:'));
 const showStickers=ref(false), stickerPack=ref('classic'), stickerSet=ref('anon');
 const selectedPack=computed(()=>GROUP_STICKER_PACKS.find(pack=>pack.id===stickerPack.value) ?? GROUP_STICKER_PACKS[0]!);
@@ -84,13 +128,23 @@ const receiptIds=computed(()=>{const visible=new Set(rows.value.map(m=>m.id));co
 function markVisible(){if(!box.value?.isConnected || box.value.closest('[inert]') || box.value.ownerDocument.hidden || editing.value||!thread.value||!receiptIds.value.length)return;
  try{props.actions.readHandsetThread?.(binding,thread.value.contactId,receiptIds.value);}catch(e){error.value=e instanceof Error?e.message:'已读状态未保存';}}
 watch([receiptIds,editing,box],markVisible,{flush:'post'});
-watch(()=>[selected.value,rows.value.length,typing.value],()=>{void nextTick(()=>{if(box.value)box.value.scrollTop=box.value.scrollHeight;});},{immediate:true});
+watch([selected, () => rows.value.length, typing, box],([id],[previous])=>{
+  void nextTick(() => {
+    const pane=box.value;
+    if (!pane) return;
+    if (id!==previous && hit.value) {
+      const match=pane.querySelector<HTMLElement>('[data-match]');
+      if (match?.scrollIntoView) { match.scrollIntoView({block:'center'}); return; }
+    }
+    pane.scrollTop=pane.scrollHeight;
+  });
+},{ immediate:true, flush:'post' });
 let doc:Document, facing:MutationObserver|undefined;const root=ref<HTMLElement>();
 onMounted(()=>{doc=root.value!.ownerDocument;doc.addEventListener('visibilitychange',markVisible);
   const screen=root.value!.closest('[data-handset-screen]');if(screen){facing=new MutationObserver(markVisible);facing.observe(screen,{attributes:true,attributeFilter:['inert']});}markVisible();});
 onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);facing?.disconnect();});
 </script>
-<template><div ref="root" class="hs-page ms" :class="{'ms-chat':thread&&!editing}"><p v-if="error" role="alert">{{error}} <button v-if="receiptIds.length" @click="markVisible">重试已读</button></p>
+<template><div ref="root" class="hs-page ms" :class="{'ms-chat':thread&&!editing&&!groupForm,'ms-inbox':!thread&&!editing&&!groupForm}"><p v-if="error" role="alert">{{error}} <button v-if="receiptIds.length" @click="markVisible">重试已读</button></p>
 <form v-if="editing" class="hs-form hs-card" @submit.prevent="run(()=>{actions.savePhoneContact!(profile);editing=false})">
   <div class="ms-editor-head"><Avatar :name="profile.name||'新'"/><h3>人物名片</h3></div>
   <label>姓名<input v-model="profile.name" required maxlength="40"></label><label>形象<select v-model="profile.portraitId" :disabled="isCampusPortraitId(profile.portraitId)"><option v-if="isCampusPortraitId(profile.portraitId)" :value="profile.portraitId">专属立绘</option><option value="deepseek">形象一</option><option value="xiaoyang">形象二</option><option value="claude">形象三</option><option value="busin">下班职员</option><option value="elder">散步老人</option><option value="teene">休闲装青年</option><option value="woman">拎菜居民</option><option value="tsukinomori-short">月之森 · 短发</option><option value="tsukinomori-ponytail">月之森 · 马尾</option><option value="tsukinomori-medium">月之森 · 中长发</option></select></label><label>介绍<textarea v-model="profile.summary" rows="4" maxlength="500"/></label>
@@ -118,16 +172,21 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 </form>
 
 <template v-else-if="thread">
-  <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)" :class="{'ms-avatar-sprite':usesFullSprite(thread)}"/><h3>{{thread.name}}</h3>
+  <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)" :class="{'ms-avatar-sprite':usesFullSprite(thread)}"/><div class="ms-title"><h3>{{thread.name}}</h3><small v-if="typing">正在输入…</small><small v-else-if="currentGroup">{{currentGroup.memberCount}} 位成员</small></div>
     <button v-if="state.contacts.some(c=>c.id===thread!.contactId)" class="hs-chip" @click="startEditor(thread.contactId)">编辑名片</button>
     <button v-if="currentGroup" class="hs-chip" @click="openGroupForm(currentGroup.id)">群设置</button></header>
   <div ref="box" class="hs-conversation" role="log">
     <template v-for="(r,i) in renderedRows" :key="r.id">
       <p v-if="divider(i)" class="ms-time">{{divider(i)}}</p>
       <article v-for="(part,index) in r.parts" :key="index" class="hs-bubble" :data-message-id="index===0?r.id:undefined"
-        :data-message-part="index" :data-out="r.outgoing">
+        :data-match="r.id===hit||undefined" :data-message-part="index" :data-out="r.outgoing" :data-grouped="(group&&!r.outgoing)||undefined"
+        :data-tail="index===r.parts.length-1||undefined">
+        <Avatar v-if="group&&!r.outgoing&&index===0" class="ms-speaker-face" :name="r.speaker" :src="r.speakerAvatar"/>
         <small v-if="index===0&&group&&!r.outgoing" class="ms-speaker">{{r.speaker}}</small>
-        <img v-if="part.kind==='sticker'" class="ms-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162">
+        <template v-if="part.kind==='sticker'">
+          <img v-if="handsetImage(groupStickerSource(part.id))" class="ms-sticker" :src="groupStickerSource(part.id)" :alt="part.label" width="162" height="162">
+          <span v-else class="ms-sticker-caption"><Glyph name="sticker"/>{{part.label}}</span>
+        </template>
         <p v-else>{{part.text}}</p>
         <template v-if="index===r.parts.length-1">
           <small class="ms-meta">{{minuteLabel(r.at)}}<template v-if="r.outgoing"> · {{r.receipt==='read'?'已读':'已送达'}}</template></small>
@@ -139,7 +198,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
     <p v-if="!rows.length" class="hs-empty">暂无消息</p>
   </div>
   <form v-if="thread.send" class="ms-composer" @submit.prevent="send">
-    <div class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
+    <div v-if="!showStickers" class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
     <section v-if="showStickers" class="ms-sticker-picker" aria-label="表情包">
       <div class="ms-sticker-tabs" role="group" aria-label="选择表情包">
         <button v-for="pack in GROUP_STICKER_PACKS" :key="pack.id" type="button" class="hs-chip" :aria-pressed="stickerPack===pack.id" @click="chooseStickerPack(pack.id)">{{pack.name}}</button>
@@ -150,24 +209,45 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
       <div class="ms-sticker-grid">
         <button v-for="sticker in selectedStickers.stickers" :key="sticker.id" type="button" :aria-label="'发送'+selectedStickers.name+' · '+sticker.label"
           :title="sticker.label" :disabled="typing||working||model.busy" @click="sendSticker(groupStickerToken(selectedStickers.name,sticker.label))">
-          <img :src="groupStickerSource(sticker.id)" alt="" loading="lazy" width="162" height="162">
+          <img v-if="handsetImage(groupStickerSource(sticker.id))" :src="groupStickerSource(sticker.id)" alt="" loading="lazy" width="162" height="162">
+          <span v-else class="ms-sticker-text">{{sticker.label}}</span>
         </button>
       </div>
     </section>
-    <div class="ms-input"><button class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
+    <div class="ms-input"><button class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':group?'发到群聊':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
   </form>
 </template>
 
 <template v-else>
-  <div class="ms-toolbar"><button class="hs-chip" @click="startEditor()"><Glyph name="plus"/>新建名片</button><button class="hs-chip" @click="openGroupForm()"><Glyph name="plus"/>发起群聊</button></div>
-  <label class="hs-search"><Glyph name="search"/><input v-model="search" type="search" maxlength="40" aria-label="搜索联系人" placeholder="搜索联系人"></label>
+  <div class="ms-inbox-tools">
+    <label class="hs-search"><Glyph name="search"/><input v-model="search" type="search" maxlength="80" aria-label="搜索联系人" placeholder="搜索联系人或消息"></label>
+    <nav class="ms-new" aria-label="新建">
+      <button type="button" @click="startEditor()" aria-label="新建名片" title="新建名片">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="4"/><path d="M2 21v-1.5a7 6 0 0 1 14 0V21M19 6v7m-3.5-3.5h7"/></svg>
+      </button>
+      <button type="button" @click="openGroupForm()" aria-label="发起群聊" title="发起群聊">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6M9 11.5 18 2.5a1.5 1.5 0 0 1 2.2 0l1.3 1.3a1.5 1.5 0 0 1 0 2.2l-9 9-4 1Z"/></svg>
+      </button>
+    </nav>
+    <nav class="ms-filters" aria-label="筛选消息">
+      <button v-for="name in filters" :key="name" type="button" :aria-pressed="filter===name" @click="filter=name">
+        {{name}}<small v-if="name==='未读'&&model.phoneUnread">{{model.phoneUnread}}</small>
+      </button>
+    </nav>
+  </div>
   <article v-for="r in requests" :key="r.id" class="hs-card ms-record"><strong>{{r.name}}</strong><p>{{r.quote}}</p><div class="ms-toolbar"><button v-for="accept in [true,false]" :key="String(accept)" :class="accept?'hs-primary':''" @click="run(()=>act({type:'resolve_contact_request',id:r.id,accept}))">{{accept?'接受':'婉拒'}}</button></div></article>
-  <div v-if="list.length" class="ms-list"><button v-for="row in list" :key="row.t.id" class="hs-row ms-row" :data-thread="row.t.id" @click="selected=row.t.id"><Avatar :name="row.t.name" :src="avatarOf(row.t)" :class="{'ms-avatar-sprite':usesFullSprite(row.t)}"/>
-    <span class="ms-row-body"><strong>{{row.t.name}}</strong><span>{{row.preview}}</span></span>
-    <span class="ms-row-side"><time>{{row.when}}</time><b v-if="unreadOf(row.t)" class="hs-badge">{{unreadOf(row.t)}}</b></span></button></div>
-  <p v-else class="hs-empty">没有找到联系人。</p>
+  <div v-if="list.length" class="ms-list">
+    <button v-for="row in list" :key="row.t.id" type="button" class="hs-row ms-row" :data-thread="row.t.id" :data-unread="!!row.unread" @click="openThread(row.t.id,row.matchId)">
+      <Avatar :name="row.t.name" :src="avatarOf(row.t)" :class="{'ms-avatar-sprite':usesFullSprite(row.t)}"/>
+      <span class="ms-row-body">
+        <span class="ms-topline">
+          <strong>{{row.t.name}}</strong>
+          <time>{{row.when}}</time><Glyph name="next"/>
+        </span>
+        <span class="ms-preview"><b v-if="row.draft">草稿：</b>{{row.preview}}</span>
+      </span>
+      <b v-if="row.unread" class="hs-badge" :aria-label="row.unread+' 条未读'">{{row.unread}}</b>
+    </button>
+  </div>
+  <p v-else class="hs-empty">{{search.trim()?'没有找到匹配的联系人或消息。':filter==='未读'?'没有未读消息。':filter==='群聊'?'还没有加入群聊。':'没有找到联系人。'}}</p>
 </template></div></template>
-
-<style scoped>
-.ms-avatar-sprite :deep(img){object-position:center top;transform:scale(1.55);transform-origin:center top}
-</style>

@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { universityRoomIndex } from '../runtime/university-campus';
 import { homeFloorNeighbors, homeFloorRoute, homeRoom } from '../runtime/home-floor-plan';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import { cityOfLocation } from '../runtime/city';
 import { hotelForRoom } from '../runtime/hotels';
 import { activeHotelStay } from '../runtime/lodging';
+import { hostedHomeVisit } from '../runtime/world-presence';
 import type { WorldState } from './types';
 import HotelFloorArt from './HotelFloorArt.vue';
+import IndoorWalker from './IndoorWalker.vue';
+import CampusCorridor from './CampusCorridor.vue';
+import { highSchoolAt } from '../runtime/high-schools';
+import { doorways, indoorFrame, staircase, type IndoorWalk } from './travel-art/indoor';
 
 const props = defineProps<{
   roomId: string;
   busy: boolean;
   protagonist: ProtagonistId;
   state?: WorldState;
+  walk?: IndoorWalk;
+  elapsed?: number;
   activities?: { id: string; label: string; minutes: number; disabled: boolean }[];
   canCook?: boolean;
   people?: { id: string; name: string }[];
@@ -25,19 +32,36 @@ const drawings = import.meta.glob<string>('../../integration/home-floor-plan/pla
 const current = computed(() => homeRoom(props.roomId));
 const hotel = computed(() => hotelForRoom(props.roomId));
 const stay = computed(() => hotel.value && props.state ? activeHotelStay(props.state, hotel.value.id) : null);
-const level = ref('');
+const visit = computed(() => props.state && hostedHomeVisit(props.state));
+const selected = ref('');
+const frame = computed(() => props.walk && indoorFrame(props.walk, (props.elapsed ?? 0) / 100));
+const level = computed(() => frame.value?.sheet.level ?? selected.value);
+const destination = computed(() => props.walk && homeRoom(props.walk.rooms.at(-1)));
+const prefix = useId() + '-sheet-';
 const showPeople = ref(false);
 const enlarged = ref(false);
 watch(() => props.roomId, () => {
-  level.value = current.value?.floor.id ?? '';
+  selected.value = current.value?.floor.id ?? '';
   showPeople.value = false;
 }, { immediate: true });
 const floor = computed(() => current.value?.plan.floors.find(item => item.id === level.value));
 const drawing = computed(() => {
   const filename = current.value?.plan.id + '-' + level.value + '.svg';
-  return drawings['../../integration/home-floor-plan/plans/' + filename] ??
+  const svg = drawings['../../integration/home-floor-plan/plans/' + filename] ??
     drawings['../../integration/home-floor-plan/plans/homes/' + filename];
+  // A replay and the map beneath it may display the same authored sheet.
+  return props.walk ? svg?.replace(/(\bid="|url\(#)([\w-]+)/g, '$1' + prefix + '$2') : svg;
 });
+const openings = computed(() => {
+  const sheet = floor.value;
+  if (!sheet) return [];
+  return sheet.doors.flatMap(([a, b]) => {
+    const one = sheet.rooms.find(r => r.key === a), two = sheet.rooms.find(r => r.key === b);
+    return one && two ? doorways(one, two, current.value!.plan.id) : [];
+  });
+});
+const stairs = computed(() => floor.value?.rooms.filter(room => current.value!.plan.stairs.some(pair =>
+  pair.includes(room.key)) && room.finish !== 'stair').map(staircase) ?? []);
 const onCurrentFloor = computed(() => level.value === current.value?.floor.id);
 
 function linkedStairs(id: string) {
@@ -55,11 +79,14 @@ const targets = computed(() => (floor.value?.rooms ?? []).filter(room => room.id
   const destination = stairs.length === 1 ? stairs[0] : undefined;
   const id = destination?.room.id ?? room.id;
   const here = room.id === props.roomId;
-  const reachable = !!homeFloorRoute(props.roomId, id, props.protagonist, stay.value?.hotelId);
+  const reachable = !!homeFloorRoute(props.roomId, id, props.protagonist, stay.value?.hotelId, visit.value);
+  const reason = !reachable ? visit.value?.get(id) : null;
   const label = destination ? '楼梯 · 前往 ' + destination.floor.id
     : stay.value && id === hotel.value?.roomId ? stay.value.roomNumber + ' 客房' : room.name;
-  return { room, id, here, label, reachable, disabled: props.busy || id === props.roomId || !reachable };
+  return { room, id, here, label, reachable, reason, disabled: props.busy || id === props.roomId || !reachable };
 }));
+
+const visitNotice = computed(() => [...new Set(targets.value.map(target => target.reason).filter(Boolean))].join(' '));
 
 function roomStyle([x, y, w, h]: number[]) {
   const [width, height] = current.value!.plan.extent;
@@ -70,11 +97,15 @@ function roomStyle([x, y, w, h]: number[]) {
 </script>
 
 <template>
-  <section v-if="current && floor" class="floor-plan">
+  <CampusCorridor v-if="current && walk?.corridor" :walk="walk" :corridor="walk.corridor" :state="state" :elapsed="elapsed ?? 0">
+    <slot name="controls" />
+  </CampusCorridor>
+  <section v-else-if="current && floor" class="floor-plan" :data-walking="walk ? level : undefined">
     <div class="floor-page">
       <header class="floor-title">
         <div><small>{{ cityOfLocation(roomId).name }} / 室内地图</small><h1>{{ current.plan.name }}</h1></div>
-        <div class="floor-tools">
+        <div v-if="walk" class="floor-tools floor-move-controls"><slot name="controls"/></div>
+        <div v-else class="floor-tools">
           <button type="button" class="floor-out" @click="emit('street')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>
             室外地图 ↗
@@ -84,7 +115,7 @@ function roomStyle([x, y, w, h]: number[]) {
       </header>
       <nav class="floor-tabs" aria-label="楼层">
         <button v-for="f in current.plan.floors" :key="f.id" type="button" :aria-pressed="f.id === level"
-          @click="level = f.id; showPeople = false">{{ f.id }} {{ f.title.replace(/^户内/, '') }}</button>
+          :disabled="!!walk" @click="selected = f.id; showPeople = false">{{ f.id }} {{ f.title.replace(/^户内/, '') }}</button>
       </nav>
       <div class="floor-scroll" :class="{ enlarged }">
       <div class="floor-drawing" :style="{ aspectRatio: (current.plan.extent[0] + 30) + '/' + (current.plan.extent[1] + 48) }"
@@ -103,15 +134,20 @@ function roomStyle([x, y, w, h]: number[]) {
               <g v-else fill="#c8b99f" stroke="#a9987e"><ellipse cx="70" cy="35" rx="34" ry="16"/><path d="M45 12h13m20 0h13M45 57h13m20 0h13" fill="none" stroke-width="4"/></g>
             </svg>
             <g v-else-if="i === 0" fill="#d2c6ae" stroke="#a49781"><rect v-for="n in 6" :key="n" :x="9+(n%3)*space.rect[2]/4" :y="14+Math.floor((n-1)/3)*17" :width="space.rect[2]/7" height="8" rx="2"/></g>
-            <g v-else fill="none" stroke="#92978a" :transform="'translate('+(space.rect[2]-33)+','+(space.rect[3]-38)+')'"><rect width="27" height="32"/><path v-for="n in 5" :key="n" :d="'M0,'+(n*5)+'h27'"/></g>
-            <path :d="'M0,'+(space.rect[3]*.68)+'v17'" stroke="#eae4d5" stroke-width="5"/>
+          </g>
+          <g v-for="(door, i) in openings" :key="'door'+i" :transform="'translate('+door.x+' '+door.y+') rotate('+(door.horizontal ? 0 : 90)+')'">
+            <path d="M-10 0h20" stroke="#eae4d5" stroke-width="5"/>
+            <path d="M-10 0v-17q17 0 20 17" fill="none" stroke="#aca594" stroke-width="1"/>
+          </g>
+          <g v-for="(landing, i) in stairs" :key="'flight'+i" fill="#eae4d5" stroke="#92978a" :transform="'translate('+(landing.x-12)+' '+(landing.y-13)+')'">
+            <rect width="24" height="26"/><path v-for="n in 5" :key="n" :d="'M0,'+(n*4.4)+'h24'"/>
           </g>
         </svg>
         <div v-else class="floor-art" aria-hidden="true" v-html="drawing"></div>
         <div v-for="target in targets" :key="target.room.id" class="floor-region"
-          :data-here="target.here || undefined" :style="roomStyle(target.room.rect)">
+          :data-here="!walk && target.here || undefined" :style="roomStyle(target.room.rect)">
           <button type="button" class="room-target" :data-floor-room="target.room.id" :disabled="target.disabled"
-            :aria-label="target.label + (target.here ? '，当前所在' : !target.reachable ? (hotel ? '，请先办理入住' : '，私人空间') : '')"
+            :aria-label="target.label + (target.here ? '，当前所在' : target.reason ? '，' + target.reason : !target.reachable ? (hotel ? '，请先办理入住' : '，私人空间') : '')"
             @click="emit('move', target.id)">
             <span v-if="hotel" class="hotel-room-label">
               <svg v-if="!target.reachable" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6">
@@ -121,19 +157,29 @@ function roomStyle([x, y, w, h]: number[]) {
             </span>
             <span v-else-if="!drawing">{{ target.room.name }}</span>
           </button>
-          <span v-if="target.here" class="floor-pin" aria-hidden="true"></span>
-          <button v-if="target.here && people?.length" type="button" class="floor-person-pin"
+          <span v-if="!walk && target.here" class="floor-pin" aria-hidden="true"></span>
+          <button v-if="!walk && target.here && people?.length" type="button" class="floor-person-pin"
             :aria-expanded="showPeople" :aria-label="'查看房内人物，' + people.length + '人'" @click="showPeople = !showPeople">
             {{ people.length > 1 ? people.length : people[0].name.slice(-1) }}
           </button>
         </div>
+        <IndoorWalker v-if="frame && walk" :walk="walk" :frame="frame" :extent="current.plan.extent" :state="state"/>
       </div>
       </div>
-      <p class="floor-legend"><span><i v-if="onCurrentFloor"></i>{{ onCurrentFloor ? '你的位置' : '正在查看 ' + level }}</span><span>点击房间移动</span><button type="button" :aria-pressed="enlarged" @click="enlarged = !enlarged">{{ enlarged ? '还原图纸' : '放大图纸' }}</button></p>
-      <footer>
+      <div v-if="walk && destination" class="floor-move-summary">
+        <div role="progressbar" aria-label="室内移动" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(elapsed ?? 0)" data-interaction-progress>
+          <i :style="{width: (elapsed ?? 0)+'%'}"></i>
+        </div>
+        <span>{{ walk.edge === 'entry' ? '门口' : current.room.name }}</span>
+        <svg viewBox="0 0 30 12" width="30" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 6h26l-6-5m6 5-6 5"/></svg>
+        <strong>{{ destination.floor.id }} · {{ walk.edge === 'exit' ? '门口' : destination.room.name }}</strong>
+      </div>
+      <p v-else class="floor-legend"><span><i v-if="onCurrentFloor"></i>{{ onCurrentFloor ? '你的位置' : '正在查看 ' + level }}</span><span>点击房间移动</span><button type="button" :aria-pressed="enlarged" @click="enlarged = !enlarged">{{ enlarged ? '还原图纸' : '放大图纸' }}</button></p>
+      <footer v-if="!walk">
+        <p v-if="visitNotice" class="floor-note" role="status">{{ visitNotice }}</p>
         <div class="floor-location">
           <div aria-live="polite"><small>当前所在 · {{ current.floor.id }}</small><h2>{{ current.room.name }}</h2></div>
-          <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">{{ hotel ? '走出旅馆' : universityRoomIndex.has(roomId) ? '走出大楼' : '离开住宅' }} ↗</button>
+          <button type="button" class="floor-leave" data-floor-exit :disabled="busy" @click="emit('exit')">{{ hotel ? '走出旅馆' : highSchoolAt(roomId) ? '返回校门' : universityRoomIndex.has(roomId) ? '走出大楼' : '离开住宅' }} ↗</button>
         </div>
         <slot v-if="onCurrentFloor"></slot>
         <p class="floor-room-description">{{ current.room.detail }}</p>

@@ -24,7 +24,9 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     if (element.style.getPropertyValue(key) !== value || element.style.getPropertyPriority(key) !== 'important') element.style.setProperty(key, value, 'important');
   };
   panel.dataset.ucSpatialPhone = owner;
-  panel.append(solid);
+  // Keep the decorative case before Vue's screen vnode; it must not become a
+  // next-sibling insertion anchor when the app switches to another owner.
+  panel.prepend(solid);
   const listen = (target: EventTarget, event: string, fn: EventListener, options?: AddEventListenerOptions | boolean, cleanups = remove) => {
     target.addEventListener(event, fn, options); cleanups.push(() => target.removeEventListener(event, fn, options));
   };
@@ -33,6 +35,12 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     const rect = anchor.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const desktop = win.matchMedia('(min-width:761px)').matches;
+    const facingForward = Math.abs(pose.yaw) < .01 && Math.abs(pose.pitch) < .01;
+    // A stationary phone is read and touched at device-pixel size. Keep the
+    // native chassis for rotation, back view and desktop, not a scaled 844px
+    // display squeezed into a short mobile viewport.
+    const readable = !desktop && facingForward;
+    if (readable) opening = undefined;
     const base = Math.min((rect.width - 16) / spec.width, (rect.height - 16) / spec.height) * (desktop ? 1 : .87);
     const scale = fitPhoneScale(spec.width, spec.height, spec.depth, pose, rect.width - 10, rect.height - 10, base * pose.zoom);
     let entry = 1;
@@ -44,15 +52,22 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
     const transform = `perspective(1800px) scale(${scale * (.6 + .4 * entry)}) rotateX(${pose.pitch + (1 - entry) * 10}deg) rotateY(${pose.yaw - (1 - entry) * 20}deg)`;
     put(solid, 'left', `${rect.width / 2 - spec.width / 2}px`); put(solid, 'top', `${rect.height / 2 - spec.height / 2}px`);
     put(solid, 'transform', transform);
-    // Lay out text at actual display size when the desktop case is facing forward.
-    const flat = desktop && opening === undefined && Math.abs(pose.yaw) < .01 && Math.abs(pose.pitch) < .01;
+    const flat = opening === undefined && facingForward;
     const screenScale = scale / (1 - scale * (spec.depth / 2 + 1) / 1800);
     const pixel = (value: number) => Math.round(value * (win.devicePixelRatio || 1)) / (win.devicePixelRatio || 1);
-    const width = flat ? pixel(390 * screenScale) : 390, height = flat ? pixel(844 * screenScale) : 844;
+    const readZoom = Math.min(1, pose.zoom);
+    const width = readable ? pixel(Math.min(420, Math.max(0, rect.width - 16)) * readZoom) : flat ? pixel(390 * screenScale) : 390;
+    const height = readable ? pixel(Math.max(0, rect.height - 14) * readZoom) : flat ? pixel(844 * screenScale) : 844;
+    if (readable) {
+      put(frame!, '--handset-case', spec.color);
+      put(frame!, '--handset-metal', spec.metal);
+      put(frame!, '--handset-corner', Math.min(34, Math.round(spec.radius * .66)) + 'px');
+    }
     put(frame!, 'width', `${width}px`); put(frame!, 'height', `${height}px`);
     put(frame!, 'left', `${pixel((rect.width - width) / 2)}px`); put(frame!, 'top', `${pixel((rect.height - height) / 2)}px`);
     put(frame!, 'transform-origin', '50% 50%'); put(frame!, 'transform', flat ? 'none' : `${transform} translateZ(${spec.depth / 2 + 1}px)`);
     panel!.dataset.phoneFlat = String(flat);
+    panel!.dataset.phoneReadable = String(readable);
     panel!.dataset.phoneYaw = pose.yaw.toFixed(2); panel!.dataset.phonePitch = pose.pitch.toFixed(2); panel!.dataset.phoneZoom = pose.zoom.toFixed(3); panel!.dataset.phoneScale = scale.toFixed(4);
     panel!.dataset.phoneOpening = String(opening !== undefined); panel!.dataset.phoneGesture = mode;
     // Both decorative faces stay transparent to touch while the screen faces the user.
@@ -144,7 +159,7 @@ export function spatialPhoneLease(lease: PhoneLease, win: Window, anchor: HTMLEl
       ended = true; cancel(); win.cancelAnimationFrame(raf); resize.disconnect();
       remove.forEach(fn => fn()); solid.remove();
       frame!.inert = originalInert;
-      for (const key of ['ucSpatialPhone','phoneYaw','phonePitch','phoneZoom','phoneScale','phoneOpening','phoneGesture','phoneBackFacing','phoneFlat']) delete panel!.dataset[key];
+      for (const key of ['ucSpatialPhone','phoneYaw','phonePitch','phoneZoom','phoneScale','phoneOpening','phoneGesture','phoneBackFacing','phoneFlat','phoneReadable']) delete panel!.dataset[key];
       lease.release();
     },
   };

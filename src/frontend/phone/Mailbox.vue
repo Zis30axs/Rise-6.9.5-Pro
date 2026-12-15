@@ -3,13 +3,26 @@ import { computed, nextTick, ref } from 'vue';
 import type { ShellActions, ShellModel } from '../types';
 import { gameMinute, type PhoneNotification } from '../../runtime/protagonist-world';
 import Glyph from './Glyph.vue';
+import { gameCalendar } from '../../runtime/game-calendar';
 import { phoneNoticeRows, phoneNoticeSource } from './notification-center';
 import { dayLabel, minuteLabel, useHandset, whenLabel } from './session';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const { owner, act, run, error, working } = useHandset(props);
 const query = ref(''), selectedId = ref('');
-const search = ref<HTMLInputElement>(), heading = ref<HTMLElement>();
+const host = ref<HTMLElement>(), heading = ref<HTMLElement>();
+const sections = [
+  {label:'全部', icon:'layers'}, {label:'未读', icon:'mail'}, {label:'钱包', icon:'card'},
+  {label:'订单', icon:'receipt'}, {label:'证券', icon:'income'},
+] as const;
+const section=ref<typeof sections[number]['label']>('全部');
+let scrollOffset=0;
+let focused:HTMLButtonElement|undefined;
+const sectionFor = (id:string) => id.startsWith('order:') ? '订单' : id.startsWith('stock-div:') ? '证券' : '钱包';
+function stamp(at:number) {
+  const date=gameCalendar(Math.floor(at/1440)+1);
+  return date.year+'年'+date.month+'月'+date.date+'日 '+minuteLabel(at);
+}
 const rows = computed(() => phoneNoticeRows(props.model.state.protagonists?.devices[owner]?.notifications, 'mail'));
 const unread = computed(() => rows.value.filter(row => !row.read).length);
 const opened = computed(() => rows.value.find(row => row.id === selectedId.value));
@@ -35,97 +48,106 @@ function receiptAmount(row: PhoneNotification) {
 }
 const visible = computed(() => {
   const needle = query.value.trim().toLocaleLowerCase();
-  return needle ? rows.value.filter(row => [source(row.id), subject(row.id), row.text].some(t => t.toLocaleLowerCase().includes(needle))) : rows.value;
+  return rows.value.filter(row => {
+    if (section.value==='未读' && row.read) return false;
+    if (section.value!=='全部' && section.value!=='未读' && sectionFor(row.id)!==section.value) return false;
+    return !needle || [source(row.id), subject(row.id), row.text].some(t => t.toLocaleLowerCase().includes(needle));
+  });
 });
 function markRead(id?: string) {
   if (!busy.value) void run(() => act({ type: 'read_notifications', inbox: 'mail', ...(id === undefined ? {} : { id }) }));
 }
-function open(row: PhoneNotification) {
+function open(row: PhoneNotification, event: Event) {
+  const scroller=host.value?.parentElement;
+  scrollOffset=scroller?.scrollTop??0;
+  focused=event.currentTarget as HTMLButtonElement;
   selectedId.value = row.id;
   if (!row.read) markRead(row.id);
-  void nextTick(() => heading.value?.focus());
+  void nextTick(() => {
+    if (scroller) scroller.scrollTop=0;
+    heading.value?.focus({preventScroll:true});
+  });
 }
 function back() {
   if (!selectedId.value) return false;
   selectedId.value = '';
-  void nextTick(() => search.value?.focus({ preventScroll: true }));
+  void nextTick(() => {
+    const list=host.value;
+    if (list?.parentElement) list.parentElement.scrollTop=scrollOffset;
+    const button=Array.from(list?.querySelectorAll<HTMLButtonElement>('.mail-row')??[]).find(b=>b.dataset.item===focused?.dataset.item);
+    (button??list?.querySelector<HTMLButtonElement>('[aria-pressed="true"]'))?.focus({preventScroll:true});
+    focused=undefined;
+  });
   return true;
 }
 defineExpose({ back });
 </script>
 
 <template>
-  <section class="hs-page mail" aria-label="邮箱收件箱">
-    <p v-if="error" role="alert">{{ error }}</p>
-    <template v-if="opened">
-      <h2 ref="heading" class="mail-subject" tabindex="-1">{{ subject(opened.id) }} <span>收件箱</span></h2>
-      <article class="mail-receipt" aria-label="回执摘要">
-        <strong>{{ subject(opened.id) }}</strong>
-        <dl>
-          <div><dt>发件服务</dt><dd>{{ source(opened.id) }}</dd></div>
-          <div v-if="receiptAmount(opened)"><dt>金额</dt><dd>¥{{ receiptAmount(opened) }}</dd></div>
-        </dl>
-      </article>
+  <section ref="host" class="hs-page mail" aria-label="邮箱收件箱">
+    <p v-if="error" role="alert">{{error}}</p>
+    <article v-if="opened" class="mail-letter">
       <header class="mail-sender">
-        <i class="mail-avatar" :data-source="opened.id.split(':', 1)[0]" aria-hidden="true"><Glyph :name="phoneNoticeSource(opened.id).glyph"/></i>
-        <div><strong>{{ source(opened.id) }}</strong><small>发送给我</small></div>
-        <time>{{ dayLabel(opened.at, now) }} {{ minuteLabel(opened.at) }}</time>
+        <i class="mail-avatar" :data-kind="sectionFor(opened.id)" aria-hidden="true"><Glyph :name="phoneNoticeSource(opened.id).glyph"/></i>
+        <div><strong>{{source(opened.id)}}</strong>
+          <small>发送给我 · {{dayLabel(opened.at,now)}} {{minuteLabel(opened.at)}}</small></div>
       </header>
-      <p class="mail-body-text">{{ opened.text }}</p>
-    </template>
+      <h2 ref="heading" tabindex="-1">{{subject(opened.id)}}</h2>
+      <p class="mail-body-text">{{opened.text}}</p>
+      <section class="mail-receipt" :data-kind="sectionFor(opened.id)" aria-label="回执摘要">
+        <div class="mail-receipt-top"><Glyph name="receipt"/><b>电子回执</b><small>{{sectionFor(opened.id)}}</small></div>
+        <strong v-if="receiptAmount(opened)">¥{{receiptAmount(opened)}}</strong>
+        <dl>
+          <div><dt>类型</dt><dd>{{subject(opened.id)}}</dd></div>
+          <div><dt>发件服务</dt><dd>{{source(opened.id)}}</dd></div>
+          <div><dt>日期</dt><dd>{{stamp(opened.at)}}</dd></div>
+        </dl>
+      </section>
+      <button v-if="!opened.read" type="button" class="mail-retry" :disabled="busy" @click="markRead(opened.id)">标为已读</button>
+    </article>
     <template v-else>
-      <label class="mail-search"><Glyph name="search"/><input ref="search" v-model="query" type="search" aria-label="搜索邮件" placeholder="搜索邮件"></label>
       <header class="mail-toolbar">
-        <span>{{ unread ? unread + ' 封未读' : '收件箱' }}</span>
-        <button v-if="unread" class="hs-chip" type="button" :disabled="busy" @click="markRead()">全部标为已读</button>
+        <h2>收件箱</h2>
+        <button v-if="unread" class="mail-mark" type="button" :disabled="busy" @click="markRead()">全部标为已读</button>
       </header>
+      <label class="mail-search"><Glyph name="search"/><input v-model="query" type="search" aria-label="搜索邮件" placeholder="搜索邮件"></label>
+      <nav class="mail-filters" aria-label="筛选邮件">
+        <button v-for="s in sections" :key="s.label" type="button" :aria-pressed="section===s.label" :data-kind="s.label" @click="section=s.label">
+          <Glyph :name="s.icon"/>{{s.label}}
+        </button>
+      </nav>
       <ul v-if="visible.length" class="mail-list">
         <li v-for="row in visible" :key="row.id">
-          <button class="mail-row" type="button" :data-mail-read="row.read" @click="open(row)">
-            <i class="mail-avatar" :data-source="row.id.split(':', 1)[0]" aria-hidden="true"><Glyph :name="phoneNoticeSource(row.id).glyph"/></i>
-            <span class="mail-row-text"><strong>{{ source(row.id) }}</strong><span>{{ subject(row.id) }}</span><small>{{ row.text }}</small></span>
-            <time>{{ whenLabel(row.at, now) }}</time>
+          <button class="mail-row" type="button" :data-mail-read="row.read" :data-item="row.id" @click="open(row,$event)">
+            <i class="mail-avatar" :data-kind="sectionFor(row.id)" aria-hidden="true"><Glyph :name="phoneNoticeSource(row.id).glyph"/></i>
+            <span class="mail-row-text">
+              <span class="mail-row-from"><strong>{{source(row.id)}}</strong><time>{{whenLabel(row.at,now)}}</time><Glyph name="next"/></span>
+              <span class="mail-subject">{{subject(row.id)}}</span>
+              <small>{{row.text}}</small>
+            </span>
             <span v-if="!row.read" class="mail-dot" aria-label="未读"></span>
           </button>
         </li>
       </ul>
-      <p v-else class="mail-empty">{{ query.trim() ? '没有找到相关邮件' : '还没有邮件。银行、订单和证券回执会送到这里。' }}</p>
+      <section v-else class="mail-empty">
+        <svg v-if="!query.trim()" aria-hidden="true" class="mail-envelope" viewBox="0 0 184 134" fill="none">
+          <ellipse cx="93" cy="123" rx="64" ry="5" fill="currentColor" opacity=".08"/>
+          <path d="M33 52 84 16a14 14 0 0 1 16 0l51 36v61H33Z" fill="#398ae5"/>
+          <g class="mail-insert">
+            <rect x="45" y="28" width="94" height="78" rx="7" fill="#fdfeff" stroke="#d9e9ff"/>
+            <path d="M57 46h28M57 55h56M57 64h44" stroke="#b3cbee" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M112 33h20v18h-20z" fill="#86b4ef" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 2"/>
+            <path d="m115 48 6-8 3 5 3-3 3 6" fill="#cddffc"/>
+          </g>
+          <path d="m33 52 59 39 59-39v58q0 8-8 8H41q-8 0-8-8Z" fill="#73aff6"/>
+          <path d="M35 115 84 78q8-6 16 0l49 37q-2 3-7 3H42q-5 0-7-3" fill="#94c3ff"/>
+          <path d="M25 36h-9m-3 8H5m160 26h10m-8-8h5" stroke="currentColor" stroke-width="2" opacity=".65" stroke-linecap="round"/>
+        </svg>
+        <h3>{{query.trim()?'没有找到相关邮件':section==='未读'?'没有未读邮件':section==='全部'?'还没有邮件。':'没有'+section+'回执'}}</h3>
+        <p v-if="!query.trim()&&section==='全部'">银行、订单和证券回执会送到这里。</p>
+        <button v-else type="button" @click="section='全部';query=''">查看全部邮件</button>
+      </section>
+      <footer v-if="rows.length" class="mail-count" role="status">{{rows.length}} 封邮件 · {{unread}} 封未读</footer>
     </template>
   </section>
 </template>
-
-<style scoped>
-.mail { gap: 12px; }
-.mail-search { display:flex; align-items:center; gap:9px; padding:0 13px; min-height:42px; border-radius:24px; background:var(--hs-fill); color:var(--hs-muted); }
-.mail-search svg { flex:none; width:17px; height:17px; }
-.mail-search input { min-width:0; width:100%; background:none; border:0; color:var(--hs-fg); padding:9px 0; }
-.mail-search:focus-within { outline:2px solid var(--hs-accent); outline-offset:1px; }
-.mail-toolbar,.mail-sender { display:flex; align-items:center; gap:9px; }
-.mail-toolbar { justify-content:space-between; color:var(--hs-muted); font-size:12px; }
-.mail-list { margin:0; padding:0; list-style:none; }
-.mail-list li + li { border-top:1px solid var(--hs-line); }
-.mail-row { position:relative; display:grid; align-items:start; grid-template-columns:36px minmax(0,1fr) auto; gap:9px; width:100%; padding:11px 0; text-align:left; background:transparent; border-radius:0; font-weight:400; }
-.mail-row-text { display:grid; gap:3px; min-width:0; }
-.mail-row-text > * { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.mail-row-text strong,.mail-sender strong { font-size:13px; font-weight:650; }
-.mail-row-text span { font-size:13px; }
-.mail-row-text small,.mail-sender small { font-size:12px; color:var(--hs-muted); }
-.mail-row[data-mail-read=false] :is(strong,span) { font-weight:750; }
-.mail-row time,.mail-sender time { color:var(--hs-muted); font-size:11px; white-space:nowrap; }
-.mail-sender time { margin-inline-start:auto; }
-.mail-dot { position:absolute; right:2px; top:34px; width:7px; height:7px; border-radius:50%; background:var(--hs-accent); }
-.mail-avatar { width:36px; height:36px; flex:none; display:grid; place-items:center; border-radius:50%; background:#475b93; color:white; }
-.mail-avatar[data-source=order] { background:#31736e; }
-.mail-avatar[data-source=stock-div] { background:#875d36; }
-.mail-avatar svg { width:18px; height:18px; }
-.mail-subject { margin:3px 0; font-size:20px; }
-.mail-sender div { display:grid; min-width:0; gap:2px; }
-.mail-receipt { padding:17px 15px; border:1px solid var(--hs-line); background:var(--hs-card); border-radius:16px; }
-.mail-receipt small,.mail-empty { color:var(--hs-muted); }
-.mail-subject span { font-size:10px; font-weight:500; color:var(--hs-muted); border:1px solid var(--hs-line); padding:2px 4px; border-radius:4px; vertical-align:middle; }
-.mail-receipt dl { display:grid; gap:12px; margin:14px 0 0; }
-.mail-receipt dt { font-size:11px; color:var(--hs-muted); }
-.mail-receipt dd { margin:3px 0 0; font-size:15px; }
-.mail-body-text { padding:12px 1px; margin:0; border-top:1px solid var(--hs-line); line-height:1.65; }
-.mail-empty { line-height:1.6; }
-</style>

@@ -27,15 +27,23 @@ export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 interface Playback {
   // A missing instruction pauses the clock, e.g. while the player answers.
   read(delta: number): { speed: TravelSpeed; stopAt?: number; skip?: boolean } | undefined;
-  paint(position: number): void;
+  paint(position: number, threshold?: TravelScene['entry']): void;
   finish(): void;
 }
 
 /** One visible-time clock for both live journeys and read-only story replays. */
-export function playTravel(host: Window, mode: TravelScene['mode'], playback: Playback) {
+export function playTravel(host: Window, mode: TravelScene['mode'] | { durationMs: number }, playback: Playback, scene?: TravelScene) {
   const motion = host.matchMedia?.(REDUCED_MOTION);
-  const duration = travelShots(mode).duration * 1000;
-  let position = 0, held = 0, last: number | undefined, frame: number;
+  // Indoor thresholds bookend a real trip. They never re-run the planner,
+  // restart an encounter, or create another timer/settlement.
+  const legs = [...(scene?.exit ? [scene.exit] : []), undefined, ...(scene?.entry ? [scene.entry] : [])];
+  let leg = 0, position = 0, held = 0, last: number | undefined, frame: number;
+  const start = () => {
+    held = 0;
+    position = (legs[leg] || typeof mode !== 'string') && motion?.matches ? 1 : 0;
+    playback.paint(position, legs[leg]);
+  };
+  if (scene?.exit || (typeof mode !== 'string' && motion?.matches)) start();
   let active = true;
   const reset = () => { last = undefined; };
   function dispose() {
@@ -53,15 +61,18 @@ export function playTravel(host: Window, mode: TravelScene['mode'], playback: Pl
     const input = playback.read(delta);
     if (!input || !active) return;
     if (!input.skip) {
+      const current = legs[leg] ?? mode;
+      const indoor = typeof current !== 'string';
       if (position < 1) {
-        const span = motion?.matches ? 1200 : duration;
-        position = Math.min(input.stopAt ?? 1, position + delta * input.speed / span);
-        playback.paint(position);
+        const span = motion?.matches ? 1200 : indoor ? current.durationMs : travelShots(current).duration * 1000;
+        position = indoor && motion?.matches ? 1
+          : Math.min(indoor ? 1 : input.stopAt ?? 1, position + delta * input.speed / span);
+        playback.paint(position, legs[leg]);
         return;
       }
-      // First render the settled destination, then hand control back on a later frame.
       held += delta;
-      if (held < ARRIVAL_HOLD_MS) return;
+      if (held < (indoor ? 210 : ARRIVAL_HOLD_MS)) return;
+      if (++leg < legs.length) { start(); return; }
     }
     dispose();
     playback.finish();

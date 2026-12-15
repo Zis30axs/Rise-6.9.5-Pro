@@ -30,7 +30,7 @@ export const INTERACTION_EVENT_PROBABILITY = .8;
 
 /** Pose updates and read receipts never start a gameplay interaction. */
 export function isGameplayInteraction(action: WorldAction): boolean {
-  return !['equip_item', 'unequip_item', 'receive_cafe_gift', 'choose_academics', 'novel_approach', 'encounter', 'end_encounter', 'read_phone', 'strategy', 'society', 'faction_focus'].includes(action.type);
+  return !['equip_item', 'unequip_item', 'receive_cafe_gift', 'choose_academics', 'novel_approach', 'encounter', 'end_encounter', 'read_phone', 'strategy', 'society', 'talent_edit', 'talent_note', 'talent_use'].includes(action.type);
 }
 
 export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, 'storyItems'>): string {
@@ -56,7 +56,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
     case 'enter_interior': return `进入${campusInteriors.find(room => room.id === action.roomId)?.label ?? '室内'}`;
     case 'leave_interior': return '离开房间';
     case 'interior_interact': return campusInteriors.flatMap(room => room.interactions).find(item => item.id === action.interactionId)?.label ?? '室内互动';
-    case 'interior_rest': return bedRestOptions.find(option => option.id === action.optionId)?.label ?? '休息';
+    case 'interior_rest': return 'minutes' in action ? '上床睡觉' : bedRestOptions.find(option => option.id === action.optionId)?.label ?? '休息';
     case 'interior_study': return '学习';
     case 'read_subject': return '选书阅读';
     case 'ride_transit': return '乘车出行';

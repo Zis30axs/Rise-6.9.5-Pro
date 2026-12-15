@@ -3,14 +3,16 @@ import { STUDY_EXHAUSTED, STUDY_EFFICIENCY_MIN, studyEfficiency } from '../runti
 import { highSchoolCgKey, highSchoolStudy } from '../runtime/high-schools';
 import { courseAction, independentStudySubject, isCampusStudyActivity } from '../runtime/university-coursework';
 import { schoolCompletionCg, universityCompletionCg } from './university-completion-cg';
+import { exerciseDelta } from '../runtime/talent-effects';
 import { campusActivityEffects } from '../runtime/university-campus';
 import CampusLife from './CampusLife.vue';
 import HomeFloorPlan from './HomeFloorPlan.vue';
 import { leisureTitles } from '../runtime/leisure-data';
 import LeisurePanel from './LeisurePanel.vue';
 import HotelDesk from './HotelDesk.vue';
-import { bedRestChoices, hotelEntry, hotelRoomBlock, quickLocationServices } from './hotel-desk';
-import { activeHotelStay, hotelCheckoutLabel } from '../runtime/lodging';
+import { hotelEntry, hotelRoomBlock, quickLocationServices } from './hotel-desk';
+import BedSleep from './BedSleep.vue';
+import { activeHotelStay } from '../runtime/lodging';
 import { homeRoom, homeFloorRoute, sameHome } from '../runtime/home-floor-plan';
 import WeekSkipDialog from './WeekSkipDialog.vue';
 import type { WeekSkipPreview } from '../runtime/week-skip';
@@ -70,6 +72,8 @@ import { resolveNovelInvitationPortraitPair, type NovelInvitationPortraitFocus }
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
 import MapView from './MapView.vue';
 import RoutePanel from './RoutePanel.vue';
+import TalentTree from './TalentTree.vue';
+import { available as talentPoints, freshTalents } from '../runtime/talent-state';
 import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
 import ExtrasPackSettings, {extrasBusy, installExtras} from './ExtrasPackSettings.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
@@ -86,24 +90,30 @@ import { invitationCards } from './invitation-book';
 import TransitPanel from './TransitPanel.vue';
 import ConvenienceStore from './ConvenienceStore.vue';
 import FoodCounter from './FoodCounter.vue';
+import { hasDiningCounter, recheckOrder, tableSeat, type TableOrder } from './dining-order';
+import { opensDiningMenu, teaRoomDishes } from '../runtime/dining';
 import StationeryStore from './StationeryStore.vue';
 import InventoryPanel from './InventoryPanel.vue';
 import InstrumentBench from './instruments/InstrumentBench.vue';
 import { EDOGAWA } from '../runtime/edogawa';
 import LocationServices from './LocationServices.vue';
+import SunshineAquarium from './SunshineAquarium.vue';
 import LawCareerPanel from './LawCareerPanel.vue';
 import { hereResidentialDoor, ownsResidentialDoor, residentialDoorLabel } from '../runtime/residential-doors';
 import PlaceActions from './PlaceActions.vue';
 import CookingMinigame from './CookingMinigame.vue';
 import LivehousePanel from './LivehousePanel.vue';
+import RingStage from './RingStage.vue';
+import { isRingRoom, RING_STUDIO_ID } from '../runtime/ring-venue';
 import IdentityCardPanel from './IdentityCardPanel.vue';
 import PersonRelationsPanel from './PersonRelationsPanel.vue';
 import DebugPanel from './DebugPanel.vue';
 import InteractionOverlay from './InteractionOverlay.vue';
 import TransitArrival from './TransitArrival.vue';
+import PickupStation from './PickupStation.vue';
 import { runInteraction } from './interaction-action';
 import { completeLocationService, packageLocationService } from './location-service-action';
-import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
+import { CONSTRUCTION_BACKEND_JOB_ID, isCounterService, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import AcademicSetup from './AcademicSetup.vue';
 import ParcelOpening from './ParcelOpening.vue';
@@ -141,7 +151,7 @@ import { studioPracticeId } from '../runtime/home-room-activities';
 import { instrumentSkill } from '../runtime/livehouse-visit';
 import { sakikoPianoPractice, soyoBassPractice, type BassPracticeMode, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getMlmWorkBlockedReason, studyDurationOptions, isStudyInteraction, getStudyEnergyCost } from '../runtime/campus-interiors';
 import { kitchenAt } from '../runtime/cooking';
-import { getBoardingStop, transitStops, transitVehicles } from '../runtime/transit';
+import { getBoardingStop, residentialTransitStop, transitStops, transitVehicles } from '../runtime/transit';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
@@ -165,6 +175,7 @@ const switchingLease = shallowRef<ProtagonistSwitchLease | null>(null);
 const switchOverlay = ref<{ skip(): Promise<void> }>();
 const pendingCourtSwitch = ref<ProtagonistId | null>(null);
 const debugOpen = ref(false);
+const talentsOpen = ref(false);
 const menuOpen = ref(false);
 const weekOpen = ref(false);
 const weekLoading = ref(false);
@@ -253,6 +264,7 @@ watch(() => props.model.switchingProtagonist, pending => {
   if (pending === false && switchingLease.value) switchingLease.value = null;
 });
 watch(currentProtagonist, protagonist => {
+  talentsOpen.value=false;
   props.model.transitArrivals = [];
   menuOpen.value = false;
   props.model.phoneSceneJump = undefined;
@@ -273,10 +285,14 @@ watch(currentProtagonist, protagonist => {
   invitationPortraitFocus.value = null;
   novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' };
 });
-type WindowPanel = 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'focus' | 'decisions' | 'notebook' | 'stock' | 'instruments' | 'leisure' | 'fortune';
-type NavId = 'story' | 'map' | 'phone' | 'route' | 'inventory' | 'me';
+type WindowPanel = 'ring' | 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'notebook' | 'stock' | 'instruments' | 'leisure' | 'fortune';
+type NavId = 'story' | 'map' | 'phone' | 'talents' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
 const activeWindow = ref<WindowPanel | null>(null);
+const atRing = computed(() => isRingRoom(props.model.state.locationId));
+watch([() => props.model.state.locationId, currentProtagonist, () => props.model.memoryScope], () => {
+  if (activeWindow.value === 'ring') closeWindow(false);
+});
 const fortuneObject = ref<'ticket' | 'sign'>('ticket');
 const atKiosk = computed(() => atFortuneKiosk(props.model.state));
 watch(atKiosk, at => { if (!at && activeWindow.value === 'fortune') closeWindow(false); });
@@ -286,7 +302,6 @@ function openFortuneObject(mode: 'ticket' | 'sign') {
   openWindow('fortune');
   nextTick(() => shell.value?.querySelector<HTMLElement>('[data-window="fortune"] h1')?.focus({ preventScroll: true }));
 }
-const routeInitialTab = ref<'focus' | 'decisions'>('focus');
 const meInitialTab = ref<MeTab>('body');
 const meActiveTab = ref<MeTab>('body');
 const meInitialNoteView = ref<MeNoteView>('book');
@@ -356,13 +371,12 @@ const canRegister = computed(() => !switchingLease.value && !props.model.switchi
 const enrollmentDesk = computed(() => canRegister.value && !ordinaryRegistration.value && props.actions.commitParcelOpening
   ? activeEnrollmentDesk(props.model.state) : null);
 const parcelOpening = computed(() => !!enrollmentDesk.value);
-const shellBlocked = computed(() => parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
+const shellBlocked = computed(() => talentsOpen.value || parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
 const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
-const bedRestPicker = ref(false);
+const bedRestPicker = ref<string | null>(null);
 const cookOpen = ref(false);
 const livehouseMode = ref<'register' | 'book' | null>(null);
-const bedRestDialog = ref<HTMLElement>();
 const studyInteractionId = ref('');
 const bookReadingPicker = ref(false);
 const studySubjectId = ref('');
@@ -508,21 +522,26 @@ const pendingInviteCount = computed(() =>
 );
 
 let strategySerial = 0;
-function toggleAutoDirection() {
+function toggleDecisionLock() {
   if (props.model.busy) return;
   const next = strategyProfile.value.controller === 'auto' ? 'manual' : 'auto';
   props.actions.dispatch({
     type: 'strategy',
     requestId: `shell-strategy:${Date.now().toString(36)}:${++strategySerial}`,
-    command: { type: 'set_control', owner: currentProtagonist.value, controller: next, includeInPrompt: strategyProfile.value.includeInPrompt },
+    command: { type: 'set_control', owner: currentProtagonist.value, controller: next },
   });
 }
-function toggleFollowRoute() {
-  if (props.model.busy) return;
-  props.actions.dispatch({
-    type: 'strategy',
-    requestId: `shell-strategy:${Date.now().toString(36)}:${++strategySerial}`,
-    command: { type: 'set_control', owner: currentProtagonist.value, controller: strategyProfile.value.controller, includeInPrompt: !strategyProfile.value.includeInPrompt },
+
+function openTalents() {
+  if (shellBlocked.value || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
+  menuOpen.value = false;
+  talentsOpen.value = true;
+}
+function closeTalents() {
+  talentsOpen.value = false;
+  void nextTick(() => {
+    const trigger = activeWindow.value === 'me' ? '[data-me-talents]' : '[data-nav-item="talents"]';
+    shell.value?.querySelector<HTMLButtonElement>(trigger)?.focus({ preventScroll: true });
   });
 }
 
@@ -530,16 +549,16 @@ const navItems = computed((): readonly { id: NavId; title: string; path: string;
   { id: 'story', title: '故事', path: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Zm0 14A2.5 2.5 0 0 1 6.5 17H19' },
   { id: 'map', title: '地图', path: 'm3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Zm6-2v14m6-12v14' },
   { id: 'phone', title: '手机', path: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm4 17h2' },
-  { id: 'route', title: '路线', path: 'M6 3v12m0 0a3 3 0 1 0 3 3m-3-3a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V6m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', badge: readyDecisionCount.value },
+  { id: 'talents', title: '天赋', path: 'M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2ZM19 2v4m-2-2h4', badge: talentPoints(props.model.state.talents ?? freshTalents()) },
   { id: 'inventory', title: '背包', path: 'M9 6V5a3 3 0 0 1 6 0v1M7 6h10a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a3 3 0 0 1 3-3Zm1 8h8v4H8Zm1-4h6' },
   { id: 'me', title: '我', path: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0', badge: pendingInviteCount.value },
 ]);
 const activeNavId = computed<NavId>(() => {
+  if (talentsOpen.value) return 'talents';
   const w = activeWindow.value;
   if (!w) return 'story';
   if (w === 'map' || w === 'transit') return 'map';
   if (w === 'phone') return 'phone';
-  if (w === 'route' || w === 'focus' || w === 'decisions') return 'route';
   if (w === 'inventory' || (w === 'me' && meActiveTab.value === 'carry')) return 'inventory';
   if (['me', 'status', 'invitations', 'abilities', 'society', 'schedule', 'notebook', 'idcard', 'relations'].includes(w)) return 'me';
   return 'story';
@@ -584,8 +603,13 @@ function endDrawerDrag(e: PointerEvent) {
     return;
   }
   const h = drawerDragHeight.value ?? g.startH;
-  const ratio = h / Math.max(1, shell.value.clientHeight);
-  mobileSnap.value = ratio < 0.42 ? 'peek' : ratio > 0.68 ? 'full' : 'half';
+  // Match the drawer stops in shell.css, including short-phone height limits.
+  const vh = shell.value.clientHeight;
+  const peek = Math.min(340, Math.max(216, vh * .27));
+  const half = Math.min(480, Math.max(280, vh * .43));
+  const reader = (e.currentTarget as HTMLElement).closest<HTMLElement>('.reading-layer');
+  const full = reader ? parseFloat(getComputedStyle(reader).maxHeight) || vh - 128 : vh - 128;
+  mobileSnap.value = h < (peek + half) / 2 ? 'peek' : h > (half + full) / 2 ? 'full' : 'half';
   drawerDragHeight.value = null;
 }
 
@@ -594,7 +618,6 @@ const showStreetMap = ref(false);
 watch(activeWindow, () => { showStreetMap.value = false; });
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const hereHotel = computed(() => hotelEntry(props.model.state));
-const restChoices = computed(() => bedRestChoices(props.model.state));
 async function openHotel() {
   const entry = hereHotel.value;
   if (!entry || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
@@ -626,9 +649,9 @@ function useHomeDoor() {
   }
 }
 const availableRoomInteractions = computed(() => (currentRoom.value?.interactions ?? [])
-  .filter(item => isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
+  .filter(item => !teaRoomDishes(item.id) && isInteriorInteractionAvailable(props.model.state, item.id, scenePeople.value)));
 const floorActivities = computed(() => availableRoomInteractions.value.map(item => ({
-  id: item.id, label: courseLabel(item), minutes: campusCourseQuote(props.model.state,item.id,scenePeople.value)?.task?.minutes ?? item.minutes, disabled: hereActivityDisabled(item.id),
+  id: item.id, label: courseLabel(item), minutes: item.bedSleep ? 0 : campusCourseQuote(props.model.state,item.id,scenePeople.value)?.task?.minutes ?? item.minutes, disabled: hereActivityDisabled(item.id),
 })));
 const academicOverview = computed(() => getAcademicOverview(props.model.state.academics));
 const academicProgress = computed(() => getAcademicProgress(props.model.state.academics, studySubjectId.value));
@@ -642,7 +665,28 @@ const hereLocationStatus = computed(() => getLocationStatus(props.model.state.lo
 const quickServices = computed(() => quickLocationServices(props.model.state));
 const hereServices = computed(() => quickServices.value.map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
 const hereTakeaways = computed(() => quickServices.value.map(service => ({ service, quote: getTakeawayQuote(props.model.state, service.id) })).filter(item => item.quote.item));
-const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCounterServices(props.model.state).length > 0);
+const counterAvailable = computed(() => hasDiningCounter(props.model.state));
+// Leave the plate only for the explicit in-game photo detour, never in the saved world.
+const heldTable = shallowRef<TableOrder>();
+watch(() => tableSeat(props.model), () => { heldTable.value = undefined; }, {flush:'sync'});
+watch(activeWindow, panel => { if (panel !== 'phone' && panel !== 'counter') heldTable.value = undefined; });
+function returnToTable() {
+  const order = heldTable.value;
+  if (!order || !recheckOrder(props.model,order)) { heldTable.value = undefined; return false; }
+  phoneExpanded.value = false;
+  activeWindow.value = 'counter';
+  return true;
+}
+async function shareTable(order: TableOrder, text: string) {
+  const photo = order.photo;
+  if (!photo || !props.actions.openDiningPost || !recheckOrder(props.model,order)) return;
+  heldTable.value = order;
+  openWindow('phone');
+  await nextTick();
+  if (unmounting || activeWindow.value !== 'phone' || heldTable.value !== order) return;
+  openEmbeddedPhone();
+  props.actions.openDiningPost(text, photo);
+}
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : hereLocationStatus.value?.label ?? currentLocation.value.name);
 const hereAdjacent = computed(() => getAdjacentLocations(props.model.state)
   .filter(place => hereHotel.value?.inside || place.id !== hereHotel.value?.hotel.lobbyId)
@@ -668,11 +712,14 @@ function courseLabel(item: {id:string; label:string}) {
 }
 function hereActivityDisabled(id: string): boolean {
   const item = currentRoom.value?.interactions.find(activity => activity.id === id);
+  if (item?.bedSleep) return props.model.busy || !!hotelRoomBlock(props.model.state, item);
   const closed = hereLocationStatus.value && (!hereLocationStatus.value.isOpen || (hereLocationStatus.value.minutesUntilClose !== null && !!item && item.minutes > hereLocationStatus.value.minutesUntilClose));
-  if (props.model.busy || !!closed || !!(item && !isStudyInteraction(id) && item.energyDelta < 0 && props.model.state.player.energy < -item.energyDelta) || !!(item && item.balanceDelta && item.balanceDelta < 0 && props.model.state.player.balance < -item.balanceDelta)) return true;
+  const cost=item? -exerciseDelta(props.model.state,item.energyDelta,item.minutes,false,!!campusActivityEffects[id]?.training):0;
+  if (props.model.busy || !!closed || !!(item && !isStudyInteraction(id) && cost>0 && props.model.state.player.energy < cost) || !!(item && item.balanceDelta && item.balanceDelta < 0 && props.model.state.player.balance < -item.balanceDelta)) return true;
   return Boolean(hereActivityBlockedReason(id));
 }
 const nearbyTransitStop = computed(() => getBoardingStop(props.model.state));
+const homeTransitStop = computed(() => residentialTransitStop(props.model.state));
 const sceneRoster = computed(() => worldSceneRoster(props.model.state, scenePeople.value));
 const nearbyPeople = computed<{ person: WorldScenePerson; distance: number }[]>(() => {
   const position = worldScenePosition(props.model.state);
@@ -755,7 +802,6 @@ function studyOutcome(outcome: string | null) {
 const time = computed(() => `${String(props.model.state.clock.hour).padStart(2, '0')}:${String(props.model.state.clock.minute).padStart(2, '0')}`);
 const weatherNow = computed(() => resolveWeather(props.model.state));
 const weatherLabel = computed(() => WEATHER_EFFECTS[weatherNow.value.id].label);
-const weatherIcon = computed(() => WEATHER_EFFECTS[weatherNow.value.id].icon);
 const civilDateLabel = computed(() => {
   const day = props.model.state.clock.day;
   const occasions = gameCalendarOccasions(day);
@@ -763,9 +809,34 @@ const civilDateLabel = computed(() => {
   return `${formatGameDate(day)} · ${gameCalendar(day).weekdayLabel}${occasion ? ' · ' + occasion.name : ''}`;
 });
 const civilShortDateLabel = computed(() => {
-  const day = props.model.state.clock.day;
-  return `${formatGameDate(day)} ${gameCalendar(day).weekdayLabel}`;
+  const { month, date, weekdayLabel } = gameCalendar(props.model.state.clock.day);
+  return `${month}月${date}日 ${weekdayLabel}`;
 });
+const storyPlace = computed(() => currentRoom.value?.label ??
+  (homeDoor.value ? residentialDoorLabel(homeDoor.value) : currentLocation.value.name));
+const atAquarium = computed(() => props.model.state.locationId === 'aquarium' && currentRoom.value?.id === 'aquarium');
+const hereSheet = ref<HTMLDialogElement>();
+function openHereSheet(event: MouseEvent) {
+  if (atAquarium.value) {
+    openWindow('location');
+    nextTick(() => shell.value?.querySelector<HTMLElement>('[data-aquarium-glass]')?.focus({ preventScroll: true }));
+    return;
+  }
+  if (!hereSheet.value || hereSheet.value.open) return;
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+  hereSheet.value.showModal();
+}
+function closeHereSheet() {
+  if (!hereSheet.value?.open) return false;
+  hereSheet.value.close();
+  return true;
+}
+function closeOnHereChoice(event: MouseEvent) {
+  // Leave touches on the gaps and disabled choices alone. Close before dispatching
+  // an enabled action so the next window or the composer can receive focus.
+  if ((event.target as Element | null)?.closest('button:enabled')) closeHereSheet();
+}
+watch([currentProtagonist, activeWindow, storyPlace, () => props.model.memoryScope, readerBlocked], closeHereSheet);
 const leisureTitle = computed(() => leisureTitles[props.model.state.locationId]);
 const hasHereActions = computed(() => !!leisureTitle.value || atKiosk.value ||
   Boolean(
@@ -775,12 +846,12 @@ const hasHereActions = computed(() => !!leisureTitle.value || atKiosk.value ||
     currentRoom.value?.id === LAW_OFFICE_ID ||
     (!currentRoom.value && props.model.state.locationId === 'courthouse') ||
     kitchenAvailable.value ||
-    counterAvailable.value ||
+    counterAvailable.value || stationeryAvailable.value || currentRoom.value?.id === EDOGAWA ||
     hereServices.value.length ||
     hereTakeaways.value.length ||
     !!hereStore.value.shop ||
     bookReadingAvailable.value ||
-    nearbyTransitStop.value ||
+    nearbyTransitStop.value || homeTransitStop.value ||
     hereAdjacent.value.length,
   ),
 );
@@ -795,11 +866,12 @@ const windowTitle = computed(() => {
     case 'transit': return '城市交通';
     case 'idcard': return '学生证与通行证';
     case 'relations': return '人物关系';
+    case 'ring': return currentRoom.value?.label ?? 'Livehouse RiNG';
     case 'notebook': return '手账本';
     case 'settings': return '叙事与界面设置';
     case 'location': return currentRoom.value ? currentRoom.value.label : currentLocation.value.name;
     case 'law': return props.model.state.locationId === 'court-hearing' ? '法院 · 案件' : '律师事务所 · 案件';
-    case 'route': return '路线';
+    case 'route': return '日常决议';
     case 'me': return '我';
     case 'map': return '地图';
     case 'phone': return '手机';
@@ -919,10 +991,13 @@ function releasePhone() {
 }
 function closeWindow(restoreFocus = true) {
   const previous = activeWindow.value;
-  releasePhone(); activeWindow.value = null; phoneExpanded.value = false; notebookExpanded.value = false; meNotebookDocked.value = false; drag = undefined;
+  releasePhone();
+  if (previous === 'phone' && restoreFocus && returnToTable()) return;
+  heldTable.value = undefined;
+  activeWindow.value = null; phoneExpanded.value = false; notebookExpanded.value = false; meNotebookDocked.value = false; drag = undefined;
   if (restoreFocus && previous) nextTick(() => {
     const selector = previous === 'fortune' ? '[data-fortune-object="' + fortuneObject.value + '"]' : previous === 'stationery' ? '[data-stationery-entry]' : previous === 'store' ? '[data-store-entry]' : previous === 'counter' ? '[data-counter-entry]' : `[data-nav-item="${previous === 'phone' ? 'phone' : previous === 'map' ? 'map' : previous === 'route' ? 'route' : previous === 'me' ? 'me' : 'story'}"]`;
-    const target = shell.value?.querySelector<HTMLElement>(selector);
+    const target = shell.value?.querySelector<HTMLElement>((previous === 'location' || previous === 'counter') && atAquarium.value ? '[data-here-open]' : selector);
     if (previous === 'fortune' && target && getComputedStyle(target).visibility === 'hidden')
       shell.value?.querySelector<HTMLElement>('[data-fortune-access="' + fortuneObject.value + '"]')?.focus({ preventScroll: true });
     else target?.focus({ preventScroll: true });
@@ -971,10 +1046,7 @@ function openWindow(rawPanel: WindowPanel) {
   }
   let panel = rawPanel;
   let routedToMe = false;
-  if (panel === 'focus' || panel === 'decisions') {
-    routeInitialTab.value = panel;
-    panel = 'route';
-  } else if (panel === 'status' || panel === 'abilities') {
+  if (panel === 'status' || panel === 'abilities') {
     meInitialTab.value = 'body';
     routedToMe = true;
     panel = 'me';
@@ -998,7 +1070,7 @@ function openWindow(rawPanel: WindowPanel) {
     panel = 'me';
   }
   if (routedToMe) meTabNonce.value++;
-  bedRestPicker.value = false;
+  bedRestPicker.value = null;
   bookReadingPicker.value = false;
   studyInteractionId.value = '';
   cookOpen.value = false;
@@ -1011,6 +1083,7 @@ function openWindow(rawPanel: WindowPanel) {
 }
 function selectNav(id: NavId) {
   menuOpen.value = false;
+  if (id === 'talents') { openTalents(); return; }
   if (id === 'story') {
     closeWindow(false);
     return;
@@ -1042,6 +1115,7 @@ async function openLocationActivities() {
 }
 async function quickLocationService(serviceId: string) {
   if (props.model.busy) return;
+  if (isCounterService(serviceId)) { openCounter(); return; }
   if (serviceId === CONSTRUCTION_BACKEND_JOB_ID) {
     if (activeWindow.value !== 'location') openWindow('location');
     await nextTick();
@@ -1113,7 +1187,10 @@ function adjustPhoneView(command: 'front' | 'back') {
 }
 async function approachTransitStop() {
   if (props.model.busy) return;
-  await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId: 'bus-stop' });
+  const stop = homeTransitStop.value;
+  await runInteraction(props.model, props.actions, stop
+    ? { type: 'novel_travel', locationId: stop.locationId, mode: 'walk' }
+    : { type: 'novel_travel', locationId: 'bus-stop' });
 }
 async function takeTransit(vehicleId: 'btr82a' | 'zbd04a', stopId: string) {
   if (props.model.busy) return;
@@ -1173,7 +1250,7 @@ watch([activeWindow, phoneSlot, () => props.model.externalPhoneAvailable], async
   openEmbeddedPhone();
 }, { flush: 'post' });
 watch(() => props.model.externalPhoneOpen, (open, wasOpen) => {
-  if (wasOpen && !open && activeWindow.value === 'phone') { requestedPhoneSlot = undefined; activeWindow.value = null; }
+  if (wasOpen && !open && activeWindow.value === 'phone') { requestedPhoneSlot = undefined; if (!returnToTable()) activeWindow.value = null; }
 });
 
 function onStoryScroll() {
@@ -1233,7 +1310,7 @@ watch(() => props.model.interaction?.phase, async (phase, previous) => {
   interactionStoryId = ''; interactionGenerated = false;
   if (!hasSavedEvent || unmounting) return;
   closeWindow(false);
-  bedRestPicker.value = false;
+  bedRestPicker.value = null;
   bookReadingPicker.value = false;
   studyInteractionId.value = '';
   novelHistory.value = false;
@@ -1333,22 +1410,24 @@ async function finishBassPractice(practiceMode: BassPracticeMode) {
 }
 async function quickRoomActivity(interactionId: string) {
   if (soyoScene.value || pendingSceneActivity || props.model.busy) return;
+  if (opensDiningMenu(interactionId)) { openCounter(); return; }
   const interaction = availableRoomInteractions.value.find(item => item.id === interactionId);
   if (!interaction) return;
+  if (interaction.bedSleep) {
+    if (!currentRoom.value || hotelRoomBlock(props.model.state, interaction)) return;
+    closeWindow(false);
+    bedRestPicker.value = currentRoom.value.id;
+    return;
+  }
   if (isStudyInteraction(interactionId) && !props.model.state.academics) {
     props.model.notice = '先选择专业，再开始学习。';
     return;
   }
+  if (atAquarium.value && hereActivityDisabled(interactionId)) return;
   if (!approachNovelActivity(interactionId)) return;
-  closeWindow(false);
+  if (!atAquarium.value || activeWindow.value !== 'location') closeWindow(false);
   if (interactionId === 'livehouse-create-band' || interactionId === 'livehouse-booking') {
     livehouseMode.value = interactionId === 'livehouse-create-band' ? 'register' : 'book';
-    return;
-  }
-  if (interactionId === 'dorm-rest') {
-    localActivityReceipt.value = null;
-    bedRestPicker.value = true;
-    void nextTick(() => bedRestDialog.value?.querySelector<HTMLButtonElement>('[data-rest-option]')?.focus({ preventScroll: true }));
     return;
   }
   if (isStudyInteraction(interactionId)) {
@@ -1456,19 +1535,13 @@ async function quickRoomActivity(interactionId: string) {
   localActivityReceipt.value = interaction.result;
 }
 function closeBedRestPicker() {
-  bedRestPicker.value = false;
+  bedRestPicker.value = null;
+  void nextTick(() => shell.value?.querySelector<HTMLButtonElement>('[data-here-open], [data-nav-item="story"]')?.focus({ preventScroll: true }));
 }
-async function chooseBedRest(optionId: string) {
-  if (!bedRestPicker.value || props.model.busy) return;
-  const choice = restChoices.value.find(item => item.option.id === optionId);
-  if (!choice || choice.blocked) return;
-  const { option } = choice;
-  const playerBefore = { ...props.model.state.player };
-  const started = clockMinutes();
-  if (!await runInteraction(props.model, props.actions, { type: 'interior_rest', optionId })) return;
-  localActivityReceipt.value = localActivityResult(option.label, clockMinutes() - started, playerBefore);
-  closeBedRestPicker();
+function recordBedRest(before: Readonly<PlayerState>, minutes: number) {
+  localActivityReceipt.value = localActivityResult('睡眠', minutes, { ...before });
 }
+watch([currentProtagonist, () => props.model.memoryScope], () => { bedRestPicker.value = null; });
 function closeStudyPicker() {
   studyInteractionId.value = '';
   bookReadingPicker.value = false;
@@ -1511,7 +1584,7 @@ watch(() => props.model.state.locationId, (place, previous) => {
     props.model.notice = '已到退房时间，房卡已失效。你回到了月隐大堂。';
   }
 });
-watch([() => props.model.state.locationId, () => currentProtagonist.value], () => { mysteryDialog.value = null; mysteryGiftReceipt.value = ''; livehouseMode.value = null; bedRestPicker.value = false; cookOpen.value = false; bookReadingPicker.value = false; studyInteractionId.value = ''; studySubjectId.value = ''; localActivityReceipt.value = null; });
+watch([() => props.model.state.locationId, () => currentProtagonist.value], () => { mysteryDialog.value = null; mysteryGiftReceipt.value = ''; livehouseMode.value = null; bedRestPicker.value = null; cookOpen.value = false; bookReadingPicker.value = false; studyInteractionId.value = ''; studySubjectId.value = ''; localActivityReceipt.value = null; });
 function sceneEncounter(personId: string) {
   if (props.model.busy) return;
   if (personId === MYSTERY_VISITOR_ID || personId === SECOND_MYSTERY_VISITOR_ID) {
@@ -1550,9 +1623,10 @@ function claimMysteryGift() {
   }
 }
 function dismissOverlay() {
+  if (talentsOpen.value) { closeTalents(); return true; }
   if (weekOpen.value) { closeWeek(); return true; }
   if (soyoScene.value && soyoScene.value.phase !== 'playing' && !activeWindow.value) { closeBassPractice(); return true; }
-  if (novelDialogue.value?.closeSpeakerDetails()) return true;
+  if (closeHereSheet() || novelDialogue.value?.closeTurnSheet() || novelDialogue.value?.closeSpeakerDetails()) return true;
   if (debugOpen.value) { debugOpen.value = false; return true; }
   if (editingStoryId.value) { cancelStoryEdit(); return true; }
   if (editingSummaryId.value) { cancelSummaryEdit(); return true; }
@@ -1595,7 +1669,7 @@ function onShellWheel(event: WheelEvent) {
   if (event.defaultPrevented || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
   let node = event.target instanceof HTMLElement ? event.target : null;
   while (node && node !== shell.value) {
-    if (node.tagName === 'TEXTAREA' || node.getAttribute('data-testid') === 'focus-tree-viewport') return;
+    if (node.tagName === 'TEXTAREA') return;
     const style = window.getComputedStyle(node);
     const canScrollY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 2;
     if (canScrollY) return;
@@ -1659,12 +1733,12 @@ onBeforeUnmount(() => {
     :class="{
       'is-drawer-dragging': drawerDragHeight !== null,
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
-      'is-wide-panel': activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'leisure' || activeWindow === 'instruments',
+      'is-wide-panel': (activeWindow === 'location' && atAquarium) || activeWindow === 'leisure' || activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'instruments' || activeWindow === 'ring',
     }"
     :data-reading-mode="readingMode"
     :data-active-window="activeWindow ?? ''"
     :data-phone-expanded="phoneExpanded"
-    :data-rest-picker="bedRestPicker || studyPickerOpen || cookOpen"
+    :data-rest-picker="!!bedRestPicker || studyPickerOpen || cookOpen"
     :data-phone-link-status="model.phoneLinkStatus"
     :data-current-protagonist="currentProtagonist"
     :data-font-scale="fontScale"
@@ -1709,12 +1783,15 @@ onBeforeUnmount(() => {
       </NovelLive2DPortrait>
       <ProtagonistPhonePose v-if="activeWindow === 'phone'" :protagonist="currentProtagonist" :location-id="model.state.locationId" />
       <div class="world-vignette" aria-hidden="true"></div>
+      <PickupStation v-if="!activeWindow && !sceneBlocked && !weekOpen && !soyoScene && !model.transitArrivals?.length"
+        :model="model" :actions="actions" :place-label="storyPlace" surface="scene"
+        :blocked="menuOpen || !!mysteryDialog || !!phonePerspective" />
 
-      <!-- Single-Row Top Bar -->
+      <!-- Location and clock stay together, even at small widths. -->
       <header v-show="activeWindow !== 'map'" class="world-chrome">
         <button type="button" class="tb-loc" aria-label="打开地图查看地点" @click="openWindow('map')">
-          <span class="tb-place">{{ currentRoom ? currentRoom.label : homeDoor ? residentialDoorLabel(homeDoor) : currentLocation.name }}</span>
-          <span class="tb-meta">{{ civilShortDateLabel }} · {{ weatherIcon }}{{ weatherLabel }} · <time>{{ time }}</time></span>
+          <span class="tb-place" :title="storyPlace">{{ storyPlace }}</span>
+          <span class="tb-meta" :title="civilDateLabel"><time>{{ time }}</time><span>{{ civilShortDateLabel }}</span><span>{{ weatherLabel }}</span></span>
         </button>
         <div class="tb-sp"></div>
         <button type="button" class="chip-energy" aria-label="查看精力与身心状态" @click="openMeTab('body')">
@@ -1770,22 +1847,20 @@ onBeforeUnmount(() => {
           </button>
 
           <div class="m-sep"></div>
-          <div class="m-lab">角色方向</div>
-
-          <button type="button" class="mi" role="switch" :aria-checked="strategyProfile.controller === 'auto'" :disabled="model.busy" @click="toggleAutoDirection">
+          <div class="m-lab">个人成长</div>
+          <button type="button" class="mi" :disabled="model.busy || !!model.interaction" @click="openTalents">
+            <span>天赋树</span><small>{{ talentPoints(model.state.talents ?? freshTalents()) }} 点可用</small>
+          </button>
+          <button v-if="currentProtagonist !== 'custom'" type="button" class="mi" data-daily-decisions
+            :disabled="model.busy || !!model.interaction" @click="openWindow('route')">
+            <span>日常决议</span><small>{{ readyDecisionCount }} 项可用 ›</small>
+          </button>
+          <button type="button" class="mi" role="switch" :aria-checked="strategyProfile.controller === 'auto'" :disabled="model.busy" @click="toggleDecisionLock">
             <span class="mi-col">
-              <span>让她自己决定方向</span>
-              <small>{{ strategyProfile.controller === 'auto' ? '她正按性格自行挑选下一步' : '由你亲自挑选她的长期方向' }}</small>
+              <span>{{ currentProtagonist === 'custom' ? '暂停证券交易' : '暂停决议与证券交易' }}</span>
+              <small>{{ strategyProfile.controller === 'auto' ? '证券账户仅供查看' : '关闭后可正常操作' }}</small>
             </span>
             <span class="tg" :class="{ on: strategyProfile.controller === 'auto' }"></span>
-          </button>
-
-          <button type="button" class="mi" role="switch" :aria-checked="strategyProfile.includeInPrompt" :disabled="model.busy" @click="toggleFollowRoute">
-            <span class="mi-col">
-              <span>剧情参考已选路线</span>
-              <small>故事发展会呼应你在「路线」里的选择</small>
-            </span>
-            <span class="tg" :class="{ on: strategyProfile.includeInPrompt }"></span>
           </button>
 
           <div class="m-sep"></div>
@@ -1825,26 +1900,9 @@ onBeforeUnmount(() => {
       <LivehousePanel v-if="livehouseMode" :key="currentProtagonist" :model="model" :actions="actions" :mode="livehouseMode" @close="livehouseMode = null" />
       <CookingMinigame v-if="cookOpen" :model="model" :actions="actions" @close="cookOpen = false" />
 
-      <div v-if="bedRestPicker" class="bed-rest-overlay" @click.self="closeBedRestPicker">
-        <section ref="bedRestDialog" class="bed-rest-dialog" role="dialog" aria-modal="true" aria-label="选择休息时长" data-bed-rest-picker @keydown="durationPickerKeydown">
-          <header><small>{{ hereHotel?.stay ? hereHotel.hotel.name + ' · ' + hereHotel.stay.roomNumber + ' 号房' : '学生宿舍 · 床铺' }}</small><h2>选择休息时长</h2>
-            <p v-if="hereHotel?.stay">{{ hotelCheckoutLabel(hereHotel.stay) }} 退房</p><p v-else>休息恢复精力与精神，并缓解压力。</p>
-          </header>
-          <div class="bed-rest-options">
-            <button v-for="{option, max, duration, energy, blocked} in restChoices" :key="option.id" :data-rest-option="option.id" :disabled="model.busy || !!blocked" @click="chooseBedRest(option.id)">
-              <strong>{{ option.label }}</strong><span>{{ duration }}</span>
-              <small v-if="blocked">{{ blocked }}</small>
-              <template v-else><small>{{ energy }}</small><small>{{ activityImpact('rest', option.minMinutes, max) }}</small></template>
-            </button>
-          </div>
-          <p class="bed-rest-note">{{ hereHotel?.stay ? '休息最晚到退房时间。' : '在区间内随机确定一次休息时长；长休可能进入第二天。取消不会改变进度。' }}</p>
-          <button class="bed-rest-cancel" @click="closeBedRestPicker">取消</button>
-        </section>
-      </div>
-
       <div v-if="studyPickerOpen" class="bed-rest-overlay academic-study-overlay" @click.self="closeStudyPicker">
         <section ref="studyDialog" class="bed-rest-dialog academic-study-dialog" role="dialog" aria-modal="true" aria-label="选择学习科目与时长" data-study-picker @keydown="durationPickerKeydown">
-          <header><small>{{ bookReadingPicker ? '街角书店 · 选书阅读' : `${currentRoom?.label} · ${studyInteraction?.label}` }}</small><h2>选择这次学习的科目</h2></header>
+          <header><small>{{ bookReadingPicker ? `${hereLocationStatus?.label ?? '书店'} · 选书阅读` : `${currentRoom?.label} · ${studyInteraction?.label}` }}</small><h2>选择这次学习的科目</h2></header>
           <label class="study-subject-label" for="academic-study-subject">学习科目</label>
           <select id="academic-study-subject" v-model="studySubjectId" data-study-subject :disabled="model.busy"><option disabled value="">请选择科目</option><optgroup v-for="major in studySubjectGroups" :key="major.id" :label="`${major.name}${major.id === academicOverview?.major.id ? ' · 本专业' : ' · 跨专业'}`"><option v-for="subject in major.subjects" :key="subject.id" :value="subject.id">{{ subject.name }}</option></optgroup></select>
           <p v-if="academicProgress" data-study-goal>当前目标：{{ academicProgress.goal }}<br>{{ academicProgress.stageLabel }} · 已积累 {{ academicProgress.points }} 学习点<template v-if="academicProgress.nextTarget !== null">，下一目标 {{ academicProgress.nextTarget }} 点</template></p>
@@ -1873,7 +1931,7 @@ onBeforeUnmount(() => {
           <span aria-hidden="true"></span>
         </button>
 
-        <header class="reading-heading">
+        <header v-if="novelHistory || encounterPerson || soyoScene" class="reading-heading">
           <div v-if="encounterPerson" class="encounter-caption encounter-caption-inline" data-current-encounter :data-person-id="encounterPerson.id">
             <div>
               <strong>{{ personLabel(encounterPerson) }}</strong>
@@ -1884,8 +1942,8 @@ onBeforeUnmount(() => {
           <div v-else class="reading-title-wrap">
             <span class="reading-caption">{{ novelHistory ? '往期记录' : model.busy ? '故事正在继续…' : '此刻的故事' }}</span>
           </div>
-          <div class="reading-actions">
-            <button v-if="!soyoScene" type="button" @click="novelHistory ? (novelHistory = false, setReadingMode('compact')) : readEarlier()">{{ novelHistory ? '逐句阅读' : '回看记录' }}</button>
+          <div v-if="novelHistory || soyoScene" class="reading-actions">
+            <button v-if="novelHistory" type="button" @click="setReadingMode('compact')">逐句阅读</button>
             <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
           </div>
         </header>
@@ -1912,7 +1970,9 @@ onBeforeUnmount(() => {
           :busy="model.busy" :reroll-entry-id="model.rerollStoryId" :rerolling="model.rerollingStory"
           :reroll-disabled="!!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
           @reroll="id => actions.rerollStory?.(id)" @segment="novelSegment = $event"
-          @history="readEarlier" @edit="beginStoryEditById" @summary="beginSummaryEditById" @switch-side="switchToOtherSide" />
+          @history="readEarlier" @edit="beginStoryEditById" @summary="beginSummaryEditById" @switch-side="switchToOtherSide">
+          <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
+        </NovelDialogue>
 
         <div v-show="!soyoScene && novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
           <article v-for="entry in storyEntries" :key="entry.id" class="story-entry" :class="{ 'story-user': entry.role === 'user' }" :data-story-id="entry.id">
@@ -1938,85 +1998,97 @@ onBeforeUnmount(() => {
 
         <button v-if="!soyoScene && hasNewContent && novelHistory" class="new-content" @click="jumpToLatest">有新内容 <span aria-hidden="true">↓</span></button>
 
-        <!-- Contextual "此处" Strip Directly Above Composer -->
-        <div v-if="!soyoScene && hasHereActions" class="here-strip" data-here-strip aria-label="此处互动与相邻去处">
-          <span class="here-l">此处</span>
-          <div class="here-chips">
-            <span v-if="atKiosk && !parcelOpening" class="fortune-reading-actions" aria-label="福运亭柜台">
-              <button type="button" class="hchip hchip-gold" data-fortune-access="ticket" :disabled="model.busy" @click="openFortuneObject('ticket')">刮刮乐</button>
-              <button type="button" class="hchip hchip-gold" data-fortune-access="sign" :disabled="model.busy" @click="openFortuneObject('sign')">签筒</button>
-            </span>
-            <button v-if="hereHotel" type="button" class="hchip hchip-shop" :data-hotel-entry="hereHotel.hotel.id"
-              :title="hereHotel.hotel.name + hereHotel.walk" :disabled="model.busy || !!model.interaction" @click="openHotel">{{ hereHotel.label }}<small>{{ hereHotel.detail }}</small></button>
-            <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
-            <button v-if="leisureTitle" type="button" class="hchip hchip-shop" data-leisure-entry @click="openWindow('leisure')">{{ leisureTitle }}</button>
-            <button v-if="currentRoom?.id === EDOGAWA" type="button" class="hchip hchip-shop" @click="openWindow('instruments')">乐器保养与改装</button>
-            <button v-if="hereStore.shop" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy || !storeAvailable" :title="hereStore.blockedReason ?? undefined" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>{{ hereStore.shop.entry }}<small>{{ storeAvailable ? '货架' : '已打烊' }}</small></button>
-            <button v-if="stationeryAvailable" type="button" class="hchip hchip-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="openStationery"><span class="hchip-icon" aria-hidden="true">✒</span>逛文具店</button>
-            <button v-if="bookReadingAvailable" type="button" class="hchip hchip-shop" data-place-books data-book-reading-entry :disabled="model.busy || !hereLocationStatus?.isOpen" @click="openBookReading"><span class="hchip-icon" aria-hidden="true">▤</span>选书阅读</button>
+        <div v-show="!soyoScene" class="story-compose-row">
+          <button v-if="hasHereActions" type="button" class="story-here-open" data-here-open :data-aquarium-entry="atAquarium ? '' : undefined"
+            aria-haspopup="dialog" aria-label="此处互动与相邻去处" @click="openHereSheet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c.6 6 2.7 8.1 8 9-5.3.9-7.4 3-8 9-.6-6-2.7-8.1-8-9 5.3-.9 7.4-3 8-9ZM19 2v6m-3-3h6"/></svg>
+            互动
+          </button>
+          <dialog v-if="!soyoScene && hasHereActions && !atAquarium" ref="hereSheet" class="story-sheet story-here-sheet" data-here-strip
+            aria-label="此处互动与相邻去处" @click.self="closeHereSheet" @cancel.prevent="closeHereSheet" @wheel.stop>
+            <section>
+              <header><strong>{{ storyPlace }}</strong><button type="button" autofocus aria-label="关闭此处互动" @click="closeHereSheet">×</button></header>
+              <div class="here-chips" @click.capture="closeOnHereChoice">
+                <span v-if="atKiosk && !parcelOpening" class="fortune-reading-actions" aria-label="福运亭柜台">
+                  <button type="button" class="hchip hchip-gold" data-fortune-access="ticket" :disabled="model.busy" @click="openFortuneObject('ticket')">刮刮乐</button>
+                  <button type="button" class="hchip hchip-gold" data-fortune-access="sign" :disabled="model.busy" @click="openFortuneObject('sign')">签筒</button>
+                </span>
+                <button v-if="atRing" type="button" class="hchip hchip-shop" data-ring-entry
+                  :disabled="model.busy || !!model.interaction || !!model.switchingProtagonist" @click="openWindow('ring')">
+                  RiNG · {{ model.state.locationId === RING_STUDIO_ID ? '排练室' : '今晚演出' }} ↗
+                </button>
+                <button v-if="hereHotel" type="button" class="hchip hchip-shop" :data-hotel-entry="hereHotel.hotel.id"
+                  :title="hereHotel.hotel.name + hereHotel.walk" :disabled="model.busy || !!model.interaction" @click="openHotel">{{ hereHotel.label }}<small>{{ hereHotel.detail }}</small></button>
+                <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
+                <button v-if="leisureTitle" type="button" class="hchip hchip-shop" data-leisure-entry @click="openWindow('leisure')">{{ leisureTitle }}</button>
+                <button v-if="currentRoom?.id === EDOGAWA" type="button" class="hchip hchip-shop" @click="openWindow('instruments')">乐器保养与改装</button>
+                <button v-if="hereStore.shop" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy || !storeAvailable" :title="hereStore.blockedReason ?? undefined" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>{{ hereStore.shop.entry }}<small>{{ storeAvailable ? '货架' : '已打烊' }}</small></button>
+                <button v-if="stationeryAvailable" type="button" class="hchip hchip-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="openStationery"><span class="hchip-icon" aria-hidden="true">✒</span>逛文具店</button>
+                <button v-if="bookReadingAvailable" type="button" class="hchip hchip-shop" data-place-books data-book-reading-entry :disabled="model.busy || !hereLocationStatus?.isOpen" @click="openBookReading"><span class="hchip-icon" aria-hidden="true">▤</span>选书阅读</button>
 
-            <button v-if="model.state.locationId === 'court-hearing' && !!model.state.courtroom?.active"
-              type="button" class="hchip hchip-gold" data-court-case-open @click="openWindow('law')">⚖ 庭审案卷</button>
+                <button v-if="model.state.locationId === 'court-hearing' && !!model.state.courtroom?.active"
+                  type="button" class="hchip hchip-gold" data-court-case-open @click="openWindow('law')">⚖ 庭审案卷</button>
 
-            <template v-for="{ person } in nearbyPeople" :key="'talk-' + person.id">
-              <button type="button" class="hchip hchip-teal" :class="{ 'hchip-facing': encounterPerson?.id === person.id }" :data-talk-person="person.id"
-                :aria-pressed="encounterPerson?.id === person.id" :disabled="model.busy"
-                :title="encounterPerson?.id === person.id ? `结束与${personLabel(person)}的交谈` : `走到${personLabel(person)}面前搭话`"
-                @click="toggleTalk(person.id)">
-                <template v-if="encounterPerson?.id === person.id">当面 · {{ personLabel(person) }}<span class="hchip-end" aria-hidden="true">×</span></template>
-                <template v-else>和{{ personLabel(person) }}聊聊</template>
-              </button>
-            </template>
+                <template v-for="{ person } in nearbyPeople" :key="'talk-' + person.id">
+                  <button type="button" class="hchip hchip-teal" :class="{ 'hchip-facing': encounterPerson?.id === person.id }" :data-talk-person="person.id"
+                    :aria-pressed="encounterPerson?.id === person.id" :disabled="model.busy"
+                    :title="encounterPerson?.id === person.id ? `结束与${personLabel(person)}的交谈` : `走到${personLabel(person)}面前搭话`"
+                    @click="toggleTalk(person.id)">
+                    <template v-if="encounterPerson?.id === person.id">当面 · {{ personLabel(person) }}<span class="hchip-end" aria-hidden="true">×</span></template>
+                    <template v-else>和{{ personLabel(person) }}聊聊</template>
+                  </button>
+                </template>
 
-            <button v-for="activity in availableRoomInteractions" :key="'act-' + activity.id"
-              type="button" class="hchip" :data-place-activity="activity.id"
-              :disabled="hereActivityDisabled(activity.id)"
-              :title="hereActivityBlockedReason(activity.id) ?? activity.description"
-              @click="quickRoomActivity(activity.id)">
-              {{ courseLabel(activity) }}
-            </button>
+                <button v-for="activity in availableRoomInteractions" :key="'act-' + activity.id"
+                  type="button" class="hchip" :data-place-activity="activity.id"
+                  :disabled="hereActivityDisabled(activity.id)"
+                  :title="hereActivityBlockedReason(activity.id) ?? activity.description"
+                  @click="quickRoomActivity(activity.id)">
+                  {{ courseLabel(activity) }}
+                </button>
 
-            <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '进门' }}</button>
-            <button v-if="currentRoom?.id === LAW_OFFICE_ID" type="button" class="hchip hchip-gold" data-place-law @click="openWindow('law')">案件卷宗</button>
-            <button v-if="!currentRoom && model.state.locationId === 'courthouse'" type="button" class="hchip" data-place-court-enter :disabled="model.busy || !hereLocationStatus?.isOpen" @click="enterInterior('court-hearing')">进入公开法庭</button>
-            <button v-if="kitchenAvailable" type="button" class="hchip" data-place-cook :disabled="model.busy" @click="openCooking">下厨</button>
+                <button v-if="homeDoor" type="button" class="hchip hchip-gold" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="useHomeDoor">{{ ownHomeDoor ? '开门回家' : '进门' }}</button>
+                <button v-if="currentRoom?.id === LAW_OFFICE_ID" type="button" class="hchip hchip-gold" data-place-law @click="openWindow('law')">案件卷宗</button>
+                <button v-if="!currentRoom && model.state.locationId === 'courthouse'" type="button" class="hchip" data-place-court-enter :disabled="model.busy || !hereLocationStatus?.isOpen" @click="enterInterior('court-hearing')">进入公开法庭</button>
+                <button v-if="kitchenAvailable" type="button" class="hchip" data-place-cook :disabled="model.busy" @click="openCooking">下厨</button>
 
-            <button v-for="{ service, quote } in hereServices" :key="'svc-' + service.id"
-              type="button" class="hchip" :data-quick-service="service.id"
-              :disabled="model.busy || (!service.reveal && !!quote.blockedReason)"
-              :title="service.reveal ? service.description : quote.blockedReason ?? service.description"
-              @click="quickLocationService(service.id)">
-              <span>{{ service.label }}</span>
-              <small v-if="!service.reveal && !quote.blockedReason && service.id === PRO200_RESELL_SERVICE_ID">¥{{ formatGameNumber(service.payout ?? 0) }}</small>
-              <small v-else-if="!service.reveal && !quote.blockedReason && service.payout">+¥{{ formatGameNumber(service.payout) }}</small>
-              <small v-else-if="!service.reveal && !quote.blockedReason && quote.price">¥{{ formatGameNumber(quote.price) }}</small>
-            </button>
+                <button v-for="{ service, quote } in hereServices" :key="'svc-' + service.id"
+                  type="button" class="hchip" :data-quick-service="service.id"
+                  :disabled="model.busy || (!service.reveal && !!quote.blockedReason)"
+                  :title="service.reveal ? service.description : quote.blockedReason ?? service.description"
+                  @click="quickLocationService(service.id)">
+                  <span>{{ service.label }}</span>
+                  <small v-if="!service.reveal && !quote.blockedReason && service.id === PRO200_RESELL_SERVICE_ID">¥{{ formatGameNumber(service.payout ?? 0) }}</small>
+                  <small v-else-if="!service.reveal && !quote.blockedReason && service.payout">+¥{{ formatGameNumber(service.payout) }}</small>
+                  <small v-else-if="!service.reveal && !quote.blockedReason && quote.price">¥{{ formatGameNumber(quote.price) }}</small>
+                </button>
 
-            <button v-for="{ service, quote } in hereTakeaways" :key="'pack-' + service.id"
-              type="button" class="hchip" :data-quick-package-service="service.id"
-              :disabled="model.busy || !!quote.blockedReason"
-              :title="quote.blockedReason ?? '打包放入背包'"
-              @click="quickPackageService(service.id)">
-              打包{{ quote.item?.name }}
-            </button>
+                <button v-for="{ service, quote } in hereTakeaways" :key="'pack-' + service.id"
+                  type="button" class="hchip" :data-quick-package-service="service.id"
+                  :disabled="model.busy || !!quote.blockedReason"
+                  :title="quote.blockedReason ?? '打包放入背包'"
+                  @click="quickPackageService(service.id)">
+                  打包{{ quote.item?.name }}
+                </button>
 
-            <button v-if="nearbyTransitStop" type="button" class="hchip" data-transit-entry :disabled="model.busy" @click="openWindow('transit')">公交乘车</button>
+                <button v-if="nearbyTransitStop || homeTransitStop" type="button" class="hchip" data-transit-entry :disabled="model.busy" @click="openWindow('transit')">{{ nearbyTransitStop ? '公交乘车' : '前往车站' }}</button>
 
-            <button v-for="{ place, quote } in hereAdjacent" :key="'adj-' + place.id"
-              type="button" class="hchip hchip-move" :data-adjacent-place="place.id"
-              :disabled="model.busy || !!quote.blockedReason"
-              :title="quote.blockedReason ?? `${quote.minutes} 分钟`"
-              @click="travelAdjacent(place.id)">
-              {{ place.kind === 'enter' ? '进入' : place.kind === 'exit' ? '离开至' : '去' }}{{ place.label }} ↗
-            </button>
-          </div>
+                <button v-for="{ place, quote } in hereAdjacent" :key="'adj-' + place.id"
+                  type="button" class="hchip hchip-move" :data-adjacent-place="place.id"
+                  :disabled="model.busy || !!quote.blockedReason"
+                  :title="quote.blockedReason ?? `${quote.minutes} 分钟`"
+                  @click="travelAdjacent(place.id)">
+                  {{ place.kind === 'enter' ? '进入' : place.kind === 'exit' ? '离开至' : '去' }}{{ place.label }} ↗
+                </button>
+              </div>
+            </section>
+          </dialog>
+          <form class="composer" @submit.prevent="submit">
+            <label class="sr-only" for="uc-action-input">接下来，你想做什么？</label>
+            <textarea id="uc-action-input" ref="composer" v-model="draft" aria-label="接下来，你想做什么？" rows="1" maxlength="2000" :placeholder="encounterPerson ? `对${personLabel(encounterPerson)}说…` : '写下行动或对白…'" @keydown.ctrl.enter.prevent="submit"></textarea>
+            <button type="submit" :disabled="model.busy || !draft.trim()">{{ model.busy ? '叙事中…' : '发送' }}</button>
+          </form>
         </div>
-
-        <form v-show="!soyoScene" class="composer" @submit.prevent="submit">
-          <label class="sr-only" for="uc-action-input">接下来，你想做什么？</label>
-          <textarea id="uc-action-input" ref="composer" v-model="draft" aria-label="接下来，你想做什么？" rows="1" maxlength="2000" :placeholder="encounterPerson ? `对${personLabel(encounterPerson)}说…` : '写下行动或想说的话…'" @keydown.ctrl.enter.prevent="submit"></textarea>
-          <button type="submit" :disabled="model.busy || !draft.trim()">{{ model.busy ? '叙事中…' : '继续' }} <span aria-hidden="true">↗</span></button>
-        </form>
         <p v-if="!soyoScene && composerError" class="composer-error" role="alert">{{ composerError }}</p>
       </section>
 
@@ -2054,15 +2126,15 @@ onBeforeUnmount(() => {
           :people="sceneRoster.map(({ person }) => ({ id: person.id, name: personLabel(person) }))"
           :activities="floorActivities" :can-cook="!!kitchenAvailable" @activity="quickRoomActivity" @cook="openCooking"
           :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" >
+          <PickupStation v-if="!model.transitArrivals?.length"
+            :model="model" :actions="actions" :place-label="storyPlace" surface="inline" :blocked="sceneBlocked || weekOpen" />
           <div v-if="leisureTitle" class="floor-activities">
             <button type="button" data-room-service :disabled="model.busy" @click="openWindow('leisure')">{{ leisureTitle }} ↗</button>
           </div>
           <HotelDesk v-if="hereHotel?.inside" :model="model" :actions="actions" :hotel="hereHotel.hotel" @move="moveOnFloorPlan" />
           <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
-          <div v-if="hereServices.some(item => item.service.id === 'uni-set-meal')" class="floor-activities">
-            <button v-for="{service,quote} in hereServices.filter(item => item.service.id === 'uni-set-meal')" :key="service.id"
-              type="button" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? service.label"
-              @click="quickLocationService(service.id)">{{ service.label }} · ¥{{ quote.price }}</button>
+          <div v-if="counterAvailable" class="floor-activities">
+            <button type="button" data-floor-counter :disabled="model.busy" @click="openCounter">点单 · {{ counterVenue }}</button>
           </div>
         </HomeFloorPlan>
 
@@ -2073,7 +2145,7 @@ onBeforeUnmount(() => {
         </template>
 
         <RoutePanel v-else-if="activeWindow === 'route'"
-          :model="model" :actions="actions" :initial-tab="routeInitialTab"
+          :model="model" :actions="actions"
           @close="closeWindow()" />
 
         <MePanel @practice="prepareInvitationAction" v-else-if="activeWindow === 'me'" :key="currentProtagonist"
@@ -2086,6 +2158,7 @@ onBeforeUnmount(() => {
           :can-import-persona="!!actions.readPersona && !model.state.protagonists?.customProfile"
           :nearby-person-ids="nearbyPeople.flatMap(({ person }) => [person.id, person.contactId ?? ''])"
           @close="closeWindow()"
+          @talents="openTalents"
           @settings="openMeModelSettings"
           @switch-protagonist="requestProtagonistSwitch"
           @import-persona="readCustomPersona"
@@ -2099,7 +2172,6 @@ onBeforeUnmount(() => {
           @relations="openRelations"
           @store="openStore"
           @transit="openWindow('transit')"
-          @route="openWindow('route')"
           @travelled="mapTravelled"
           @compose-invitation="prepareInvitationAction"
           @travel-invitation="travelFromInvitationBook" />
@@ -2109,7 +2181,8 @@ onBeforeUnmount(() => {
             <h1 :tabindex="activeWindow === 'fortune' ? -1 : undefined">{{ windowTitle }}</h1>
             <button type="button" :aria-label="'关闭' + windowTitle + '窗口'" @click="closeWindow()"><span aria-hidden="true">×</span></button>
           </header>
-          <div v-if="activeWindow === 'settings'" class="window-content">
+          <RingStage v-if="activeWindow === 'ring' && atRing" :model="model" :actions="actions" @more="openWindow('location')" />
+          <div v-else-if="activeWindow === 'settings'" class="window-content">
             <ExtrasPackSettings v-if="installExtras" :locked="live2dPackBusy || sandboxPackBusy" />
             <Live2dPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
             <SandboxPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
@@ -2126,7 +2199,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
-          <div v-else-if="activeWindow === 'transit'" class="window-content"><TransitPanel :model="model" :stop="nearbyTransitStop" @ride="takeTransit" @approach="approachTransitStop" /></div>
+          <div v-else-if="activeWindow === 'transit'" class="window-content"><TransitPanel :model="model" :stop="nearbyTransitStop" :approach-stop="homeTransitStop" @ride="takeTransit" @approach="approachTransitStop" /></div>
           <div v-else-if="activeWindow === 'notebook'" class="window-content"><NotebookPanel :model="model" :actions="actions" :expanded="notebookExpanded" @toggle-expand="notebookExpanded = !notebookExpanded" /></div>
           <div v-else-if="activeWindow === 'law'" class="window-content"><LawCareerPanel :model="model" :actions="actions" @close="closeWindow(false)" /></div>
           <div v-else-if="activeWindow === 'leisure'" class="window-content uc-leisure-view">
@@ -2135,31 +2208,39 @@ onBeforeUnmount(() => {
             <p v-else>已离开活动地点。</p>
           </div>
           <div v-else-if="activeWindow === 'instruments'" class="window-content"><InstrumentBench :model="model" :actions="actions" /></div>
-          <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" /></div>
-          <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
+          <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" @encounter="sceneEncounter" @instruments="openWindow('instruments')" /></div>
+          <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :resume="heldTable" @resumed="heldTable = undefined" @share="shareTable" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
           <div v-else-if="activeWindow === 'stationery'" class="window-content"><StationeryStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" /></div>
           <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
           <div v-else-if="activeWindow === 'fortune' && atKiosk" class="window-content"><FortuneKioskPanel :model="model" :actions="actions" :mode="fortuneObject" /></div>
-          <div v-else-if="activeWindow === 'location'" class="window-content">
+          <div v-else-if="activeWindow === 'location'" class="window-content" :class="{ 'aquarium-floor': atAquarium }">
+            <SunshineAquarium v-if="atAquarium" :key="JSON.stringify([model.memoryScope, currentProtagonist])"
+              :model="model" :time="time" :activities="floorActivities" :adjacent="hereAdjacent"
+              :receipt="activityReceiptVisible ? localActivityReceipt : null" @dismiss="dismissActivityReceipt"
+              @service="quickLocationService" @activity="quickRoomActivity" @counter="openCounter" @map="openWindow('map')" @travel="travelAdjacent" />
+            <PickupStation v-if="!model.transitArrivals?.length"
+              :model="model" :actions="actions" :place-label="storyPlace" surface="inline" :blocked="sceneBlocked || weekOpen" />
             <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
-            <PlaceActions @leisure="openWindow('leisure')" :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
+            <PlaceActions @leisure="openWindow('leisure')" v-if="!atAquarium" :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>
               <h2>同地人物</h2><p v-if="!locationPeople.length">此刻这里没有其他人。</p>
               <template v-for="({person, kind, canTalk}, index) in locationPeople" :key="person.id">
                 <h3 v-if="index === 0 || kind !== locationPeople[index - 1]?.kind">{{ kind === 'person' ? '人物' : '过往行人' }}</h3>
                 <div :data-visible-person="person.id" :data-person-kind="kind">
                   <span><strong>{{ personLabel(person) }}</strong><small>{{ canTalk ? '同在此地' : '不在此地' }} · {{ person.contactId ? person.description : person.identity }}</small></span>
-                  <button :disabled="model.busy || !canTalk" :data-talk-person="person.id" @click="sceneEncounter(person.id)">交流</button>
+                  <button :disabled="model.busy || !canTalk" :data-talk-person="person.id"
+                    :aria-pressed="atAquarium ? encounterPerson?.id === person.id : undefined"
+                    @click="atAquarium ? toggleTalk(person.id) : sceneEncounter(person.id)">{{ atAquarium && encounterPerson?.id === person.id ? '结束交谈' : '交流' }}</button>
                   <button v-if="canTalk && person.id !== MYSTERY_VISITOR_ID && person.id !== SECOND_MYSTERY_VISITOR_ID" :disabled="model.busy" :data-idcard-person="person.id" @click="openIdentityCard(person.id)">证件</button>
                   <button v-if="canTalk && !person.protagonistId && person.id !== MYSTERY_VISITOR_ID && person.id !== SECOND_MYSTERY_VISITOR_ID" :disabled="model.busy" :data-save-person="person.id" @click="saveEncounterContact(person.id)">{{ person.contactId ? '档案' : '建档' }}</button>
                 </div>
               </template>
             </section>
-            <div v-if="activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" :hide-consumable-effect="localEffectSurface !== 'location'" /></div>
-            <LocationServices @leisure="openWindow('leisure')" @instruments="openWindow('instruments')" :model="model" :actions="actions" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
+            <div v-if="!atAquarium && activityReceiptVisible && localActivityReceipt" class="location-service-receipt" role="status" data-quick-service-receipt><ReceiptClose @dismiss="dismissActivityReceipt" /><ActivityReceiptBody :receipt="localActivityReceipt" :hide-consumable-effect="localEffectSurface !== 'location'" /></div>
+            <LocationServices @leisure="openWindow('leisure')" v-if="!atAquarium" @instruments="openWindow('instruments')" :model="model" :actions="actions" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @map="openWindow('map')" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @activities="openLocationActivities" />
           </div>
-          <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society' || activeWindow === 'focus' || activeWindow === 'decisions'" class="window-content">
+          <div v-else-if="activeWindow === 'schedule' || activeWindow === 'status' || activeWindow === 'abilities' || activeWindow === 'society'" class="window-content">
             <WorldPanels @practice="prepareInvitationAction" :panel="activeWindow" :model="model" :actions="actions" :refresh-token="graphicsRevision" @travelled="mapTravelled" @compose="name => prepareAction(`给${name}发消息：`)" @invitations="openWindow('invitations')" @transit="openWindow('transit')" @store="openStore" @inventory="openWindow('inventory')" @phone="openWindow('phone')" @stock="openStockWorkbench" />
           </div>
         </template>
@@ -2217,13 +2298,17 @@ onBeforeUnmount(() => {
         <footer><span>{{ editingSummaryDraft.length }} / {{ TURN_SUMMARY_LIMIT }} 字</span><button type="button" @click="cancelSummaryEdit">取消</button><button type="button" class="story-editor-save" data-summary-save :disabled="model.busy || editingSummaryDraft.trim() === editingSummaryOriginal" @click="saveSummaryEdit">保存总结</button></footer>
       </section>
     </div>
-    <InteractionOverlay v-if="soyoScene?.phase !== 'playing'" :model="model" :actions="actions" @met="focusComposer" />
+    <BedSleep v-if="bedRestPicker" :key="bedRestPicker" :room-id="bedRestPicker" :model="model" :actions="actions"
+      @close="closeBedRestPicker" @settled="recordBedRest" />
+    <InteractionOverlay v-else-if="soyoScene?.phase !== 'playing' && !model.interaction?.tableSettlement" :model="model" :actions="actions" @met="focusComposer" />
     <TransitArrival v-if="model.transitArrivals?.length && !model.interaction && !switchingLease"
-      :key="model.transitArrivals[0].id" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
+      :key="model.transitArrivals[0].id" :state="model.state" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />
     <ParcelOpening v-if="enrollmentDesk" :key="enrollmentDesk.kind === 'parcel' ? 'parcel' : currentProtagonist"
       :desk="enrollmentDesk" :model="model" :actions="actions" @ordinary="ordinaryRegistration = true" />
     <AcademicSetup v-else-if="canRegister && !model.state.academics" :key="currentProtagonist" :model="model" :actions="actions" />
+    <TalentTree v-if="talentsOpen && !enrollmentDesk" :key="currentProtagonist" :model="model" :actions="actions"
+      @close="closeTalents" @compose="text => { talentsOpen = false; void prepareAction(text); }" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />
     <PhonePerspectiveReader v-if="phonePerspective" :key="phonePerspective.entry.id + ':' + model.phoneSceneJump?.token"
       :text="phonePerspective.entry.text" :viewpoint="phonePerspective.viewpoint" @close="closePhonePerspective" />

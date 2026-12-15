@@ -7,7 +7,6 @@ import { sceneLocationId } from './scene-context';
 import { otherSideOpportunity } from './other-side';
 import { validateContactProposals } from './npc-phone';
 import { validateStoryActions } from './story-actions';
-import { validateStrategyNarrativeUpdates, validateStrategyMajorUpdate } from './strategy-narrative';
 import { validateWardrobeUpdates } from './wardrobe-state';
 import { validateInnerThoughts } from './inner-thoughts';
 import { normalizeTurnSummary } from './turn-summary';
@@ -19,7 +18,6 @@ export const STORY_OUTPUT_LIMITS = {
   phoneEvents: 8,
   notebookPages: 2,
   otherSideEvents: 3,
-  strategyUpdates: 4,
   otherSideText: 1200,
   storyReturnText: 2000,
   otherSideNpcEvents: 5,
@@ -133,7 +131,7 @@ export function validateOtherSideEvents(value: unknown, state: WorldState): Othe
 
 /** Rebuild the only allowed data fields; never apply arbitrary model patches. */
 export function validateGeneratedStory(value: unknown, state: WorldState, replayTurnId?: string): GeneratedStory {
-  const result = record(value, ['text', 'phoneMessages'], '回复', ['worldActions', 'weeklySummary', 'contactRequests', 'otherSide', 'returnStory', 'strategyUpdates', 'strategyMajor', 'notebookPages', 'wardrobeUpdates', 'innerThoughts', 'turnSummary']);
+  const result = record(value, ['text', 'phoneMessages'], '回复', ['worldActions', 'weeklySummary', 'contactRequests', 'otherSide', 'returnStory', 'notebookPages', 'wardrobeUpdates', 'innerThoughts', 'turnSummary']);
   const story = text(result.text, STORY_OUTPUT_LIMITS.storyText, '正文');
   if (!Array.isArray(result.phoneMessages) || result.phoneMessages.length > STORY_OUTPUT_LIMITS.phoneEvents) return invalid('手机消息数量');
   const knownNpcs = new Set(state.contacts.map(contact => contact.id));
@@ -146,23 +144,6 @@ export function validateGeneratedStory(value: unknown, state: WorldState, replay
   if (Object.hasOwn(result, 'notebookPages')) parsed.notebookPages = validateNotebookDrafts(result.notebookPages, state);
   if (Object.hasOwn(result, 'wardrobeUpdates')) parsed.wardrobeUpdates = validateWardrobeUpdates(result.wardrobeUpdates, state);
   if (Object.hasOwn(result, 'otherSide')) parsed.otherSide = validateOtherSideEvents(result.otherSide, state);
-  if (Object.hasOwn(result, 'strategyUpdates'))
-    parsed.strategyUpdates = validateStrategyNarrativeUpdates(result.strategyUpdates, state.protagonists?.strategy);
-  // A model cannot quietly perform offscreen deeds outside an actual scene.
-  // The local clock may still advance every owner's focused plan in the background.
-  if (parsed.strategyUpdates?.some(update => update.owner !== state.protagonists?.accounts.active &&
-    !parsed.otherSide?.some(event => event.protagonists.includes(update.owner as 'soyo' | 'sakiko' | 'emma' | 'renako'))))
-    return invalid('非当前主角的国策更新必须附带获准的旁线事件');
-  if (Object.hasOwn(result, 'strategyMajor')) {
-    if (!Array.isArray(result.strategyMajor) || result.strategyMajor.length > 1) return invalid('重大国策事件数量');
-    const opportunity = otherSideOpportunity(state);
-    if (result.strategyMajor.length && (!opportunity.strategyMajor ||
-      !parsed.otherSide?.some(event => event.protagonists.includes(opportunity.strategyMajor!.owner))))
-      return invalid('重大国策事件必须有对应的合法旁线剧情');
-    parsed.strategyMajor = result.strategyMajor.map(update =>
-      validateStrategyMajorUpdate(update, state.protagonists?.strategy,
-        opportunity.strategyMajor!.id, opportunity.strategyMajor!.owner));
-  }
   if (Object.hasOwn(result, 'returnStory')) {
     if (!parsed.otherSide?.length) return invalid('story_continue 只能在真实旁线事件后使用');
     parsed.returnStory = text(result.returnStory, STORY_OUTPUT_LIMITS.storyReturnText, '回到当前视角的正文');
@@ -217,7 +198,7 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
     let end = close?.index ?? cleaned.length;
     if (!close) {
       // Even an unclosed story can be recovered when data tags follow it.
-      const next = /<(?:phone_messages|world_actions|weekly_summary|contact_requests|otherside|story_continue|strategy_updates|strategy_major|notebook_pages|wardrobe_updates|inner_thoughts|turn_summary)>/i.exec(cleaned.slice(start));
+      const next = /<(?:phone_messages|world_actions|weekly_summary|contact_requests|otherside|story_continue|notebook_pages|wardrobe_updates|inner_thoughts|turn_summary)>/i.exec(cleaned.slice(start));
       if (next) end = start + next.index;
     }
     const candidate = cleaned.slice(start, end).trim();
@@ -252,8 +233,6 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
   const otherSide = readJson('otherside', 'array');
   const actions = readJson('world_actions', 'array');
   const weekly = readJson('weekly_summary', 'object');
-  const strategyUpdates = readJson('strategy_updates', 'array');
-  const strategyMajor = readJson('strategy_major', 'array');
   const notebookPages = readJson('notebook_pages', 'array');
   const wardrobeUpdates = readJson('wardrobe_updates', 'array');
   const innerThoughts = readJson('inner_thoughts', 'array');
@@ -267,8 +246,6 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
     ...(continued !== undefined ? { story_continue: continued } : {}),
     ...(actions !== undefined ? { world_actions: actions } : {}),
     ...(weekly !== undefined ? { weekly_summary: weekly } : {}),
-    ...(strategyUpdates !== undefined ? { strategy_updates: strategyUpdates } : {}),
-    ...(strategyMajor !== undefined ? { strategy_major: strategyMajor } : {}),
     ...(notebookPages !== undefined ? { notebook_pages: notebookPages } : {}),
     ...(wardrobeUpdates !== undefined ? { wardrobe_updates: wardrobeUpdates } : {}),
     ...(innerThoughts !== undefined ? { inner_thoughts: innerThoughts } : {}),
@@ -288,15 +265,13 @@ export function parseGeneratedStory(value: unknown, state: WorldState, replayTur
   try { valueObject = JSON.parse(source); }
   catch { valueObject = parseTaggedStory(source); }
   if (!valueObject) return invalid('请返回完整 JSON 或包含 <story> 的标签块');
-  const envelope = record(valueObject, ['story', 'phone_messages'], '回复', ['world_actions', 'weekly_summary', 'contact_requests', 'other_side', 'story_continue', 'strategy_updates', 'strategy_major', 'notebook_pages', 'wardrobe_updates', 'inner_thoughts', 'turn_summary']);
+  const envelope = record(valueObject, ['story', 'phone_messages'], '回复', ['world_actions', 'weekly_summary', 'contact_requests', 'other_side', 'story_continue', 'notebook_pages', 'wardrobe_updates', 'inner_thoughts', 'turn_summary']);
   return validateGeneratedStory({ text: envelope.story, phoneMessages: envelope.phone_messages,
     ...(Object.prototype.hasOwnProperty.call(envelope, 'contact_requests') ? { contactRequests: envelope.contact_requests } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'other_side') ? { otherSide: envelope.other_side } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'story_continue') ? { returnStory: envelope.story_continue } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'world_actions') ? { worldActions: envelope.world_actions } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'weekly_summary') ? { weeklySummary: envelope.weekly_summary } : {}),
-    ...(Object.prototype.hasOwnProperty.call(envelope, 'strategy_updates') ? { strategyUpdates: envelope.strategy_updates } : {}),
-    ...(Object.prototype.hasOwnProperty.call(envelope, 'strategy_major') ? { strategyMajor: envelope.strategy_major } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'notebook_pages') ? { notebookPages: envelope.notebook_pages } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'wardrobe_updates') ? { wardrobeUpdates: envelope.wardrobe_updates } : {}),
     ...(Object.prototype.hasOwnProperty.call(envelope, 'inner_thoughts') ? { innerThoughts: envelope.inner_thoughts } : {}),

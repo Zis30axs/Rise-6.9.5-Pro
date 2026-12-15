@@ -8,7 +8,6 @@ import { allResidentCast } from '../runtime/npc-cast';
 import { createSocietyState, type AdvisorSeat, type SocietyCommand } from '../runtime/society';
 import { formatNpcTraitModifiers, resolveNpcTraits, type NpcTraitDefinition } from '../runtime/npc-traits';
 import { MODIFIER_TARGET_LABELS, type ModifierTarget, type StrategyModifier } from '../runtime/strategy';
-import FactionFocusSection from './FactionFocusSection.vue';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 type SocietyTab = 'bands' | 'circles' | 'unions';
@@ -298,7 +297,6 @@ async function joinUnion(unionId: string) {
 
     <details class="soc-faction-fold">
       <summary>阵营共同路线</summary>
-      <FactionFocusSection :model="model" :actions="actions" />
     </details>
   </section>
 </template>

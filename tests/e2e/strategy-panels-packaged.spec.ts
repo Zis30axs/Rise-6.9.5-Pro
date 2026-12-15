@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { selectDockAction } from './tool-dock-helpers';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const viewports = [
@@ -16,7 +15,7 @@ if (host.includes('/src/frontend/main.ts') || !host.includes('src="/dist/immersi
 const output = 'outputs/strategy-panels-qa';
 
 for (const viewport of viewports) {
-  for (const panelName of ['国策', '阵营', '状态'] as const) {
+  for (const panelName of ['天赋', '阵营', '身心'] as const) {
     test(`${panelName} packaged styles ${viewport.width}x${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       const errors: string[] = [];
@@ -31,18 +30,35 @@ for (const viewport of viewports) {
       await (await chooser).setFiles('dist/unread-city-lite-assets.zip');
       await expect(page.locator('#unread-city-lite-import')).toHaveText('✅ 已安装，请刷新页面', { timeout: 60_000 });
       await page.reload();
-      await page.locator('[data-academic-major="computer-science"]').click();
-      await page.locator('[data-academic-confirm]').click();
-      if (panelName === '状态') {
-        // Initialize a real active focus and traits through the same controls as a player.
-        await selectDockAction(page, '国策');
-        const focus = page.getByTestId('focus-tree-panel');
-        await focus.locator('[data-focus-id="soyo_face_past"]').click();
-        await focus.getByTestId('focus-detail-modal').getByRole('button', { name: '开始国策', exact: true }).click();
+      await page.locator('[data-actor="soyo"]').click();
+      await page.locator('#tape').click();
+      await page.locator('[data-major="computer-science"]').click();
+      await page.locator('#confirm').click();
+      await page.locator('#pocket').click();
+      if (panelName === '天赋') {
+        await page.locator('[data-nav-item="talents"]').click();
+        const tree = page.frameLocator('iframe[title="天赋树"]');
+        await expect(tree.locator('#nodes .node')).toHaveCount(25);
+        await expect(tree.locator('#points strong')).toHaveText('4');
+        await expect(tree.locator('#panel')).toContainText('计算思维');
+        await tree.locator('#learn').click();
+        await expect(tree.locator('#points strong')).toHaveText('3');
+        await expect(tree.locator('#n0')).toHaveAttribute('data-status','lit');
+        await expect(tree.locator('#game')).not.toContainText(/国策|world_actions|LLM/);
+        expect(await tree.locator('body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        mkdirSync(output, { recursive: true });
+        await page.screenshot({ path: output + '/talents-' + viewport.width + '.png' });
+        await tree.locator('#exit').click();
+        await page.locator('[data-nav-item="me"]').click();
+        await page.locator('[data-me-talents]').click();
+        await expect(tree.locator('#points strong')).toHaveText('3');
+        expect(errors).toEqual([]);
+        return;
       }
-      await selectDockAction(page, panelName);
-      const id = panelName === '国策' ? 'focus-tree-panel' : panelName === '阵营' ? 'society-panel' : 'strategy-status-hero';
-      const panel = page.getByTestId(id);
+      await page.locator('[data-nav-item="me"]').click();
+      if (panelName === '阵营') await page.locator('[data-me-tab="rel"]').click();
+      const id = panelName === '阵营' ? 'society-panel' : 'me-panel';
+      const panel = panelName === '阵营' ? page.getByTestId(id) : page.locator('.me-page-body');
       await expect(panel).toBeVisible();
       const styles = await panel.evaluate(el => {
         const root = el.getRootNode() as ShadowRoot;
@@ -60,41 +76,11 @@ for (const viewport of viewports) {
       const filename = `${output}/${id}-${viewport.width}x${viewport.height}`;
       writeFileSync(`${filename}.json`, JSON.stringify(styles, null, 2));
       await page.screenshot({ path: `${filename}.png` });
-      expect(styles).toMatchObject({ shadow: true, display: 'grid', border: '1px', embeddedPanelStyle: true, externalStylesheets: 0 });
-      expect(styles.background).toContain('linear-gradient');
+      expect(styles).toMatchObject({ shadow: true, externalStylesheets: 0 });
+      if (panelName === '阵营') expect(styles.background).toContain('linear-gradient');
       await expect(panel).not.toContainText(/LLM|world_actions|不额外请求模型|本地 AI|写入本地|本地组织管理/);
 
-      if (panelName === '国策') {
-        const tree = panel.getByTestId('focus-tree-viewport');
-        await expect(tree.locator('[data-focus-id]')).toHaveCount(7);
-        await expect(tree.locator('path[data-from][data-to]')).toHaveCount(6);
-        const artwork = tree.locator('.tno-focus-node img');
-        await expect(artwork).toHaveCount(2);
-        for (const img of await artwork.all()) {
-          await expect.poll(() => img.evaluate(el => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0)).toBe(true);
-        }
-        const edge = tree.locator('path[data-from="soyo_mygo_bass"][data-to="soyo_mygo_rehearsal"]');
-        expect(await edge.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(0);
-        const detail = panel.getByTestId('focus-detail-modal');
-        const followUp = tree.locator('[data-focus-id="soyo_mygo_rehearsal"]');
-        await followUp.click();
-        await expect(detail).toContainText('需要完成：重写贝斯声部');
-        await expect(detail.getByRole('button', { name: '开始国策', exact: true })).toBeDisabled();
-        await expect(detail).not.toContainText(/soyo_|world_actions|LLM/);
-        await detail.getByRole('button', { name: '关闭国策详情' }).click();
-        await expect(followUp).toBeFocused();
-
-        const rootFocus = tree.locator('[data-focus-id="soyo_face_past"]');
-        await panel.getByRole('button', { name: '放大国策树' }).click();
-        await panel.getByRole('button', { name: '重置视图' }).click();
-        await expect.poll(() => tree.evaluate(el => el.scrollLeft + el.scrollTop)).toBe(0);
-        await page.screenshot({ path: `${filename}-tree.png` });
-        await rootFocus.click();
-        await detail.getByRole('button', { name: '开始国策', exact: true }).click();
-        await expect(detail.getByRole('button', { name: '取消国策', exact: true })).toBeVisible();
-        await detail.getByRole('button', { name: '取消国策', exact: true }).click();
-        await expect(detail.getByRole('button', { name: '开始国策', exact: true })).toBeEnabled();
-      } else if (panelName === '阵营') {
+      if (panelName === '阵营') {
         const tabs = panel.getByRole('navigation', { name: '组织管理分类' });
         expect(await tabs.evaluate(el => getComputedStyle(el).display)).toBe('grid');
         for (const label of ['社交圈', '广域联合体', '竞争决议', '阵营与顾问']) {
@@ -110,13 +96,8 @@ for (const viewport of viewports) {
           await page.screenshot({ path: `${filename}-${label}.png` });
         }
       } else {
-        const portrait = panel.locator('.uc-hero-portrait');
-        await expect(panel.getByRole('progressbar')).toBeVisible();
-        await expect(panel.locator('.tno-spirit-badge')).not.toHaveCount(0);
-        expect(await portrait.evaluate(el => getComputedStyle(el).overflow)).toBe('hidden');
-        expect(await portrait.evaluate(el => el.getBoundingClientRect().width)).toBeLessThan(viewport.width);
-        await panel.locator('.uc-hero-traits').scrollIntoViewIfNeeded();
-        await page.screenshot({ path: `${filename}-traits.png` });
+        await expect(panel.locator('[data-me-talents]')).toContainText('4 点可用');
+        await expect(panel).not.toContainText('国策');
       }
       expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       expect(await page.locator('.uc-shell').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

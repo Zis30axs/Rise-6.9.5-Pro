@@ -1,11 +1,14 @@
-import { highSchoolAt, highSchoolHours, schoolRoomById } from './high-schools';
+import { exerciseDelta,gymVisit } from './talent-effects';
+import { has } from './talent-state';
+import { highSchoolAt, schoolRoomById } from './high-schools';
 import { EDOGAWA, shopHours, shopDescription } from './edogawa';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
 import { asukayamaPark } from './asukayama';
 import { marketStreet } from './market-street';
 import { fortuneKiosk } from './fortune-kiosk-data';
-import { marketSnackKinds, marketSnacks } from './market-snacks';
+import { diningMenu } from './dining';
+import { marketSnacks } from './market-snacks';
 import type { PlayerState, WorldState } from '../frontend/types';
 import { advancePlayerNutrition, getServiceTakeawayItem, INVENTORY_ITEM_LIMIT, MAX_PURCHASE_QUANTITY, PACKAGING_FEE } from './convenience-store';
 import { adjustEnergy, energyDifference, energyUnits } from './energy';
@@ -141,15 +144,16 @@ export function getCourtClosureReason(clock: WorldState['clock']): string | null
 }
 
 export function getLocationStatus(locationId: string, clock: WorldState['clock']): LocationStatus | null {
-  const schoolHours = highSchoolHours(locationId);
-  const formatHour = (m: number) => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
-  const schoolRoom = schoolRoomById.get(locationId);
   const school = highSchoolAt(locationId);
-  const venue: Venue | undefined = schoolHours && school ? {
-    locationId, label:schoolRoom?.name ?? school.name, description:schoolRoom?.detail ?? school.detail,
-    hoursLabel:'平日 '+schoolHours.map(formatHour).join('–'), opens:schoolHours[0],closes:schoolHours[1],
-    outdoor:!schoolRoom || schoolRoom.key==='field' || schoolRoom.key==='garden', workdaysOnly:true,
-  } : venues.find(item => item.locationId === cafeServiceLocation(locationId));
+  if (school) {
+    const room = schoolRoomById.get(locationId);
+    return {
+      locationId, label: room?.name ?? school.name, description: room?.detail ?? school.detail,
+      hoursLabel: '全天开放', isOpen: true, statusLabel: '开放中',
+      minutesUntilOpen: 0, minutesUntilClose: null,
+    };
+  }
+  const venue = venues.find(item => item.locationId === cafeServiceLocation(locationId));
   if (!venue) return null;
   // The save clock stays on Tokyo time; venues use their local date and time.
   const local = travelLocalClock(locationId, clock);
@@ -186,7 +190,7 @@ export function getLocationStatus(locationId: string, clock: WorldState['clock']
 const timedTravelLocations = new Set(venues.filter(venue => venue.timedEntry).map(venue => venue.locationId));
 
 export function isTimedTravelDestination(locationId: string): boolean {
-  return timedTravelLocations.has(locationId) || locationId === 'tsukinomori-campus';
+  return timedTravelLocations.has(locationId);
 }
 
 /** Check only opted-in destinations at the actual arrival time. */
@@ -426,7 +430,7 @@ export function courtObservationServiceForMinutes(minutes: number): LocationServ
 /** Rooms whose own services are listed; other rooms only offer their room activities. */
 const roomsWithServices = new Set<string>(['uni-dining','uni-dining-desk','uni-dining-studio',GYM_ID, MARGO_CAFE_ROOM_ID, 'court-hearing', 'clinic', 'legal-office', 'livehouse', 'aquarium', 'asukayama',
   'otsuka-diner', 'matcha-shop', 'book-cafe', 'observation-roof', 'manten-planetarium', 'sunshine-shopping',
-  'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music']);
+  'cosplay-convention', 'onigawara-laundry', 'ochanomizu-music', 'jinbocho-books']);
 export function getLocationServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
   const roomId = state.interior?.roomId;
   const hotel = hotelForRoom(state.locationId);
@@ -438,12 +442,13 @@ export function getLocationServices(state: Pick<WorldState, 'locationId' | 'inte
     && (!service.majorId || state.academics?.majorId === service.majorId));
 }
 
-/** Market snacks and packable dishes use the counter only; some other dine-only dishes keep their shortcut. */
+/** The counter owns dine-only dishes too; do not expose an instant-charge shortcut. */
 export function isCounterService(serviceId: string): boolean {
-  return marketSnackKinds.has(serviceId) || getServiceTakeawayItem(serviceId) !== null;
+  return diningMenu.has(serviceId) || getServiceTakeawayItem(serviceId) !== null
+    || locationServiceCatalog.some(service => service.id === serviceId && service.counterDineOnly);
 }
 export function getCounterServices(state: Pick<WorldState, 'locationId' | 'interior'> & Partial<Pick<WorldState, 'academics'>>): readonly LocationService[] {
-  return getLocationServices(state).filter(service => service.counterDineOnly || isCounterService(service.id));
+  return getLocationServices(state).filter(service => isCounterService(service.id));
 }
 
 /** Pay for the portion plus packaging now; nutrition is settled only on later use. */
@@ -485,9 +490,12 @@ export function getLocationServiceQuote(state: WorldState, serviceId: string, wo
   const prepared = isLivehouseVisitService(serviceId) ? prepareLivehouseService(state, serviceId, worldAuthority)
     : isCircleVisitService(serviceId) ? prepareCircleVisitService(state, serviceId, worldAuthority)
       : isRingVisitService(serviceId) ? prepareRingVisitService(state, serviceId, worldAuthority) : null;
-  const service = prepared?.service ?? (serviceId === COURT_OBSERVE_ID && requestedMinutes !== undefined
+  const original = prepared?.service ?? (serviceId === COURT_OBSERVE_ID && requestedMinutes !== undefined
     ? courtObservationServiceForMinutes(requestedMinutes)
     : locationServiceCatalog.find(item => item.id === serviceId) ?? null);
+  const service=original && (gymVisit(serviceId)||serviceId==='takao-hiking'&&has(state,'hike')) ?
+    {...original,effects:{...original.effects,energy:serviceId==='takao-hiking'?Math.round(original.effects.energy*80)/100:
+      exerciseDelta(state,original.effects.energy,original.minutes,serviceId==='gym-cardio',true)}}:original;
   const minutes = service?.minutes ?? 0;
   const price = service?.price ?? 0;
   const payout = service?.payout ?? 0;

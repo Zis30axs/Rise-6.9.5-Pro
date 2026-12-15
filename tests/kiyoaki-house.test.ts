@@ -3,7 +3,7 @@ import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { novelDestinations } from '../src/runtime/model';
 import { getAdjacentLocations } from '../src/runtime/location-links';
 import { protagonistHomeRooms } from '../src/runtime/natural-interactions';
-import { selectTravelVehicle } from '../src/runtime/transit';
+import { selectTravelVehicle, transitStops } from '../src/runtime/transit';
 import { districtBounds, locationDistrict } from '../src/frontend/map-districts';
 import bangDreamWorldbook from '../src/worldbook/bang-dream-canon.json';
 import familyWorldbook from '../src/worldbook/background-characters.json';
@@ -30,7 +30,7 @@ describe('清告家：祥子的第二住所', () => {
     const adjacent = getAdjacentLocations({ locationId: 'downtown', interior: null });
     expect(adjacent.find(place => place.id === 'kiyoaki-house')?.kind).toBe('nearby');
     expect(protagonistHomeRooms.sakiko).toBe('toyokawa-house');
-    expect(selectTravelVehicle('kiyoaki-house', 'campus')).toBe('zbd04a');
+    expect(selectTravelVehicle('kiyoaki-house', transitStops.find(stop => stop.id === 'campus')!.locationId)).toBe('zbd04a');
   });
 
   it('keeps the current apartment, the former Akabane home and Sakiko’s default home distinct', () => {

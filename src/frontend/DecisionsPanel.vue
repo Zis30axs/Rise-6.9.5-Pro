@@ -4,7 +4,7 @@ import type { ShellActions, ShellModel } from './types';
 import { activeProtagonist } from '../runtime/protagonist-world';
 import { advisorDecisionAdjustments } from '../runtime/npc-traits';
 import {
-  DECISION_CATALOG, FOCUS_CATALOG, SPIRIT_CATALOG,
+  DECISION_CATALOG, SPIRIT_CATALOG,
   checkCondition, createGameStrategyState,
   type DecisionDefinition, type StrategyEffect,
 } from '../runtime/strategy';
@@ -78,11 +78,6 @@ function decisionAvailable(decision: DecisionDefinition): boolean {
 
 function blockedReason(decision: DecisionDefinition): string {
   if (!conditionMet(decision)) {
-    const cond = decision.available;
-    if ('completed' in cond) {
-      const focusTitle = FOCUS_CATALOG.find(f => f.id === cond.completed)?.title ?? cond.completed;
-      return `需「${focusTitle}」`;
-    }
     return '条件未满足';
   }
   const rem = cooldownRemainingMinutes(decision);
@@ -105,7 +100,6 @@ function effectLabel(effect: StrategyEffect): { text: string; neg?: boolean; neu
       neg: effect.amount < 0,
     };
   }
-  if (effect.type === 'set_flag') return { text: '推进阶段', neu: true };
   if (effect.type === 'add_spirit') return { text: SPIRIT_CATALOG.find(s => s.id === effect.id)?.title ?? effect.id, neu: true };
   return { text: '平复动摇', neu: true };
 }
@@ -149,7 +143,7 @@ function enableManualControl() {
   props.actions.dispatch({
     type: 'strategy',
     requestId: `decision-manual:${Date.now().toString(36)}:${++serial}`,
-    command: { type: 'set_control', owner: actor.value, controller: 'manual', includeInPrompt: profile.value.includeInPrompt },
+    command: { type: 'set_control', owner: actor.value, controller: 'manual' },
   });
 }
 </script>
@@ -157,8 +151,8 @@ function enableManualControl() {
 <template>
   <section class="decisions-panel" data-testid="decisions-panel" aria-label="日常决议">
     <div v-if="profile.controller === 'auto'" class="dec-self-banner">
-      <span>当前由她自己决定方向</span>
-      <button type="button" :disabled="model.busy" @click="enableManualControl">改为由我选择</button>
+      <span>决议与证券交易已暂停</span>
+      <button type="button" :disabled="model.busy" @click="enableManualControl">恢复操作</button>
     </div>
 
     <p v-if="feedback" role="status" class="dec-feedback">{{ feedback }}</p>
@@ -245,7 +239,8 @@ function enableManualControl() {
       </article>
     </div>
 
-    <p class="dec-hint">点开一条可看说明；执行后进入冷却，时间随剧情推进。</p>
+    <p v-if="!allDecisions.length" class="dec-hint">当前角色暂无个人决议。</p>
+    <p v-else class="dec-hint">点开一条可看说明；执行后进入冷却，时间随剧情推进。</p>
 
     <details v-if="decisionHistory.length" class="dec-log">
       <summary>最近记录（{{ decisionHistory.length }}）</summary>

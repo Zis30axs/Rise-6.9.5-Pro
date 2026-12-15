@@ -1,8 +1,22 @@
 import type { NetworkPost } from '../../runtime/network-posts';
 import type { NetworkPhotoId } from '../../runtime/network-media';
 
-export function postTags(text:string){
-  return new Set(Array.from(text.matchAll(/[#＃]([\p{L}\p{M}\p{N}_·-]{1,28})(?![\p{L}\p{M}\p{N}_·-])[#＃]?/gu),m=>m[1]));
+const hashtags = /[#＃]([\p{L}\p{M}\p{N}_·-]{1,28})(?![\p{L}\p{M}\p{N}_·-])[#＃]?/gu;
+export function postTags(text:string) {
+  return new Set(Array.from(text.matchAll(hashtags),m=>m[1]));
+}
+/** Keep punctuation and line breaks intact. Never interpret a post as HTML. */
+export function postTextParts(text:string) {
+  let cursor=0;
+  const parts:{text:string;topic?:string}[]=[];
+  for (const hit of text.matchAll(hashtags)) {
+    const index=hit.index??cursor;
+    if (index>cursor) parts.push({text:text.slice(cursor,index)});
+    parts.push({text:hit[0],topic:'#'+hit[1]+'#'});
+    cursor=index+hit[0].length;
+  }
+  if (cursor<text.length) parts.push({text:text.slice(cursor)});
+  return parts;
 }
 export function matchesPost(text:string,query:string){
   const q=query.toLowerCase().replaceAll('＃','#');

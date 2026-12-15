@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { clamp } from './maps';
-import { tokyoAreas } from './tokyo-areas';
+import { clamp, type Pin } from './maps';
+import { tokyoAreas, universityMapRoofs } from './tokyo-areas';
 import { tokyoGeometry, uniTransform } from './tokyo-atlas';
 import type { RegionalView } from './regional-layout';
 
 const props = defineProps<{ view: RegionalView; day: boolean; buildings: boolean; rail: boolean }>();
 const d = tokyoGeometry();
 const z = computed(() => props.view.scale);
+const emit = defineEmits<{ choose: [pin: Pin] }>();
+const campusDestinations = computed(() => new Map(props.view.pins.filter(pin => pin.kind === 'place').map(pin => [pin.id, pin])));
+const campusRoofInteractive = (id: string) => campusDestinations.value.has(id);
+function chooseCampusRoof(id: string) {
+  const pin = campusDestinations.value.get(id);
+  if (pin && campusRoofInteractive(id)) emit('choose', pin);
+}
 const path=(v:number[])=>'M'+v.join(' ');
 const polygons=(a:number[][])=>a.map(v=>path(v)+'Z').join('');
 const land=Array.from({length:4},(_,i)=>polygons(d.lands.filter(([k])=>k===i).map(v=>v[1])));
@@ -88,7 +95,22 @@ const centreBlocks = [[516,-102,67,126,-14],[620,-99,86,155,-14],[714,-67,32,107
       <path :d="uni.walk" :stroke="day?'#fffff8':'#557361'" stroke-width="2.6" />
       <path :d="uni.garden" :fill="day?'#a8d7a6':'#347552'" />
       <path :d="uni.sport" :fill="day?'#b4dd95':'#54835e'" stroke="#fff" stroke-width=".5" />
-      <path v-if="buildings" :d="uni.buildings" :fill="day?'#a7bed3':'#50647c'" :stroke="day?'#fff':'#7790a1'" stroke-width=".65" />
+      <g v-if="buildings" data-university-roofs :fill="day?'#a7bed3':'#50647c'" :stroke="day?'#fff':'#7790a1'" stroke-width=".65">
+        <g v-for="roof in universityMapRoofs" :key="roof.id"
+              :data-campus-building="roof.id" :data-pin="campusRoofInteractive(roof.id) ? roof.id : undefined"
+              :role="campusRoofInteractive(roof.id) ? 'button' : undefined"
+              :aria-label="campusRoofInteractive(roof.id) ? '地图建筑：' + roof.name : undefined"
+              :tabindex="campusRoofInteractive(roof.id) && z >= .55 ? 0 : undefined"
+              :style="campusRoofInteractive(roof.id) ? {cursor:'pointer'} : undefined"
+              @keydown.enter.prevent="chooseCampusRoof(roof.id)"
+              @keydown.space.prevent="chooseCampusRoof(roof.id)"
+              @click="$event.detail === 0 && chooseCampusRoof(roof.id)">
+          <title v-if="campusRoofInteractive(roof.id)">{{ roof.name }}</title>
+          <path :d="roof.d" :fill="view.chosen === roof.id ? (day?'#588cc5':'#638cc0') : undefined" />
+          <rect v-if="campusRoofInteractive(roof.id)" v-bind="roof.hit" fill="transparent" stroke="none"
+                pointer-events="all" aria-hidden="true" data-campus-hit />
+        </g>
+      </g>
     </g>
     <g v-if="buildings">
       <rect v-for="([x,y,w,h,a],i) in centreBlocks" :key="i" :transform="'translate('+x+' '+y+') rotate('+a+')'"

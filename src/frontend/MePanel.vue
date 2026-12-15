@@ -9,12 +9,15 @@ import type { ProtagonistId } from '../runtime/dual-protagonists';
 import AcademicProgress from './AcademicProgress.vue';
 import AcademicCorrection from './AcademicCorrection.vue';
 import AcademicTimetable from './AcademicTimetable.vue';
+import ScheduleAgenda from './ScheduleAgenda.vue';
+import { agendaDateLabel, agendaDay, agendaTime, agendaView } from './agenda-view';
 import SocialSkills from './SocialSkills.vue';
 import InventoryPanel from './InventoryPanel.vue';
 import WardrobePanel from './WardrobePanel.vue';
 import InvitationBook from './InvitationBook.vue';
 import SocietyPanel from './SocietyPanel.vue';
 import NotebookPanel from './NotebookPanel.vue';
+import MeDailyJournal from './MeDailyJournal.vue';
 import { invitationCards } from './invitation-book';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
@@ -29,8 +32,8 @@ import { gameCalendarOccasions, upcomingGameCalendarOccasions } from '../runtime
 import { diagnosePlayerIllnesses } from '../runtime/illness';
 import { lawCases, lawOwner } from '../runtime/law-career';
 import { instrumentSkill, INSTRUMENT_SKILL_CAP } from '../runtime/livehouse-visit';
-import { FOCUS_CATALOG, TRAIT_CATALOG, SPIRIT_CATALOG, createGameStrategyState } from '../runtime/strategy';
-import { transitStops, transitVehicles } from '../runtime/transit';
+import { TRAIT_CATALOG, SPIRIT_CATALOG, createGameStrategyState } from '../runtime/strategy';
+import { available, freshTalents } from '../runtime/talent-state';
 import type { ShellActions, ShellModel } from './types';
 
 export type MeTab = 'body' | 'carry' | 'wardrobe' | 'assets' | 'rel' | 'note';
@@ -54,6 +57,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ practice: [text: string];
   close: [];
+  talents: [];
   settings: [];
   switchProtagonist: [id: ProtagonistId];
   importPersona: [];
@@ -68,7 +72,6 @@ const emit = defineEmits<{ practice: [text: string];
   store: [];
   transit: [];
   travelled: [];
-  route: [];
   composeInvitation: [text: string];
   travelInvitation: [id: string];
 }>();
@@ -119,6 +122,11 @@ async function goToJournal() {
   await nextTick();
   panelBody.value?.focus({ preventScroll: true });
 }
+function jumpToDailyJournal() {
+  const journal = spread.value?.querySelector<HTMLElement>('[data-me-daily-journal]');
+  journal?.focus({ preventScroll: true });
+  journal?.scrollIntoView({ block: 'start' });
+}
 function meterFill(value: number, max: number) {
   return Math.max(0, Math.min(100, value / max * 100));
 }
@@ -155,7 +163,6 @@ const academicOverview = computed(() => getAcademicOverview(props.model.state.ac
 const minute = computed(() => (props.model.state.clock.day - 1) * 1440 + props.model.state.clock.hour * 60 + props.model.state.clock.minute);
 const strategy = computed(() => props.model.state.protagonists?.strategy ?? createGameStrategyState(minute.value));
 const strategyProfile = computed(() => strategy.value.people[protagonist.value]);
-const activeFocus = computed(() => FOCUS_CATALOG.find(f => f.id === strategyProfile.value.active?.id) ?? null);
 const traits = computed(() => strategyProfile.value.traits.flatMap(id => TRAIT_CATALOG.filter(row => row.id === id)));
 const spirits = computed(() => strategyProfile.value.spirits.flatMap(item => SPIRIT_CATALOG.filter(row => row.id === item.id)));
 
@@ -176,19 +183,16 @@ const pendingInviteCount = computed(() => invitations.value.filter(i => i.shelf 
 const calendarDate = computed(() => gameCalendar(props.model.state.clock.day));
 const calendarLabel = computed(() => `${formatGameDate(props.model.state.clock.day)} · ${calendarDate.value.weekdayLabel}`);
 const dayNumber = computed(() => String(props.model.state.clock.day).padStart(2, '0'));
-const upcomingPlan = computed(() => props.model.state.schedule
-  .filter(plan => !plan.done)
-  .sort((a, b) => a.time.localeCompare(b.time))[0]);
+const upcomingPlan = computed(() => agendaView(props.model.state).next());
+const upcomingLabel = computed(() => upcomingPlan.value
+  ? agendaDateLabel(agendaDay(upcomingPlan.value.start), props.model.state.clock.day) + ' ' + agendaTime(upcomingPlan.value.start)
+  : '');
+const agendaLocation = computed(() => props.model.state.interior?.roomId ?? props.model.state.locationId);
 const todayOccasions = computed(() => gameCalendarOccasions(props.model.state.clock.day));
 const upcomingOccasions = computed(() => upcomingGameCalendarOccasions(props.model.state.clock.day, 30).slice(0, 6));
-const stockReviews = computed(() => props.model.state.protagonists?.devices[protagonist.value].calendar
-  .filter(event => event.stockCode && Math.floor(event.start / 1440) === props.model.state.clock.day - 1)
-  .sort((a, b) => a.start - b.start) ?? []);
-const reviewTime = (start: number) => `${String(Math.floor(start / 60) % 24).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`;
 const recentChanges = computed(() => props.model.state.journal.slice(-6).reverse());
 const lifeRecap = computed(() => protagonistRecap(props.model.state));
 const lawProgress = computed(() => lawOwner(props.model.state));
-const locationName = (id: string) => locations.find(item => item.id === id)?.name ?? '约定地点';
 
 async function travelToPlan(locationId: string) {
   if (await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId })) emit('travelled');
@@ -307,7 +311,7 @@ function courseTravelBlocked(locationId: string) {
 
           <section class="me-today" aria-label="今日一页">
             <div class="me-module-head"><h3>今日一页</h3><button type="button" class="me-text-action" data-me-journal @click="goToJournal">日程与手记 <MeGlyph name="arrow" /></button></div>
-            <div v-if="upcomingPlan" class="me-today-row"><small>{{ upcomingPlan.time }}</small><p>{{ upcomingPlan.title }}</p></div>
+            <div v-if="upcomingPlan" class="me-today-row"><small>{{ upcomingLabel }}</small><p>{{ upcomingPlan.title }}</p></div>
             <div v-else class="me-today-row"><small>日程</small><p>暂无待办</p></div>
             <div v-if="recentChanges[0]" class="me-today-row"><small>最近记录</small><p>{{ recentChanges[0].text }}</p></div>
             <div v-if="traits.length || spirits.length" class="me-traits me-today-traits">
@@ -316,9 +320,9 @@ function courseTravelBlocked(locationId: string) {
             </div>
           </section>
 
-          <button v-if="activeFocus" type="button" class="me-route-ticket" @click="emit('route')">
-            <MeGlyph name="route" /><span><small>正在推进</small><strong>{{ activeFocus.title }}</strong></span>
-            <b>{{ Math.round((strategyProfile.active?.progress ?? 0) / activeFocus.durationMinutes * 100) }}%</b><MeGlyph name="arrow" />
+          <button type="button" class="me-route-ticket" data-me-talents :disabled="switchingLocked" @click="emit('talents')">
+            <MeGlyph name="spark" /><span><small>个人成长</small><strong>天赋树</strong></span>
+            <b>{{ available(model.state.talents ?? freshTalents()) }} 点可用</b><MeGlyph name="arrow" />
           </button>
 
           <details class="me-fold me-skills-fold" :open="skillsOpen" @toggle="skillsOpen = ($event.currentTarget as HTMLDetailsElement).open">
@@ -429,44 +433,46 @@ function courseTravelBlocked(locationId: string) {
         />
 
         <template v-else>
-          <div class="me-section-cover"><h3 class="me-section-title">今日日程</h3><time :datetime="calendarDate.iso">{{ calendarLabel }}</time></div>
-          <AcademicTimetable
-            v-if="model.state.academics"
-            :major-id="model.state.academics.majorId"
-            :day="model.state.clock.day"
-            :hour="model.state.clock.hour"
-            :minute="model.state.clock.minute"
-            :busy="model.busy"
-            :current-location-id="model.state.locationId"
-            travel-label="前往课程地点"
-            :blocked-reason="courseTravelBlocked"
-            @travel="travelToPlan"
-          />
-
-          <div class="me-card">
-            <template v-if="model.state.schedule.length || stockReviews.length">
-              <div v-for="plan in model.state.schedule" :key="plan.id" class="me-plan-row" :class="{ done: plan.done }">
-                <span class="me-plan-time">{{ plan.time }}</span>
-                <div class="me-plan-main">
-                  <strong>{{ plan.title }}</strong>
-                  <small>{{ locationName(plan.locationId) }}</small>
-                </div>
-                <div class="me-plan-acts">
-                  <button v-if="plan.locationId !== model.state.locationId" type="button" class="fp-btn-line" :data-schedule-destination="plan.locationId" :disabled="model.busy" @click="travelToPlan(plan.locationId)">前往</button>
-                  <button type="button" class="fp-btn-gold" :disabled="model.busy || plan.done" @click="runInteraction(model, actions, { type: 'complete_schedule', id: plan.id })">{{ plan.done ? '已完成' : '完成' }}</button>
-                </div>
+          <ScheduleAgenda :state="model.state" :scope="model.memoryScope" :weather="weatherLabel">
+            <template #go-journal><button type="button" aria-label="跳到出行与日常手记" @click="jumpToDailyJournal">手记</button></template>
+            <template #entry-actions="{ row }">
+              <div v-if="row.kind === 'plan' && !row.done" class="me-agenda-actions">
+                <button v-if="row.locationId !== agendaLocation" type="button" class="fp-btn-line" :data-schedule-destination="row.locationId"
+                  :disabled="model.busy" @click="travelToPlan(row.locationId)">前往</button>
+                <button type="button" class="fp-btn-gold" :disabled="model.busy"
+                  @click="runInteraction(model, actions, { type: 'complete_schedule', id: row.id })">完成</button>
               </div>
-              <div v-for="review in stockReviews" :key="review.id" class="me-plan-row" :class="{ done: review.reviewed }">
-                <span class="me-plan-time">{{ reviewTime(review.start) }}</span>
-                <div class="me-plan-main">
-                  <strong>{{ review.title }}</strong>
-                  <small>东都证券 · {{ review.duration }} 分钟</small>
-                </div>
-                <button v-if="review.stockCode" type="button" class="fp-btn-line" @click="emit('stock', review.stockCode)">查看</button>
+              <div v-else-if="row.kind === 'lesson' || (row.kind === 'meeting' && row.canTravel)" class="me-agenda-actions">
+                <button v-if="row.kind === 'lesson'" type="button" class="fp-btn-line" :data-academic-course-travel="row.locationId"
+                  :disabled="model.busy || row.locationId === agendaLocation || !!courseTravelBlocked(row.locationId)" @click="travelToPlan(row.locationId)">
+                  {{ row.locationId === agendaLocation ? '已在课程地点' : '前往课程地点' }}
+                </button>
+                <button v-else type="button" class="fp-btn-line" :data-agenda-meeting-travel="row.id"
+                  :disabled="model.busy || row.locationId === agendaLocation || !!courseTravelBlocked(row.locationId)" @click="emit('travelInvitation', row.id)">
+                  {{ row.locationId === agendaLocation ? '已在约定地点' : '前往约定地点' }}
+                </button>
+                <small v-if="row.locationId !== agendaLocation && courseTravelBlocked(row.locationId)">{{ courseTravelBlocked(row.locationId) }}</small>
+              </div>
+              <div v-else-if="row.stockCode" class="me-agenda-actions">
+                <button type="button" class="fp-btn-line" @click="emit('stock', row.stockCode)">查看行情</button>
               </div>
             </template>
-            <p v-else class="me-empty-line">今天暂时没有特别安排。</p>
-          </div>
+          </ScheduleAgenda>
+
+          <details v-if="model.state.academics" class="me-fold" data-agenda-timetable>
+            <summary>专业周课表</summary>
+            <AcademicTimetable
+              :major-id="model.state.academics.majorId"
+              :day="model.state.clock.day"
+              :hour="model.state.clock.hour"
+              :minute="model.state.clock.minute"
+              :busy="model.busy"
+              :current-location-id="model.state.locationId"
+              travel-label="前往课程地点"
+              :blocked-reason="courseTravelBlocked"
+              @travel="travelToPlan"
+            />
+          </details>
 
           <details class="me-fold" data-calendar-observances>
             <summary>节假日与生日预告</summary>
@@ -519,19 +525,8 @@ function courseTravelBlocked(locationId: string) {
             </div>
           </details>
 
-          <details class="me-fold">
-            <summary>出行与日常手记（{{ model.state.journal.length }}）</summary>
-            <div class="me-card" style="margin-top:8px">
-              <div v-if="model.state.transit.lastRide" class="me-kv">
-                <span class="k">{{ transitVehicles.find(v => v.id === model.state.transit.lastRide?.vehicleId)?.label }} · {{ transitStops.find(s => s.id === model.state.transit.lastRide?.fromStopId)?.label }} → {{ transitStops.find(s => s.id === model.state.transit.lastRide?.toStopId)?.label }}</span>
-                <button type="button" class="fp-btn-line" @click="emit('transit')">交通线路</button>
-              </div>
-              <div v-for="entry in [...model.state.journal].reverse().slice(0, 20)" :key="entry.id" class="me-log">
-                <time>{{ formatGameStamp(entry.at) }}</time>
-                <p>{{ entry.text }}</p>
-              </div>
-            </div>
-          </details>
+          <MeDailyJournal :key="protagonist" :journal="model.state.journal" :transit="model.state.transit"
+            :today="model.state.clock.day" :name="displayName" @transit="emit('transit')" />
         </template>
       </template>
       </div>

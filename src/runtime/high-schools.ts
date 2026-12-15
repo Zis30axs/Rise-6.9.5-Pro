@@ -115,22 +115,23 @@ export const highSchoolPins = highSchools.flatMap(s => [
   ...highSchoolBuildings.filter(b => b.school === s).map(b => ({id:b.address,name:nameOf(s,b.name),x:b.point[0],y:b.point[1],kind:'place',cat:'school',group:s.name,desc:b.rooms[0].detail})),
 ]);
 
+// These windows constrain NPC routines only; player access is unrestricted.
 const hoursByKey: Record<string, readonly [number, number]> = {
   clinic:[495,990], council:[735,1065], club:[735,1065], observatory:[735,1080],
   gym:[480,1065], field:[480,1065], library:[495,1050], music:[480,1065],
 };
 export const highSchoolWorkday = (day: number) => gameWeekday(day) <= 5 && !isJapanesePublicHoliday(day);
-export function highSchoolHours(id: string): readonly [number, number] | undefined {
+function highSchoolRoutineHours(id: string): readonly [number, number] | undefined {
   const room = schoolRoomById.get(id);
   if (schoolCorridors.has(id)) return [450,1080];
   if (room) return hoursByKey[room.key] ?? [450,1080];
   if (id === highSchoolAt(id)?.anchor && id !== 'tsukinomori-campus') return undefined;
   if (id === 'tsukinomori-campus') return [450,1080];
 }
-export function schoolIsOpen(id: string, clock: Pick<WorldState['clock'], 'hour'|'minute'> & { day?: number }, duration = 0) {
-  const hours = highSchoolHours(id);
+export function isHighSchoolRoutineTime(id: string, clock: Pick<WorldState['clock'], 'hour'|'minute'> & { day?: number }) {
+  const hours = highSchoolRoutineHours(id);
   const minute = clock.hour * 60 + clock.minute;
-  return !hours || (highSchoolWorkday(clock.day ?? 1) && minute >= hours[0] && minute < hours[1] && minute + duration <= hours[1]);
+  return !hours || (highSchoolWorkday(clock.day ?? 1) && minute >= hours[0] && minute < hours[1]);
 }
 export const highSchoolStudy = (id: string) => ['study','music'].includes(schoolActivityById.get(id)?.effect ?? '');
 export const highSchoolCgKey = (id: string) => schoolActivityById.has(id) ? id : undefined;

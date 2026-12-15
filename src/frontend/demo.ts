@@ -74,7 +74,7 @@ export function createDemoHost(storage?: DemoStorage, options: { parcelOpening?:
       load() { assertCurrent(); lastStored = persisted(bound); return read(bound); },
       save(state, flags) {
         assertCurrent();
-        if ((flags?.parcelOpening || flags?.fortuneKiosk) && lastStored !== persisted(bound))
+        if ((flags?.parcelOpening || flags?.fortuneKiosk || flags?.talents || flags?.orderPickup || flags?.dining) && lastStored !== persisted(bound))
           throw Error('这里的进度已经改变，请重新进入后再试。');
         write(bound, state); lastStored = persisted(bound);
       },

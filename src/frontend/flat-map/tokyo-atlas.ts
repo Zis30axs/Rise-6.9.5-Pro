@@ -68,6 +68,11 @@ export function tokyoAtlas() {
 }
 
 const pinIndex = new Map<string, TokyoPin>();
+/** Resolve a game address into the same street coordinates used by paths and markers. */
+export function tokyoAtlasPin(id: string) {
+  const result = pin(id);
+  return result && result.priority >= 0 ? result : undefined;
+}
 function pin(id:string) {
   if (!pinIndex.size) for (const p of tokyoAtlas().pins) pinIndex.set(p.id,p);
   return pinIndex.get(id);
@@ -164,7 +169,8 @@ export function tokyoTrails() {
 // T1–T4 are service lines in the save. The geographic railways on the
 // illustrated basemap are just landmarks, never new travel destinations.
 const stationAnchors: Partial<Record<TokyoTramStopId,Point>> = {
-  takada:[-260,1051],kanda:[-338,896],mejiro:[-97,521],zoshigaya:[329,480],
+  // T2 residential stops use the district / supermarket pin via s.at.
+  takada:[-260,1051],kanda:[-338,896],
   ikebukuro:[432,154],shinjuku:[-398,1818],takao:[-3123,1558],
 };
 export function tokyoServiceStops() {

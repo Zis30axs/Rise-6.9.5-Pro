@@ -1,3 +1,4 @@
+import { drawCampusYard } from './campus-yard.js';
 import { streetCast } from './passersby.js';
 import { cycleDistance, drawBicycle } from './bicycle.js';
 // The same drawing coordinates and walking cycles as the approved four-person sheet.
@@ -9,11 +10,16 @@ const hash=s=>Array.from(String(s)).reduce((a,c)=>(Math.imul(31,a)+c.charCodeAt(
 const choose=(a,n)=>a[(n>>>0)%a.length];
 const all=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const short=(str,n=11)=>Array.from(str).length>n?Array.from(str).slice(0,n-1).join('')+'…':str;
-export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefix,duration=18.6,atlas,residents={}) {
+// Only the approved character rig. Indoor maps supply their own coordinates,
+// so no street, passengers, crowds or scenery are drawn.
+export function renderIndoorWalker(skin, prefix) {
+ return renderScenery({mode:'indoor',mood:'sun'},skin,prefix);
+}
+export function renderScenery({from:A,to:B,mode,mood,direction,day=1,campus},skin,prefix,duration=18.6,atlas,residents={},students=[]) {
  const rain=mood==='rain'||mood==='storm', snow=mood==='snow', night=mood==='night', gold=mood==='gold';
- const walk=mode==='walk', bike=mode==='bike', boat=mode==='boat', air=mode==='plane', train=mode==='train', bus=mode==='bus', taxi=mode==='taxi';
+ const indoor=mode==='indoor', walk=mode==='walk'||indoor, bike=mode==='bike', boat=mode==='boat', air=mode==='plane', train=mode==='train', bus=mode==='bus', taxi=mode==='taxi';
  const wet=rain||snow;
- const london=A.region==='london'||B.region==='london';
+ const london=!indoor&&(A.region==='london'||B.region==='london');
  const hues={
   sun:['#539bdb','#9cdcee','#ffeac9','#fffbef','#e1f6ff','#95bfd4','#74a4bd','#47799b','#36566d','#f2e4cc','#4f9091','#1b656b','#bad450','#649f65','#297564','#155460','#ffefa8','#fbfdff','#ffd089'],
   gold:['#626da6','#e79c95','#ffe3a1','#fff8cd','#ffdab1','#c49997','#a87e89','#7d6480','#564665','#efb184','#c48682','#795477','#ffbc55','#ba8747','#85605b','#443957','#fff298','#fff2da','#fff4b0'],
@@ -22,7 +28,7 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefi
   snow:['#889fc7','#b8d8ec','#f7f5ef','#fffded','#eff8ff','#acbdd6','#849dbe','#637ca0','#4f6383','#e0eaf7','#a3b8d1','#657b9d','#e4eefb','#b3c3d8','#6f87a8','#3d5273','#ffd491','#f5f6f9','#ffdc9a']
  };
  const [zenith,sky,horizon,sun,cloud,far,mid,near,ink,paving,water,deep,leaf1,leaf2,leaf3,leaf4,lit,paper,beam]=hues[mood]||hues.sun;
- const D=duration, seed=hash(A.id+'/'+B.id), useColor=id=>'url(#'+id+')';
+ const D=duration, seed=indoor?0:hash(A.id+'/'+B.id), useColor=id=>'url(#'+id+')';
  const frac=(a,b,t)=>Math.round(a*(1-t)+b*t);
  const tone=(a,b,t)=>'#'+[1,3,5].map(i=>frac(parseInt(a.slice(i,i+2),16),parseInt(b.slice(i,i+2),16),t).toString(16).padStart(2,'0')).join('');
  const tint=a=>tone(a,night?'#142353':gold?'#eb986c':rain?'#45698d':snow?'#a7bfdd':'#c3ebfa',night?.49:gold?.18:rain?.29:snow?.25:.055);
@@ -54,6 +60,17 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefi
  function pattern(id,w,h,contents){defs+=`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${contents}</pattern>`;}
  const adopt=(id,contents)=>{defs+=g(contents,'id="'+id+'"')};
  const metal=tint('#e8e7de'), navy=tint('#21354e'), white=night?'#cddbef':'#fffdf2', amber='#ffbb57', pool=useColor('pool');
+ const reverse = (walk || bike) && direction < 0;
+ const walkBegin=.10, walkEnd=.875, stride=D/20;
+ const getSprite=(kind,x=0,y=0,h=242)=>at(x,y,use('traveler-'+kind),h/242);
+ const walking=({emma02:emmaWalk,renako01:renakoWalk,sakiko01:sakikoWalk,soyo01:soyoWalk})[skin.rig];
+ // Multiple instances can share a shadow root during transit hand-off.
+ const scoped=scene=>('<defs>'+defs+'</defs>'+scene).replace(/(\bid="|xlink:href="#|url\(#)([\w-]+)/g,
+   (_, marker, id) => marker + prefix + '-' + id);
+ if(indoor) {
+   prepareTraveler();
+   return scoped(g(walking(237),'data-pose="side"')+atRest(237));
+ }
  const bright=night||rain;
  const vwin=bright?'#ffe48a':gold?'#ffe4a7':'#bde1e6';
  defs+=grad('sky',[zenith,[sky,1,.44],[horizon,1,.67],horizon])+grad('pool',[tone(water,sky,.22),water,deep])+grad('grass',[leaf2,leaf4])+
@@ -173,7 +190,7 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefi
  function waterFence(x,y,w=1580) {
    return at(x,y,rr(0,0,w,6,ink)+rr(0,0,w,1.8,paper)+rr(0,28,w,2,ink)+rr(0,55,w,4,ink)+all(Math.ceil(w/74),i=>rr(i*74,-3,5,69,ink,1)+all(5,j=>rr(i*74+14+12*j,5,1.6,51,ink))));
  }
-  const inBloom=walk&&['minami-ikebukuro-park'].some(id=>A.id===id||B.id===id)&&!snow;
+  const inBloom=(walk&&['minami-ikebukuro-park'].some(id=>A.id===id||B.id===id)||campus?.from.school==='hanasakigawa')&&!snow;
  if(inBloom){
   const petals=all(5,i=>at(0,0,path('M0 1Q-6-3-2-8L0-6.7L2-8Q6-3 0 1Z',tint('#fff7ed')),1,72*i))+circ(0,0,1.8,tint('#ee879d'));
   adopt('petals',petals);
@@ -226,9 +243,6 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefi
    return z;
  }
 // All coordinates are in the traveller's space, with the shoe soles at y=0.
-const reverse = (walk || bike) && direction < 0;
-const walkBegin=.10, walkEnd=.875, stride=D/20;
-const getSprite=(kind,x=0,y=0,h=242)=>at(x,y,use('traveler-'+kind),h/242);
 // Gan Zhi Renako. All components are in the native coordinates of the turnaround.
 function renakoArt(){
  const ink='#3c281f',line='#432c27',pink='#f897b9',berry='#bf2c58',dark='#6d1135',skin='#f9d8cc',dust='#bcb8d1',shine='#fff3ee';
@@ -630,7 +644,7 @@ function renakoWalk(h,leftward=reverse){
 function streetTraveler(){
  const h=237;
  const shadow=el(-3,0,77,10,useColor('shadow'))+el(0,-1,38,3,ink,'opacity=".26"');
- const localWalking=({emma02:emmaWalk,renako01:renakoWalk,sakiko01:sakikoWalk,soyo01:soyoWalk})[skin.rig](h);
+ const localWalking=walking(h);
  const stepTime=skin?.rig==='emma02'?D/44:skin?.rig==='sakiko01'?D/50:stride/2;
  const trace=move(fade(stroke('M-14 -3Q-26 -5 -32 -12 M-25 1L-39 -1',snow?'#fff':rain?'#b8dcec':paper,2.2),[0,.8,.4,0,0],[0,.15,.48,.68,1],stepTime),['-15 0','-56 -1'],null,stepTime);
  const legs=localWalking+trace;
@@ -1162,6 +1176,35 @@ function platform(waiting){
   const key=walk||bike?[0,walkBegin,walkEnd,1]:[0,.104,.205,.796,.899,1];
   const pct=walk||bike?[0,0,1,1]:[0,.018,.109,.892,.981,1];
   const pan=(z,s=1)=>move(z,pct.map(t=>Math.round(-s*length*(reverse?1-t:t))+' 0'),key);
+  let figure;
+  if(walk||bike){
+   figure=walk?streetTraveler():drawBicycle({
+     rig:skin.rig, reverse, duration:D, start:walkBegin, end:walkEnd,
+     g,at,flip,op,el,circ,rr,path,stroke,ln,move,turn,animate,fade,clip,use,atRest,expressArrival,night,
+   });
+  }else if(air){
+    const plane=turn(jet(),[0,0,-12,-11,-2,2,-3,0,0],0,0,D,[0,.14,.21,.27,.44,.635,.747,.835,1]);
+    figure=fade(el(557,525,215,13,useColor('shadow')),[.95,.94,0,0,.89,.97],[0,.175,.25,.723,.837,1])+
+      move(plane,['453 483','528 483','575 436','616 258','623 203','595 194','595 318','608 459','631 483','673 483'],[0,.17,.232,.329,.403,.61,.708,.805,.832,1]);
+  }else{
+    const vehicle=bus?omni():train?tram():boat?ferry():car();
+    figure=move(at(0,boat?538:train?550:566,vehicle,train?.94:bus?1.02:taxi?1.18:1.13),['503 0','554 0','589 0','638 0','677 0'],[0,.19,.48,.81,1]);
+    if(!boat)figure=fade(g(figure,'data-role="vehicle"'),[0,0,1,1,0,0],[0,boarded,.171,.81,alighted,1]);
+  }
+  let people = { road: '', platform: '' };
+  const hasAtlas = !campus && !!atlas && !atlas.startsWith('data:image/gif;');
+  if (hasAtlas || Object.keys(residents).length) {
+    if (hasAtlas) defs += '<image id="pedestrian-atlas" width="1536" height="1024" xlink:href="'+esc(atlas)+'"/>';
+    people = streetCast({
+      from:A, to:B, mode, mood, day, seed, length, duration:D, reverse, start:walkBegin, end:walkEnd,
+      hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
+    });
+  }
+  if (campus && (walk || bike)) return drawCampusYard({
+    campus, length, reverse, students, people, figure, pan, skyLayer, drizzle, lamp,
+    rr, circ, el, path, stroke, ln, g, at, op, flip, use, text, all, adopt, useColor, esc,
+    move, fade, tint, tone, bright, night, gold, snow, wet, ink, navy, metal, white, leaf1, leaf2, leaf3, leaf4, lit,
+  });
   const start=A.id==='soyo-house'?398:walk||bike?478:510, end=walk||bike?746:695;
   const baseline=walk||bike?496:boat?416:air?405:train?425:431;
   const anchor=(o,x)=>{
@@ -1216,36 +1259,12 @@ function platform(waiting){
   }
   let rail=(walk||bike)?waterFence(570,431,length+320):train?rr(0,313,length+1400,4,navy)+all(7,i=>rr(i*673+55,177,11,248,ink)+rr(i*673+26,296,143,7,ink)+
     stroke(`M${i*673+55} 193q291 117 673 0L${(i+1)*673+55} 196`,ink,2)):'';
-  let figure;
-  if(walk||bike){
-   figure=walk?streetTraveler():drawBicycle({
-     rig:skin.rig, reverse, duration:D, start:walkBegin, end:walkEnd,
-     g,at,flip,op,el,circ,rr,path,stroke,ln,move,turn,animate,fade,clip,use,atRest,expressArrival,night,
-   });
-  }else if(air){
-    const plane=turn(jet(),[0,0,-12,-11,-2,2,-3,0,0],0,0,D,[0,.14,.21,.27,.44,.635,.747,.835,1]);
-    figure=fade(el(557,525,215,13,useColor('shadow')),[.95,.94,0,0,.89,.97],[0,.175,.25,.723,.837,1])+
-      move(plane,['453 483','528 483','575 436','616 258','623 203','595 194','595 318','608 459','631 483','673 483'],[0,.17,.232,.329,.403,.61,.708,.805,.832,1]);
-  }else{
-    const vehicle=bus?omni():train?tram():boat?ferry():car();
-    figure=move(at(0,boat?538:train?550:566,vehicle,train?.94:bus?1.02:taxi?1.18:1.13),['503 0','554 0','589 0','638 0','677 0'],[0,.19,.48,.81,1]);
-    if(!boat)figure=fade(g(figure,'data-role="vehicle"'),[0,0,1,1,0,0],[0,boarded,.171,.81,alighted,1]);
-  }
   let front='';
   if(!air&&!boat){
     if(!walk&&!bike)front=all(7,i=>rr(i*735,593,477,9,ink,2)+all(5,j=>rr(i*735+j*118,591,7,49,ink)));
     if(walk||bike)front+=use('tree',-18,673,2.24)+use('elm',Math.round(length*1.36)+1257,677,2.2);
   }
   if(boat)front=all(22,i=>el(170*i,588+(i*319)%52,52,2,white,'opacity=".65"'));
-  let people = { road: '', platform: '' };
-  const hasAtlas = !!atlas && !atlas.startsWith('data:image/gif;');
-  if (hasAtlas || Object.keys(residents).length) {
-    if (hasAtlas) defs += '<image id="pedestrian-atlas" width="1536" height="1024" xlink:href="'+esc(atlas)+'"/>';
-    people = streetCast({
-      from:A, to:B, mode, mood, day, seed, length, duration:D, reverse, start:walkBegin, end:walkEnd,
-      hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
-    });
-  }
   const ground=rr(0,639,1200,1500,useColor('foreground'))+
     (walk||bike ? rr(0,739,1200,9,near)+rr(0,746,1200,4,metal)+
       pan(all(22,i=>rr(i*295,690,183,6,metal,2,'opacity=".22"'))+
@@ -1268,8 +1287,5 @@ function platform(waiting){
    all(4,k=>all(3,j=>rr(-92+k*48,-h+19+j*43,27,32,bright&&j%2===1?lit:near,5)+rr(-95+k*48,-h+49+j*43,33,5,metal)));
  }
  prepareTraveler();
- const scene=streetScene();
- // Multiple instances can share a shadow root during transit hand-off.
- return ('<defs>'+defs+'</defs>'+scene).replace(/(\bid="|xlink:href="#|url\(#)([\w-]+)/g,
-   (_, marker, id) => marker + prefix + '-' + id);
+ return scoped(streetScene());
 }

@@ -25,7 +25,11 @@ export interface InteriorObstacle {
   kind: 'bed' | 'desk' | 'shelf' | 'board' | 'wardrobe' | 'podium' | 'piano';
   minX: number; maxX: number; minZ: number; maxZ: number;
 }
+export const BED_SLEEP_ACTIVITY_ID = 'bed-sleep';
+
 export interface InteriorInteraction {
+  /** Player-facing sleep access, unlike collision bounds of the same name. */
+  bedSleep?: true;
   id: string; label: string; description: string;
   x: number; z: number; minutes: number; energyDelta: number;
   balanceDelta?: number;
@@ -170,7 +174,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     ],
     interactions: [
       // Retain the original completed-activity metadata for existing 1.3.0 saves.
-      { id: 'dorm-rest', label: '床边休息', description: '休息 30 分钟，恢复 12 点精力。', ...bedRestAnchor, minutes: 30, energyDelta: 12, result: '在宿舍床边休息了半小时。', prompt: '' },
+      { id: 'dorm-rest', bedSleep: true, label: '上床睡觉', description: '选定睡眠时长和起床时间。', ...bedRestAnchor, minutes: 30, energyDelta: 12, result: '在宿舍床边休息了半小时。', prompt: '' },
       { id: 'dorm-desk', label: '整理书桌', description: '整理学习用品 20 分钟，精力 -3、压力 -4、精神 +3。', x: 2, z: -2, minutes: 20, energyDelta: -3, result: '在宿舍书桌旁整理了学习用品。', prompt: '' },
       { id: 'dorm-wardrobe', label: '收拾换季衣物', description: '把常穿的衣物留在好取的一层。', x: 3, z: 1.8, minutes: 10, energyDelta: -1, result: '整理了宿舍的换季衣物。', prompt: '' },
     ],
@@ -401,7 +405,7 @@ const campusInteriorRooms: readonly CampusInterior[] = [
     interactions: [
       { id: 'studio-window', label: '看看窗外', description: '观察公寓窗外的城市公园方向，不消耗时间或精力。',
         x: -5.2, z: 2.6, minutes: 0, energyDelta: 0, result: '在单身公寓的窗边看了看外头的公园方向。', prompt: '你在单身公寓的窗边观察窗外，没有消耗时间或精力。' },
-      { id: 'studio-rest', label: '在床边休息', description: '休息 30 分钟，恢复至多 6 点精力。',
+      { id: 'studio-rest', bedSleep: true, label: '上床睡觉', description: '选定睡眠时长和起床时间。',
         x: -3.8, z: -0.6, minutes: 30, energyDelta: 6, result: '在床边休息了半小时。', prompt: '你在单身公寓的床边休息了半小时，程序已推进 30 分钟并恢复至多 6 点精力。' },
     ],
   },
@@ -801,7 +805,7 @@ for (const hotel of HOTELS) {
     const { room } = place;
     const interactions: InteriorInteraction[] = id === hotel.bathroomId ? homeRoomActivities(place) : [];
     if (id === hotel.roomId) interactions.push({
-      id: 'dorm-rest', label: '上床休息', description: '选择在客房休息的时长。',
+      id: 'dorm-rest', bedSleep: true, label: '上床睡觉', description: '选定客房睡眠时长和当地起床时间。',
       ...bedRestAnchor, minutes: 0, energyDelta: 0, result: '在客房里休息。', prompt: '',
     });
     existingInteriors.set(id, {
@@ -835,6 +839,12 @@ export function getCampusInterior(id: string | null | undefined): CampusInterior
 /** Restore historical metadata or the exact, already-settled duration from a saved choice. */
 export function getInteriorActivity(room: CampusInterior, id: string | null | undefined, lastRest?: InteriorRestRecord | null, lastStudy?: InteriorStudyRecord | null): InteriorInteraction | undefined {
   const fixed = room.interactions.find(interaction => interaction.id === id);
+  if (id === BED_SLEEP_ACTIVITY_ID) {
+    const bed = room.interactions.find(item => item.bedSleep);
+    if (!bed) return;
+    return { ...bed, id, label: '睡眠', minutes: lastRest?.minutes ?? 0, energyDelta: lastRest?.energyRecovered ?? 0,
+      result: lastRest ? `在${room.label}睡了 ${lastRest.minutes} 分钟。` : '睡醒了。', prompt: '' };
+  }
   if (fixed && isStudyInteraction(fixed.id) && lastStudy?.interactionId === fixed.id) {
     const option = studyDurationOptions.find(option => option.id === lastStudy.optionId);
     if (option) return {

@@ -1,0 +1,69 @@
+/* Native application bars use the phone's display size, not the containing browser. */
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=forum],[data-app=twiitch]):not([data-wall]) {
+  container: hs-app / size;
+  --app-blue:#096ad9;
+  --app-paper:#fff;
+  --app-line:#e6e7ea;
+  --app-muted:#646970;
+  --app-ink:#17181c;
+  --app-pale:#f1f2f6;
+  --app-red:#d73131;
+  --app-cream:#fff;
+  --hs-fg:var(--app-ink);
+  --hs-card:var(--app-paper);
+  --hs-bg:var(--app-paper);
+  --hs-muted:var(--app-muted);
+  --hs-line:var(--app-line);
+  -webkit-tap-highlight-color:transparent;
+}
+.handset[data-app][data-theme=dark]:not([data-wall]) {
+  --app-blue:#63afff;
+  --app-paper:#101115;
+  --app-line:#2a2b30;
+  --app-muted:#a6abb4;
+  --app-ink:#f4f5f7;
+  --app-pale:#212227;
+  --app-red:#ff7770;
+}
+@media(prefers-color-scheme:dark) {
+  .handset[data-app][data-theme=system]:not([data-wall]) {
+    --app-blue:#63afff;
+    --app-paper:#101115;
+    --app-line:#2a2b30;
+    --app-muted:#a6abb4;
+    --app-ink:#f4f5f7;
+    --app-pale:#212227;
+    --app-red:#ff7770;
+  }
+}
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=twiitch]):not([data-wall]) > .hs-nav {
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0;padding:0 5px;
+}
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=twiitch]):not([data-wall]) > .hs-nav strong {
+  font-size:17px;letter-spacing:-.025em;text-align:center;
+}
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=twiitch]):not([data-wall]) .hs-back {
+  color:var(--app-tint,var(--app-blue));background:none;width:44px;min-height:44px;font-size:22px;
+}
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=forum],[data-app=twiitch]):not([data-wall]) .hs-homebar {
+  padding:0 0 2px;
+}
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=forum],[data-app=twiitch]):not([data-wall]) .hs-homebar button {
+  min-height:27px;height:27px;
+}
+.handset:is([data-app=worldmessages],[data-app=worldcalendar],[data-app=mail],[data-app=chatgpt],[data-app=appie],[data-app=forum],[data-app=twiitch]):not([data-wall]) .hs-homebar i {
+  opacity:.84;width:108px;
+}
+@container hs-app (height < 525px) {
+  .handset .hs-status {padding:7px 21px 2px}
+  .handset .hs-status .hs-island {height:21px;width:76px}
+}
+@container hs-app (width < 260px) {
+  .handset .hs-status {padding-inline:13px}
+  .handset .hs-island {height:20px;width:58px}
+  .handset .hs-signals {gap:3px}
+  .handset .hs-signals .hs-glyph {width:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .handset *, .handset *::before, .handset *::after { animation:none!important;transition:none!important;scroll-behavior:auto!important }
+}

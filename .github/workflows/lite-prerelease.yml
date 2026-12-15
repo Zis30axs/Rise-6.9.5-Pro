@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'New immutable pre-release tag, for example lite-v0.4.0-rc4'
+        description: 'New immutable Lite release tag, for example lite-v3.0.0 or lite-v3.0.0-rc1'
         required: true
         type: string
 permissions:
@@ -63,7 +63,7 @@ jobs:
           node --test tests/*.node.mjs
       - name: Build existing phone, artwork, frontend and Lite card
         env:
-          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag }}
+          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.0.0]') && 'lite-v3.0.0') || '' }}
           UNREAD_CITY_ASSET_RELEASE_REPO: ${{ github.repository }}
           UNREAD_CITY_ASSET_MIRROR_ROOT: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAD_CITY_ASSET_MIRROR_ROOT || '' }}
         run: |
@@ -104,16 +104,16 @@ jobs:
             dist/lite-assets-report.json
           if-no-files-found: error
           retention-days: 30
-      - name: Publish NEW immutable pre-release (manual dispatch only)
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Publish a new immutable Lite release
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.0.0]')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.0.0]') && 'lite-v3.0.0') || '' }}
         run: |
           set -euo pipefail
-          if [[ ! "$RELEASE_TAG" =~ ^lite-v[0-9]+\.[0-9]+\.[0-9]+-rc[0-9]+$ ]]; then
-            echo '::error::Tag must look like lite-vX.Y.Z-rcN'; exit 1
+          if [[ ! "$RELEASE_TAG" =~ ^lite-v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+            echo '::error::Tag must look like lite-vX.Y.Z or lite-vX.Y.Z-rcN'; exit 1
           fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "::error::Release $RELEASE_TAG already exists; refusing to replace"; exit 1
@@ -243,11 +243,17 @@ jobs:
 
           - 源提交：`{sha}`（分支 `lite`，角色卡版本 `{char_ver}`，扩展版本 `{ver_num}`）
           - 普通版和 Tauri 版 PNG 已校验，配套基础包包含 {lite_ver['externalAssets']} 项资源。
-          - 已在桌面和 320 像素窄屏浏览器中验证卡内安装入口、实际 ZIP 导入和退出流程。TauriTavern 手机真机尚未实测。
+          - 此发布流程核验包结构与附属素材，TauriTavern 手机真机尚未实测。
           """
           notes_clean = '\n'.join(line[10:] if line.startswith('          ') else line for line in notes.splitlines()) + '\n'
           notes_dst.write_text(notes_clean, encoding='utf-8')
           PY
+          flags=()
+          if [[ "$RELEASE_TAG" == *-rc* ]]; then flags+=(--prerelease); fi
+          if [[ "$RELEASE_TAG" == lite-v3.0.0 ]]; then
+            cat RELEASE-v3.md dist/release-bundle/RELEASE_NOTES.md > dist/release-bundle/v3-notes.md
+            mv dist/release-bundle/v3-notes.md dist/release-bundle/RELEASE_NOTES.md
+          fi
           gh release create "$RELEASE_TAG" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-tauri.png" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}.png" \
@@ -258,6 +264,6 @@ jobs:
             "dist/release-bundle/unread-city-${RELEASE_TAG}-verification.json" \
             "dist/release-bundle/SHA256SUMS.txt" \
             "dist/release-bundle/README.txt" \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "未读之城 Lite v${RELEASE_TAG#lite-v} · 附属素材整合包" \
+            --target "$GITHUB_SHA" "${flags[@]}" \
+            --title "未读之城 Lite v${RELEASE_TAG#lite-v}" \
             --notes-file dist/release-bundle/RELEASE_NOTES.md

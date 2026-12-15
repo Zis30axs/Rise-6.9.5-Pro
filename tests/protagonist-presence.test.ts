@@ -44,7 +44,10 @@ describe('saved protagonist presence', () => {
   });
 
   it('removes Emma\'s resident and protagonist projections when Emma becomes controlled', () => {
-    const state = reduceState(sportsMeeting(), { type: 'switch_protagonist', target: 'emma' });
+    let state = reduceState(sportsMeeting(), { type: 'switch_protagonist', target: 'renako' });
+    state = reduceState(state, { type: 'novel_travel', locationId: 'sports' });
+    state = reduceState(state, { type: 'switch_protagonist', target: 'emma' });
+    state = reduceState(state, { type: 'novel_travel', locationId: 'sports' });
     const people = worldScenePeople(state);
     expect(people.some(person => person.id === 'majo-emma' || person.protagonistId === 'emma')).toBe(false);
     expect(people.filter(person => person.protagonistId).map(person => person.protagonistId)).toEqual(['soyo', 'sakiko', 'renako']);

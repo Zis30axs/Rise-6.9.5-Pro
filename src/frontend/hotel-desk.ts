@@ -1,3 +1,4 @@
+import { bedSleepAccess } from '../runtime/bed-sleep';
 import { bedRestOptions, type InteriorInteraction } from '../runtime/campus-interiors';
 import { hotelAtLocation, hotelForRoom } from '../runtime/hotels';
 import { activeHotelStay, hotelActivityBlocked, hotelForService, HOTEL_WALK_MINUTES } from '../runtime/lodging';
@@ -26,7 +27,7 @@ export function quickLocationServices(state: WorldState) {
 }
 
 export function hotelRoomBlock(state: WorldState, item: InteriorInteraction) {
-  return hotelActivityBlocked(state, item.id === 'dorm-rest' ? bedRestOptions[0].minMinutes : item.minutes);
+  return item.bedSleep ? bedSleepAccess(state).blockedReason : hotelActivityBlocked(state, item.minutes);
 }
 
 export function bedRestChoices(state: WorldState) {

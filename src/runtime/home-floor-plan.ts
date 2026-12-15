@@ -9,6 +9,10 @@ export const SOYO_HOME = 'soyo-house';
 export const SOYO_FOYER = 'soyo-house-foyer';
 export const SOYO_BEDROOM = 'soyo-house-bedroom';
 
+/** Per-room live decisions for the current household. null = welcome, missing = no guest access.
+ * Never persisted as ownership, transit rights or a bed entitlement. */
+export type HostedHomeVisit = ReadonlyMap<string, string | null>;
+
 type Plan = typeof catalog[number];
 type Floor = Plan['floors'][number];
 type Room = Floor['rooms'][number];
@@ -92,18 +96,23 @@ export function homeFloorNeighbors(id: string): string[] {
   return Array.from(neighbors.get(id) ?? []);
 }
 
-export function canVisitHomeRoom(id: string, owner: ProtagonistId, authorizedHotelId?: string): boolean {
+export function canVisitHomeRoom(id: string, owner: ProtagonistId, authorizedHotelId?: string, visit?: HostedHomeVisit): boolean {
   const place = homeRoom(id);
   if (!place) return false;
   if (!place.room.private) return true;
   const hotel = hotelForRoom(id);
   if (hotel) return hotel.id === authorizedHotelId;
-  if (place.room.owner) return place.room.owner === protagonistPersonId(owner) || place.room.owner === 'protagonist-' + owner;
-  return (owner === 'soyo' && place.plan.id === 'nagasaki') || (owner === 'renako' && place.plan.id === 'amaori');
+  const occupant = place.room.owner;
+  return !!occupant && (occupant === protagonistPersonId(owner) || occupant === 'protagonist-' + owner || visit?.get(id) === null);
+}
+
+// The custom protagonist's studio has one shared living / sleeping space.
+export function canUseHomeBed(id: string, owner: ProtagonistId): boolean {
+  return id === 'majo-studio' ? owner === 'custom' : canVisitHomeRoom(id, owner);
 }
 
 /** A single selection can cross doors and stair landings. Closed rooms also block transit. */
-export function homeFloorRoute(from: string, to: string, owner: ProtagonistId, authorizedHotelId?: string): string[] | null {
+export function homeFloorRoute(from: string, to: string, owner: ProtagonistId, authorizedHotelId?: string, visit?: HostedHomeVisit): string[] | null {
   if (!sameHome(from, to)) return null;
   const paths = [[from]];
   const seen = new Set([from]);
@@ -111,7 +120,7 @@ export function homeFloorRoute(from: string, to: string, owner: ProtagonistId, a
     const last = path[path.length - 1];
     if (last === to) return path;
     for (const next of homeFloorNeighbors(last)) {
-      if (seen.has(next) || !canVisitHomeRoom(next, owner, authorizedHotelId)) continue;
+      if (seen.has(next) || !canVisitHomeRoom(next, owner, authorizedHotelId, next === to ? visit : undefined)) continue;
       seen.add(next);
       paths.push([...path, next]);
     }

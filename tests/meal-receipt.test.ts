@@ -5,6 +5,7 @@ import LocationServices from '../src/frontend/LocationServices.vue';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
+import { servingPortions } from '../src/frontend/dining-art';
 import { cookingDishId } from '../src/runtime/cooking-catalog';
 
 let app: VueApp | undefined;
@@ -50,14 +51,15 @@ it('连续吃同一道菜以及街边用餐后，手动和定时收起提示都�
   const button = async (selector: string) => {
     const el = root.querySelector<HTMLButtonElement>(selector);
     expect(el, selector).toBeTruthy(); expect(el!.disabled).toBe(false);
-    el!.click(); await nextTick(); await nextTick();
+    vi.advanceTimersByTime(1); // Separate Vue capture handlers from the mount timestamp.
+    el!.click(); await vi.advanceTimersByTimeAsync(0); await nextTick();
   };
   const meal = `[data-inventory-product="${dish}"] button.inventory-use`;
   await button('.tool-dock button[aria-label="我"]');
   await button('[data-me-tab="carry"]');
   await button(meal);
   expect(root.querySelector('[data-use-receipt]')?.textContent).toContain('蛋炒饭');
-  expect(root.querySelectorAll('[data-consumable-effect="meal"]')).toHaveLength(1);
+  expect(root.querySelectorAll('[data-consumable-effect="meal"]')).toHaveLength(0);
   await button('[data-use-receipt] button[aria-label="关闭提示"]');
   expect(root.querySelector('[data-use-receipt]')).toBeNull();
   expect(model.state.inventory.find(row => row.itemId === dish)?.quantity).toBe(1);
@@ -73,12 +75,22 @@ it('连续吃同一道菜以及街边用餐后，手动和定时收起提示都�
   expect(root.querySelector('[data-here-strip] [data-quick-service="eat-meal"]')).toBeNull();
   await button('[data-here-strip] [data-place-counter]');
   expect(root.querySelector('[data-food-counter]')).not.toBeNull();
+  await button('[data-counter-open]');
+  await vi.advanceTimersByTimeAsync(550);
+  const eat = async () => {
+    await button('[data-counter-select="eat-meal"]');
+    await button('[data-counter-dine="eat-meal"]');
+    await button('[data-table-confirm]');
+    for(let i=0;i<servingPortions('eat-meal');i++){
+      await button('[data-table-eat]');
+      await vi.advanceTimersByTimeAsync(300);
+    }
+  };
   for (const manual of [true, false]) {
-    await button('[data-food-counter] [data-counter-dine="eat-meal"]');
+    await eat();
     expect(root.querySelector('[data-counter-receipt]')?.textContent).toContain('吃简餐');
     expect(root.querySelector(chat)?.textContent).toContain('吃简餐');
-    expect(root.querySelector('[data-counter-receipt] [data-consumable-effect="meal"]')).not.toBeNull();
-    expect(root.querySelectorAll('[data-consumable-effect="meal"]')).toHaveLength(1);
+    expect(root.querySelectorAll('[data-consumable-effect="meal"]')).toHaveLength(0);
     const saved = JSON.stringify(model.state);
     if (manual) await button(chat + ' button[aria-label="关闭提示"]');
     else await vi.advanceTimersByTimeAsync(6000);
@@ -86,7 +98,7 @@ it('连续吃同一道菜以及街边用餐后，手动和定时收起提示都�
     expect(JSON.stringify(model.state)).toEqual(saved);
     expect(root.querySelector<HTMLTextAreaElement>('#uc-action-input')?.disabled).toBe(false);
   }
-  await button('[data-food-counter] [data-counter-dine="eat-meal"]');
+  await eat();
   await button('[data-window="counter"] button[aria-label^="关闭"][aria-label$="窗口"]');
   expect(root.querySelector(chat)?.textContent).toContain('吃简餐');
   expect(root.querySelector('[data-consumable-effect="meal"]')).toBeNull();

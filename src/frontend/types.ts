@@ -51,6 +51,7 @@ export interface JourneyDetails {
 export interface TransitJourney extends JourneyDetails {
   kind: keyof typeof import('./travel-art/route').vehicleLabels;
   scene?: import('./travel-art/route').TravelScene;
+  indoor?: import('./travel-art/indoor').IndoorWalk;
   via?: string;
 }
 
@@ -87,7 +88,7 @@ export interface AcademicGain {
   at: string;
   /** Null means a 1.9 historical record without outcome evidence. */
   outcome: 'normal' | 'inspiration' | 'confusion' | null;
-  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | 'soyo-house' | null;
+  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | 'soyo-house' | 'talent' | null;
   interactionId: string | null;
   energyConsumed: number | null;
   moraleChange: number | null;
@@ -95,6 +96,7 @@ export interface AcademicGain {
   /** Recorded stationery used for this completed study session. */
   equipmentId?: string;
   /** Weighted percent-minutes for a session with reduced learning efficiency. */
+  talentBonus?: number;
   efficiencyWeight?: number;
 }
 export interface CourseRecord {
@@ -221,6 +223,7 @@ export interface WorldState {
   inventory: { itemId: string; quantity: number; equipped?: boolean | import('../runtime/equipment').EquipmentSlot }[];
   /** Accumulated equipped reading and completion receipts for this protagonist. */
   soyoBass?: import('../runtime/edogawa').BassState;
+  talents?: import('../runtime/talent-state').TalentProfile;
   bookReading?: import('../runtime/book-reading').BookReadingState;
   academics: AcademicState | null;
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
@@ -249,9 +252,11 @@ export type WorldAction =
   | { type: 'wardrobe_choose'; outfitId: string }
   | { type: 'switch_protagonist'; target: import('../runtime/dual-protagonists').ProtagonistId }
   | { type: 'phone_app'; requestId: string; owner: import('../runtime/dual-protagonists').ProtagonistId; command: import('../runtime/protagonist-world').PhoneCommand }
+  | { type: 'talent_edit'; owner: import('../runtime/dual-protagonists').ProtagonistId; command: import('../runtime/talent-state').TalentEdit }
+  | { type: 'talent_note'; owner: import('../runtime/dual-protagonists').ProtagonistId; book: string; text: string }
+  | (import('../runtime/talent-world').TalentUse & { owner: import('../runtime/dual-protagonists').ProtagonistId })
   | { type: 'strategy'; requestId: string; command: import('../runtime/strategy').StrategyCommand }
   | { type: 'society'; requestId: string; command: import('../runtime/society').SocietyCommand }
-  | { type: 'faction_focus'; requestId: string; command: import('../runtime/faction-focus').FactionFocusCommand }
   | ({ type: 'save_contact' } & ContactProfileInput)
   | { type: 'choose_academics'; majorId: string }
   | { type: 'correct_academics'; majorId: string; keepProgress: boolean }
@@ -274,6 +279,7 @@ export type WorldAction =
   | { type: 'leave_interior' }
   | { type: 'interior_interact'; interactionId: string; practiceMode?: import('../runtime/campus-interiors').BassPracticeMode; registration?: import('../runtime/livehouse').BandRegistrationInput; booking?: import('../runtime/livehouse').BookingInput }
   | { type: 'interior_rest'; optionId: string }
+  | { type: 'interior_rest'; roomId: string; minutes: number }
   | { type: 'interior_study'; interactionId: string; optionId: string; subjectId: string }
   | { type: 'read_subject'; subjectId: string; optionId: string }
   | { type: 'ride_transit'; vehicleId: string; stopId: string }
@@ -308,6 +314,8 @@ export interface Location {
 
 /** Validated narrative output. IDs, timestamps and read state are assigned by the runtime. */
 export type StoryAction =
+  | { type:'talent_award'; reason:string }
+  | import('../runtime/talent-world').TalentUse
   | import('../runtime/leisure').LeisureAction
   | { type: 'go_home' }
   /** Walk up to a present person and start talking face to face; same settlement as the talk button. */
@@ -383,10 +391,6 @@ export interface GeneratedStory {
   wardrobeUpdates?: import('../runtime/wardrobe-state').WardrobeUpdate[];
   /** Optional character-authored pages; not world actions or character knowledge grants. */
   notebookPages?: import('../runtime/notebook').NotebookDraft[];
-  /** Validated optional focus changes from the same existing narrative request. */
-  strategyUpdates?: import('../runtime/strategy-narrative').StrategyNarrativeUpdate[];
-  /** Only a real, authorized Otherside milestone can resolve this. */
-  strategyMajor?: import('../runtime/strategy-narrative').StrategyMajorUpdate[];
   otherSide?: OtherSideEvent[];
   returnStory?: string;
   text: string;
@@ -429,8 +433,19 @@ export type StoryGenerationOptions = {
   instruction?: string;
 };
 
+export interface InteractionOptions {
+  /** The player already animated the last bite locally. Canonical action is still the normal service. */
+  presentation?: 'table-settlement';
+}
+
 export interface InteractionPresentation {
   phase: 'progress' | 'sighting' | 'choice' | 'generating' | 'error';
+  eating?: boolean;
+  tableSettlement?: boolean;
+  tableEvent?: boolean;
+  diningEffect?: import('./consumable-effect').ConsumableEffect;
+  diningId?: string;
+  travelSightings?: readonly import('./travel-art/encounters').Sighting[];
   spotlight?: import('./travel-art/encounters').Sighting;
   meeting?: import('./travel-art/encounters').Meeting;
   journey?: TransitJourney;
@@ -450,7 +465,7 @@ export interface Bridge {
   /** Read the active SillyTavern persona only when explicitly requested by the player. */
   readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
   load(): WorldState;
-  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean; parcelOpening?: boolean; fortuneKiosk?: boolean }): void;
+  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean; parcelOpening?: boolean; fortuneKiosk?: boolean; talents?: boolean; orderPickup?: boolean; dining?: boolean }): void;
   loadWeekCheckpoint?(): WorldState | null;
   loadStoryCheckpoint?(): import('../runtime/story-reroll').StoryTurnCheckpoint | null;
   drainStoryNotebooks?(): Promise<boolean>;
@@ -483,7 +498,8 @@ export interface ShellModel {
   phoneStatus: 'idle' | 'loading' | 'ready' | 'error';
   phoneError: string;
   phoneSource: 'native' | 'none' | 'extension' | 'embedded';
-  phoneRoute?: { page: 'messages' | 'editor' | 'stock'; target: string; sequence: number };
+  phoneRoute?: { page: 'messages' | 'editor' | 'stock'; target: string; sequence: number }
+    | { page: 'forum'; target: string; sequence: number; photo: import('../runtime/dining').DishPhoto; binding: string };
   phoneLinkStatus: 'idle' | 'loading' | 'ready' | 'error';
   phoneLinkError: string;
   phoneUnread: number;
@@ -512,11 +528,11 @@ export interface ShellActions {
   commitParcelOpening?(action: import('../runtime/parcel-opening').EnrollmentAction): void;
   beginProtagonistSwitch?(target: import('../runtime/dual-protagonists').ProtagonistId): import('./protagonist-switch').ProtagonistSwitchLease | null;
   dispatch(action: WorldAction): void;
-  interact?(action: WorldAction): Promise<boolean>;
+  interact?(action: WorldAction, options?: InteractionOptions): Promise<boolean>;
   resolveInteraction?(accept: boolean): Promise<void>;
   setTravelSpeed?(speed: import('./travel-art/shots').TravelSpeed): void;
   skipTravel?(): void;
-  inspectTraveler?(id: string): void;
+  inspectTraveler?(id: string, slot?: import('./travel-art/residents').Slot): void;
   answerTraveler?(accept: boolean): boolean;
   cancelInteraction?(): void;
   /** Narrative-only recaps may not submit additional world effects. */
@@ -552,6 +568,7 @@ export interface ShellActions {
   closePhone(): void;
   openPhoneContact(npcId: string): Promise<void>;
   openPhoneStock?(code: string): void;
+  openDiningPost?(text: string, photo: import('../runtime/dining').DishPhoto): void;
   openPhoneContactEditor?(sourcePersonId?: string): Promise<void>;
   performPhoneCommand?(
     owner: import('../runtime/dual-protagonists').ProtagonistId,

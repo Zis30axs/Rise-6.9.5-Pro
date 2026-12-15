@@ -7,6 +7,7 @@ import { marketStreetPin } from './market-street';
 import { highland, highlandStop } from './highland';
 import { asukayamaPark } from './asukayama';
 import type { InteriorPresence, ScenePresence, TransitState } from '../frontend/types';
+import { hereResidentialDoor } from './residential-doors';
 
 export type TransitVehicleId = 'btr82a' | 'zbd04a';
 
@@ -62,9 +63,11 @@ export function getNearbyTransitStop(scene: ScenePresence | null, interior: Inte
   return transitStops.find(stop => Math.hypot(scene.x - stop.x, scene.z - stop.z) <= TRANSIT_STOP_RANGE) ?? null;
 }
 
-/** Boarding starts at the stop of the player's own district; stepping up to its sign is free. */
-export function getBoardingStop(state: { locationId: string; scene: ScenePresence | null; interior?: InteriorPresence | null }): TransitStop | null {
-  if (state.interior) return null;
+type TransitPosition = { locationId: string; scene: ScenePresence | null; interior?: InteriorPresence | null };
+
+/** Keep the district fallback for legacy street saves, but never board at a home threshold. */
+export function getBoardingStop(state: TransitPosition): TransitStop | null {
+  if (state.interior || hereResidentialDoor({ ...state, interior: state.interior ?? null })) return null;
   return getNearbyTransitStop(state.scene) ?? transitStops.find(stop => stop.locationId === state.locationId) ?? null;
 }
 
@@ -109,6 +112,12 @@ export function nearbyTokyoBusStop(locationId: string): TransitStop | undefined 
   if (tokyoBusPins.get(universityStreetId(locationId))?.group === '校园与南门') return transitStops[0];
   return transitStops.filter(stop => stop.id !== 'takao-mountain' && !highSchoolStops.some(s=>s.id===stop.id) && busMapDistance(locationId, stop.locationId) <= 90)
     .sort((a,b) => busMapDistance(locationId,a.locationId) - busMapDistance(locationId,b.locationId))[0];
+}
+
+/** Use the same catchment as map trips, including the district fallback. */
+export function residentialTransitStop(state: TransitPosition): TransitStop | null {
+  const door = hereResidentialDoor({ ...state, interior: state.interior ?? null });
+  return door ? nearbyTokyoBusStop(door.id) ?? nearbyTokyoBusStop(state.locationId) ?? null : null;
 }
 
 /** Pick a direct line first, otherwise one hub transfer. */

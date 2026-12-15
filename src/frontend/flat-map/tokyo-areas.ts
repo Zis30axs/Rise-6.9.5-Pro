@@ -28,18 +28,29 @@ type Label = {
   minScale?: number;
 };
 
+export const universityMapRoofs = universityBuildings.map(building => {
+  const { x, y, id } = building;
+  const gym = id === 'uni-gym';
+  const notched = ['uni-library', 'faculty-law', 'uni-admin'].includes(id);
+  const angled = ['faculty-music', 'uni-clubs', 'faculty-design'].includes(id);
+  const footprint = gym ? 'm-9,-2v-9h18v9Z'
+    : notched ? 'm-8,-2v-8h16v8h-4v-4h-8v4Z'
+    : angled ? 'm-7,-2v-6l5,-3h8l2,5v4Z'
+    : building.major ? 'm-7,-2v-7h10v2h4v5Z' : 'm-7,-2v-7h14v7Z';
+  const left = gym ? 9 : notched ? 8 : 7;
+  const height = gym || angled ? 9 : notched ? 8 : 7;
+  return {
+    id: building.address, name: building.name, d: `M${x},${y}${footprint}`,
+    hit: { x: x - left, y: y - 2 - height, width: angled ? 15 : 2 * left, height },
+  };
+});
+
 export const tokyoAreas: readonly Area[] = [
   {
     id: 'hoshimigaoka', kind: 'school',
     boundary: 'M-95,-91 -62,-93 20,-94 64,-90 66,-67 65,-19 52,2 41,17 18,22 10,36 -30,36 -33,12 -55,7 -94,10Z',
     walk: universityWalkDrawing,
-    buildings: universityBuildings.map(b => {
-      const footprint = b.id === 'uni-gym' ? 'm-9,-2v-9h18v9Z'
-        : ['uni-library','faculty-law','uni-admin'].includes(b.id) ? 'm-8,-2v-8h16v8h-4v-4h-8v4Z'
-        : ['faculty-music','uni-clubs','faculty-design'].includes(b.id) ? 'm-7,-2v-6l5,-3h8l2,5v4Z'
-        : b.major ? 'm-7,-2v-7h10v2h4v5Z' : 'm-7,-2v-7h14v7Z';
-      return 'M'+b.x+','+b.y+footprint;
-    }).join(' '),
+    buildings: universityMapRoofs.map(roof => roof.d).join(' '),
     surface: 'M-26,-41h22v13h-22Z',
     garden: 'M-63,-40h13v12h-13Z M9,-68h12v10H9Z M-88,-14h13v5h-13Z',
     sport: 'M28,-11h16v9H28Z',

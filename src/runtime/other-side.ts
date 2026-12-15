@@ -5,13 +5,14 @@ import type { WorldState, OtherSideEvent } from '../frontend/types';
 import { PROTAGONISTS, PROTAGONIST_PERSON_ID_LIST, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, gameMinute, personState, protagonistNames } from './protagonist-world';
 import { getCampusInterior } from './campus-interiors';
+import { SOYO_FOYER, SOYO_HOME, homeRooms, isHiddenHomeRoom } from './home-floor-plan';
+import { isAtResidentialDoor, streetOrigin } from './residential-doors';
 import { allResidentCast, residentPresence } from './npc-cast';
 import { agendaTargetProtagonist, residentSocialAgendaPresence } from './social-agenda';
 import { gameCalendarOccasions } from './japan-calendar-events';
 import { scenePersonAnchors, getSceneArea, sceneLocationId } from './scene-context';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { retainStoryHistory } from './story-history';
-import { FOCUS_CATALOG } from './strategy';
 import relationLore from '../worldbook/story-arcs-relationships.json' with { type: 'json' };
 import watanareLore from '../worldbook/watanare-story-arcs.json' with { type: 'json' };
 
@@ -56,13 +57,14 @@ const point = (state: WorldState, owner: ProtagonistId) => {
 export function sameOtherSidePlace(state: WorldState, a: ProtagonistId, b: ProtagonistId): boolean {
   const x = point(state, a), y = point(state, b);
   return x.kind !== 'unknown' && x.kind === y.kind && x.locationId === y.locationId
+    && (x.kind !== 'outdoor' || streetOrigin(personState(state, a)) === streetOrigin(personState(state, b)))
     && (a === b || !isPrivateHotelRoom(x.locationId));
 }
 
 const categoryForNpc = (id: string): string =>
   id.startsWith('majo-') ? 'majo' : id.startsWith('watanare-') ? 'watanare' : 'bang-dream';
 
-function npcAt(state: WorldState, id: string): { locationId: string; kind: string; x: number; z: number } | null {
+export function npcAt(state: WorldState, id: string): { locationId: string; kind: string; x: number; z: number } | null {
   const agenda = residentSocialAgendaPresence(state, id);
   if (agenda) {
     if (agenda.phase !== 'present') return null;
@@ -127,8 +129,6 @@ export interface OtherSideOpportunity {
   groups: ProtagonistId[][];
   npcGroups: { protagonists: ProtagonistId[]; locationId: string; npcs: ReturnType<typeof groupNpcs> }[];
   eventHints: { calendar: string[]; relationships: string[]; interactionRecentlyOffered: boolean };
-  /** A completed important focus can offer one dedicated offscreen scene without a random roll. */
-  strategyMajor?: { id: string; owner: ProtagonistId; focusId: string; title: string; description?: string };
 }
 
 const nothing = (probability: number = OTHER_SIDE_RULES.chance): OtherSideOpportunity => ({
@@ -139,24 +139,6 @@ const nothing = (probability: number = OTHER_SIDE_RULES.chance): OtherSideOpport
 export function otherSideOpportunity(state: WorldState): OtherSideOpportunity {
   const p = state.protagonists;
   if (!p) return nothing();
-  // Important focus milestones get a real opportunity, not a forced event or extra LLM call.
-  // Keep location/agenda restrictions; if the owner is controlled, co-located or busy,
-  // the milestone remains pending until a legal off-screen narrative can occur.
-  const pending = p.strategy?.majorQueue?.find(item =>
-    PROTAGONISTS.some(id => id === item.owner) && item.owner !== activeProtagonist(state)
-    && p.strategy?.people[item.owner]?.includeInPrompt
-    && !p.backgroundLife?.people[item.owner as ProtagonistId]?.pending
-    && !sameOtherSidePlace(state, item.owner as ProtagonistId, activeProtagonist(state)));
-  const focus = pending && FOCUS_CATALOG.find(row => row.id === pending.focusId);
-  if (pending && focus) {
-    const owner = pending.owner as ProtagonistId, group = [owner];
-    const locationId = point(state, owner).locationId;
-    return { allowed:true, probability:1, sampledCount:1, groups:[group],
-      npcGroups:[{protagonists:group,locationId,npcs:groupNpcs(state,group)}],
-      eventHints:{calendar:[],relationships:[],interactionRecentlyOffered:false},
-      strategyMajor: { id: pending.id, owner, focusId: pending.focusId, title: focus.title,
-        ...(focus.description ? { description: focus.description } : {}) } };
-  }
   const now = gameMinute(state), turn = p.narrativeTurn ?? 0;
   const history = p.otherSideHistory ?? [], last = history.at(-1);
   if (history.filter(row => Math.floor(row.at / 1440) === Math.floor(now / 1440)).length >= OTHER_SIDE_RULES.maxPerDay) return nothing();
@@ -259,12 +241,17 @@ function moveLocally(state: WorldState, owner: ProtagonistId, locationId: string
   }
   if (toRoom && !fromRoom && person.locationId === toRoom.parentLocationId && person.scene
     && Math.hypot(person.scene.x - toRoom.entrance.x, person.scene.z - toRoom.entrance.z) <= 80) {
+    // The general nearby-building radius is not permission to enter a residence or an upstairs room.
+    if ((toRoom.privateHome && !isAtResidentialDoor(person, toRoom)) ||
+        (homeRooms.has(toRoom.id) && isHiddenHomeRoom(toRoom.id)))
+      throw new Error('旁线人物请先到这处住宅的门口，再从正门进入。');
     const area = getSceneArea(toRoom.entrance.x, toRoom.entrance.z);
     if (!area || sceneLocationId(area.id) !== toRoom.parentLocationId) throw new Error('旁线室内入口未连接到权威地图');
     person.scene = { x: toRoom.entrance.x, z: toRoom.entrance.z, yaw: toRoom.entrance.yaw,
       areaId: area.id, seed: person.scene.seed, encounterId: null };
-    person.interior = { roomId: toRoom.id, ...toRoom.spawn, activityId: null, lastRest: null, lastStudy: null };
-    person.locationId = toRoom.id;
+    const arrival = toRoom.id === SOYO_HOME ? getCampusInterior(SOYO_FOYER)! : toRoom;
+    person.interior = { roomId: arrival.id, ...arrival.spawn, activityId: null, lastRest: null, lastStudy: null };
+    person.locationId = arrival.id;
     return;
   }
   const arrival = sceneLandmarks.find(landmark => sceneLocationId(landmark.id) === locationId);

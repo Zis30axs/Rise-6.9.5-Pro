@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commitStoryTurn, createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists, gameMinute } from '../src/runtime/protagonist-world';
-import { applyBandReply, bandReplyContext, livehousePhoneView, performanceMemberIds, syncPerformanceCalendars, validateLivehouseLinks } from '../src/runtime/livehouse';
+import { applyBandReply, livehousePhoneView, performanceMemberIds, validateLivehouseLinks } from '../src/runtime/livehouse';
 import { identityStrategyDossier } from '../src/frontend/identity-strategy';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
 import { parseGeneratedStory } from '../src/runtime/story-protocol';
@@ -25,15 +25,7 @@ function legacyMygo() {
   return state;
 }
 
-function readyToFinish(focusId = 'soyo_rebuild_crychic') {
-  const state = enableProtagonists(createInitialState());
-  const strategy = state.protagonists!.strategy!;
-  strategy.people.soyo.completed.push('soyo_face_past');
-  strategy.people.soyo.active = { id: focusId, startedAt: strategy.cursor, progress: 4319 };
-  return parseState(state);
-}
-
-describe('established bands and Soyo\'s route', () => {
+describe('established bands and roster authority', () => {
   it('starts Soyo and Sakiko in their existing bands with the correct leaders and full rosters', () => {
     const state = createInitialState();
     const soyo = livehousePhoneView(state, 'soyo');
@@ -60,9 +52,14 @@ describe('established bands and Soyo\'s route', () => {
     expect(parseState(JSON.parse(JSON.stringify(migrated))).livehouse).toEqual(migrated.livehouse);
   });
 
-  it('leaves MyGO on completing the CRYCHIC route and stays out after reload and viewpoint switches', () => {
-    const before = readyToFinish();
-    const next = reduceState(before, { type: 'wait', minutes: 1 });
+  it('respects a recorded departure on reload and viewpoint switches', () => {
+    const before = enableProtagonists(createInitialState());
+    const saved = structuredClone(before);
+    const band = saved.livehouse!.bands.find(b => b.established === 'mygo')!;
+    const member = band.members.find(m => m.personId === 'protagonist-soyo')!;
+    band.members = band.members.filter(m => m !== member);
+    band.formerMembers = [{ ...member, leftAt: gameMinute(saved) }];
+    const next = parseState(saved);
     expect(livehousePhoneView(next, 'soyo').bands).toEqual([]);
     const mygo = next.livehouse!.bands.find(b => b.name === 'MyGO!!!!!')!;
     expect(mygo.members.map(m => m.personId)).not.toContain('protagonist-soyo');
@@ -75,11 +72,12 @@ describe('established bands and Soyo\'s route', () => {
     expect(livehousePhoneView(before, 'soyo').bands).toHaveLength(1);
   });
 
-  it('keeps MyGO membership when cancelling the unfinished route or completing the MyGO route', () => {
-    const cancelled = reduceState(readyToFinish(), { type: 'strategy', requestId: 'cancel-route', command: { type: 'cancel_focus', owner: 'soyo' } });
-    expect(livehousePhoneView(cancelled, 'soyo').bands[0].name).toBe('MyGO!!!!!');
-    const kept = reduceState(readyToFinish('soyo_mygo_future'), { type: 'wait', minutes: 1 });
-    expect(livehousePhoneView(kept, 'soyo').bands[0].name).toBe('MyGO!!!!!');
+  it('keeps the roster intact while learning and refunding talents', () => {
+    const state = enableProtagonists(createInitialState());
+    const learned = reduceState(state, { type:'talent_edit', owner:'soyo', command:{operation:'learn',key:'listen'} });
+    const refunded = reduceState(learned, { type:'talent_edit', owner:'soyo', command:{operation:'reset'} });
+    expect(livehousePhoneView(refunded, 'soyo').bands[0].name).toBe('MyGO!!!!!');
+    expect(refunded.livehouse).toEqual(state.livehouse);
   });
 
   it('adopts an existing registration without changing its ID, costs, founder evidence or saved skills', () => {
@@ -98,21 +96,7 @@ describe('established bands and Soyo\'s route', () => {
     expect(parseState(migrated).livehouse).toEqual(migrated.livehouse);
   });
 
-  it('repairs an older already-completed route and does not mistake a bypass for completion', () => {
-    const completed = reduceState(readyToFinish(), { type: 'wait', minutes: 1 });
-    const leftAt = completed.livehouse!.bands.find(b => b.established === 'mygo')!.formerMembers![0].leftAt;
-    delete completed.livehouse;
-    const migrated = parseState(completed);
-    expect(livehousePhoneView(migrated, 'soyo').bands).toEqual([]);
-    expect(livehousePhoneView(migrated, 'soyo').formerBands[0].leftAt).toBe(leftAt);
-    const bypass = readyToFinish();
-    bypass.protagonists!.strategy!.flags.crychic_reunited = true;
-    const next = reduceState(bypass, { type: 'wait', minutes: 1 });
-    expect(next.protagonists!.strategy!.people.soyo.completed).toContain('soyo_rebuild_crychic');
-    expect(livehousePhoneView(next, 'soyo').bands[0].name).toBe('MyGO!!!!!');
-  });
-
-  it('keeps real past records and withdraws future commitments and pending invitations when Soyo leaves', () => {
+  it('keeps real past records, future commitments and pending invitations when time advances', () => {
     let state = parseState(legacyMygo());
     for (const id of ['guest-accepted', 'guest-pending']) state.contacts.push({ id, name: id, tag: '朋友', summary: '已经相识', affinity: 20, status: '手机联系', sourcePersonId: null, portraitId: 'deepseek', isMain: true });
     const invite = (id: string) => ({ type: 'phone_app' as const, requestId: id, owner: 'soyo' as const,
@@ -126,28 +110,16 @@ describe('established bands and Soyo\'s route', () => {
     state = reduceState(desk(state, true), book('past-show', pastStart));
     state = reduceState(state, book('future-show', futureStart));
     state = reduceState(state, { type: 'wait', minutes: 120 });
-    const strategy = state.protagonists!.strategy!;
-    strategy.people.soyo.completed.push('soyo_face_past');
-    strategy.people.soyo.active = { id: 'soyo_rebuild_crychic', startedAt: strategy.cursor, progress: 4319 };
     const originalBookings = structuredClone(state.livehouse!.bookings);
     const messages = structuredClone(state.protagonists!.npcPhone!.messages);
     const next = reduceState(parseState(state), { type: 'wait', minutes: 1 });
     expect(next.livehouse!.bookings).toEqual(originalBookings);
     expect(performanceMemberIds(next.livehouse, originalBookings[0])).toContain('protagonist-soyo');
-    expect(performanceMemberIds(next.livehouse, originalBookings[1])).not.toContain('protagonist-soyo');
+    expect(performanceMemberIds(next.livehouse, originalBookings[1])).toContain('protagonist-soyo');
     expect(next.protagonists!.devices.soyo.calendar.map(e => e.id)).toContain('live:past-show');
-    expect(next.protagonists!.devices.soyo.calendar.map(e => e.id)).not.toContain('live:future-show');
+    expect(next.protagonists!.devices.soyo.calendar.map(e => e.id)).toContain('live:future-show');
     expect(next.protagonists!.npcPhone!.messages).toEqual(messages);
-    expect(next.livehouse!.invitations.map(i => i.status)).toEqual(['accepted', 'cancelled']);
-    expect(() => bandReplyContext(next, 'npc:guest-pending')).toThrow();
-    expect(() => applyBandReply(next, 'npc:guest-pending', '好。', 'accept')).toThrow();
-    expect(() => reduceState(desk(next, true), book('future-show', futureStart))).toThrow(/退出/);
-    syncPerformanceCalendars(next, 'future-show');
-    expect(next.protagonists!.devices.soyo.calendar.map(e => e.id)).not.toContain('live:future-show');
-    const free = reduceState(next, { type: 'phone_app', requestId: 'free-evening', owner: 'soyo', command: {
-      type: 'calendar_save', id: 'personal-evening', title: '自己的安排', locationId: 'home', start: futureStart, duration: 30,
-    } });
-    expect(free.protagonists!.devices.soyo.calendar.some(e => e.id === 'personal-evening')).toBe(true);
+    expect(next.livehouse!.invitations.map(i => i.status)).toEqual(['accepted', 'pending']);
     expect(parseState(JSON.parse(JSON.stringify(next))).livehouse).toEqual(next.livehouse);
   });
 
@@ -188,16 +160,15 @@ describe('established bands and Soyo\'s route', () => {
     expect(parseState(migrated).livehouse).toEqual(migrated.livehouse);
   });
 
-  it('applies the same departure when authorized narrative progress completes the route', () => {
-    const before = readyToFinish();
-    before.protagonists!.strategy!.people.soyo.includeInPrompt = true;
+  it('does not authorize an involuntary departure through obsolete story tags', () => {
+    const before = enableProtagonists(createInitialState());
     const raw = '<story>素世作出了自己的决定。</story><phone_messages>[]</phone_messages>'
       + '<strategy_updates>[{"owner":"soyo","focusId":"soyo_rebuild_crychic","note":"素世决定离开 MyGO，尝试延续 CRYCHIC","progressDelta":1}]</strategy_updates>';
     const response = parseGeneratedStory(raw, before);
     const ids = { userId: 'route-completion-u', assistantId: 'route-completion-a' };
     const after = commitStoryTurn(before, '决定延续 CRYCHIC', response, ids);
-    expect(livehousePhoneView(after, 'soyo').bands).toEqual([]);
-    expect(livehousePhoneView(after, 'soyo').formerBands).toHaveLength(1);
+    expect(livehousePhoneView(after, 'soyo').bands[0].name).toEqual('MyGO!!!!!');
+    expect(after.livehouse).toEqual(before.livehouse);
     expect(commitStoryTurn(after, '决定延续 CRYCHIC', response, ids).livehouse).toEqual(after.livehouse);
   });
 });

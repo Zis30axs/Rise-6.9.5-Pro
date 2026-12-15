@@ -6,6 +6,7 @@ import { RING_DESK_ID, RING_ENTRANCE_ID } from '../../runtime/ring-venue';
 import { residentSocialAgendaPresence } from '../../runtime/social-agenda';
 import type { WorldState } from '../types';
 import type { TravelScene } from './route';
+import { campusPlace } from './campus';
 import { isStreetTrip } from './shots';
 
 export const residents = [...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, TAE] as const;
@@ -34,7 +35,7 @@ function matches(place: TravelScene['to'], location?: string) {
 // Draw once per leg, without consuming gameplay randomness or changing a
 // resident's location. Repainting and reduced motion use the very same IDs.
 export function travelResidents(
-  before: WorldState, after: WorldState, { from, to, mode }: TravelScene,
+  before: WorldState, after: WorldState, { from, to, mode, campus }: TravelScene,
 ): TravelResidents {
   if (from.region !== 'tokyo' || to.region !== 'tokyo' || mode === 'plane' || mode === 'boat') return {};
   const { day, hour, minute } = before.clock;
@@ -48,7 +49,8 @@ export function travelResidents(
     // Favor the arrival shot if a resident could appear at both ends.
     if (matches(to, end?.place)) ends.push(id);
     else if (matches(from, begin?.place)) starts.push(id);
-    else if (begin?.outdoors && end?.outdoors) passing.push(id);
+    else if (begin?.outdoors && end?.outdoors && (!campus ||
+      (campusPlace(begin.place)?.school === campus.from.school && campusPlace(end.place)?.school === campus.to.school))) passing.push(id);
   }
   const result: TravelResidents = {};
   const pick = (pool: Resident[]) => pool[Math.floor(draw() * pool.length)];

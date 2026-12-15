@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import type { HomeRoom } from '../runtime/home-floor-plan';
 
 const props = defineProps<{ plan: HomeRoom['plan']; floor: HomeRoom['floor'] }>();
+const prefix = useId();
 const mirrored = computed(() => props.floor.rooms.find(room => room.key === 'entry')!.rect[0] > 0);
 function placement([x, y, w]: number[]) {
   return mirrored.value ? `translate(${x + w},${y}) scale(-1,1)` : `translate(${x},${y})`;
@@ -13,10 +14,10 @@ function placement([x, y, w]: number[]) {
   <svg class="floor-art hotel-floor-art" aria-hidden="true"
     :viewBox="[-15, -14, plan.extent[0] + 30, plan.extent[1] + 48].join(' ')">
     <defs>
-      <pattern id="hotel-planks" width="54" height="16" patternUnits="userSpaceOnUse">
+      <pattern :id="prefix+'-hotel-planks'" width="54" height="16" patternUnits="userSpaceOnUse">
         <path d="M0 0h54M0 8h54M13 0v8m26 0v8" fill="none" stroke="#bdac8f" stroke-width=".45"/>
       </pattern>
-      <pattern id="hotel-tile" width="11" height="11" patternUnits="userSpaceOnUse">
+      <pattern :id="prefix+'-hotel-tile'" width="11" height="11" patternUnits="userSpaceOnUse">
         <path d="M0 11V0h11" fill="none" stroke="#7a988d" stroke-width=".55"/>
       </pattern>
     </defs>
@@ -25,7 +26,7 @@ function placement([x, y, w]: number[]) {
       <rect :width="space.rect[2]" :height="space.rect[3]" stroke="#51584e" stroke-width="4"
         :fill="space.key === 'bath' ? '#dce6e2' : space.key === 'entry' ? '#dedbcf' : '#ece1cf'"/>
       <rect x="2" y="2" :width="space.rect[2]-4" :height="space.rect[3]-4" opacity=".7" stroke="none"
-        :fill="space.key === 'guest' ? 'url(#hotel-planks)' : 'url(#hotel-tile)'"/>
+        :fill="space.key === 'guest' ? 'url(#'+prefix+'-hotel-planks)' : 'url(#'+prefix+'-hotel-tile)'"/>
       <g v-if="space.key === 'entry'">
         <!-- Reception desk, clerk's chair and seats facing the entrance. -->
         <rect x="43" y="9" width="21" height="17" rx="4" fill="#9caba1"/>

@@ -61,22 +61,30 @@
 [data-travel] .travel-controls [data-interaction-cancel] { font: 25px/1 sans-serif; padding: 0; }
 [data-travel] .travel-controls button:hover { background: #19172880; }
 
-/* The bubble and the tap target share the exact centre of the on-screen sprite. */
+/* Native buttons follow the visible part of each named sprite, without a permanent label. */
 .travel-target {
-  position: absolute; z-index: 1; transform: translateX(-50%); left: var(--actor-x); top: var(--actor-y);
-  width: calc(var(--actor-size) * .75); height: var(--actor-size);
-  min-width: 44px; min-height: 44px; border-radius: 40%; touch-action: manipulation;
+  position: absolute; z-index: 1; left: var(--hit-x); top: var(--hit-y);
+  width: var(--hit-w); height: var(--hit-h); padding: 0;
+  border: 0; border-radius: 28px; background: none; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
+.travel-target:focus-visible { outline: 2px solid var(--star); outline-offset: -2px; }
+.travel-target[data-prompt], .travel-target:focus-visible { z-index: 2; }
 .travel-target span, .travel-call {
   position: absolute; z-index: 1; width: max-content; border-radius: 23px; padding: .64em 1.1em;
   line-height: 1.45; font-weight: 650; background: var(--light); color: #392d35;
   font-size: clamp(16px,1.6vw,25px); box-shadow: 0 3px 0 #efd6b8, 0 5px 22px #26123733;
 }
 .travel-target span {
-  bottom: calc(100% + 13px); left: 50%; transform: translateX(-50%); font-size: clamp(14px,1.25vw,19px);
+  bottom: calc(100% + 13px); left: var(--badge-x); transform: translateX(-50%); font-size: clamp(14px,1.25vw,19px);
+  visibility: hidden; pointer-events: none;
 }
 .travel-target span b { margin-left: 4px; font-size: .82em; color: #aa6438; letter-spacing: .12em; }
-.travel-target:hover span, .travel-target:focus-visible span { background: var(--star); }
+.travel-target[data-prompt] span { visibility: visible; pointer-events: auto; }
+.travel-target:focus-visible span { visibility: visible; background: var(--star); }
+@media (hover: hover) {
+  .travel-target:hover span { visibility: visible; background: var(--star); }
+}
 .travel-call {
   --half: min(42vw, 10em);
   bottom: calc(100% - var(--actor-y) + 19px); max-width: calc(var(--half) * 2);
@@ -165,7 +173,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .travel-caption { animation: uc-thought .25s ease-out both; }
   .travel-target span b { animation: uc-hello-dots .98s ease-in-out infinite alternate; }
-  .travel-target span, .travel-call { animation: uc-travel-hello .24s ease-out both; }
+  .travel-target[data-prompt] span, .travel-call { animation: uc-travel-hello .24s ease-out both; }
 }
 @keyframes uc-hello-dots { from { opacity: .4; } to { opacity: 1; } }
 @keyframes uc-travel-hello { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }

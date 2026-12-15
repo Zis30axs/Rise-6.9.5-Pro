@@ -3,6 +3,11 @@
 .phone-slot[data-uc-spatial-phone][data-phone-flat=true] {transform-style:flat!important}
 .phone-slot[data-phone-flat=true] [data-handset-screen] {z-index:2!important}
 .phone-slot[data-phone-flat=true] .uc-phone-solid {z-index:1}
+.phone-slot[data-phone-readable=true] .uc-phone-solid {visibility:hidden}
+.phone-slot[data-uc-spatial-phone][data-phone-readable=true] [data-handset-screen] {
+  border-radius:var(--handset-corner, 32px)!important;
+  box-shadow:0 0 0 2px var(--handset-metal),0 0 0 4px var(--handset-case),0 12px 36px #0007;
+}
 .phone-slot .uc-phone-solid {position:absolute;transform-style:preserve-3d;pointer-events:none;user-select:none;-webkit-user-select:none}
 .uc-phone-solid > div {position:absolute;box-sizing:border-box;transform-style:preserve-3d}
 .uc-phone-front,.uc-phone-back {inset:0;border-radius:var(--radius);backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;touch-action:auto;cursor:grab}

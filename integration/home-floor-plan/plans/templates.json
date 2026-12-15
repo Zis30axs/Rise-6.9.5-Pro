@@ -3004,6 +3004,7 @@
           },
           {
             "id": "mutsumi",
+            "ownerPersonId": "bang-mutsumi",
             "name": "睦的卧室",
             "rect": [
               7,
@@ -3636,6 +3637,7 @@
             ],
             "finish": "wood",
             "private": true,
+            "ownerPersonId": "bang-anon",
             "actions": [
               "练吉他",
               "整理演出服"
@@ -4326,6 +4328,7 @@
         "rooms": [
           {
             "id": "soyo",
+            "ownerPersonId": "protagonist-soyo",
             "name": "素世的卧室",
             "rect": [
               0,

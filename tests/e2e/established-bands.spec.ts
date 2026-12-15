@@ -35,21 +35,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
       const output = `outputs/established-bands-qa/${scenario}-${viewport.width}x${viewport.height}`;
       mkdirSync('outputs/established-bands-qa', { recursive: true });
       await page.screenshot({ path: `${output}.png`, fullPage: true });
-      const focus = page.getByTestId('focus-tree-panel');
-      const title = scenario === 'sakiko' ? '引领 Ave Mujica' : '延续 CRYCHIC';
-      // Both the original and the integrated tree expose the same route description.
-      const node = focus.locator('.tno-focus-node').filter({ hasText: title });
-      if (await node.count()) {
-        await node.click();
-        const dialog = focus.getByRole('dialog');
-        await expect(dialog).toBeVisible();
-        await expect(dialog).toContainText(scenario === 'sakiko' ? '现有成员' : '完成后退出 MyGO!!!!!');
-        expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        await dialog.getByText(scenario === 'sakiko' ? /现有成员/ : /完成后退出 MyGO!!!!!/).scrollIntoViewIfNeeded();
-      } else {
-        await expect(focus).toContainText(scenario === 'sakiko' ? '现有成员' : '完成后退出 MyGO!!!!!');
-      }
-      await page.screenshot({ path: `${output}-focus.png` });
+      await expect(society).not.toContainText('国策');
       expect(errors).toEqual([]);
     });
   }

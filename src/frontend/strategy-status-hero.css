@@ -191,109 +191,6 @@
   box-shadow: 0 0 8px #f0b342;
 }
 
-.uc-status-hero .uc-hero-focus {
-  border: 1px solid rgba(56, 214, 232, 0.28);
-  border-radius: 9px;
-  padding: 11px 12px;
-  background: linear-gradient(135deg, rgba(10, 29, 44, 0.88), rgba(7, 19, 31, 0.92));
-}
-
-.uc-status-hero .uc-hero-focus.active {
-  border-color: rgba(56, 214, 232, 0.68);
-  box-shadow: inset 0 0 16px rgba(56, 214, 232, 0.1);
-}
-
-.uc-status-hero .tno-focus-slot {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
-
-.uc-status-hero .tno-focus-emblem {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 1px solid rgba(240, 179, 66, 0.58);
-  background: radial-gradient(circle at 50% 50%, rgba(28, 56, 78, 0.95), rgba(8, 16, 26, 0.98));
-  box-shadow: 0 0 12px rgba(240, 179, 66, 0.2);
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.uc-status-hero .tno-focus-emblem img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.uc-status-hero .tno-focus-glyph {
-  font-size: 1.3rem;
-  color: #f0b342;
-  text-shadow: 0 0 8px rgba(240, 179, 66, 0.55);
-}
-
-.uc-status-hero .uc-hero-focus-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.78rem;
-}
-
-.uc-status-hero .tno-focus-label {
-  color: #7cd9e6;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-}
-
-.uc-status-hero .uc-hero-focus-line strong {
-  text-align: right;
-  font-size: 0.88rem;
-  color: #f7fdff;
-}
-
-.uc-status-hero .uc-hero-progress {
-  height: 9px;
-  border-radius: 4px;
-  margin-top: 8px;
-  border: 1px solid rgba(56, 214, 232, 0.35);
-  background: rgba(5, 14, 23, 0.9);
-  overflow: hidden;
-}
-
-.uc-status-hero .uc-hero-progress span {
-  display: block;
-  height: 100%;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      #2bc4d8 0px,
-      #2bc4d8 8px,
-      #59e8fa 8px,
-      #59e8fa 11px
-    );
-  box-shadow: 0 0 10px rgba(56, 214, 232, 0.65);
-  transition: width 0.22s ease;
-}
-
-.uc-status-hero .tno-focus-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.uc-status-hero .uc-hero-focus small,
-.uc-status-hero .uc-hero-focus p {
-  display: block;
-  margin: 5px 0 0;
-  color: #9dcad2;
-  font-size: 0.74rem;
-  line-height: 1.45;
-}
-
 .uc-status-hero .uc-hero-traits {
   margin-top: auto;
   border: 1px solid rgba(56, 214, 232, 0.24);
@@ -407,30 +304,20 @@
     min-height: 196px;
     max-height: 270px;
   }
-  /* Keep the portrait beside the name; give the focus and traits the full row. */
+  /* Keep the portrait beside the name; give traits the full row. */
   .uc-status-hero .uc-hero-details {
     display: contents;
   }
   .uc-status-hero .uc-hero-heading,
-  .uc-status-hero .uc-hero-focus,
   .uc-status-hero .uc-hero-traits {
     position: relative;
     z-index: 1;
     min-width: 0;
   }
-  .uc-status-hero .uc-hero-focus,
   .uc-status-hero .uc-hero-traits {
     grid-column: 1 / -1;
   }
   .uc-status-hero .uc-hero-heading h2 {
     font-size: 1.04rem;
-  }
-  .uc-status-hero .tno-focus-slot {
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: 9px;
-  }
-  .uc-status-hero .tno-focus-emblem {
-    width: 42px;
-    height: 42px;
   }
 }

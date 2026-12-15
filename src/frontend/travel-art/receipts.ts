@@ -26,7 +26,7 @@ export function storyWithTravel(
   const actor = activeProtagonist(state);
   const next = commitStoryTurn(state, input, reply, ids, Date.now(), (before, after, action) => {
     const { journey, covered } = movement(before, after, action, actor);
-    if (!journey?.scene) return;
+    if (!journey?.scene && !journey?.indoor) return;
     trips.receipts.push({ id: ids.assistantId + ':trip:' + trips.receipts.length, journey });
     trips.covered.push(...covered);
   });

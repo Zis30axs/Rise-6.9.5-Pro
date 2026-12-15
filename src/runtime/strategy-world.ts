@@ -7,7 +7,7 @@ import { FORTUNE_SIGNS } from './fortune-kiosk-data';
 import { activeFortuneSign } from './fortune-kiosk';
 import { adjustEnergy } from './energy';
 import { emptyLivehouseVisit, INSTRUMENT_SKILL_CAP } from './livehouse-visit';
-import { advisorDecisionAdjustments, strategyExternalModifiersByOwner } from './npc-traits';
+import { advisorDecisionAdjustments } from './npc-traits';
 import { enabledProtagonists, personState } from './protagonist-world';
 import {
   DECISION_CATALOG, applyStrategyCommand, createGameStrategyState, parseStrategyState,
@@ -84,10 +84,10 @@ export function commitStrategyCommand(world: WorldState, requestId: string, comm
 export function settleStrategyWorld(before: WorldState, after: WorldState): void {
   if (!after.protagonists) return;
   const start = gameMinute(before), end = gameMinute(after);
-  if (end < start) throw new Error('国策时钟不能倒退');
+  if (end < start) throw new Error('个人状态时钟不能倒退');
   const saved = after.protagonists.strategy ?? createGameStrategyState(start);
-  if (saved.cursor !== start) throw new Error('国策时钟与权威时间不同步');
-  after.protagonists.strategy = settleStrategyState(saved, end, strategyExternalModifiersByOwner(after));
+  if (saved.cursor !== start) throw new Error('个人状态时钟与权威时间不同步');
+  after.protagonists.strategy = settleStrategyState(saved, end);
   projectTrainingSpirits(after);
   projectHygieneSpirits(after);
   projectFortuneSpirits(after);

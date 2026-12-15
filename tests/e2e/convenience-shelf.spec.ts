@@ -6,7 +6,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
     test.setTimeout(120_000);
     await page.setViewportSize(viewport);
     await page.goto('/tests/e2e/meal-receipts.html?venue=convenience');
+    await page.locator('[data-here-open]').click();
     await page.locator('[data-here-strip] [data-store-entry]').click();
+    await expect(page.locator('[data-here-strip]')).toBeHidden();
     const shop = page.locator('[data-convenience-store]');
     const rice = shop.locator('[data-product-id="meal-basic"]');
     const icon = rice.getByRole('button', { name: '家常饭团详情' });

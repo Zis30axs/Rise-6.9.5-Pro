@@ -247,33 +247,10 @@ export function createInitialLivehouse(): LivehouseState {
   return registry;
 }
 
-/** Runs after the complete save has been assembled, including narrative focus progress. */
+/** The registered roster and explicit departures are authoritative. */
 export function reconcileEstablishedBands(state: WorldState): void {
   const registry = state.livehouse ??= empty();
   seedEstablishedBands(registry);
-  const strategy = state.protagonists?.strategy;
-  if (!strategy?.people.soyo.completed.includes('soyo_rebuild_crychic')) return;
-  const completion = strategy.history.find(h => h.owner === 'soyo' && h.kind === 'complete' && h.subject === 'soyo_rebuild_crychic');
-  const milestone = strategy.majorQueue?.find(h => h.owner === 'soyo' && h.focusId === 'soyo_rebuild_crychic');
-  if (!completion && !milestone && !strategy.flags.soyo_rebuild_plan_ready) return;
-  const band = registry.bands.find(b => b.established === 'mygo')!;
-  // A saved departure is also the receipt: reloads cannot apply it a second time.
-  if (band.formerMembers?.some(m => m.personId === 'protagonist-soyo')) return;
-  const member = band.members.find(m => m.personId === 'protagonist-soyo');
-  if (!member) return;
-  const completedAt = completion?.at ?? milestone?.at ?? strategy.cursor;
-  const leftAt = Math.max(member.joinedAt, completedAt);
-  (band.formerMembers ??= []).push({ ...member, leftAt });
-  band.members = band.members.filter(m => m.personId !== member.personId);
-  for (const invitation of registry.invitations) {
-    if (invitation.bandId === band.id && invitation.from === 'soyo' && invitation.status === 'pending') invitation.status = 'cancelled';
-  }
-  if (state.protagonists) {
-    const withdrawn = new Set(registry.bookings.filter(b => b.bandId === band.id && b.memberIds.includes(member.personId)
-      && !performanceMemberIds(registry, b).includes(member.personId)).map(b => 'live:' + b.id));
-    state.protagonists.devices.soyo.calendar = state.protagonists.devices.soyo.calendar.filter(e => !withdrawn.has(e.id));
-    if (state.protagonists.society) state.protagonists.society.advisors = state.protagonists.society.advisors.filter(a => a.bandId !== band.id || a.personId !== member.personId);
-  }
 }
 
 export function prepareLivehouseInteraction(s: WorldState, action: Extract<WorldAction, {type:'interior_interact'}>, authority: WorldState): boolean {

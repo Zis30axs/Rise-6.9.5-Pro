@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTavernBridge } from '../src/runtime/bridge';
 import { createInitialState, parseState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
-import { FOCUS_CATALOG, createGameStrategyState, parseStrategyState, settleStrategyState } from '../src/runtime/strategy';
+import { createGameStrategyState, settleStrategyState } from '../src/runtime/strategy';
 import { identityStrategyDossier } from '../src/frontend/identity-strategy';
 
 function makeMockBridge() {
@@ -44,16 +44,10 @@ afterEach(() => {
 
 
 describe('retired Mutsumi balance', () => {
-  it('drops the retired state and receipts while retaining ordinary focuses', () => {
+  it('creates no hidden NPC progression on new games or daily settlement', () => {
     const base = createGameStrategyState(0);
-    const old = structuredClone(base);
-    Object.assign(old.people['bang-mutsumi'], { balance: 40 });
-    old.receipts.push({ id: 'bop:test', command: 'bop:old' });
-    old.history.push({ id: 'bop:test', at: 0, owner: 'bang-mutsumi', kind: 'balance', subject: 'mutsumi_balance', note: 'old' } as unknown as typeof old.history[number]);
-    const parsed = parseStrategyState(old, 0);
-    expect(parsed).toEqual(base);
-    expect(FOCUS_CATALOG.filter(f => f.owner === 'bang-mutsumi')).toHaveLength(3);
-    expect(settleStrategyState(parsed, 1440).people['bang-mutsumi']).not.toHaveProperty('balance');
+    expect(base.people).not.toHaveProperty('bang-mutsumi');
+    expect(settleStrategyState(base, 1440).people).not.toHaveProperty('bang-mutsumi');
   });
 
   it('does not inject the retired mechanic even when Mutsumi is mentioned', async () => {
@@ -63,6 +57,8 @@ describe('retired Mutsumi balance', () => {
       await h.bridge.generate('找若叶睦聊聊', state);
       const config = h.generate.mock.calls[0]![0];
       expect(config.user_input).not.toContain('"mutsumiBalance"');
+      expect(config.user_input).not.toMatch(/strategyFocus|factionFocus|strategyMajor/);
+      expect(config.injects[0]!.content).not.toMatch(/国策|strategy_updates|strategy_major/);
       expect(config.injects[0]!.content).not.toContain('心境天平');
       expect(config.injects[0]!.content).not.toContain('mutsumi_balance');
     } finally { h.bridge.dispose(); }

@@ -5,7 +5,8 @@ import ActivityReceiptBody from './ActivityReceiptBody.vue';
 import type { ActivityReceipt } from './activity-receipt';
 import { useReceipt } from './use-receipt';
 import { computed, ref, shallowRef, watch } from 'vue';
-import { getCounterServices, getLocationServiceQuote, getLocationStatus } from '../runtime/location-services';
+import { hasDiningCounter } from './dining-order';
+import { getLocationServiceQuote, getLocationStatus } from '../runtime/location-services';
 import { hotelEntry, quickLocationServices } from './hotel-desk';
 import { hotelCheckoutLabel } from '../runtime/lodging';
 import { hereResidentialDoor, ownsResidentialDoor } from '../runtime/residential-doors';
@@ -37,7 +38,7 @@ const hereHotel = computed(() => hotelEntry(props.model.state));
 const gymProgress = computed(() => room.value?.id === GYM_ID
   ? gymTrainingProgress(props.model.state, activeProtagonist(props.model.state)) : null);
 const margo = computed(() => atMargoCafe(props.model.state));
-const counterAvailable = computed(() => margo.value || getCounterServices(props.model.state).length > 0);
+const counterAvailable = computed(() => hasDiningCounter(props.model.state));
 const store = computed(() => getStoreAvailability(props.model.state));
 const storeAvailable = computed(() => !!store.value.shop);
 const atStationery = computed(() => !props.model.state.interior && props.model.state.locationId === 'bookshop');
@@ -61,6 +62,7 @@ const guidance = computed(() => {
   if (room.value?.id === RING_STUDIO_ID) return '可以按小时租下排练室。花费、时间和乐器熟练度当场结算。';
   if (isRingRoom(room.value?.id)) return '可以买票看排期演出，或按小时租排练室。花费、时间和乐器熟练度当场结算。';
   if (room.value?.id === MARGO_CAFE_ROOM_ID || margo.value) return '可以向在场的店主与来客打招呼，从菜单买一杯带走，或在窗边坐一会儿。';
+  if (room.value?.id === 'takao-teahouse') return '';
   if (room.value?.interactions.length) return '上方可直接选择房间里的学习、整理与休息。';
   if (atBookshop.value) return '可以从书架上选书读一会儿：选本专业学科巩固，也可探索其他专业；选科后查看耗时与学习代价。';
   if (services.value.length || counterAvailable.value || storeAvailable.value) return '';
@@ -108,9 +110,9 @@ watch(() => [props.model.state.locationId, props.model.state.protagonists?.accou
     <div v-if="receiptVisible && receipt" class="location-service-receipt" data-location-service-receipt role="status"><ReceiptClose @dismiss="dismissReceipt" /><ActivityReceiptBody :receipt="receipt" /></div>
     <p v-if="attempted && model.notice" class="location-service-error" data-location-service-error role="alert">{{ model.notice }}<span>本次活动尚未保存，可以重试。</span></p>
     <div v-if="counterAvailable || storeAvailable" class="location-shop-entries">
-      <button v-if="counterAvailable" type="button" class="location-shop-entry" data-location-counter :disabled="model.busy" @click="emit('counter')"><span><strong>看菜单点单</strong><small>{{ margo ? '堂食、打包，或买一杯装进背包' : '坐下享用或打包带走' }}</small></span><span aria-hidden="true">↗</span></button>
-      <button v-if="leisureTitles[model.state.locationId]" type="button" class=+css+ @click="emit('leisure')"><span>{{ leisureTitles[model.state.locationId] }} ↗</span></button>
-        <button v-if="room?.id === 'edogawa-music'" type="button" class="location-shop-entry" @click="emit('instruments')">乐器保养与改装 ↗</button>
+      <button v-if="counterAvailable" type="button" class="location-shop-entry" data-location-counter :disabled="model.busy" @click="emit('counter')"><span><strong>看菜单点单</strong><small>{{ margo ? '堂食、打包，或买一杯装进背包' : '看看今天有什么' }}</small></span><span aria-hidden="true">↗</span></button>
+      <button v-if="leisureTitles[model.state.locationId]" type="button" class="location-shop-entry" @click="emit('leisure')"><span>{{ leisureTitles[model.state.locationId] }} ↗</span></button>
+      <button v-if="room?.id === 'edogawa-music'" type="button" class="location-shop-entry" @click="emit('instruments')">乐器保养与改装 ↗</button>
       <button v-if="store.shop" type="button" class="location-shop-entry" data-location-store :disabled="model.busy || !store.available" @click="emit('store')"><span><strong>打开{{ store.shop.label }}货架</strong><small>{{ store.blockedReason ?? (store.shop.categories.includes('book') ? '选一本带走' : store.shop.categories.includes('collectible') ? '买入背包，可以留着或送人' : '买入背包，使用时才结算效果') }}</small></span><span aria-hidden="true">↗</span></button>
     </div>
     <div v-if="services.length" class="location-service-list">

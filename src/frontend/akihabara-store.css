@@ -1,0 +1,180 @@
+/* One shop, one display cabinet. All dimensions below are relative to its actual window. */
+.uc-shell .floating-window[data-window="store"]:has(.aki-counter) .window-heading {
+  min-height:48px; padding:3px 10px 3px 16px; color:#fff0db; background:#0a1320; border-color:#344257;
+}
+.uc-shell .floating-window[data-window="store"]:has(.aki-counter) .window-heading > button {
+  width:44px; height:44px; border:0; background:transparent; color:#dbe5ea;
+}
+.aki-counter {
+  --aki-cream:#fff2d8; --aki-mint:#88f8dd; --aki-tint:#acc2ce; --aki-ink:#102134; --aki-tangerine:#ffb360;
+  --aki-mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  height:100%; width:100%; min-height:0; min-width:0; container-type:inline-size; display:flex; flex-direction:column;
+  background:#132135; color:var(--aki-cream); line-height:1.5; font-size:14px; font-variant-numeric:tabular-nums;
+}
+.aki-counter button { touch-action:manipulation; min-width:44px; min-height:44px; }
+.aki-counter button:not(:disabled) { cursor:pointer; }
+.uc-shell .aki-counter button:focus-visible { outline:3px solid #ffdf97; outline-offset:-3px; }
+.aki-counter :is(.aki-top,.aki-sign,.aki-title,.aki-label,.aki-stamp,.aki-controls) {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0;
+}
+.aki-top { flex:none; padding:9px 15px; background:linear-gradient(180deg,#1d3249,#101d2f); box-shadow:inset 0 -1px #50889c; }
+.aki-sign svg { flex:none; width:33px; height:31px; color:var(--aki-tangerine); filter:drop-shadow(0 0 8px #ff9a4945); }
+.aki-sign h2 { font-size:16px; line-height:1.35; font-weight:750; letter-spacing:.05em; }
+.aki-sign small { color:var(--aki-mint); font:11px var(--aki-mono); letter-spacing:.08em; }
+.aki-sign small::before { content:''; display:inline-block; margin:0 6px 1px 0; width:6px; height:6px; background:currentColor; box-shadow:0 0 9px currentColor; }
+.aki-wallet { text-align:right; margin-left:auto; min-width:0; overflow-wrap:anywhere; }
+.aki-wallet small { display:block; color:#b8cad5; font-size:11px; }
+.aki-wallet strong { color:var(--aki-mint); font:700 17px/1.3 var(--aki-mono); }
+.aki-top .aki-bag-toggle {
+  display:flex; flex-direction:column; gap:1px; align-items:center; justify-content:center; border-radius:7px;
+  border:1px solid #445470; background:#24344c; color:#f0e8d7; font-size:11px; line-height:1.25; margin-left:6px;
+}
+.aki-bag-toggle svg { width:21px; height:21px; stroke:currentColor; stroke-width:1.6; fill:none; stroke-linejoin:round; stroke-linecap:round; }
+.aki-bag, .aki-goods {
+  flex:1; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; scrollbar-color:#48657a transparent; scrollbar-width:thin;
+}
+.aki-bag { padding:6px 14px 16px; }
+.aki-bag .inventory-panel { border:0; }
+.aki-bag .inventory-list { grid-template-columns:1fr; }
+.aki-goods { display:flex; flex-direction:column; background:linear-gradient(180deg,#253c55,#091220); }
+.aki-stage {
+  position:relative; flex:none; width:100%; aspect-ratio:480/370; display:block; touch-action:pan-y pinch-zoom;
+  overflow:hidden; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.aki-stage .aki-arcade { width:100%; height:100%; display:block; pointer-events:none; }
+.aki-stage button { position:absolute; padding:0; -webkit-tap-highlight-color:transparent; touch-action:pan-y pinch-zoom; }
+.aki-stage button > svg { pointer-events:none; }
+.aki-stage .aki-cycle {
+  display:grid; place-items:center; top:50%; left:5px; transform:translateY(-50%); border:1px solid #86b1ca78; border-radius:50%;
+  color:#ffebbc; background:#061126c9; box-shadow:0 3px 0 #061121a8, inset 0 0 0 3px #183350;
+}
+.aki-stage .aki-cycle.aki-right { left:auto; right:5px; }
+.aki-stage .aki-cycle svg { width:18px; height:18px; }
+.aki-stage .aki-right svg { transform:scaleX(-1); }
+.aki-stage .aki-cycle:active { background:#2c5672; }
+.aki-stage .aki-part { border-radius:16px; }
+.aki-box { left:16%; top:6%; width:68%; height:78%; }
+.aki-dpad { left:17.25%; width:25%; top:34.5%; height:33%; border-radius:50%; }
+.aki-abxy { right:17.25%; width:25%; top:34.5%; height:33%; border-radius:50%; }
+.aki-sample { left:27%; width:60%; top:4%; height:80%; }
+.aki-stage .aki-hint {
+  bottom:0; left:50%; transform:translateX(-50%); display:flex; justify-content:center; align-items:center; gap:6px;
+  font-size:12px; white-space:nowrap; color:#e9fffb; background:linear-gradient(0deg,#0b1928a6,transparent 90%); padding:0 13px;
+  text-shadow:0 1px 3px #041326, 0 0 6px #041326; line-height:1.3; border-radius:16px;
+}
+.aki-hint svg { width:16px; height:16px; color:var(--aki-mint); }
+.aki-rail {
+  flex:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:12px 13px 14px;
+  background:linear-gradient(180deg,#778596 0,#394658 2px,#243246 7px,#111c2a);
+  border-block:1px solid #0d1928; box-shadow:inset 0 -5px 0 #0c1827;
+}
+.aki-rail button {
+  min-width:0; min-height:70px; border:1px solid #536277; border-radius:7px; padding:6px 4px;
+  background:linear-gradient(182deg,#334a62,#253349); display:flex; align-items:center; justify-content:center; gap:4px;
+  font-size:13px; font-weight:650; color:#e9edf1; box-shadow:0 3px 0 #040c19,0 4px 0 #354459,inset 0 1px #73849c;
+}
+.aki-rail button[aria-pressed="true"] {
+  color:#fff7db; border-color:#61e6d0; box-shadow:0 0 14px #44e8c52a,inset 0 2px 5px #001e2a,inset 0 -3px 0 #58dac7;
+  background:linear-gradient(160deg,#153c47,#195659); transform:translateY(2px);
+}
+.aki-rail button:active { transform:translateY(3px); }
+.aki-rail button > svg { width:34%; max-width:46px; min-width:0; flex:none; }
+.aki-rail button > span { line-height:1.35; white-space:nowrap; }
+.aki-rail button small { display:block; font:12px/1.65 var(--aki-mono); color:#c7d8e2; }
+.aki-rail button[aria-pressed=true] small { color:var(--aki-mint); }
+.aki-ticket { flex:auto; display:flex; flex-direction:column; justify-content:center; gap:8px; padding:17px 20px; position:relative; }
+.aki-ticket .aki-label { color:var(--aki-tint); font-size:12px; }
+.aki-ticket .aki-label small { font-size:12px; letter-spacing:.06em; color:var(--aki-mint); }
+.aki-title h3 { font-size:22px; line-height:1.3; letter-spacing:.02em; font-weight:750; color:#fff4df; }
+.aki-title > span { white-space:nowrap; font:700 21px var(--aki-mono); color:var(--aki-tangerine); }
+.aki-title > span small { font:12px system-ui; color:#c3d0de; }
+.aki-ticket p { font-size:14px; color:#e3e7ee; line-height:1.65; }
+.aki-keepsake { font-size:12px; color:var(--aki-tint); }
+.aki-till {
+  flex:none; display:flex; flex-direction:column; padding:14px 15px 17px; gap:10px; background:linear-gradient(180deg,#23374a,#142336); border-top:1px solid #426175;
+}
+.aki-blocked { font-size:13px; color:#ffca96; }
+.aki-stamp {
+  min-height:44px; color:#273348; background:#fff2d4; border-radius:5px; font-size:13px; font-weight:650;
+  padding:0 0 0 12px; border-left:5px solid #70d1ac; animation:aki-print .34s cubic-bezier(.12,.68,.23,1) both;
+}
+.aki-stamp button { font-size:18px; margin-left:auto; }
+.aki-controls .aki-amount { flex:none; display:grid; grid-template-columns:repeat(3,1fr); padding:2px; background:#0b1421; border-radius:7px; box-shadow:0 1px 0 #4e637a; }
+.aki-amount button { color:#c7d4e3; font:700 15px var(--aki-mono); border-radius:5px; }
+.aki-amount button[aria-pressed=true] { background:#426178; box-shadow:inset 0 1px 0 #7793a7; color:#edfffb; }
+.aki-controls .aki-buy {
+  color:#321d12; flex:auto; min-width:0; min-height:48px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:2px 12px; padding:5px 9px; font-size:14px; font-weight:bold; border-radius:8px; background:linear-gradient(#ffd18c,#ffa45d);
+  box-shadow:inset 0 2px 0 #ffecd3,0 4px 0 #ad572e,0 7px 0 #111a2c; line-height:1.25;
+}
+.aki-buy strong { font:700 17px var(--aki-mono); }
+.aki-buy:active:not(:disabled) { transform:translateY(3px); box-shadow:inset 0 1px #ffe8c0,0 1px #ad572e; }
+.aki-arrive { animation:aki-arrive .38s cubic-bezier(.2,.8,.32,1.1) both; transform-origin:240px 280px; }
+.aki-stars { animation:aki-blink 2.1s steps(4,end) infinite alternate; }
+.aki-pack,.aki-manual,.aki-lid,.aki-loose { transition:transform .55s cubic-bezier(.24,.78,.21,1),opacity .12s ease; }
+.aki-lid { transform-origin:left center; transform-box:fill-box; }
+.aki-unboxed .aki-pack { transform:translate(59px,4px) rotate(8deg); transform-origin:224px 159px; }
+.aki-unboxed .aki-lid { transform:skewY(7deg) scaleX(-.1); opacity:0; transition-delay:0s,.24s; }
+.aki-unboxed .aki-manual { transform:translate(-113px,-12px) rotate(-8deg); transition-delay:.17s; transform-origin:88px 110px; }
+.aki-unboxed .aki-loose { transform:translate(13px,-36px) rotate(-9deg); transform-origin:317px 233px; }
+.aki-hop { animation:aki-hop .34s steps(5); }
+.aki-clack { animation:aki-clack .23s ease-out; }
+.aki-rattle { animation:aki-rattle .45s ease-out; }
+.aki-shake { animation:aki-shake .55s ease-out; }
+.aki-crank { animation:aki-crank .55s cubic-bezier(.63,.21,.14,.99) both; }
+.aki-dispense { animation:aki-dispense .64s cubic-bezier(.3,.72,.4,1) both; }
+@keyframes aki-arrive { from { opacity:0; transform:translate(25px,-10px) rotate(3deg); } to { opacity:1; transform:none; } }
+@keyframes aki-blink { from { opacity:.46; } to { opacity:1; } }
+@keyframes aki-hop { 40% { transform:translateY(-19px) rotate(-8deg); } 70% { transform:translateY(-5px); } }
+@keyframes aki-clack { 40% { transform:translateY(4px); filter:brightness(1.28); } }
+@keyframes aki-shake { 30% { transform:translate(-15px,-25px) rotate(-25deg); } 68% { transform:translate(9px,-10px) rotate(27deg); } }
+@keyframes aki-rattle { 25% { transform:translate(-6px,-9px); } 60% { transform:translate(6px,-2px); } }
+@keyframes aki-crank { to { transform:rotate(360deg); } }
+@keyframes aki-dispense {
+  0% { transform:translate(240px,274px) scale(.24); opacity:0; } 18% { transform:translate(240px,280px) scale(.76); opacity:1; }
+  48% { transform:translate(236px,317px); } 67% { transform:translate(222px,297px); }
+  100% { transform:translate(calc(240px + var(--to)),315px) rotate(-110deg); }
+}
+@keyframes aki-print { from { clip-path:inset(0 0 100% 0); } to { clip-path:inset(0); } }
+@container (max-width:390px) {
+  .aki-top { padding:7px 12px; }
+  .aki-sign h2 { font-size:14px; }
+  .aki-sign svg { width:27px; }
+  .aki-wallet strong { font-size:15px; }
+  .aki-ticket { padding:15px; gap:7px; }
+  .aki-title h3 { font-size:19px; }
+  .aki-title > span { font-size:18px; }
+  .aki-rail { padding:9px 9px 12px; }
+  .aki-rail button { font-size:12px; min-height:63px; }
+  .aki-till { padding:12px 11px 15px; }
+  .aki-controls .aki-buy { gap:2px 6px; font-size:13px; padding:4px; }
+  .aki-buy strong { font-size:15px; }
+}
+@container (max-width:348px) {
+  .aki-top { padding:4px 9px; gap:6px; }
+  .aki-wallet strong { font-size:13px; }
+  .aki-sign svg { display:none; }
+  .aki-sign h2 { font-size:13px; }
+  .aki-sign small { font-size:10px; }
+  .aki-title h3 { font-size:17px; }
+  .aki-title > span { font-size:16px; }
+  .aki-rail button { gap:2px; padding:4px 1px; font-size:11px; }
+  .aki-rail button small { font-size:11px; }
+  .aki-ticket { padding:10px 12px; gap:4px; }
+  .aki-ticket p { font-size:13px; }
+  .aki-hint { font-size:11px; }
+  .aki-controls { gap:6px; }
+  .aki-controls .aki-buy { flex-direction:column; font-size:12px; }
+  .aki-stamp { font-size:12px; }
+}
+@media(max-height:660px) {
+  .aki-top { padding-block:4px; }
+  .aki-rail { padding-block:6px 10px; }
+  .aki-rail button { min-height:49px; }
+  .aki-ticket { padding-block:8px; gap:4px; }
+  .aki-till { padding-block:7px 11px; gap:6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .aki-counter *, .aki-counter *::before, .aki-counter *::after { animation:none!important; transition:none!important; }
+  .aki-dispense { transform:translate(calc(240px + var(--to)),315px); }
+}

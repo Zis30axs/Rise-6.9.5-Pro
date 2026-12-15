@@ -1,7 +1,6 @@
 import type { CharacterContact, WorldState } from '../frontend/types';
 import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
 import type { AdvisorSeat } from './society';
-import { factionFocusExternalModifiersByOwner } from './faction-focus';
 import { activeFortuneSign } from './fortune-kiosk';
 import {
   formatStrategyModifier,
@@ -111,7 +110,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '把创可贴、落叶与零散念头压进笔记本里，慢半拍却能把悬而未决的心事写成歌。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.15 },
         { target: 'decision_stress_relief', operation: 'add', amount: 1 },
       ],
       'music',
@@ -143,7 +141,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '对宣传照、团服剪影与出场顺序格外上心，总能提前把杂务料理妥当。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.12 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -176,7 +173,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚑',
       'strategy',
       '从排练室预订到便利店补货都能按表卡死，替乐队扛住不少琐碎消耗。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.18 }],
+      [],
       'operations',
     ),
     trait(
@@ -198,7 +195,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '不照谱背规矩，却能一弦定音把整场排练从僵局里拽活。',
       [
         { target: 'practice_skill_rate', operation: 'add', amount: 0.25 },
-        { target: 'focus_progress_rate', operation: 'add', amount: -0.05 },
       ],
       'music',
     ),
@@ -252,7 +248,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '常年穿梭在打歌舞台与录音棚之间，懂得怎么让一首歌用最少磨合亮出成品光泽。',
       [
         { target: 'practice_skill_rate', operation: 'add', amount: 0.22 },
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.12 },
       ],
       'music',
     ),
@@ -292,7 +287,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'strategy',
       '能同时压平七八份练团与演出排期，绝不让多余奔波白耗体力。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.2 },
         { target: 'decision_energy_cost', operation: 'add', amount: -4 },
       ],
       'operations',
@@ -323,7 +317,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚑',
       'strategy',
       '从美妆视频到高强度打鼓练习，所有体面背后都是算到分钟的熬夜与加练。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.15 }],
+      [],
       'operations',
     ),
     trait(
@@ -347,7 +341,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'social',
       '在公司与家中维持井然秩序，不干涉琐碎私事，却替女儿留着最稳的后方补给。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.16 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -373,7 +366,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'strategy',
       '从老旧音响维修到新人档期协调，几乎能把整栋 Livehouse 的脉搏稳稳接住。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.22 },
         { target: 'decision_energy_cost', operation: 'add', amount: -3 },
       ],
       'operations',
@@ -399,7 +391,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'character',
       '离开核心圈后沉溺酒气与回避，偶尔泛起的往日体面只衬得当下愈发仓促。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: -0.08 },
         { target: 'decision_stress_relief', operation: 'add', amount: 2 },
       ],
     ),
@@ -420,7 +411,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚖',
       'strategy',
       '习惯站在集团版图顶端做取舍，凡涉及家名与长远布局之事从无犹豫。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.24 }],
+      [],
       'operations',
     ),
     trait(
@@ -452,7 +443,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '在深宅长廊间将礼数、茶点与往来分寸维持得稳重妥帖，替外孙女挡开许多难堪问询。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.14 },
         { target: 'decision_energy_cost', operation: 'add', amount: -3 },
       ],
       'operations',
@@ -486,7 +476,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚑',
       'strategy',
       '擅长把混乱的睡眠、饮食与压力账一笔笔梳理回正轨，避免无谓崩盘。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.15 }],
+      [],
       'operations',
     ),
     trait(
@@ -506,7 +496,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚖',
       'strategy',
       '凡事优先追问证据、程序与职责边界，在混乱场面中最快立住行动框架。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.22 }],
+      [],
       'operations',
     ),
     trait(
@@ -538,7 +528,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '懒得多费口舌解释，往往直接用精准到字句的短条把关键讯息拍到对方面前。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.15 },
         { target: 'practice_skill_rate', operation: 'add', amount: 0.12 },
       ],
       'operations',
@@ -606,7 +595,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '◈',
       'strategy',
       '笑着捧场时早已把在座各人的利害关系记进心里。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.12 }],
+      [],
       'operations',
     ),
   ],
@@ -629,7 +618,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '◈',
       'character',
       '经历过风暴后的她很懂得替同辈留余地，让队伍少走激烈冲突的消耗。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.12 }],
+      [],
       'operations',
     ),
   ],
@@ -650,7 +639,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'strategy',
       '不急着在聚光灯前争抢，往往在他人动手之前已替同盟备好两套退路。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.18 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -671,7 +659,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '◈',
       'strategy',
       '总会提前一步记清出口、值守与人物动向，从不肯毫无防备地落进被动。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.18 }],
+      [],
       'operations',
     ),
     trait(
@@ -730,7 +718,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'social',
       '一边抱怨麻烦一边仍会把交代的事做到八九分稳妥。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.12 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -743,7 +730,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚖',
       'strategy',
       '哪怕只剩下支离破碎的细节，也能凭条分缕析的推理拼出下一手线索。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.22 }],
+      [],
       'operations',
     ),
     trait(
@@ -773,7 +760,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '茶会寒暄、长幼尊卑与对外口径都能保持挑不出错处的端庄体面。',
       [
         { target: 'social_xp_rate', operation: 'add', amount: 0.18 },
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.1 },
       ],
       'social',
     ),
@@ -806,7 +792,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚑',
       'strategy',
       '看着身边人闪光时不肯只当背景，总会迫使自己更快站上同一个舞台。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.14 }],
+      [],
       'operations',
     ),
   ],
@@ -837,7 +823,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '◈',
       'strategy',
       '像站在时间风口之外的人，对局势走向、秘密渊源与人心裂隙总有一层沉静的先见。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.2 }],
+      [],
       'operations',
     ),
     trait(
@@ -869,7 +855,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚑',
       'strategy',
       '身居聚光灯中心却从不在课业与造型上松懈，替团队把标准拉到最高。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.2 }],
+      [],
       'operations',
     ),
     trait(
@@ -913,7 +899,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '◈',
       'character',
       '总习惯把别人的难处摆在自己前面，需要有人替她留意那份过分的好心。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.1 }],
+      [],
     ),
   ],
   'watanare-satsuki': [
@@ -923,7 +909,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚖',
       'strategy',
       '对虚情假意从不给面子，却能在最迷茫时用一针见血的话替人剪除无效内耗。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.22 }],
+      [],
       'operations',
     ),
     trait(
@@ -956,7 +942,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '对服化道具、日程截稿与跨群组联络极为熟练，行动力极强。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.15 },
         { target: 'decision_energy_cost', operation: 'add', amount: -3 },
       ],
       'operations',
@@ -1028,7 +1013,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '平常不显山露水，家中有需要跑腿修理或搭把手的事务时永远顶得住。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.12 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -1072,7 +1056,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '◈',
       'character',
       '不惯阿谀奉承，独自打理日常的沉稳让人学会用最小情绪消耗办完手头事务。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.14 }],
+      [],
       'operations',
     ),
     trait(
@@ -1124,7 +1108,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚖',
       'strategy',
       '不溺爱也不畏缩，按明确边界与效率判断一切提案。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.18 }],
+      [],
       'operations',
     ),
   ],
@@ -1136,7 +1120,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'social',
       '长年随侍王冢家左右，任何突发状况都能被她整理成妥帖不乱的日程。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.18 },
         { target: 'decision_energy_cost', operation: 'add', amount: -3 },
       ],
       'operations',
@@ -1190,7 +1173,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '⚖',
       'strategy',
       '善于在同学与师长两边都维持大方得体的均衡分寸。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.14 }],
+      [],
       'operations',
     ),
   ],
@@ -1224,7 +1207,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '✎',
       'craft',
       '喜欢从稀奇古怪的切入点解构同学关系，总能给出意料之外的备选方案。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.14 }],
+      [],
       'operations',
     ),
     trait(
@@ -1256,7 +1239,7 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       '✎',
       'craft',
       '轮到自己分内的笔记整理或杂务分派时从不拖延推诿。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.12 }],
+      [],
       'operations',
     ),
   ],
@@ -1268,7 +1251,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'strategy',
       '不喜欢绕圈子空谈，搬器材、催进度、清点物件三两下就能拍板落定。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.14 },
         { target: 'decision_energy_cost', operation: 'add', amount: -3 },
       ],
       'operations',
@@ -1291,7 +1273,6 @@ export const PRESET_NPC_TRAIT_CATALOG: Readonly<Record<string, readonly NpcTrait
       'craft',
       '擅长盯住细碎节点不遗漏，让整个小团体少走返工冤枉路。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.15 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -1399,7 +1380,6 @@ export const DYNAMIC_NPC_TRAIT_POOL: readonly DynamicTraitPoolEntry[] = Object.f
       'craft',
       '熟悉效果器连线、调音台借用与换场时间差，替排练省下反复试错的工夫。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.12 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -1413,7 +1393,7 @@ export const DYNAMIC_NPC_TRAIT_POOL: readonly DynamicTraitPoolEntry[] = Object.f
       '✎',
       'craft',
       '习惯把零碎行程、借书期限与笔记目录分成三色标好，减少无头绪内耗。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.14 }],
+      [],
       'operations',
     ),
   },
@@ -1441,7 +1421,6 @@ export const DYNAMIC_NPC_TRAIT_POOL: readonly DynamicTraitPoolEntry[] = Object.f
       'strategy',
       '见惯忙乱柜台与突发缺货，哪怕日程挤作一团也能冷静拆清先后次序。',
       [
-        { target: 'focus_progress_rate', operation: 'add', amount: 0.14 },
         { target: 'decision_energy_cost', operation: 'add', amount: -2 },
       ],
       'operations',
@@ -1521,7 +1500,7 @@ export const DYNAMIC_NPC_TRAIT_POOL: readonly DynamicTraitPoolEntry[] = Object.f
       '✎',
       'craft',
       '总能记得顺手记下约定时间与小事细节，使日常安排少出岔子。',
-      [{ target: 'focus_progress_rate', operation: 'add', amount: 0.12 }],
+      [],
       'operations',
     ),
   },
@@ -1759,31 +1738,6 @@ export function advisorExternalModifiersByOwner(state: WorldState): ExternalStra
   return out;
 }
 
-export function npcSelfExternalModifiers(personId: string): ExternalStrategyModifierSource[] {
-  const traits = PRESET_NPC_TRAIT_CATALOG[personId];
-  if (!traits?.length) return [];
-  return traits.flatMap(item =>
-    item.modifiers.map(modifier => ({
-      source: `trait:${item.id}`,
-      modifier,
-    })),
-  );
-}
-
-export function strategyExternalModifiersByOwner(state: WorldState): ExternalStrategyModifiers {
-  const out: ExternalStrategyModifiers = { ...advisorExternalModifiersByOwner(state) };
-  for (const personId of PRESET_NPC_IDS) {
-    const mods = npcSelfExternalModifiers(personId);
-    if (mods.length) out[personId] = mods;
-  }
-  const factionMods = factionFocusExternalModifiersByOwner(state);
-  for (const [owner, entries] of Object.entries(factionMods)) {
-    if (!entries?.length) continue;
-    out[owner] = [...(out[owner] ?? []), ...entries];
-  }
-  return out;
-}
-
 function applyModifierList(modifiers: readonly StrategyModifier[], target: ModifierTarget, initial: number): number {
   let adds = 0;
   let multiplier = 1;
@@ -1798,7 +1752,7 @@ function applyModifierList(modifiers: readonly StrategyModifier[], target: Modif
 export function advisorModifierMultiplier(
   state: WorldState,
   owner: ProtagonistId,
-  target: Exclude<ModifierTarget, 'focus_ai_weight' | 'decision_energy_cost' | 'decision_stress_relief'>,
+  target: Exclude<ModifierTarget, 'decision_energy_cost' | 'decision_stress_relief'>,
   initial = 1,
 ): number {
   const entries = activeBandAdvisorTraits(state, owner);

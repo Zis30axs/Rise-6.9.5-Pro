@@ -12,7 +12,9 @@ import { getStoreAvailability } from '../runtime/convenience-store';
 import { bookReadingVenueAt } from '../runtime/academics';
 import { kitchenAt } from '../runtime/cooking';
 import { getAdjacentLocations } from '../runtime/location-links';
-import { getCounterServices, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
+import { teaRoomDishes } from '../runtime/dining';
+import { hasDiningCounter } from './dining-order';
+import { getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
 import { hotelEntry, hotelRoomBlock, quickLocationServices } from './hotel-desk';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import { getNovelTravelQuote } from '../runtime/model';
@@ -27,13 +29,13 @@ const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const ownHomeDoor = computed(() => !!homeDoor.value && ownsResidentialDoor(activeProtagonist(props.model.state),homeDoor.value.id));
 const room = computed(() => getCampusInterior(props.model.state.interior?.roomId));
 const roomInteractions = computed(() => (room.value?.interactions ?? [])
-  .filter(item => isInteriorInteractionAvailable(props.model.state, item.id)));
+  .filter(item => !teaRoomDishes(item.id) && isInteriorInteractionAvailable(props.model.state, item.id)));
 const status = computed(() => getLocationStatus(props.model.state.locationId, props.model.state.clock));
 // Food and drink are ordered from the counter window; the list keeps one entry for it.
 const otherServices = computed(() => quickLocationServices(props.model.state));
 const services = computed(() => otherServices.value.map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
 const takeaways = computed(() => otherServices.value.map(service => ({ service, quote: getTakeawayQuote(props.model.state, service.id) })).filter(item => item.quote.item));
-const counterAvailable = computed(() => atMargoCafe(props.model.state) || getCounterServices(props.model.state).length > 0);
+const counterAvailable = computed(() => hasDiningCounter(props.model.state));
 const counterVenue = computed(() => atMargoCafe(props.model.state) ? '玛格咖啡馆' : status.value?.label ?? '');
 const adjacent = computed(() => getAdjacentLocations(props.model.state)
   .filter(place => hereHotel.value?.inside || place.id !== hereHotel.value?.hotel.lobbyId)
@@ -60,6 +62,7 @@ const activityBlockedReason = (id: string): string | null => {
 };
 const activityDisabled = (id: string) => {
   const item = room.value?.interactions.find(activity => activity.id === id);
+  if (item?.bedSleep) return props.model.busy || !!activityBlockedReason(id);
   const closed = status.value && (!status.value.isOpen || status.value.minutesUntilClose !== null && !!item && item.minutes > status.value.minutesUntilClose);
   if (props.model.busy || !!closed || !!(item && !isStudyInteraction(id) && item.energyDelta < 0 && props.model.state.player.energy < -item.energyDelta) || !!(item && item.balanceDelta && item.balanceDelta < 0 && props.model.state.player.balance < -item.balanceDelta)) return true;
   return Boolean(activityBlockedReason(id));
@@ -76,13 +79,13 @@ const activityDisabled = (id: string) => {
           <span>{{ hereHotel.label }} ↗</span><small>{{ hereHotel.hotel.name }} · {{ hereHotel.detail }}{{ hereHotel.walk }}</small>
         </button>
         <button v-if="homeDoor" type="button" :data-home-door="homeDoor.id" :disabled="model.busy || !!model.interaction" @click="emit('homeDoor')"><span>{{ ownHomeDoor ? '开门回家' : '进门' }}</span><small>{{ residentialDoorLabel(homeDoor) }}</small></button>
-        <button v-if="counterAvailable" type="button" class="place-action-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="emit('counter')"><span>点单 ↗</span><small>{{ counterVenue ? `${counterVenue} · ` : '' }}堂食 · 打包{{ counterVenue === '玛格咖啡馆' ? ' · 杯装' : '' }}</small></button>
+        <button v-if="counterAvailable" type="button" class="place-action-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="emit('counter')"><span>点单 ↗</span><small>{{ counterVenue || room?.label }} · 看菜单</small></button>
         <button v-if="store.shop" type="button" class="place-action-shop" data-place-store data-store-entry :disabled="model.busy || !store.available" :title="store.blockedReason ?? undefined" @click="emit('store')"><span>{{ store.shop.entry }} ↗</span><small>{{ store.available ? '货架 · 买入背包' : `开放 ${status?.hoursLabel ?? ''}` }}</small></button>
         <button v-if="atStationery" type="button" class="place-action-shop" data-stationery-entry data-place-stationery :disabled="model.busy" @click="emit('stationery')"><span>逛文具店 ↗</span><small>R-27ET1 · ¥500 / 支</small></button>
         <button v-for="{ service, quote } in services" :key="service.id" type="button" :data-quick-service="service.id" :disabled="model.busy || (!service.reveal && !!quote.blockedReason)" :title="service.reveal ? service.description : quote.blockedReason ?? service.description" @click="emit('service', service.id)"><span>{{ service.label }}</span><small>{{ service.reveal ? '两人招聘 · 点击查看完整条件' : quote.blockedReason ? (status && !status.isOpen ? `开放 ${status.hoursLabel}` : quote.blockedReason) : service.id === PRO200_RESELL_SERVICE_ID ? `收购 ¥${formatGameNumber(service.payout ?? 0)} · 精力 −${-service.effects.energy} · ${quote.minutes} 分钟` : service.payout ? `工资 ¥${formatGameNumber(service.payout)} · 精力 −${-service.effects.energy} · ${quote.minutes} 分钟` : `${quote.price ? `¥${formatGameNumber(quote.price)}` : '免费'} · ${quote.minutes} 分钟` }}</small></button>
         <button v-for="{ service, quote } in takeaways" :key="`pack-${service.id}`" type="button" :data-quick-package-service="service.id" :disabled="model.busy || !!quote.blockedReason" :title="quote.blockedReason ?? '含打包费，放入背包；稍后可使用或送人'" @click="emit('package', service.id)"><span>{{ quote.item?.name }}</span><small>{{ quote.blockedReason ?? `¥${formatGameNumber(quote.totalPrice)} · 含打包费 ¥${quote.packagingFee}` }}</small></button>
         <button v-if="kitchen" type="button" data-place-cook :disabled="model.busy" title="指针来回摆，看准再停" @click="emit('cook')"><span>下厨</span><small>指针来回摆，看准再停</small></button>
-        <button v-for="activity in roomInteractions" :key="activity.id" type="button" :data-place-activity="activity.id" :disabled="activityDisabled(activity.id)" :title="activityBlockedReason(activity.id) ?? activity.description" @click="emit('activity', activity.id)"><span>{{ campusCourseQuote(model.state,activity.id)?.label ?? activity.label }}</span><small>{{ activityBlockedReason(activity.id) ?? (activity.id === 'dorm-rest' ? '选择休息时长' : isStudyInteraction(activity.id) ? '选择科目与时长' : `${campusCourseQuote(model.state,activity.id)?.task?.minutes ?? activity.minutes} 分钟${activity.energyDelta < 0 ? ` · 精力 ${activity.energyDelta}` : ''}${activity.balanceDelta ? ` · ¥+${formatGameNumber(activity.balanceDelta)}` : ''}${!activity.energyDelta && !activity.balanceDelta ? ' · 免费' : ''}`) }}</small></button>
+        <button v-for="activity in roomInteractions" :key="activity.id" type="button" :data-place-activity="activity.id" :disabled="activityDisabled(activity.id)" :title="activityBlockedReason(activity.id) ?? activity.description" @click="emit('activity', activity.id)"><span>{{ campusCourseQuote(model.state,activity.id)?.label ?? activity.label }}</span><small>{{ activityBlockedReason(activity.id) ?? (activity.bedSleep ? '选择睡眠时长' : isStudyInteraction(activity.id) ? '选择科目与时长' : `${campusCourseQuote(model.state,activity.id)?.task?.minutes ?? activity.minutes} 分钟${activity.energyDelta < 0 ? ` · 精力 ${activity.energyDelta}` : ''}${activity.balanceDelta ? ` · ¥+${formatGameNumber(activity.balanceDelta)}` : ''}${!activity.energyDelta && !activity.balanceDelta ? ' · 免费' : ''}`) }}</small></button>
         <button v-if="!room && model.state.locationId === 'courthouse'" type="button" data-place-court-enter :disabled="model.busy || !status?.isOpen" @click="emit('enter', 'court-hearing')"><span>进入公开法庭</span><small>{{ status?.isOpen ? '旁听席 · 法庭论证' : status?.hoursLabel }}</small></button>
         <button v-if="room?.id === LAW_OFFICE_ID" type="button" data-place-law @click="emit('law')"><span>案件卷宗与法庭</span><small>调查证据 · 当庭质证 · 雪莉协助</small></button>
         <button v-if="atBookshop" type="button" data-place-books data-book-reading-entry :disabled="model.busy || !status?.isOpen" :title="status?.hoursLabel" @click="emit('books')"><span>选书阅读</span><small>{{ status?.isOpen ? '选择科目与时长' : `开放 ${status?.hoursLabel}` }}</small></button>

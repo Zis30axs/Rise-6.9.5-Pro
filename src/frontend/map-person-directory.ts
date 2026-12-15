@@ -45,7 +45,11 @@ function mapDestination(roomId: string, parentId: string | undefined, resolve: R
 
 type MapListing = Pick<MapDirectoryEntry, 'locationId' | 'place' | 'activity' | 'status'>;
 function residentListing(state: WorldState, id: string, row: Radar[number] | undefined, resolve: ResolveLocation): MapListing {
-  if (row) return { ...mapDestination(row.locationId, row.placeId, resolve), activity: row.activity };
+  if (row) {
+    const listing = mapDestination(row.locationId, row.placeId, resolve);
+    return { ...listing, activity: row.activity,
+      ...(row.atDoor && listing.locationId === row.locationId && listing.place ? { place: listing.place + ' · 门口' } : {}) };
+  }
   const known = residentContact(state, id);
   // Only a published campus or work slot can supply a lead for a stranger.
   // Never substitute a registered home for a missing position.

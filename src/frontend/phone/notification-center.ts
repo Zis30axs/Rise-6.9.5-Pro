@@ -1,5 +1,5 @@
 import { phoneNoticeInbox, type PhoneNoticeInbox } from '../../runtime/phone-notifications';
-import type { PhoneNotification } from '../../runtime/protagonist-world';
+import type { CalendarEvent, PhoneNotification } from '../../runtime/protagonist-world';
 
 const noticeSources = {
   calendar: { label: '日历', glyph: 'today' },
@@ -11,7 +11,9 @@ const noticeSources = {
   hotel: { label: '旅馆入住', glyph: 'receipt' },
   'stock-div': { label: '东都证券', glyph: 'card' },
   'book-reading': { label: '阅读', glyph: 'book' },
-  spirit: { label: '民族精神', glyph: 'bell' },
+  spirit: { label: '民族精神', glyph: 'collectible' },
+  talent: { label: '天赋', glyph: 'layers' },
+  access: { label: '设备安全', glyph: 'lock' },
 } as const;
 
 const systemSource = { label: '系统', glyph: 'bell' } as const;
@@ -29,4 +31,10 @@ export function phoneNoticeRows(notices: readonly PhoneNotification[] = [], inbo
 
 export function phoneNoticeUnread(notices: readonly PhoneNotification[] = [], inbox: PhoneNoticeInbox = 'notifications') {
   return notices.reduce((count, n) => count + Number(!n.read && phoneNoticeInbox(n.id) === inbox), 0);
+}
+
+/** Compare the entire key: an event ID can itself contain colons, and
+ * editing the appointment time invalidates the old notification shortcut. */
+export function phoneCalendarNoticeId(event: Pick<CalendarEvent, 'id' | 'start'>) {
+  return 'calendar:' + event.id + ':' + event.start;
 }

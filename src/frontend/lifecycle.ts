@@ -6,7 +6,7 @@ import {demoPeekPages} from './phone/demo-peek';
 import { readShortVideos, SHORT_VIDEO_TEMPLATE } from '../runtime/short-video-feed';
 import { shortVideoContext } from '../runtime/short-video-context';
 import {parseNetworkDrafts} from '../runtime/network-feed';
-import {networkPhotoLabels} from '../runtime/network-media';
+import {networkPhotoLabels, sceneryPhotoLabels} from '../runtime/network-media';
 import { bandInvitationForMessage, applyBandReply } from '../runtime/livehouse';
 import { activeProtagonist, enabledProtagonists, gameMinute, protagonistName, protagonistNames } from '../runtime/protagonist-world';
 import { createProtagonistSwitchController } from './protagonist-switch';
@@ -22,14 +22,18 @@ import { acknowledgePhoneRead, commitWeekSkip, locations, parseState, reduceStat
 import { notebookPageFromDraft, writeNotebook, clipScrapArtifactToNotebook } from '../runtime/notebook';
 import { makeStoryCheckpoint, type StoryTurnCheckpoint } from '../runtime/story-reroll';
 import { editStoryEntry as editSavedStoryEntry, editStorySummary as editSavedStorySummary } from '../runtime/story-editor';
-import type { Bridge, GeneratedStory, TransitJourney, ShellActions, ShellModel, WorldAction, WorldState } from './types';
+import type { Bridge, GeneratedStory, InteractionOptions, TransitJourney, ShellActions, ShellModel, WorldAction, WorldState } from './types';
 import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
-import { playTravel } from './travel-art/shots';
+import { isStreetTrip, playTravel } from './travel-art/shots';
+import { diningMenu, teaRoomDishes } from '../runtime/dining';
+import { tableSeat } from './dining-order';
+import { consumableEffectForService, consumableEffectForRoomActivity, isMealInteraction, MEAL_PLAYBACK_MS } from './consumable-effect';
 import { travelSprite } from './travel-art/cast';
 import { planMeeting, sightingStops, SIGHTING_MS, type Sighting } from './travel-art/encounters';
+import type { Slot } from './travel-art/residents';
 import { arrivalsAfterSave, movement, storyWithTravel, type TripViews } from './travel-art/receipts';
 import { newTransitJourneys, interactionLabel, INTERACTION_DURATION_MS, INTERACTION_EVENT_PROBABILITY, isGameplayInteraction, mergeInteractionReceipts } from './interaction-controller';
 import { canCheckInteractionEvent, recordInteractionEventCheck } from '../runtime/interaction-event-rate';
@@ -112,6 +116,7 @@ export function mountShell(
     stopPlayback?: () => void;
     arrival: WorldState;
     hasEvent: boolean;
+    tableSeat?: string;
     skipTravel?: boolean;
     declinedMeeting?: boolean;
     timer?: number;
@@ -183,6 +188,7 @@ export function mountShell(
       () => protagonistSwitch.release(),
       () => cancelInteraction(),
       () => stopBadges(),
+      () => stopTableSeat(),
       () => closePhone(),
       () => { dismissOverlay = undefined; },
       () => stopSession?.(),
@@ -223,11 +229,11 @@ export function mountShell(
     || (action.type === 'enter_interior' && !!hotelForRoom(action.roomId))
     || (action.type === 'novel_travel' && !!hotelForRoom(action.locationId))
     || (!!hotelForRoom(state.locationId) && ['novel_travel', 'leave_interior', 'interior_rest', 'interior_interact'].includes(action.type));
-  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = [], localOnly = false, trips?: TripViews): WorldState {
+  function saveWithSms(next: WorldState, displayedRideIds: readonly string[] = [], localOnly = false, trips?: TripViews, orderPickup = false, dining = false): WorldState {
     const before = snapshot();
     // Retire a stale SMS ticket without reserving generation during a self-contained action.
     const prepared = stageAutonomousSms(localOnly ? next : before, next);
-    bridge.save(prepared);
+    bridge.save(prepared, orderPickup ? { orderPickup: true } : dining ? { dining: true } : undefined);
     publishSavedState(before, prepared, displayedRideIds, trips);
     return prepared;
   }
@@ -294,7 +300,12 @@ export function mountShell(
       smsWorking = false;
     }
   }
-  const currentInteraction = (pending: PendingInteraction) => pendingInteraction === pending && stillCurrent(pending.request);
+  const currentInteraction = (pending: PendingInteraction) => pendingInteraction === pending && stillCurrent(pending.request)
+    && (pending.tableSeat===undefined || pending.tableSeat===tableSeat(model));
+  // Flush after a successful commit has retired its own pending ticket. A different table can never reuse a held event.
+  const stopTableSeat = watch(() => tableSeat(model), seat => {
+    if (pendingInteraction?.tableSeat !== undefined && pendingInteraction.tableSeat !== seat) cancelInteraction();
+  });
   function clearInteractionTimer(pending: PendingInteraction) {
     pending.stopPlayback?.();
     pending.stopPlayback = undefined;
@@ -318,12 +329,17 @@ export function mountShell(
     clearInteractionTimer(pending);
     pending.working = false;
     const errorText = message(error);
-    model.interaction = { phase: 'error', label: pending.label, journey: pending.journey, progress: 75, error: errorText, detail: pending.cafeOffer?.preview };
+    model.interaction = { phase: 'error', label: pending.label, journey: pending.journey, progress: 75, error: errorText, detail: pending.cafeOffer?.preview,
+      tableSettlement: !!pending.tableSeat, tableEvent: pending.hasEvent };
     model.notice = errorText;
   }
   function publishInteraction(pending: PendingInteraction, next: WorldState, trips?: TripViews) {
     if (!currentInteraction(pending)) return;
-    saveWithSms(next, pending.displayedRideIds, hotelAction(pending.original, pending.action), trips);
+    const a = pending.action;
+    const dining = a.type === 'location_service' ? diningMenu.has(a.serviceId)
+      : a.type === 'interior_interact' ? teaRoomDishes(a.interactionId)
+        : a.type === 'pack_service' || (a.type === 'buy_item' && a.itemId.startsWith('cafe-'));
+    saveWithSms(next, pending.displayedRideIds, hotelAction(pending.original, a), trips, false, dining);
     clearInteractionTimer(pending);
     pendingInteraction = undefined;
     model.interaction = null; model.busy = false; model.notice = '';
@@ -346,7 +362,7 @@ export function mountShell(
         publishInteraction(pending, mergeInteractionReceipts(pending.eventState, pending.original, snapshot()));
         return;
       }
-      model.interaction = { phase: 'generating', label: pending.label, journey: pending.journey, progress: 80 };
+      model.interaction = { phase: 'generating', label: pending.label, journey: pending.journey, progress: 80, tableSettlement: !!pending.tableSeat };
       pending.timer = hostWindow.setInterval(() => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
         if (model.interaction?.phase === 'generating') model.interaction.progress = Math.min(95, model.interaction.progress + .7);
@@ -371,32 +387,41 @@ export function mountShell(
       publishInteraction(pending, next, pending.eventTrips);
     } catch (error) { interactionFailure(pending, error); }
   }
-  function inspectTraveler(id: string) {
+  function openTraveler(person: Sighting, called: boolean) {
     const pending = pendingInteraction;
-    const stop = pending?.stop;
     const scene = pending?.journey?.scene;
     const view = model.interaction;
-    if (!pending || !stop || !scene || !currentInteraction(pending) || view?.phase !== 'progress' ||
-        stop.person.id !== id || scene.residents?.[stop.person.slot] !== id) return;
+    if (!pending || !scene || !currentInteraction(pending) || view?.phase !== 'progress' ||
+        pending.skipTravel || pending.declinedMeeting || scene.residents?.[person.slot] !== person.id) return;
+    const stop: NonNullable<PendingInteraction['stop']> = { person, remainingMs: 0 };
     try {
-      const { meeting, faced } = planMeeting(pending.original, pending.arrival, scene, stop.person);
+      const { meeting, faced } = planMeeting(pending.original, pending.arrival, scene, person);
       stop.faced = faced;
-      view.meeting = meeting;
+      view.meeting = { ...meeting, call: called ? meeting.call : undefined };
     } catch (error) {
-      // An unreachable detour should never interrupt the player with an invitation.
-      if (stop.person.call) {
-        pending.stop = undefined;
-        view.spotlight = undefined;
-        return;
-      }
-      view.meeting = { ...stop.person, unavailable: true, question: '没能赶上' + stop.person.name + '。', detail: message(error) };
+      // An unreachable detour should never interrupt the player unprompted.
+      if (called) return;
+      view.meeting = { ...person, call: undefined, unavailable: true, question: '没能赶上' + person.name + '。', detail: message(error) };
     }
     // An actual encounter replaces the unrelated tentative random event
     // and its check. Merely passing someone changes nothing.
+    pending.stop = stop;
+    view.spotlight = person;
     pending.prepared = pending.arrival;
     pending.hasEvent = false;
     pending.cafeOffer = undefined;
     view.phase = 'sighting';
+  }
+  function inspectTraveler(id: string, slot?: Slot) {
+    const held = pendingInteraction?.stop?.person;
+    if (held?.id === id && (!slot || held.slot === slot)) {
+      openTraveler(held, false);
+      return;
+    }
+    const scene = pendingInteraction?.journey?.scene;
+    if (!slot || !scene || model.interaction?.journey?.indoor || !isStreetTrip(scene.mode)) return;
+    const person = model.interaction?.travelSightings?.find(person => person.id === id && person.slot === slot);
+    if (person) openTraveler(person, false);
   }
   function answerTraveler(accept: boolean): boolean {
     const pending = pendingInteraction;
@@ -405,6 +430,7 @@ export function mountShell(
     if (!accept) {
       pending.stop = undefined;
       pending.declinedMeeting = true;
+      view.travelSightings = undefined;
       view.phase = 'progress';
       view.meeting = undefined;
       view.spotlight = undefined;
@@ -422,7 +448,7 @@ export function mountShell(
       return false;
     }
   }
-  async function interact(action: WorldAction): Promise<boolean> {
+  async function interact(action: WorldAction, options?: InteractionOptions): Promise<boolean> {
     if (dead || model.busy || model.switchingProtagonist || bridge.session() !== session) return false;
     if (!isGameplayInteraction(action)) return false;
     let original: WorldState, prepared: WorldState, arrival: WorldState;
@@ -431,9 +457,12 @@ export function mountShell(
     try {
       original = snapshot();
       // All duration and study rolls happen once, before any visible progress.
-      arrival = reduceState(original, action);
+      // Prepare both steps against a copy, so cancelling an indoor tea order also cancels the approach.
+      const seated = action.type === 'interior_interact' && teaRoomDishes(action.interactionId)
+        ? reduceState(original, {type:'novel_approach',interactionId:action.interactionId}) : original;
+      arrival = reduceState(seated, action);
       prepared = arrival;
-      if (action.type !== 'leisure' && !hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
+      if (action.type !== 'leisure' && !(action.type === 'interior_rest' && 'minutes' in action) && !hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
         hasEvent = Math.random() < INTERACTION_EVENT_PROBABILITY;
         prepared = recordInteractionEventCheck(prepared, action, hasEvent);
         if (hasEvent) {
@@ -442,27 +471,40 @@ export function mountShell(
         }
       }
     } catch (error) { model.notice = message(error); return false; }
-    const label = interactionLabel(action, original);
-    const { journey, covered } = action.type === 'novel_travel' || action.type === 'ride_transit'
+    const { journey, covered } = action.type === 'novel_travel' || action.type === 'ride_transit' || action.type === 'enter_interior' || action.type === 'leave_interior'
       ? movement(original, prepared, action) : { journey: undefined, covered: [] };
+    const label = journey?.indoor ? '走到' + journey.to : interactionLabel(action, original);
+    const scene = journey?.scene;
+    const stops = sightingStops(scene);
     model.busy = true; model.notice = '';
-    model.interaction = { phase: 'progress', label, progress: 0, journey };
+    const diningId = action.type === 'location_service' && diningMenu.has(action.serviceId) ? action.serviceId
+      : action.type === 'interior_interact' && teaRoomDishes(action.interactionId) ? action.interactionId : undefined;
+    const diningEffect = diningId && (teaRoomDishes(diningId) ? consumableEffectForRoomActivity(diningId) : consumableEffectForService(diningId));
+    const tableSettlement = !!diningId && options?.presentation==='table-settlement';
+    const eating = !tableSettlement && (!!diningId || isMealInteraction(original, action));
+    model.interaction = { phase: 'progress', label, progress: 0, journey, eating, diningId, tableSettlement, diningEffect: eating ? diningEffect || undefined : undefined,
+      travelSightings: scene && isStreetTrip(scene.mode) && stops.length ? stops.map(({ person }) => person) : undefined };
     return new Promise<boolean>(resolve => {
       const pending: PendingInteraction = {
         request: ++epoch, action: { ...action }, label, original, prepared, arrival, hasEvent,
-        cafeOffer, journey, displayedRideIds: covered, working: true, resolve,
+        cafeOffer, journey, displayedRideIds: covered, working: true, resolve, tableSeat: tableSettlement ? tableSeat(model) : undefined,
       };
       pendingInteraction = pending;
       const finish = () => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
         clearInteractionTimer(pending);
         pending.working = false;
-        if (pending.hasEvent) model.interaction = { phase: 'choice', label, journey, progress: 75, detail: pending.cafeOffer?.preview };
+        if (pending.hasEvent) {
+          // A completed entrance must not jump back to the street for an arrival event.
+          const arrived = scene?.entry ? { ...journey!, scene: undefined, indoor: scene.entry } : journey;
+          model.interaction = { phase: 'choice', label, journey: arrived, progress: 75, detail: pending.cafeOffer?.preview, tableSettlement, tableEvent:true };
+        }
         else void resolveInteraction(false);
       };
-      if (journey?.scene && travelSprite(journey.scene.actor)) {
-        const stops = sightingStops(journey.scene);
-        pending.stopPlayback = playTravel(hostWindow, journey.scene.mode, {
+      if (tableSettlement) { finish(); return; }
+      const playback = journey?.indoor ?? (scene && travelSprite(scene.actor) && scene.mode);
+      if (playback) {
+        pending.stopPlayback = playTravel(hostWindow, playback, {
           read(delta) {
             if (!currentInteraction(pending)) { cancelInteraction(); return; }
             const view = model.interaction;
@@ -474,26 +516,42 @@ export function mountShell(
             view.spotlight = undefined;
             return { speed: view.travelSpeed ?? 1, stopAt: pending.declinedMeeting ? undefined : stops[0]?.at };
           },
-          paint(position) {
+          paint(position, threshold) {
             const view = model.interaction!;
+            if (threshold) {
+              if (!view.journey?.indoor) {
+                view.journey = { ...journey!, scene: undefined, indoor: threshold };
+                view.label = threshold.edge === 'exit' ? '走到门口' : '进入' + journey!.to;
+              }
+              view.travelProgress = position * 100;
+              return;
+            }
+            if (scene && view.journey?.indoor) { view.journey = journey; view.label = label; }
             view.progress = Math.round(position * (pending.hasEvent ? 75 : 100));
             view.travelProgress = position * 100;
             const stop = stops[0];
             if (!stop || pending.declinedMeeting || position < stop.at) return;
             stops.shift();
-            pending.stop = { person: stop.person, remainingMs: SIGHTING_MS };
-            view.spotlight = stop.person;
-            if (stop.person.call) inspectTraveler(stop.person.id);
+            if (stop.person.call) openTraveler(stop.person, true);
+            else {
+              pending.stop = { person: stop.person, remainingMs: SIGHTING_MS };
+              view.spotlight = stop.person;
+            }
           },
           finish,
-        });
+        }, scene);
         return;
       }
-      // Actions without an illustrated trip retain the ordinary interaction clock.
+      // One full meal cycle plays before settlement, using only presentation time.
+      const reduceMotion = hostWindow.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const duration = action.type === 'interior_rest' && 'minutes' in action
+        ? (reduceMotion ? 160 : 2800)
+        : eating && !reduceMotion ? (diningEffect === 'tea' ? 4800 : diningEffect === 'cat' ? 5200
+          : diningEffect === 'spring' ? 5000 : MEAL_PLAYBACK_MS) : INTERACTION_DURATION_MS;
       const start = Date.now();
       pending.timer = hostWindow.setInterval(() => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
-        const elapsed = Math.min(1, Math.max(0, Date.now() - start) / INTERACTION_DURATION_MS);
+        const elapsed = Math.min(1, Math.max(0, Date.now() - start) / duration);
         if (model.interaction) model.interaction.progress = Math.round(elapsed * (pending.hasEvent ? 75 : 100));
         if (elapsed === 1) finish();
       }, 40);
@@ -585,7 +643,9 @@ export function mountShell(
     openStory(id, viewpoint) { model.phoneSceneJump = { id, viewpoint, token: ++phoneSceneJumpToken }; },
     commit(action) {
       if (model.switchingProtagonist) throw new Error('正在切换主角，请稍候。');
-      const next = saveWithSms(reduceState(snapshot(), action));
+      const next = saveWithSms(reduceState(snapshot(), action), [], false, undefined,
+        action.type === 'phone_app' && action.command.type === 'receive_order',
+        action.type === 'phone_app' && action.command.type === 'network_publish' && !!action.command.photo?.startsWith('dish:'));
       worldPhone.notify();
       return next;
     },
@@ -711,8 +771,11 @@ export function mountShell(
         model.interaction.travelSpeed = speed;
     },
     skipTravel() {
-      if (pendingInteraction?.journey?.scene && model.interaction?.phase === 'progress')
+      if (pendingInteraction?.stopPlayback && model.interaction?.phase === 'progress') {
         pendingInteraction.skipTravel = true;
+        model.interaction.travelSightings = undefined;
+        model.interaction.spotlight = undefined;
+      }
     },
     inspectTraveler,
     answerTraveler,
@@ -731,6 +794,10 @@ export function mountShell(
         if (action.type === 'debug_update' && gameMinute(next) < gameMinute(current)) {
           bridge.save(next);
           model.state = next;
+        } else if (action.type === 'talent_edit' || action.type === 'talent_note' || action.type === 'talent_use') {
+          const prepared = stageAutonomousSms(next, next);
+          bridge.save(prepared, { talents: true });
+          publishSavedState(current, prepared, []);
         } else if (action.type === 'fortune_kiosk') {
           // Commit the ticket/sign with its wallet change before showing the result.
           // Kiosk play does not advance time or enqueue narration.
@@ -738,11 +805,11 @@ export function mountShell(
           publishSavedState(current, next, []);
         } else {
           let trips: TripViews | undefined;
-          if (action.type === 'novel_travel' || action.type === 'ride_transit') {
+          if (action.type === 'novel_travel' || action.type === 'ride_transit' || action.type === 'enter_interior' || action.type === 'leave_interior') {
             const { journey, covered } = movement(current, next, action);
-            if (journey?.scene) trips = { covered, receipts: [{ id: next.journal.at(-1)?.id ?? 'trip-' + gameMinute(next), journey }] };
+            if (journey?.scene || journey?.indoor) trips = { covered, receipts: [{ id: next.journal.at(-1)?.id ?? 'trip-' + gameMinute(next), journey }] };
           }
-          saveWithSms(next, [], hotelAction(current, action), trips);
+          saveWithSms(next, [], hotelAction(current, action), trips, action.type === 'phone_app' && action.command.type === 'receive_order');
         }
         worldPhone.notify();
         model.notice = '';
@@ -939,7 +1006,7 @@ export function mountShell(
       const generatePhoneText=bridge.generatePhoneText.bind(bridge);
       const live = () => stillCurrent(request) && seq === phoneSequence && model.externalPhoneOpen;
       try {
-        return await settleReply('手机记录','{"chats":[],"notes":[],"searches":[],"cart":[],"photos":[]}',live,()=>generatePhoneText('写一部虚构人物手机中的日常记录。提供 previous 时接着上次的内容，没有时独立写一份。不替任何人执行行动。只返回 JSON 对象 {chats:[{peer,lines:[{from,text}]}],notes:[],searches:[],cart:[],photos:[]}。机主用过 ChatGPT 时可加 chatgpt:[{question,answer}]，写一两组简短日常问答。手机也有支付功能，不编造余额或交易。chats 是与其他普通人物的私聊，不能包含四位主角（包括别名），from 只能是 owner 或 peer。最多两段对话，每段两三条短句；备忘录、搜索词、尚未下单的购物车每类零到三条短文本，photos 只从给定场景键选零到两张。不要编造主角短信、购买或位置；不必填满每一栏。',JSON.stringify({name:person.name,about:person.about,date:view.calendarDate.iso,previous,photos:networkPhotoLabels,excluded:Object.values(protagonistNames)})),raw=>{
+        return await settleReply('手机记录','{"chats":[],"notes":[],"searches":[],"cart":[],"photos":[]}',live,()=>generatePhoneText('写一部虚构人物手机中的日常记录。提供 previous 时接着上次的内容，没有时独立写一份。不替任何人执行行动。只返回 JSON 对象 {chats:[{peer,lines:[{from,text}]}],notes:[],searches:[],cart:[],photos:[]}。机主用过 ChatGPT 时可加 chatgpt:[{question,answer}]，写一两组简短日常问答。手机也有支付功能，不编造余额或交易。chats 是与其他普通人物的私聊，不能包含四位主角（包括别名），from 只能是 owner 或 peer。最多两段对话，每段两三条短句；备忘录、搜索词、尚未下单的购物车每类零到三条短文本，photos 只从给定场景键选零到两张。不要编造主角短信、购买或位置；不必填满每一栏。',JSON.stringify({name:person.name,about:person.about,date:view.calendarDate.iso,previous,photos:sceneryPhotoLabels,excluded:Object.values(protagonistNames)})),raw=>{
           if (!live() || worldPhone.read().binding !== view.binding || (model.state.protagonists?.revision ?? 0) !== view.revision) throw new StaleReply('手机状态已改变，请重新查看。');
           let rows:unknown;try {rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));} catch {throw Error('未能读出这部手机的记录，请重试。');}
           return continueNpcPeekPages(rows,previous);
@@ -993,7 +1060,7 @@ export function mountShell(
       const request=++epoch, seq=phoneSequence; profileRequest=request; model.busy=true;
       const generatePhoneText=bridge.generatePhoneText.bind(bridge);
       const live = () => stillCurrent(request) && seq === phoneSequence && model.externalPhoneOpen;
-      try {await settleReply('动态','[]',live,()=>generatePhoneText('你在虚构的 Xitter 上写公开动态。只返回 JSON 数组，0–4 条，每条 {author,text}，主帖需要配图时，可从 photos 选匹配的本地 photo 键名；没有合适本地图时可选 image_search（不超过100字符的公开图片搜索关键词，例如“日本便利店 饭团 商品摄影”），主题不限，按正文选具体物品、地点、景色、游戏等。photo 与 image_search 二选一；不需要配图时两者都省略。只写搜索词，不写网址、私人信息、真实人物住址、图片数据或推断人物真实位置。合适时可在正文带 #校园话题#。爱音、灯可以按各自的公开简介发图文，也要保留其他人物和随机路人的日常，不固定发帖人或条数。评论不带 photo 或 image_search。每条可选 likes，列出 0–8 个 accounts 中真实出现过的公开账号 ID，不重复，不填本人或发帖人，不使用数字凑量。新主帖可选 comments，列出 0–3 条针对该帖的简短评论（每条 {author,text}，最多120字），有人交流时才写，不要每帖机械填满；查看原帖回复时不要再嵌套 comments。author 用已有公开账号 ID 或新路人昵称。不能代当前主角发言，不得激活休眠账号。公开新闻参考 context，不编造未发生的新闻或私密内容。没有新动态可返回 []；若给定原帖，仅写评论。',JSON.stringify({accounts:publicView.accounts.filter(a=>!a.dormant&&a.id!==publicView.ownerId).map(({id,nickname,username,bio})=>({id,nickname,username,bio})),context:publicView.publicFacts.map(({text})=>text),...(!parent?{photos:networkPhotoLabels}:{}),original:parent?{author:parent.author,text:parent.text,...(parent.photo?{caption:networkPhotoLabels[parent.photo]}:{})}:null,recent:posts.filter(p=>parent?p.parent===parent.id:p.parent===null).slice(-12).map(({author,text})=>({author,text})),mode:parent?'评论':'动态'})),raw=>{
+      try {await settleReply('动态','[]',live,()=>generatePhoneText('你在虚构的 Xitter 上写公开动态。只返回 JSON 数组，0–4 条，每条 {author,text}，主帖需要配图时，可从 photos 选匹配的本地 photo 键名；没有合适本地图时可选 image_search（不超过100字符的公开图片搜索关键词，例如“日本便利店 饭团 商品摄影”），主题不限，按正文选具体物品、地点、景色、游戏等。photo 与 image_search 二选一；不需要配图时两者都省略。只写搜索词，不写网址、私人信息、真实人物住址、图片数据或推断人物真实位置。合适时可在正文带 #校园话题#。爱音、灯可以按各自的公开简介发图文，也要保留其他人物和随机路人的日常，不固定发帖人或条数。评论不带 photo 或 image_search。每条可选 likes，列出 0–8 个 accounts 中真实出现过的公开账号 ID，不重复，不填本人或发帖人，不使用数字凑量。新主帖可选 comments，列出 0–3 条针对该帖的简短评论（每条 {author,text}，最多120字），有人交流时才写，不要每帖机械填满；查看原帖回复时不要再嵌套 comments。author 用已有公开账号 ID 或新路人昵称。不能代当前主角发言，不得激活休眠账号。公开新闻参考 context，不编造未发生的新闻或私密内容。没有新动态可返回 []；若给定原帖，仅写评论。',JSON.stringify({accounts:publicView.accounts.filter(a=>!a.dormant&&a.id!==publicView.ownerId).map(({id,nickname,username,bio})=>({id,nickname,username,bio})),context:publicView.publicFacts.map(({text})=>text),...(!parent?{photos:sceneryPhotoLabels}:{}),original:parent?{author:parent.author,text:parent.text,...(parent.photo?{caption:networkPhotoLabels[parent.photo]}:{})}:null,recent:posts.filter(p=>parent?p.parent===parent.id:p.parent===null).slice(-12).map(({author,text})=>({author,text})),mode:parent?'评论':'动态'})),raw=>{
           if (!live()) throw new StaleReply();
           let rows:unknown;try{rows=JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi,''));}catch{throw Error('动态内容不是有效的 JSON。');}
           const items=parseNetworkDrafts(rows);
@@ -1008,6 +1075,10 @@ export function mountShell(
       phoneAnchor = anchor; model.externalPhoneOpen = true;
     },
     closePhone,
+    openDiningPost(text, photo) {
+      if (!model.externalPhoneOpen || model.busy || model.switchingProtagonist || !Object.hasOwn(networkPhotoLabels,photo)) return;
+      model.phoneRoute={page:'forum',target:text,photo,sequence:++phoneSequence,binding:JSON.stringify([session,activeProtagonist(model.state)])};
+    },
     openPhoneStock(code) { if (model.externalPhoneOpen) model.phoneRoute={page:'stock',target:code,sequence:++phoneSequence}; },
     async openPhoneContact(npcId) { if (model.externalPhoneOpen) model.phoneRoute={page:'messages',target:npcId,sequence:++phoneSequence}; },
     async openPhoneContactEditor(sourcePersonId) { if (model.externalPhoneOpen) model.phoneRoute={page:'editor',target:sourcePersonId ?? '',sequence:++phoneSequence}; },
@@ -1041,7 +1112,7 @@ export function mountShell(
       try {
         const requestId = `st-${Date.now().toString(36)}-${(++phoneCommandId).toString(36)}`;
         const next = reduceState(snapshot(), { type: 'phone_app', requestId, owner, command });
-        saveWithSms(next);
+        saveWithSms(next, [], false, undefined, command.type === 'receive_order');
         worldPhone.notify();
         model.notice = '';
         return { ok: true };
@@ -1116,7 +1187,8 @@ export function mountShell(
       }
       else if (model.interaction?.phase === 'sighting') answerTraveler(false);
       else if (pendingInteraction) cancelInteraction();
-      else if (model.transitArrivals?.[0]?.journey.scene && !model.switchingProtagonist) model.transitArrivals.shift();
+      else if ((model.transitArrivals?.[0]?.journey.scene || model.transitArrivals?.[0]?.journey.indoor)
+          && !model.switchingProtagonist) model.transitArrivals.shift();
       else if (!dismissOverlay?.()) dispose();
       return;
     }

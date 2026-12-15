@@ -1,3 +1,4 @@
+import { talentPrompt, talentProtocol } from './talent-world';
 import { EDOGAWA, SOYO_BASS, describeBassSetup, benchInstruments, setupKey, slots } from './edogawa';
 import { isHiddenHomeRoom, sameHome } from './home-floor-plan';
 import { equipmentContext, getEquipmentItem } from './equipment';
@@ -13,7 +14,6 @@ import { narrativeContext, omniscientContinuityContext, omniscientNarratorInstru
 import { storyMemoryPrompt } from './story-memory';
 import { AFFINITY_CHANGE_INSTRUCTION, affinityPersonaPrompt, CONFESSION_INSTRUCTION } from './affinity-personas';
 import { otherSidePromptContext } from './other-side';
-import { strategyPromptContext } from './strategy-narrative';
 import { gameCalendar, registrationNotice, hasStartedAcademicWeek } from './game-calendar';
 import { gameCalendarOccasions, upcomingGameCalendarOccasions } from './japan-calendar-events';
 import { pendingWorldChronicle } from './world-chronicle';
@@ -21,7 +21,6 @@ import { knownStoryItems, STORY_ITEM_INSTRUCTION } from './story-items';
 import { knownStoryNpcs, NPC_BAG_INSTRUCTION, npcBagContext, STORY_NPC_INSTRUCTION } from './npc-world';
 import { sceneGiftOffers, sceneGiftInstruction } from './scene-gifts';
 import { npcGiftOpportunity, npcGiftPromptInstruction } from './npc-gift-traits';
-import { factionFocusPromptContext, factionFocusPromptInstruction } from './faction-focus-world';
 import { weeklyMemoryContext } from './weekly-memory';
 import { memoryBootstrap, memoryCommitted, memoryPromptContext, reportMemoryOutboxWarning } from './long-term-memory';
 import { collectCommittedSources } from './long-term-memory/source';
@@ -196,7 +195,7 @@ const STORY_PROTOCOL_PARTS = [
   "【出行】{\"type\":\"travel\",\"locationId\":\"地点ID\"}；按可达路线移动，mode 可省略或选 walk（东京市内步行）、tram（东京轻轨）、bike（已装备自行车时骑行至东京室外地点）。高尾山登山道、飞鸟山园内及月之森正门过桥段仅可步行，跨区须经过步道入口；跨城不得全程步行。",
   '限时地点按 timedDestinations 所列时段与预计抵达时间判断；到达时未开放就不写成已经到达。',
   "{\"type\":\"go_home\"} 到本人住宅门口，已在家或家门口无需移动。前往私人住宅先到门口，玩家明确进门才进入，拜访他人须符合住户意愿；进入或离开房间用 travel 指向实际房间或父地点。",
-  "【时间】{\"type\":\"rest\",\"kind\":\"sleep\",\"minutes\":600}；kind 可选 sleep、rest、wait，时长为整数1–10080分钟，可在当前地点执行。剧情中实际经过的睡眠、休息或等待用对应行动结算。",
+  "【时间】{\"type\":\"rest\",\"kind\":\"sleep\",\"minutes\":480}。sleep 是在当前有可用床铺的房间睡觉，按玩家选择的 15–540 整数分钟结算，不超过旅馆退房时间；地点不合适或时长未确定时先询问，不编写已入睡。rest（一般短休）与 wait（原地等待）仍用整数 1–10080 分钟。",
   COURT_PROMPT_RULES.observation,
   "【购物与服务】{\"type\":\"buy\",\"itemId\":\"商品ID\",\"quantity\":1} 购买货架、文具或 cafeMenu 杯装商品并入包，quantity 是包装数量（整数1–20）；{\"type\":\"service\",\"serviceId\":\"服务ID\"} 在场接受服务或堂食，不入包；{\"type\":\"takeaway\",\"serviceId\":\"餐饮服务ID\",\"quantity\":1} 外带现制餐饮（整数1–20），含包装费、入包但不立即享用。货架商品带走仍用 buy。",
   "购买和服务须实际到场；营业、价格、菜单、可用性以对应地点的 venue、store、stationeryCounter、cafeMenu 和 locationServices 为准。已打烊或 blockedReason 表明服务不可用时，不执行该消费或服务，可说明原因、建议去处；除非玩家有出行意图，不擅自换店。到达门外不受营业限制。serviceAlternatives 仅表示其他地点当前状态，actionCatalog.services 供规划，未列出不等于别处没有服务。",
@@ -289,6 +288,7 @@ export function storyProtocolPlans(state: WorldState, input: string, options?: S
 
 export function storyProtocolForTurn(state: WorldState, input: string, options?: StoryGenerationOptions, extras?: StoryProtocolExtras): string {
   const { court, overseas, social } = storyProtocolPlans(state, input, options, extras);
+  const talents=(!options?.kind || options.kind==='interaction_event')?talentProtocol(state):'';
   return STORY_PROTOCOL_PARTS.filter(part => {
     if (COURT_RULE_TEXTS.has(part)) return court.has(part);
     if (COURT_EXTRA_RULES.has(part)) return court.size > 0;
@@ -296,7 +296,7 @@ export function storyProtocolForTurn(state: WorldState, input: string, options?:
     const socialKey = SOCIAL_RULE_KEYS.get(part);
     if (socialKey) return social[socialKey];
     return true;
-  }).join('\n');
+  }).concat(talents?[talents]:[]).join('\n');
 }
 
 /** Whether this turn's protocol carries any court rule, so court context is worth sending. */
@@ -593,9 +593,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const variables = table(api.getVariables({ type: 'chat' }));
       const live = Object.prototype.hasOwnProperty.call(variables, 'unread_city') ? parseState(variables.unread_city) : null;
       const before = committedSnapshot;
-      // Single-shot opening and kiosk transactions may not replace progress
+      // Opening, kiosk, talent, pickup and table transactions may not replace progress
       // written since this shell opened (another window or a restored chat).
-      if ((options?.parcelOpening || options?.fortuneKiosk) && (!before || (hasCommittedSave
+      if ((options?.parcelOpening || options?.fortuneKiosk || options?.talents || options?.orderPickup || options?.dining) && (!before || (hasCommittedSave
         ? !live || JSON.stringify(live) !== JSON.stringify(before) : !!live)))
         throw Error('这里的进度已经改变，请重新进入后再试。');
       const previous = live ? storyCheckpoint(variables[STORY_STEP_KEY], live) : null;
@@ -734,13 +734,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       // Small permanent ID/name index keeps natural-language shopping possible
       // even when an indirect request doesn't match the topic hint regex.
       const storeNameIndex = catalogLines(retailCatalog.map(({ id, name }) => [id, name]));
-      const strategyFocus = options?.kind === 'contact_introduction' ? null : strategyPromptContext(snapshot.protagonists?.strategy);
       const npcGiftOffer = options?.kind === 'contact_introduction'
         ? { allowed: false, firstMeetingInRange: false, offers: [] }
         : npcGiftOpportunity(snapshot);
-      const factionFocus = options?.kind === 'contact_introduction'
-        ? null
-        : factionFocusPromptContext(snapshot, input, options?.kind);
       const wardrobeTurn = !options || options.kind === 'interaction_event';
       const wardrobeBootstrap = wardrobeTurn ? confirmedWardrobeBootstrap(ownerSession, snapshot) : undefined;
       const scene = worldSceneContext(snapshot);
@@ -792,15 +788,14 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         || row.id === protagonistHomeRooms[activeProtagonist(snapshot)] || namedHomes.has(row.id)
         || (row.id === 'court-hearing' && courtTurn)
         || [...requestBigrams].some(pair => row.label.includes(pair))).map(row => row.id));
-      const nearbyRooms = campusInteriors.filter(row => listedRoom(row.id)).filter(row => pointedRooms.has(row.id)
-        || reachable.has(row.id) || reachable.has(row.parentLocationId));
       const atDoor = hereResidentialDoor(snapshot);
+      const nearbyRooms = campusInteriors.filter(row => listedRoom(row.id)).filter(row => pointedRooms.has(row.id)
+        || reachable.has(row.id) || (row.privateHome ? row.id === atDoor?.id : reachable.has(row.parentLocationId)));
       const summary = {
-        ...(strategyFocus ? { strategyFocus } : {}),
-        ...(factionFocus ? { factionFocus } : {}),
         ...(options?.kind === 'interaction_event' ? { preparedInteraction: options.interaction } : {}),
         ...(sceneGifts.length ? { sceneGiftOffers: sceneGifts } : {}),
         ...(npcGiftOffer.allowed ? { npcGiftOpportunity: npcGiftOffer } : {}),
+        ...(wardrobeTurn ? talentPrompt(snapshot) : {}),
         protagonist: { id: activeProtagonist(snapshot), name: protagonistName(snapshot, activeProtagonist(snapshot)),
           ...(activeProtagonist(snapshot) === 'custom' && snapshot.protagonists?.customProfile
             ? { authoredPersona: snapshot.protagonists.customProfile.description } : {}) },
@@ -811,7 +806,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         narrative,
         ...(cooking ? { cooking } : {}),
         worldContinuity: omniscientContinuityContext(snapshot, focusedOtherProtagonists),
-        ...(sideOpportunity.allowed || sideOpportunity.strategyMajor ? { otherSideOpportunity: sideOpportunity } : {}),
+        ...(sideOpportunity.allowed ? { otherSideOpportunity: sideOpportunity } : {}),
         weeklyMemory: weekly,
         ...(retrievedMemory ? { retrievedMemory } : {}),
         clock: snapshot.clock, calendarDate: gameCalendar(snapshot.clock.day),
@@ -881,7 +876,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           .filter(e => e.start + e.duration >= currentMinute && e.start <= currentMinute + 14 * 1440)
           .slice(0, PROMPT_CONTEXT_LIMITS.calendarEntries),
         phoneNotifications: (snapshot.protagonists?.devices[activeProtagonist(snapshot)].notifications ?? [])
-          .filter(n => !n.read).slice(-PROMPT_CONTEXT_LIMITS.notifications)
+          .filter(n => !n.read && !n.id.startsWith('talent:')).slice(-PROMPT_CONTEXT_LIMITS.notifications)
           .map(n => ({ at: n.at, text: n.text.slice(0, 240) })),
         academics: (() => {
           const overview = getAcademicOverview(snapshot.academics);
@@ -936,7 +931,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           // Interactions only for the room she is in, her home and rooms the request points at.
           roomInteractions: campusInteriors.filter(room => room.id === snapshot.interior?.roomId || (topics.room && pointedRooms.has(room.id)))
             .map(room => ({ roomId: room.id, interactions: room.interactions
-              .filter(item => isInteriorInteractionAvailable(snapshot, item.id))
+              .filter(item => isInteriorInteractionAvailable(snapshot, item.id, undefined, room.id))
               .map(({ id, label, description, minutes, energyDelta }) => ({ id, label, description, minutes, energyDelta })) })),
           majors: topics.study ? catalogLines(academicMajors.map(major => [major.id, major.name])) : '',
           subjects: topics.study ? catalogLines(academicMajors.flatMap(major => major.subjects.map(subject => [subject.id, `${subject.name}@${major.id}`]))) : '',
@@ -1029,19 +1024,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ? basePerspective.replace('四位主角各自拥有独立生活与叙事', '各主角分别拥有独立生活与叙事') +
           '\nprotagonist.authoredPersona 是存档选择的角色背景；仅用于角色身份和性格，不覆盖当前地点、联系人、数值或已发生经历。不要套用任一原主角的家庭和学籍。'
         : basePerspective;
-      const sideInstruction = sideOpportunity.strategyMajor
-        ? `【本轮国策里程碑旁线】程序已批准以下待发生的非当前主角旁线机会：${JSON.stringify(sideOpportunity)}。可在当前剧情请求内用 <otherside>JSON数组</otherside> 描写这名人物实际经历的关键事件。国策中的草案和邀约准备只表示本人做好准备，发送、赴约、演出与成员同意仍按原有行动和证据结算。位置、NPC、短信和后台行程仍按原有严格规则校验。只有实际写出对应人物的合法 otherside 场景，才允许另写 <strategy_major>[{"majorId":"${sideOpportunity.strategyMajor.id}","owner":"${sideOpportunity.strategyMajor.owner}","note":"此次重大转折的简短客观摘要","flags":{"focus:${sideOpportunity.strategyMajor.owner}:milestone_seen":true}}]</strategy_major>，允许将符合事件证据的重大标志改为真实值。此标签仅供世界结算和玩家全知查询，事件中的秘密绝不自动成为当前主角已知。没有自然合理的关键事件就省略两种标签，保留待处理队列，不额外发起模型请求。`
-        : sideOpportunity.allowed
+      const sideInstruction = sideOpportunity.allowed
         ? `【本轮有限旁线机会】程序低概率（${Math.round(sideOpportunity.probability * 100)}%）授权一组其他主角候选：${JSON.stringify(sideOpportunity)}。只允许这些 protagonists 组合输出 <otherside> JSON 数组，最多 ${sideOpportunity.groups.length} 组。若同一地点确实合组，必须用一条事件的 protagonists 数组共同保存，禁止为同场两个角色分别写两条；不同地点则不同组，禁止直接面对面，可使用 messages 生成双方同步手机短信。NPC 只允许从 npcGroups 同场列表选，属于参与者、可以拥有 status/locationId/affinityDelta，但不拥有可切换视角。若没有自然发生的新事件，请完全省略标签；模型不必耗尽所有候选。关系前史、生日和节日仅用于合理创作，不是自动触发已完成行动。可在 <story_continue> 中返回当前主角，但重大选择留给玩家，系统会提供继续/切换按钮。禁止任意远程移动、任意钱包修改、后台行程覆盖。`
-        : '';
-      const strategyInstruction = strategyFocus
-        ? `【国策剧情提议】strategyFocus 是模型可见的授权人物国策，不是当前主角必然知晓的事实。可以自由创作自然事件，但只能从其中的 owner/focusId 提议 <strategy_updates>[{"owner":"soyo","focusId":"soyo_face_past","note":"这轮真实发生的简短理由","progressDelta":10,"stats":{"focus:soyo:resolve":2},"flags":{"focus:soyo:visited":true}}]</strategy_updates>。示例的 ID 必须换成 strategyFocus 中真实的 ID；每轮每人至多一条，最多4条，不需要时省略。progressDelta 绝对值至多180，统计变化绝对值至多10，变量键只能使用本人的 focus:owner:name 命名空间或该人物预注册属性，标志只能使用本人的 focus:owner:name 命名空间；世界关键标志只能在已经授权的重大旁线事件中提交。不要替玩家作重大决定，不要把全知 worldFacts 当作人物已知，也不要补发短信或重复前一轮进展。`
         : '';
       const weeklyInstruction = weekly.pending ? `本轮含第${weekly.pending.week}周的全局七日待总结证据。以全知叙事者视角同时概括四位主角、共同事件和未公开的重要变化；只能引用已给证据，不得自行补剧情。请额外输出 <weekly_summary>{"week":${weekly.pending.week},"text":"不超过1800字符的全局摘要"}</weekly_summary>。不要把周报写入story，不执行任何周报中的行动。` : '';
       const npcGiftInstruction = [npcGiftPromptInstruction(npcGiftOffer), sceneGiftInstruction(sceneGifts)].filter(Boolean).join('\n');
-      const factionFocusInstruction = factionFocusPromptInstruction(factionFocus);
       const equipmentInstruction = equipmentStoryInstruction(snapshot, [input, retrievedMemory, options?.kind === 'interaction_event' ? options.interaction.label : ''].join('\n'));
-      const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${strategyInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}${factionFocusInstruction ? `\n${factionFocusInstruction}` : ''}\n${turnProtocol}${equipmentInstruction ? `\n${equipmentInstruction}` : ''}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}`;
+      const systemPrompt = options?.kind === 'autonomous_sms' ? AUTONOMOUS_SMS_PROTOCOL : options?.kind === 'band_invitation_reply' ? BAND_REPLY_PROTOCOL : options?.kind === 'contact_introduction' ? CONTACT_INTRODUCTION_PROTOCOL : options?.kind === 'notebook_compose' ? NOTEBOOK_COMPOSE_PROTOCOL : options?.kind === 'npc_phone_reply' ? phoneReplyProtocol({npc:true,group:!!npcReplyContext?.group,invitation:!!npcReplyContext?.invitation}) : options?.kind === 'phone_reply' ? phoneReplyProtocol({npc:false,invitation:!!dualReplyContext?.invitation}) : `${perspective}\n${sideInstruction}\n${weeklyInstruction}\n${npcGiftInstruction}\n${turnProtocol}${equipmentInstruction ? `\n${equipmentInstruction}` : ''}\n${options?.kind === 'interaction_event' ? `${INTERACTION_EVENT_PROTOCOL}\n` : ''}`;
       const sceneCalendar = isOverseasLocation(snapshot.locationId)
         ? 'clock 和 calendarDate 是东京存档时间。现场日期和昼夜以 localSceneClock 为准；开放时间看 venue 和 locationServices。weather 仅指东京。'
         : '所有剧情的唯一日期是权威存档 calendarDate（2025年8月28日开局）。weather 是今日东京的权威天气，正文里的天空、出行与体感必须与它一致，不得另写矛盾的天气。';
@@ -1051,7 +1040,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       // Apply the shared envelope once; recent narrative remains context.
       const taggedPrompts = applyMandatoryStoryTagContract(
         options?.kind === 'contact_introduction' || options?.kind === 'notebook_compose' || phoneTask ? systemPrompt : `${calendarInstruction}\n${calendarEventInstruction}\n${chronicleInstruction}\n${storyMemory}${affinityPersonas}\n${confessionInstruction}\n${systemPrompt}`,
-        rawPrompt, options?.kind, { otherSide: !!(sideOpportunity.allowed || sideOpportunity.strategyMajor) },
+        rawPrompt, options?.kind, { otherSide: sideOpportunity.allowed },
       );
       const prompt = taggedPrompts.userPrompt;
       const combinedSystemPrompt = taggedPrompts.systemPrompt;
@@ -1111,8 +1100,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
             : options?.kind === 'phone_reply'
             ? { text: phoneResponse!.text!, phoneMessages: [], ...(phoneResponse?.sceneText ? {phoneSceneText:phoneResponse.sceneText} : {}), ...(phoneResponse?.inviteDecision ? {inviteDecision:phoneResponse.inviteDecision} : {}), ...(phoneResponse?.inviteAgenda ? {inviteAgenda:phoneResponse.inviteAgenda} : {}) }
             : parseGeneratedStory(response, snapshot);
-          if (options?.kind === 'contact_introduction' && (reply.text.length > 500 || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('人物简介格式无效，未修改角色或剧情，请重试。');
-          if (options?.kind === 'notebook_compose' && (!reply.notebookPages?.length || reply.notebookPages.length !== 1 || reply.notebookPages[0].personId !== options.personId || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length || reply.otherSide?.length || reply.strategyUpdates?.length || reply.strategyMajor?.length)) throw new Error('手账代写内容格式无效，未改动当前手账或剧情，请重试。');
+          if (options?.kind === 'contact_introduction' && (reply.text.length > 500 || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length)) throw new Error('人物简介格式无效，未修改角色或剧情，请重试。');
+          if (options?.kind === 'notebook_compose' && (!reply.notebookPages?.length || reply.notebookPages.length !== 1 || reply.notebookPages[0].personId !== options.personId || reply.phoneMessages.length || reply.worldActions?.length || reply.contactRequests?.length || reply.otherSide?.length)) throw new Error('手账代写内容格式无效，未改动当前手账或剧情，请重试。');
           // With actions, commit checks the final scene once; a speculative replay here
           // would draw study/travel outcomes twice. Legacy replies retain early rejection.
           // Receipt is bridge-owned metadata. The model cannot authorize it and

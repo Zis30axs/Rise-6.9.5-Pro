@@ -1,0 +1,63 @@
+/* Wallet: a three-card deck, and a separate, explicit transfer flow. */
+.handset[data-app=appie]:not([data-wall]) {--hs-bg:var(--app-pale);--app-tint:var(--hs-fg)}
+.ga[data-ga=appie] {gap:8px;padding:3px 16px 18px}
+.pay-wallet {min-width:0}
+.pay-wallet .ga-total {display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:3px;padding:0 3px 16px;text-align:left}
+.ga-total>span {color:var(--hs-muted);font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.handset .ga-total button {grid-column:2;grid-row:1/3;background:none;padding:0;min-height:44px;color:var(--hs-muted)}
+.ga-total svg {width:21px;height:21px;vertical-align:middle}
+.ga-total>strong {grid-column:1;grid-row:2;font-size:clamp(20px,8.8cqw,34px);font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.045em}
+.ga-cards {position:relative;isolation:isolate;--pay-height:calc((100cqw - 32px)*.58333);height:calc(var(--pay-height) + 88px);margin-bottom:15px}
+.handset .ga-cards .hs-bank {position:absolute;left:0;top:0;width:100%;height:44px;padding:0;min-height:44px;background:transparent;text-align:left;color:white;z-index:var(--rank);transform:translateY(calc(var(--rank)*44px));transition:transform .32s cubic-bezier(.18,.78,.21,1.08);border-radius:19px}
+.handset .ga-cards .hs-bank[aria-pressed=true] {height:var(--pay-height)}
+.hs-bank .pay-face {display:block;pointer-events:none;position:absolute;inset:0 0 auto;width:100%;height:var(--pay-height);background:linear-gradient(135deg,#557780,#173448);background-size:100% 100%;border-radius:clamp(12px,5.8cqw,23px);box-shadow:0 -1px 1px #ffffff4d,0 2px 3px #0c172037,0 9px 16px -8px #0c172054;overflow:hidden}
+.hs-bank[data-card=claude] .pay-face {background-color:#784932;background-image:linear-gradient(138deg,#b77758,#784932)}
+.hs-bank[data-card=gemini] .pay-face {background-color:#453c80;background-image:linear-gradient(138deg,#446cad,#523270)}
+.hs-bank .pay-face::before,.hs-bank .pay-face::after {content:'';position:absolute;inset:0}
+.hs-bank .pay-face::before {background:linear-gradient(180deg,#05061548,transparent 32%,transparent 45%,#06101738),linear-gradient(100deg,#06101730,transparent)}
+.hs-bank[aria-pressed=true] .pay-face::after {background:linear-gradient(111deg,transparent 33%,#ffffff14 41%,#ffffff38 50%,#ffffff15 56%,transparent 67%);opacity:0;animation:pay-shine .73s .08s}
+@keyframes pay-shine {0%{transform:translateX(-80%);opacity:.3}52%{opacity:1}100%{transform:translateX(80%);opacity:0}}
+.hs-bank .pay-bank-title,.hs-bank strong {position:absolute;top:13px;left:6%;max-width:88%;text-shadow:0 1px 3px #0004;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-bank .pay-bank-title {font-size:clamp(12px,4cqw,15px);font-weight:650}
+.hs-bank strong {font-size:clamp(20px,7.4cqw,30px);top:62%;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hs-bank[aria-pressed=false] strong {font-weight:500;font-size:13px;left:auto;right:6%;top:13px;max-width:43%}
+.hs-bank[aria-pressed=true] strong {animation:hs-rise .3s ease-out}
+.pay-controls,.pay-history,.pay-form header,.pay-approve {display:flex;gap:8px;align-items:center}
+.handset .pay-controls button,.handset .pay-history button {min-height:44px;display:inline-flex;justify-content:center;align-items:center;gap:5px;background:var(--app-paper);padding:6px 9px;font-size:13px;color:var(--app-blue);white-space:nowrap;flex:auto}
+.handset .pay-controls button:first-child {background:var(--app-ink);color:var(--app-paper);flex:1}
+.pay-interest {font-size:12px;line-height:1.55;margin:10px 3px;color:var(--hs-muted)}
+.pay-history {justify-content:space-between;margin:12px 2px 5px}
+.pay-history h3 {margin:0;font-size:18px;letter-spacing:-.025em}
+.handset .pay-history button {flex:none;background:none;font-weight:500;padding-right:0}
+.handset .pay-history button[aria-pressed=true] {font-weight:700}
+.pay-wallet .hs-empty {border-radius:17px;background:var(--app-paper);padding:19px 12px}
+.pay-ledger li {font-variant-numeric:tabular-nums}
+.pay-ledger .ga-flow {display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--hs-fill);color:var(--hs-muted)}
+.pay-ledger .ga-flow[data-in=true],.pay-ledger .ga-money[data-in=true] {color:var(--hs-ok)}
+.pay-ledger .ga-flow[data-in=true] {background:color-mix(in srgb,var(--hs-ok) 14%,transparent)}
+.pay-ledger .ga-money {max-width:50%;font-size:14px;overflow-wrap:anywhere}
+.handset .pay-form,.handset .cal-edit {animation:hs-rise .27s ease-out;gap:14px}
+.pay-form header,.cal-edit header {display:flex;align-items:center;justify-content:space-between}
+.pay-form h2,.cal-edit h2 {margin:0;font-size:19px;outline:none}
+.handset .pay-form header button,.handset .cal-edit header button {min-height:44px;padding:5px 3px;background:none;color:var(--app-tint,var(--app-blue));font-size:14px}
+.pay-form .pay-sum,.pay-fields,.cal-edit section {border-radius:18px;background:var(--app-paper);padding:15px}
+.pay-form .pay-sum span:last-child {display:flex;align-items:center;gap:4px;font-size:26px;font-weight:600;color:var(--hs-fg)}
+.handset .pay-form .pay-sum input {background:none;font-size:29px;font-weight:650;padding:0 6px}
+.pay-fields,.cal-edit section {display:flex;flex-direction:column;padding-block:4px}
+.pay-fields label+label,.cal-edit label+label {border-top:1px solid var(--hs-line)}
+.pay-form .pay-fields label,.cal-edit section label {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;min-height:52px;font-size:14px;font-weight:500;color:var(--hs-fg)}
+.handset .pay-fields select,.handset .cal-edit section :is(input,select) {min-height:44px;padding:5px 3px;background:none;color:var(--hs-muted);text-align:right;text-align-last:right;font-size:15px}
+.pay-form p {font-size:13px;color:var(--hs-muted);padding-inline:3px}
+.handset .pay-form .hs-primary,.handset .ga[data-ga=appie] .hs-confirm .hs-primary {background:var(--app-ink);color:var(--app-paper);min-height:46px;border-radius:30px}
+.pay-approve {padding-bottom:12px;border-bottom:1px solid var(--hs-line)}
+.pay-approve .hs-glyph {width:23px;height:23px}
+.pay-approve span {margin-left:auto;font-size:12px;color:var(--hs-muted)}
+.pay-approve+p {margin:11px 0;font-size:16px;font-weight:600}
+@container hs-app (width < 285px) {
+  .handset .pay-controls button {font-size:12px;padding:6px}
+  .handset .pay-controls button:nth-child(2) .hs-glyph {display:none}
+  .hs-bank .pay-bank-title {font-size:11.5px}
+  .hs-bank[aria-pressed=false] strong {font-size:11px}
+  .pay-form .pay-fields label,.cal-edit section label {grid-template-columns:1fr;gap:3px;padding:9px 0}
+  .handset .pay-fields select,.handset .cal-edit section :is(input,select) {text-align:left;text-align-last:left;min-height:38px}
+}

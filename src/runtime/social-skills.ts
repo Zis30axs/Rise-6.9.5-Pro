@@ -1,3 +1,5 @@
+import { has,discovered } from './talent-state';
+import { eligibleToday,useToday } from './talent-effects';
 import { reflections } from './leisure-data';
 import { socialEquipmentMultiplier } from './equipment';
 import type { StoryAction, WorldState } from '../frontend/types';
@@ -206,7 +208,7 @@ export function parseSocialSkills(raw: unknown, custom = false): SocialSkillStat
       const event = record(row.latest, ['skillId', 'earned', 'energyCost', 'stressGain', 'day'], owner + '.latest');
       if (!isSocialSkillId(event.skillId)) throw new Error('社交能力最近记录无效');
       latest = {
-        skillId: event.skillId, earned: integer(event.earned, 0, 8, owner + '.latest.earned'),
+        skillId: event.skillId, earned: integer(event.earned, 0, DAILY_XP_CAP, owner + '.latest.earned'),
         energyCost: integer(event.energyCost, 0, 5, owner + '.latest.energyCost'),
         stressGain: integer(event.stressGain, 0, 7, owner + '.latest.stressGain'),
         day: integer(event.day, 1, 365000, owner + '.latest.day'),
@@ -295,7 +297,15 @@ export function applySocialSkillTurn(state: WorldState, actions: readonly StoryA
   const multiplier = socialEquipmentMultiplier(equipmentBefore, owner,
     actions.map(a => a.type === 'leisure' && a.kind === 'reflect' ? award : a));
   const advisorRate = advisorModifierMultiplier(equipmentBefore, owner, 'social_xp_rate');
-  const combinedMultiplier = advisorRate === 1 ? multiplier : multiplier * advisorRate;
+  const target=equipmentBefore.scene?.encounterId;
+  const contact=target && equipmentBefore.contacts.find(c=>c.id===target || c.sourcePersonId===target);
+  const matches=contact && (!award.npcId||contact.id===award.npcId);
+  const talentRate=(matches&&has(equipmentBefore,'listen')?1.08:1)*
+    (award.skillId==='organizing'&&discovered(equipmentBefore,'producer')?1.1:1);
+  if(target && !contact && !award.npcId && has(equipmentBefore,'hello') && eligibleToday(next,'hello')){
+    quote.energyCost=Math.max(0,quote.energyCost-2);useToday(next,'hello');
+  }
+  const combinedMultiplier = multiplier * advisorRate * talentRate;
   const previousRemainder = person.xpRemainders?.[award.skillId] ?? 0;
   const quarters = Math.round(quote.possibleXp * combinedMultiplier * 4) + previousRemainder;
   const wanted = Math.floor(quarters / 4);

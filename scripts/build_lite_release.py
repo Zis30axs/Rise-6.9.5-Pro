@@ -27,7 +27,7 @@ DATA_URL = re.compile(
 )
 MIN_REMOVED_BYTES = 20_000_000
 # Lanzou rejects files over 100 MB; keep headroom for the main asset ZIP.
-MAX_ASSET_ZIP_BYTES = 95_000_000
+MAX_ASSET_ZIP_BYTES = 99_000_000  # Keep 1 MB clear of the mirror’s 100 MB limit.
 PNG_LIMIT = 25_000_000
 
 

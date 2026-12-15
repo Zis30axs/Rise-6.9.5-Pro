@@ -13,7 +13,6 @@ import {
 } from '../src/runtime/npc-traits';
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { applySocialSkillTurn } from '../src/runtime/social-skills';
-import { settleStrategyWorld } from '../src/runtime/strategy-world';
 import type { StoryAction, WorldState } from '../src/frontend/types';
 
 const KANA_RE = /[\u3040-\u30ff]/;
@@ -26,7 +25,7 @@ function sakikoWorld(hour = 17, minute = 0): WorldState {
   state = reduceState(state, {
     type: 'strategy',
     requestId: 'npc-trait-sakiko-manual',
-    command: { type: 'set_control', owner: 'sakiko', controller: 'manual', includeInPrompt: true },
+    command: { type: 'set_control', owner: 'sakiko', controller: 'manual' },
   });
   return parseState(state);
 }
@@ -122,24 +121,14 @@ describe('NPC traits catalog and dynamic derivation', () => {
   });
 });
 
-describe('NPC traits wired into advisors, strategy focuses, decisions, practice, and identity dossier', () => {
-  it('boosts focus progress, decision efficiency, practice gain, and social XP when appointed as band advisor', () => {
+describe('NPC traits wired into advisors, decisions, practice, and identity dossier', () => {
+  it('boosts decision efficiency, practice gain, and social XP when appointed as band advisor', () => {
     const base = sakikoWorld(17, 0);
     const sakikoBand = base.livehouse!.bands.find(b => b.founder === 'sakiko')!;
 
     // Baseline without advisors
     expect(activeBandAdvisorTraits(base, 'sakiko')).toEqual([]);
     expect(advisorExternalModifiersByOwner(base).sakiko).toBeUndefined();
-
-    const baseFocus = reduceState(base, {
-      type: 'strategy',
-      requestId: 'npc-base-focus',
-      command: { type: 'start_focus', owner: 'sakiko', focusId: 'sakiko_redefine_band' },
-    });
-    const baseAdvanced = structuredClone(baseFocus);
-    baseAdvanced.clock = { day: 4, hour: 18, minute: 0 };
-    settleStrategyWorld(baseFocus, baseAdvanced);
-    expect(baseAdvanced.protagonists!.strategy!.people.sakiko.active?.progress).toBe(60);
 
     const baseDecision = reduceState(base, {
       type: 'strategy',
@@ -149,8 +138,8 @@ describe('NPC traits wired into advisors, strategy focuses, decisions, practice,
     expect(base.player.energy - baseDecision.player.energy).toBe(25);
     expect(baseDecision.livehouseVisit?.skill.sakiko ?? 0).toBe(4);
 
-    // Appoint Yahata Umiri (+0.20 focus_progress_rate, -4 energy cost) & Misumi Uika (+0.22 practice_skill_rate, +0.20 social_xp_rate, -3 energy cost)
-    let advised = reduceState(baseFocus, {
+    // Appoint Yahata Umiri (-4 energy cost) & Misumi Uika (+0.22 practice_skill_rate, +0.20 social_xp_rate, -3 energy cost)
+    let advised = reduceState(base, {
       type: 'society',
       requestId: 'appoint-uika',
       command: { type: 'appoint_advisor', bandId: sakikoBand.id, seat: 'music', personId: 'bang-uika' },
@@ -160,12 +149,6 @@ describe('NPC traits wired into advisors, strategy focuses, decisions, practice,
       requestId: 'appoint-umiri',
       command: { type: 'appoint_advisor', bandId: sakikoBand.id, seat: 'operations', personId: 'bang-umiri' },
     });
-
-    // Focus progresses faster: 1 + 0.12 (Uika) + 0.20 (Umiri) = 1.32 -> 60 * 1.32 = 79.2
-    const advAdvanced = structuredClone(advised);
-    advAdvanced.clock = { day: 4, hour: 18, minute: 0 };
-    settleStrategyWorld(advised, advAdvanced);
-    expect(advAdvanced.protagonists!.strategy!.people.sakiko.active?.progress).toBe(79.2);
 
     // Does not leak to protagonists not in Ave Mujica (e.g. Emma)
     expect(activeBandAdvisorTraits(advised, 'emma')).toEqual([]);

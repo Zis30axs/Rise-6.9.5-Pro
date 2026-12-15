@@ -1,8 +1,10 @@
 import { parseParcelOpening, type ParcelOpeningState } from './parcel-opening-state';
+import { freshTalents } from './talent-state';
 import { CONTACT_PROFILE_LIMITS } from './characters';
 import { HOTELS } from './hotels';
 import { hotelCheckoutLabel, isPrivateHotelRoom } from './lodging';
 import { gameMinute } from './game-calendar';
+import { streetOrigin } from './residential-doors';
 import { isSmsPhoneNotice, phoneNoticeInbox, type PhoneNoticeInbox } from './phone-notifications';
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
@@ -40,8 +42,6 @@ import { createGameStrategyState, parseStrategyState, SPIRIT_CATALOG, formatStra
 import { projectReadingSpirits, settleStrategyWorld } from './strategy-world';
 import { settleSocietyWorld } from './society-world';
 import { createSocietyState, parseSocietyState, type SocietyState } from './society';
-import { createFactionFocusState, parseFactionFocusState, type FactionFocusWorldState } from './faction-focus';
-import { settleFactionFocusWorld } from './faction-focus-world';
 import { applyStockCommand, parseStockAccounts, reviewStockEvent, settleStockWorld, STOCK_CALENDAR_LOCATION, STOCK_MAX_MINUTE, stockName, type StockAccounts, type StockCommand } from './stock-world';
 import { settleStockDividends } from './stock-market/intelligence';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
@@ -51,7 +51,7 @@ import { fitsMarketSession, INSTRUMENTS } from './stock-market/market.mjs';
 export const protagonistNames = { soyo: '长崎素世', sakiko: '丰川祥子', emma: '樱羽艾玛', renako: '甘织玲奈子', custom: '自定义主角' } as const;
 /** Game configuration, not a claim about the original work. Awarded only once. */
 export const SAKIKO_START_CENTS = 2_400_000;
-export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'bookReading', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
+export const personalKeys = ['locationId', 'scene', 'interior', 'transit', 'player', 'inventory', 'storyItems', 'bookReading', 'talents', 'academics', 'phone', 'contacts', 'schedule', 'journal', 'story'] as const;
 export type PersonalState = Pick<WorldState, typeof personalKeys[number]>;
 export interface CalendarEvent { id: string; title: string; locationId: string; start: number; duration: number; reminded: boolean; stockCode?: string; reviewed?: boolean }
 export interface PhoneNotification { id: string; text: string; at: number; read: boolean }
@@ -109,12 +109,10 @@ export interface ProtagonistWorld {
   socialSkills?: SocialSkillState;
   /** Shared invitation history, scoped by sender and message identity. */
   socialInvitations?: SocialInvitation[];
-  /** Offline focuses, traits, ideas and AI-control state, persisted on the shared game clock. */
+  /** Decisions, traits, spirits and trading controls, persisted on the shared game clock. */
   strategy?: StrategyState;
   /** Optional local circles, coalitions, and formal band advisors; no duplicate band roster. */
   society?: SocietyState;
-  /** Offline HoI4-style faction focus trees and shared faction spirits. */
-  factionFocuses?: FactionFocusWorldState;
   /** Shared public graph; stable identities live in the authored network registry. */
   internet?: InternetState;
   stockAccounts?: StockAccounts;
@@ -158,7 +156,7 @@ export const otherProtagonist = (id: ProtagonistId): ProtagonistId => otherProta
 export { gameMinute };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 export function personalState(s: PersonalState): PersonalState {
-  const withCatalog = { ...s, storyItems: s.storyItems ?? [], bookReading: s.bookReading ?? {} };
+  const withCatalog = { ...s, storyItems: s.storyItems ?? [], bookReading: s.bookReading ?? {}, talents: s.talents ?? freshTalents() };
   return Object.fromEntries(personalKeys.map(key => [key, clone(withCatalog[key])])) as unknown as PersonalState;
 }
 export function legacyView(s: WorldState): WorldState { const { protagonists: _p, ...base } = s; return { ...base, schema_version: '1.11.0' }; }
@@ -311,10 +309,13 @@ export function enableProtagonists(s: WorldState): WorldState {
     devices: { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() } as ProtagonistWorld['devices'], orders: [], operations: [], conversations: [] } };
   next.protagonists!.backgroundLife = initializeBackgroundLife(next);
   next.protagonists!.weeklyMemory = createWeeklyMemory(gameMinute(next));
-  for (const owner of PROTAGONISTS) ensurePersonalBelongings(personState(next, owner), owner);
+  for (const owner of PROTAGONISTS) {
+    const person = personState(next, owner);
+    person.talents ??= freshTalents();
+    ensurePersonalBelongings(person, owner);
+  }
   next.protagonists!.strategy = createGameStrategyState(gameMinute(next));
   next.protagonists!.society = createSocietyState();
-  next.protagonists!.factionFocuses = createFactionFocusState(gameMinute(next));
   // Other viewpoints start unassigned, even when the first protagonist has a major.
   return next;
 }
@@ -329,7 +330,7 @@ export function addCustomProtagonist(state: WorldState, raw: CustomProtagonistPr
   if (p.customProfile) return fail('这个存档已经有一位自定义主角。');
   p.customProfile = profile;
   p.internet = { ...(p.internet ?? { follows: [], guests: [] }), customName: profile.name };
-  p.fifth = newCustomPersonalState(next);
+  p.fifth = personalState(newCustomPersonalState(next));
   p.accounts.people.custom = { id: 'custom', deviceId: 'unread-city-phone-custom', theme: 'renako-soft',
     cards: { gpt: CUSTOM_PROTAGONIST_START_YEN * 100, claude: 0, gemini: 0 } };
   if (next.courtroom?.careers) next.courtroom.careers.custom = { enrolled: false, qualification: 'unqualified', experience: 0, earnedYen: 0, assistedCases: 0 };
@@ -337,8 +338,7 @@ export function addCustomProtagonist(state: WorldState, raw: CustomProtagonistPr
   p.devices.custom = { ...defaultDevice(), appearance: { wallpaper: 'plain', theme: 'system', layout: 'daily' } };
   p.backgroundLife!.people.custom = { nextDecisionAt: gameMinute(next), pending: null, calendarSeen: [], lastMessageDay: 0, events: [] };
   p.socialSkills!.people.custom = createSocialSkills(true).people.custom;
-  p.strategy!.people.custom = { controller: 'manual', includeInPrompt: false, active: null,
-    completed: [], traits: [], spirits: [], decisionUsedAt: {} };
+  p.strategy!.people.custom = { controller: 'manual', traits: [], spirits: [], decisionUsedAt: {} };
   return reduceProtagonistAction(next, { type: 'switch_protagonist', target: 'custom' });
 }
 
@@ -349,7 +349,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const optional = (key: string) => source && typeof source === 'object' && Object.hasOwn(source, key) ? [key] : [];
   const p = exact(value, ['revision','inactive',...(hasThird?['third']:[]),...(hasFourth?['fourth']:[]),'accounts','devices','orders','operations',
     ...optional('npcWallets'),...optional('npcPhone'),...optional('backgroundLife'),...optional('weeklyMemory'),...optional('conversations'),
-    ...optional('parcelOpening'),...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('factionFocuses'),...optional('internet'),...optional('stockAccounts'),...optional('customProfile'),...optional('fifth')]);
+    ...optional('parcelOpening'),...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('internet'),...optional('stockAccounts'),...optional('customProfile'),...optional('fifth')]);
   const profile = Object.hasOwn(p, 'customProfile') ? normalizeCustomProtagonistProfile(p.customProfile) : null;
   if (!!profile !== Object.hasOwn(p, 'fifth') || (Object.hasOwn(p, 'customProfile') && !profile)
     || (profile && (!hasThird || !hasFourth))) invalid('自定义主角存档不完整');
@@ -532,8 +532,8 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   result.socialSkills = Object.hasOwn(p,'socialSkills') ? parseSocialSkills(p.socialSkills, !!profile) : createSocialSkills(!!profile);
   if (Object.hasOwn(p, 'socialInvitations')) result.socialInvitations = parseSocialInvitations(p.socialInvitations, gameMinute(base));
   result.strategy = Object.hasOwn(p, 'strategy') ? parseStrategyState(p.strategy, gameMinute(base)) : createGameStrategyState(gameMinute(base));
+  if (!!profile !== Object.hasOwn(result.strategy.people, 'custom')) invalid('个人状态与自定义主角不一致');
   result.society = Object.hasOwn(p, 'society') ? parseSocietyState(p.society, gameMinute(base)) : createSocietyState();
-  result.factionFocuses = Object.hasOwn(p, 'factionFocuses') ? parseFactionFocusState(p.factionFocuses, gameMinute(base)) : createFactionFocusState(gameMinute(base));
   if (Object.hasOwn(p, 'internet')) {
     const internet = parseInternetState(p.internet);
     if (internet.customName && internet.customName !== profile?.name) invalid('网络账号与自定义身份不一致');
@@ -651,7 +651,6 @@ export function finishPersonalChange(before: WorldState, after: WorldState, note
   applyHygieneRecovery(before, next, owner, next.player);
   settleStrategyWorld(before,next);
   settleSocietyWorld(before,next);
-  settleFactionFocusWorld(before,next);
   settleSocialAgendas(before,next);
   settlePhoneTime(next);
   settleStockWorld(before,next);
@@ -767,7 +766,7 @@ export function applyStoryTransferLegs(state: WorldState, actions: readonly Stor
   if (booked) p.revision++;
   return s;
 }
-function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, at = gameMinute(s)) {
+export function notify(s: WorldState, owner: ProtagonistId, id: string, text: string, at = gameMinute(s)) {
   const d=s.protagonists!.devices[owner]; if(d.notifications.some(n=>n.id===id)) return;
   if(d.notifications.length>=200){ const index=d.notifications.findIndex(n=>n.read); if(index<0) fail('未读通知已满，请先阅读');d.notifications.splice(index,1); }
   // Source times and a stable tie-break keep delayed reminders independent of step size.
@@ -816,7 +815,7 @@ function flushBookReadingCompletions(state: WorldState, owner: ProtagonistId): v
     // Keep a background trip’s recorded departure/body quote valid until that trip ends.
     if (!receipt.rewarded && !travelPending) {
       personal.player.energy = adjustEnergy(personal.player.energy, item.readingReward.energy ?? 0);
-      personal.player.morale = Math.min(100, personal.player.morale + (item.readingReward.morale ?? 0));
+      personal.player.morale = Math.min(100, personal.player.morale + (item.readingReward.morale ?? 0) + (personal.talents?.found.includes('reader')?3:0));
       personal.player.stress = Math.max(0, personal.player.stress + (item.readingReward.stress ?? 0));
       receipt.rewarded = true;
     }
@@ -837,7 +836,7 @@ export function protagonistNearby(s: WorldState, owner: ProtagonistId): boolean 
   const other = personState(s, owner);
   if (isPrivateHotelRoom(s.interior?.roomId)) return false;
   if (s.interior || other.interior) return !!(s.interior && other.interior && s.interior.roomId === other.interior.roomId);
-  return s.locationId === other.locationId;
+  return s.locationId === other.locationId && streetOrigin(s) === streetOrigin(other);
 }
 export function protagonistsNearby(s: WorldState): boolean {
   if (!s.protagonists) return false;
@@ -978,6 +977,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
   exact(action,['type','requestId','owner','command']);
   const requestId=identifier(action.requestId),owner=actor(action.owner),command=parseCommand(action.command),key=JSON.stringify(command);
   if (!enabledProtagonists(s).includes(owner)) return fail('这部手机尚未建立。');
+  if (command.type === 'receive_order' && owner !== who) fail('请由订单所属的主角领取。');
   const previous=p.operations.find(o=>o.id===requestId);
   if(previous?.command==='deleted-chat-question') fail('这条消息所属的对话已删除。');
   if(previous){
@@ -1132,7 +1132,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     }
     case 'receive_order': {
       const order=p.orders.find(x=>x.id===command.id&&x.owner===owner);if(!order) fail('订单不存在');if(order.status==='received') break;
-      if(order.status!=='delivered'||s.locationId!==order.address) fail('请在配送完成后到收货地点领取');
+      if(order.status!=='delivered'||order.due>gameMinute(s)||s.locationId!==order.address) fail('请在配送完成后到收货地点领取');
       const item=phoneOrderItem(order.kind,order.itemId,order.storeId)!,existing=s.inventory.find(x=>x.itemId===item.id),quantity=(existing?.quantity??0)+orderPackSize(item,order)*order.quantity;
       if(quantity>INVENTORY_ITEM_LIMIT) fail('背包容量不足');if(existing) existing.quantity=quantity;else s.inventory.push({itemId:item.id,quantity});
       order.status='received';notify(s,owner,`order:${order.id}:received`,`${protagonistName(s, who)}已领取订单。`);break;

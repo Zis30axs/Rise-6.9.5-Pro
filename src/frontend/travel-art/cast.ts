@@ -34,12 +34,23 @@ const residentImages = import.meta.glob<string>('../../../assets/travel-pico/res
 });
 export type StreetArt = Partial<Record<keyof TravelResidents, { id: string; src: string; side: boolean; calling?: boolean }>>;
 
+function image(id: string, pose: string) {
+  const src = residentImages['../../../assets/travel-pico/residents/' + id + '-' + pose + '.webp'];
+  return src && !src.startsWith('data:image/gif;') ? src : undefined;
+}
+
+export function schoolArt(school: string | undefined, day?: number, minutes = 0) {
+  if (!day || !school) return [];
+  // Both poses share a 304×400 canvas, facing left, with soles at (152,396).
+  return [0, 1, 2].flatMap(index => {
+    const id = school + '-student-0' + (1 + (index + day + Math.floor(minutes / 10)) % 3);
+    const front = image(id, 'front'), side = image(id, 'side');
+    return front && side ? [{ id, front, side }] : [];
+  });
+}
+
 export function streetArt(residents: TravelResidents = {}, facing?: Slot, caller?: Slot): StreetArt {
   const art: StreetArt = {};
-  const image = (id: string, pose: string) => {
-    const src = residentImages['../../../assets/travel-pico/residents/' + id + '-' + pose + '.webp'];
-    return src && !src.startsWith('data:image/gif;') ? src : undefined;
-  };
   for (const slot of ['departure', 'road', 'destination'] as const) {
     const id = residents[slot];
     if (!id) continue;

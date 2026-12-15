@@ -19,11 +19,11 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.useRealTimers(); vi.unstubAllGlobals();
 });
-function setup() {
+function setup(width = 390, height = 844) {
   const anchor = document.createElement('div');
   document.body.append(anchor);
   anchor.getBoundingClientRect = () => ({
-    width: 390, height: 844, left: 0, top: 0, right: 390, bottom: 844,
+    width, height, left: 0, top: 0, right: width, bottom: height,
     x: 0, y: 0, toJSON() {},
   });
   const panel = anchor; panel.className = 'phone-slot';
@@ -94,3 +94,23 @@ describe('3D phone native swipe hit testing', () => {
     expect(panel.hasAttribute('data-phone-back-facing')).toBe(false);
   });
 });
+
+
+it.each([[304, 400, 288, 386], [374, 676, 358, 662]])(
+  'lays out a %ipx wide mobile phone without shrinking its text or discarding the rotatable case',
+  (width, height, readableWidth, readableHeight) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('prefers-reduced-motion') }));
+    const { anchor, panel, frame } = setup(width, height);
+    expect(panel.dataset.phoneReadable).toBe('true');
+    expect(frame.style.width).toBe(readableWidth + 'px');
+    expect(frame.style.height).toBe(readableHeight + 'px');
+    expect(frame.style.transform).toBe('none');
+    for (const side of ['back', 'front'] as const)
+      anchor.dispatchEvent(new CustomEvent('unread-city-phone-view', { detail: side }));
+    expect(panel.dataset.phoneReadable).toBe('true');
+    expect(panel.dataset.phoneBackFacing).toBe('false');
+    expect(frame.inert).toBe(false);
+    running!.release(); running = undefined;
+    expect(panel.dataset.phoneReadable).toBeUndefined();
+  },
+);
