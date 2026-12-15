@@ -1,12 +1,15 @@
 import { createApp, h, nextTick, reactive } from 'vue';
 import { expect, it } from 'vitest';
 import SwitchFlatMap from '../src/frontend/flat-map/SwitchFlatMap.vue';
+import { tokyoAtlas } from '../src/frontend/flat-map/tokyo-atlas';
 import { positionOf, sheets } from '../src/frontend/flat-map/maps';
 import { switchEndpoint, type ProtagonistSwitchPhase, type SwitchEndpoint } from '../src/frontend/protagonist-switch';
 import { SOYO_BEDROOM, SOYO_FOYER, SOYO_HOME } from '../src/runtime/home-floor-plan';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { positionOfMapPresence } from '../src/frontend/flat-map/presence';
+
+const tokyoPin = (id: string) => tokyoAtlas().pins.find(pin => pin.id === id)!;
 
 function mountSwitch(destination: string, roomId?: string) {
   const source: SwitchEndpoint = { protagonist: 'soyo', locationId: 'gate', scene: null, interior: null, mapAnchor: { x: 0, z: 0 } };
@@ -18,9 +21,10 @@ function mountSwitch(destination: string, roomId?: string) {
 function mountEndpoints(source: SwitchEndpoint, target: SwitchEndpoint) {
   const clock = reactive({ phase: 'ascent' as ProtagonistSwitchPhase, progress: 0, committed: false });
   const el = document.createElement('div');
-  const app = createApp({ render: () => h(SwitchFlatMap, { source, target, ...clock }) });
+  const size = reactive({ width: 390, height: 844 });
+  const app = createApp({ render: () => h(SwitchFlatMap, { source, target, ...clock, size, day: true }) });
   app.mount(el);
-  return { el, app, async frame(phase: ProtagonistSwitchPhase, progress: number, committed = false) {
+  return { el, app, size, async frame(phase: ProtagonistSwitchPhase, progress: number, committed = false) {
     Object.assign(clock, { phase, progress, committed });
     await nextTick();
     const svg = el.querySelector('svg:last-child')!;
@@ -31,7 +35,7 @@ function mountEndpoints(source: SwitchEndpoint, target: SwitchEndpoint) {
 
 it('pans before the switch commits; ascent and descent zoom around the two real pins', async () => {
   const { app, frame, el } = mountSwitch('downtown', 'toyokawa-house');
-  const a = positionOf('gate')!.pin, b = positionOf('toyokawa-house')!.pin;
+  const a = tokyoPin('gate'), b = tokyoPin('toyokawa-house');
   try {
     const close = await frame('ascent', 0), high = await frame('ascent', 1);
     expect(close.x).toBeCloseTo(a.x);
@@ -50,6 +54,22 @@ it('pans before the switch commits; ascent and descent zoom around the two real 
   } finally { app.unmount(); }
 });
 
+it('draws the native Tokyo streets and passive labels at phone and desktop sizes', async () => {
+  const { app, el, frame, size } = mountSwitch('ring-entrance');
+  try {
+    expect(tokyoPin('gate').x).not.toBe(positionOf('gate')!.pin.x);
+    for (const [width, height] of [[320, 568], [1440, 900]]) {
+      Object.assign(size, { width, height });
+      const mid = await frame('traverse', .5);
+      expect(mid.x).toBeCloseTo((tokyoPin('gate').x + tokyoPin('ring-entrance').x) / 2);
+      expect(el.querySelectorAll('[data-tokyo-atlas]')).toHaveLength(1);
+      expect(el.querySelectorAll('[data-tokyo-school]')).toHaveLength(4);
+      expect(el.querySelector('[data-tokyo-annotations]')).not.toBeNull();
+      expect(el.querySelector('[data-map-campus-footpath], [role="button"], [tabindex], button, canvas')).toBeNull();
+    }
+  } finally { app.unmount(); }
+});
+
 it.each([
   ['paris', 'cdg-airport'],
   ['beijing', 'beijing-beijing-station'],
@@ -61,6 +81,7 @@ it.each([
   const pin = positionOf(id)!.pin;
   try {
     expect((await frame('ascent', 0)).region).toBe('tokyo');
+    expect(el.querySelector('[data-tokyo-atlas]')).not.toBeNull();
     const mid = await frame('traverse', .5);
     expect(mid.region).toBe('world');
     expect(mid.x).toBeCloseTo((tokyo.x + destination.x) / 2);
@@ -72,6 +93,7 @@ it.each([
     expect(landed.x).toBeCloseTo(pin.x);
     expect(landed.y).toBeCloseTo(pin.y);
     expect(el.querySelector('[data-atlas-layers]')).not.toBeNull();
+    expect(el.querySelector('[data-tokyo-atlas]')).toBeNull();
   } finally { app.unmount(); }
 });
 
@@ -82,7 +104,7 @@ it('stays in Tokyo when switching out of and back into Soyo’s saved bedroom', 
   const foyer = reduceState(street, { type: 'enter_interior', roomId: SOYO_HOME });
   expect(foyer.interior?.roomId).toBe(SOYO_FOYER);
   const bedroom = walk(walk(foyer, SOYO_HOME), SOYO_BEDROOM);
-  const pin = positionOf(SOYO_HOME)!.pin;
+  const pin = tokyoPin(SOYO_HOME);
   expect(bedroom.locationId).toBe(SOYO_BEDROOM);
   expect(positionOf(SOYO_BEDROOM)).toBeUndefined();
   for (const place of [street, foyer, bedroom]) expect(positionOfMapPresence(place)?.pin.id).toBe(SOYO_HOME);
@@ -109,7 +131,7 @@ it('stays in Tokyo when switching out of and back into Soyo’s saved bedroom', 
 
 it('does not draw a global flight when the other endpoint has no map pin', async () => {
   const { app, frame } = mountSwitch('city-roads');
-  const gate = positionOf('gate')!.pin;
+  const gate = tokyoPin('gate');
   try {
     const mid = await frame('traverse', .5);
     expect(mid.region).toBe('tokyo');

@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from './types';
 import TransitProgress from './TransitProgress.vue';
+import TravelControls from './TravelControls.vue';
 import { travelSprite } from './travel-art/cast';
 import { protagonistNames } from '../runtime/protagonist-world';
 
@@ -61,9 +62,8 @@ onBeforeUnmount(() => { previousFocus = null; });
     <section ref="dialog" class="interaction-dialog" :role="inline ? 'group' : 'dialog'" :aria-modal="inline ? undefined : true" aria-labelledby="uc-interaction-heading" tabindex="-1" @keydown="keydown">
       <header :class="{ 'travel-controls': actor }">
         <small v-if="!actor">此刻的行动</small>
-        <button v-if="actor && interaction.phase === 'progress'" type="button" data-skip-travel aria-label="跳过行程动画" @click="actions.skipTravel?.()">
-          跳过 <svg aria-hidden="true" width="15" height="13" viewBox="0 0 16 14" fill="currentColor"><path d="M1 1L8 7L1 13ZM8 1L15 7L8 13Z"/></svg>
-        </button>
+        <TravelControls v-if="actor && interaction.phase === 'progress'" :speed="interaction.travelSpeed ?? 1"
+          @speed="actions.setTravelSpeed?.($event)" @skip="actions.skipTravel?.()" />
         <button type="button" :aria-label="actor ? '取消本次行程' : '取消本次交互'" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button>
       </header>
       <h2 id="uc-interaction-heading" :class="{ 'sr-only': actor }">{{ interaction.label }}</h2>

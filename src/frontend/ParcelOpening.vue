@@ -3,7 +3,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { academicMajors } from '../runtime/academics';
 import { FRESHMAN_REGISTRATION_DAY, gameCalendar } from '../runtime/game-calendar';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
-import { activeParcelOpening, DEFAULT_PERSONA_ACCENT, isParcelRecipient, parcelPersonaAccent, parcelRecipients } from '../runtime/parcel-opening-state';
+import { DEFAULT_PERSONA_ACCENT, isParcelRecipient, parcelPersonaAccent, parcelRecipients, type ParcelOpeningAction } from '../runtime/parcel-opening-state';
+import type { EnrollmentDesk } from '../runtime/parcel-opening';
 import { normalizeCustomProtagonistProfile } from '../runtime/custom-protagonist-profile';
 import { universityBuildings } from '../runtime/university-campus';
 import { presentationFor } from './academic-enrollment';
@@ -17,7 +18,10 @@ import styles from './parcel-opening/opening.css?inline';
 import markup from './parcel-opening/markup.html?raw';
 import type { ShellActions, ShellModel } from './types';
 
-const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
+const props = defineProps<{ model: ShellModel; actions: ShellActions; desk: EnrollmentDesk }>();
+const emit = defineEmits<{ ordinary: [] }>();
+// Capture the owner at mount. A delayed click must never register a different student.
+const desk = props.desk;
 const host = ref<HTMLDivElement>();
 const recovery = ref<HTMLButtonElement>();
 const fallback = ref(false);
@@ -39,19 +43,27 @@ function avatarUrl(path: string | undefined, doc: Document): string | null {
 }
 const compactDate = (iso: string) => iso.replaceAll('-', '.');
 const pad = (value: number) => String(value).padStart(2, '0');
-function commit(action: Parameters<NonNullable<ShellActions['commitParcelOpening']>>[0]) {
-  if (!props.actions.commitParcelOpening) throw new Error('暂时无法保存，请重新进入。');
-  props.actions.commitParcelOpening(action);
+function commit(action: ParcelOpeningAction) {
+  const save = props.actions.commitParcelOpening;
+  if (!save) throw new Error('暂时无法保存，请重新进入。');
+  if (desk.kind === 'parcel') save(action);
+  else {
+    const owner = desk.initial.recipient;
+    if (action.type === 'enroll') save({ type: 'enroll-personal', owner, majorId: action.majorId });
+    else if (action.type === 'collect') save({ type: 'collect-personal', owner });
+    else if (action.type !== 'ordinary-registration') throw new Error('请核对当前登记人的姓名。');
+  }
+  if (action.type === 'ordinary-registration') emit('ordinary');
 }
 
 function useOrdinaryRegistration() {
-  try { commit({ type: 'ordinary-registration' }); }
+  try { commit(desk.initial.phase === 'collection' ? { type: 'collect' } : { type: 'ordinary-registration' }); }
   catch (error) { fallbackError.value = error instanceof Error ? error.message : '暂时无法保存，请重试。'; }
 }
 
 onMounted(async () => {
-  const node = host.value, initial = activeParcelOpening(props.model.state);
-  if (!node || !initial) return;
+  const node = host.value, initial = desk.initial;
+  if (!node) return;
   try {
     if (!props.actions.commitParcelOpening) throw new Error('No parcel command handler');
     const root = node.attachShadow({ mode: 'open', delegatesFocus: true });
@@ -111,14 +123,15 @@ onBeforeUnmount(() => renderer?.dispose());
 </script>
 
 <template>
-  <div v-show="!fallback" ref="host" class="parcel-opening-host" data-parcel-opening tabindex="-1"></div>
+  <div v-show="!fallback" ref="host" class="parcel-opening-host" data-parcel-opening :data-enrollment-mode="desk.kind" tabindex="-1"></div>
   <section v-if="fallback" class="parcel-opening-host parcel-opening-recovery" role="dialog" aria-modal="true"
     aria-label="新生登记" @keydown.escape.stop.prevent="actions.exit()">
     <div>
       <h1>新生登记</h1>
-      <p>包裹暂时无法打开。你可以继续填写普通登记表。</p>
+      <p v-if="desk.initial.phase === 'collection'">入学登记已保存，稍后可在「我」里查看学生证。</p>
+      <p v-else>暂时无法打开入学材料。你可以继续填写普通登记表。</p>
       <p v-if="fallbackError" role="alert">{{ fallbackError }}</p>
-      <button ref="recovery" type="button" @click="useOrdinaryRegistration">填写登记表</button>
+      <button ref="recovery" type="button" @click="useOrdinaryRegistration">{{ desk.initial.phase === 'collection' ? '收好学生证' : '填写登记表' }}</button>
       <button type="button" @click="actions.exit()">返回酒馆</button>
     </div>
   </section>

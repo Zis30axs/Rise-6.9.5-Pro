@@ -26,13 +26,13 @@ const rain = computed(() => props.journey.weather === 'rain' || props.journey.we
 </script>
 
 <template>
-  <div class="transit-progress" :class="{ 'transit-arriving': progress === undefined }"
+  <div class="transit-progress" :class="{ 'transit-arriving': progress === undefined && !sprite }"
     :data-vehicle="journey.kind" :data-time="dayPhase(journey.departureHour)" :data-rain="rain" :style="{ '--trip-position': (progress ?? 0) + '%' }"
     :role="progress === undefined ? 'img' : sprite ? 'group' : 'progressbar'" :aria-label="`${vehicleLabels[journey.kind]}：${journey.from}至${journey.to}${journey.via ? '，经' + journey.via : ''}`"
     :aria-valuemin="sprite || progress === undefined ? undefined : 0" :aria-valuemax="sprite || progress === undefined ? undefined : 100"
     :aria-valuenow="sprite ? undefined : progress" :data-interaction-progress="progress === undefined ? undefined : ''">
     <template v-if="journey.scene && sprite">
-      <TravelScene :scene="journey.scene" :sprite="sprite" :elapsed="elapsed" :spotlight="spotlight" :meeting="meeting" @inspect="emit('inspect', $event)" />
+      <TravelScene :scene="journey.scene" :sprite="sprite" :elapsed="elapsed ?? 0" :replay="progress === undefined" :spotlight="spotlight" :meeting="meeting" @inspect="emit('inspect', $event)" />
       <div class="travel-route">
         <div class="travel-stops">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 22C8 17 4 14 4 9a8 8 0 1 1 16 0c0 5-4 8-8 13Z"/><circle cx="12" cy="9" r="2.8"/></svg>

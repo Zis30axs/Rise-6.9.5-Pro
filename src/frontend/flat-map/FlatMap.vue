@@ -4,6 +4,7 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, positionOf, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { sandboxReady, setMapMode } from './preference';
 import { positionOfMapPresence } from './presence';
+import { mapTransfer, submitMapTransfer } from '../map-transfer';
 import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
@@ -118,6 +119,8 @@ const chosenBg = computed(() => {
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
 const quote = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
+const transfer = computed(() => quote.value?.blocked && chosen.value && !sending.value
+  ? mapTransfer(props.model, chosen.value.id) : undefined);
 const walk = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
 const tram = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
 const footOnly = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
@@ -275,6 +278,14 @@ const canSetOrigin = computed(() => regional.value
 const routePoints = computed(() => {
   const origin = routeOrigin.value;
   if (!chosen.value || !origin || origin.region !== region.value || chosen.value.id === origin.pin.id || (!routeFrom.value && chosen.value.id === here.value)) return [];
+  const plan = transfer.value;
+  if (plan && !plan.blocked) {
+    const ids = [origin.pin.id, ...plan.ids];
+    if (ids.every(id => positionOf(id)?.region === region.value)) {
+      const parts = plan.ids.map((id, i) => tokyo.value ? tokyoDrawingPath(ids[i], id) : solveRoutePath(region.value, ids[i], id));
+      return parts.every(part => part.length > 1) ? parts.flatMap((points, index) => index ? points.slice(1) : points) : [];
+    }
+  }
   if (regional.value && !previewOnly.value && (!legToChosen.value || !quote.value || quote.value.blocked)) return [];
   const restriction = region.value === 'tokyo' ? tokyoWalkRestriction(origin.pin.id, chosen.value.id) : null;
   if (restriction && !restriction.canWalk) return [];
@@ -397,13 +408,17 @@ function choose(p: Pin) {
   if (p.kind === 'region') { setRegion(p.id as Region); return; }
   focus(p);
 }
-async function depart(mode?: 'walk' | 'bike' | 'tram') {
+async function depart(mode?: 'walk' | 'bike' | 'tram' | 'transfer') {
   const p = chosen.value;
   if (!p || p.kind !== 'place' || previewOnly.value || sending.value || props.model.busy) return;
-  const option = mode === 'tram' ? tram.value : mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
+  const option = mode === 'transfer' ? transfer.value : mode === 'tram' ? tram.value : mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
   if (!option || option.blocked) return;
   sending.value = true;
-  try { if (await submitMapTrip(props.model, props.actions, p.id, mode)) emit('travelled'); }
+  try {
+    const arrived = mode === 'transfer' ? await submitMapTransfer(props.model, props.actions, p.id)
+      : await submitMapTrip(props.model, props.actions, p.id, mode);
+    if (arrived) emit('travelled');
+  }
   finally { sending.value = false; }
 }
 
@@ -715,6 +730,9 @@ const visibleChips = computed(() => {
               <p v-if="previewOnly" data-atlas-preview class="fm-quote" role="status">
                 地图预览 · {{ routeFrom === chosen.id ? '请选择终点' : routeSvgPath ? '从' + (routeOrigin?.pin.short || routeOrigin?.pin.name) + '出发' : '暂无连通路线' }}
               </p>
+              <p v-else-if="transfer" class="fm-quote" role="status" data-transfer-quote>
+                {{ transfer.blocked || ('全程约 ' + transfer.minutes + ' 分钟 · 精力 −' + formatGameNumber(transfer.energy) + ' · ¥' + transfer.fare) }}
+              </p>
               <p v-else-if="regional && legToChosen && quote && !quote.blocked" class="fm-quote" role="status">
                 <span data-trip-method>{{ legToChosen.method }}</span> · {{ quote.minutes }} 分钟 · ¥{{ quote.fare }} · 精力 −{{ formatGameNumber(quote.energy) }}
               </p>
@@ -722,6 +740,9 @@ const visibleChips = computed(() => {
                 {{ quote.blocked || ('约 ' + quote.minutes + ' 分钟 · 精力 −' + formatGameNumber(quote.energy) + (quote.fare ? ' · ¥' + quote.fare : '')) }}
               </p>
               <p v-else class="fm-quote">观景地标 · 仅供浏览</p>
+              <p v-if="transfer || quote?.via.length" class="fm-desc fm-transfer-via" data-transfer-via>
+                经{{ (transfer?.via ?? quote?.via ?? []).join(' → ') }}
+              </p>
               <p v-if="tram" class="fm-quote fm-tram-quote" data-tram-quote>
                 {{ tram.blocked || ('轻轨约 ' + tram.minutes + ' 分钟 · ¥' + tram.fare + ' · ' + (tram.walkingMinutes ? '步行 ' + tram.walkingMinutes + ' 分钟，精力 −' + formatGameNumber(tram.energy) : '不耗精力')) }}
                 <template v-if="tram.transfers"> · 换乘 {{ tram.transfers }} 次</template>
@@ -736,8 +757,11 @@ const visibleChips = computed(() => {
             </div>
             <div class="fm-detail-cta">
               <button v-if="previewOnly" type="button" class="fm-route-preview" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
+              <button v-else-if="transfer" class="fm-go" type="button" data-quick-transfer :disabled="!!transfer.blocked || model.busy || sending" @click="depart('transfer')">
+                快捷转程 <span>→</span>
+              </button>
               <button v-else-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
-                {{ chosen.id === here ? '当前在此' : residentialDoor(chosen.id) ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
+                {{ chosen.id === here ? '当前在此' : quote.via.length ? '快捷转程' : residentialDoor(chosen.id) ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
               </button>
               <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
               <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">

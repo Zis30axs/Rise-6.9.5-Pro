@@ -64,6 +64,10 @@ export function mountParcelRenderer(root, options) {
  }
  function go(k){
   stage=k;world.dataset.scene=k;
+  const title=k==='delivery'?'新生包裹':k==='enroll'?'新生登记':'学生证';
+  world.setAttribute('aria-label',title);
+  el('stage').setAttribute('aria-label','未读之城 · '+title);
+  el('menu').setAttribute('aria-label',k==='delivery'?'开场设置':'入学设置');
   for(let name of screenNames){el(name).hidden=k!==name;el(name).inert=false}
   fit();
  }
@@ -533,7 +537,7 @@ export function mountParcelRenderer(root, options) {
  function menu(){
   if(lock)return;
   const selected=mql.matches||settings.quietMotion;
-  el('panelTitle').textContent='开场设置';
+  el('panelTitle').textContent=el('menu').getAttribute('aria-label');
   pb.innerHTML=`<button class="row" data-do="motion" aria-pressed="${!!selected}" ${mql.matches?'disabled':''}><strong>减少动效</strong><i>${mql.matches?'跟随系统':selected?'开':'关'}</i></button><button class="row" data-do="sound" aria-pressed="${settings.sound!==false}"><strong>纸张与印章音效</strong><i>${settings.sound!==false?'开':'关'}</i></button>${state.phase==='registration'?'<button class="row" data-do="ordinary"><strong>使用普通登记表</strong>'+icon('arrow')+'</button>':''}${state.phase==='arrived'&&!actors.custom?'<button class="row" disabled><strong>酒馆 Persona</strong><i>'+(options.nativePersonaAvailable?'请在酒馆选择':'请从酒馆进入')+'</i></button>':''}<button class="row" data-do="exit"><strong>返回酒馆</strong>${icon('arrow')}</button>`;
   if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','')}
  }
@@ -609,7 +613,9 @@ export function mountParcelRenderer(root, options) {
   el('registrationDate').textContent=dates.registrationShort;
   el('registrationWeekday').textContent=' '+dates.registrationWeekday;
   el('menu').innerHTML=icon('dots');el('close').innerHTML=icon('close');
-  materials();deskArt();mailArt();initForm();configure();bind();makeOak();setSky();
+  materials();deskArt();
+  if(!state.opened)mailArt();
+  initForm();configure();bind();makeOak();setSky();
   if(state.phase==='collection'){card();focusFirst(el('pocket'))}
   else if(state.phase==='registration'){form();focusFirst(el('majs').querySelector('button'))}
   else arrive();

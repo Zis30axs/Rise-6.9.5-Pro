@@ -1,7 +1,7 @@
 import { isBikeableTrip, locations, reduceState } from '../../runtime/model';
 import { gameMinute } from '../../runtime/game-calendar';
 import type { WorldState } from '../types';
-import { ROAD_CUE, TRAVEL_DURATION_MS } from './shots';
+import { roadMidpoint } from './shots';
 import { callingSlot, encounterLines } from './lines';
 import { streetArt, travelSprite } from './cast';
 import { residentAt, type Resident, type Slot } from './residents';
@@ -24,9 +24,9 @@ export interface Meeting extends Sighting {
 // Give the player time to tap a stationary target even on a fast bicycle.
 // These pauses concern the live interaction only. Saved story replays stay read-only.
 export const SIGHTING_MS = 2100;
-const cues = { departure: .06, road: ROAD_CUE, destination: .92 };
 export function sightingStops(scene?: TravelScene) {
   if (!scene?.residents || !travelSprite(scene.actor)) return [];
+  const cues = { departure: .06, road: roadMidpoint(scene.mode), destination: .92 };
   const caller = callingSlot(scene);
   const art = streetArt(scene.residents, undefined, caller);
   const stops: { at: number; person: Sighting }[] = [];
@@ -35,7 +35,7 @@ export function sightingStops(scene?: TravelScene) {
     if (!id || !art[slot]) continue;
     const { name, voice } = encounterLines(scene, id, slot);
     const call = caller === slot ? voice : undefined;
-    stops.push({ at: cues[slot] * TRAVEL_DURATION_MS, person: { slot, id, name, call } });
+    stops.push({ at: cues[slot], person: { slot, id, name, call } });
   }
   return stops;
 }

@@ -236,8 +236,7 @@ it('distinguishes boarding the shuttle, flying and taking the train at the desti
 });
 
 it('keeps the change of bus in a single illustration', () => {
-  const state = createInitialState();
-  state.locationId = 'takao-mountain';
+  const state = reduceState(createInitialState(), { type: 'novel_travel', locationId: 'takao-mountain' });
   const move = { type: 'novel_travel', locationId: 'highland' } as const;
   const end = reduceState(state, move);
   const { covered, journey } = movement(state, end, move);

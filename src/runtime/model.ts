@@ -894,7 +894,8 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
   const hasCorrection = !legacy && !!value && typeof value === 'object' && !Array.isArray(value) && Object.hasOwn(value, 'correction');
   const hasCourses = !legacy && !!value && typeof value === 'object' && Object.hasOwn(value, 'coursework');
   const hasEfficiency = !legacy && !!value && typeof value === 'object' && Object.hasOwn(value, 'studyEfficiency');
-  const item = object(value, legacy ? ['majorId', 'subjectId', 'points', 'lastGain'] : ['majorId', 'subjects', 'lastGain', ...(hasCourses ? ['coursework'] : []), ...(hasCorrection ? ['correction'] : []), ...(hasEfficiency ? ['studyEfficiency'] : [])], 'academics');
+  const pendingCard = !legacy && !!value && typeof value === 'object' && Object.hasOwn(value, 'studentCardPending');
+  const item = object(value, legacy ? ['majorId', 'subjectId', 'points', 'lastGain'] : ['majorId', 'subjects', 'lastGain', ...(pendingCard ? ['studentCardPending'] : []), ...(hasCourses ? ['coursework'] : []), ...(hasCorrection ? ['correction'] : []), ...(hasEfficiency ? ['studyEfficiency'] : [])], 'academics');
   const efficiency = hasEfficiency ? (() => {
     const raw = object(item.studyEfficiency, ['day','minutes'], 'academics.studyEfficiency');
     const day = number(raw.day, 'academics.studyEfficiency.day', 1, clock.day);
@@ -907,7 +908,8 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     if (!getAcademicMajor(previousMajorId)) return invalid('academics.correction.previousMajorId');
     return { previousMajorId, keepProgress: boolean(raw.keepProgress, 'academics.correction.keepProgress') };
   })() : undefined;
-  const correctionField = { ...(efficiency ? { studyEfficiency: efficiency } : {}), ...(correction ? { correction } : {}), ...(hasCourses ? { coursework: readCoursework(item.coursework, clock.day) } : {}) };
+  if (pendingCard && item.studentCardPending !== true) return invalid('academics.studentCardPending');
+  const correctionField = { ...(pendingCard ? { studentCardPending: true as const } : {}), ...(efficiency ? { studyEfficiency: efficiency } : {}), ...(correction ? { correction } : {}), ...(hasCourses ? { coursework: readCoursework(item.coursework, clock.day) } : {}) };
   const majorId = id(item.majorId, 'academics.majorId');
   const major = getAcademicMajor(majorId);
   if (!major) return invalid('academics.majorId');

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { academicMajors, getAcademicMajor } from '../runtime/academics';
 import AcademicTimetable from './AcademicTimetable.vue';
 import { enrollmentPreview, presentationFor } from './academic-enrollment';
-import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
+import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
 import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
@@ -20,7 +20,7 @@ const art = computed(() => {
   return artFiles['../../assets/story-cg/academic-selection/' + majorId.value + '.webp'] || '';
 });
 const major = computed(() => getAcademicMajor(majorId.value));
-const ownerName = computed(() => protagonistNames[activeProtagonist(props.model.state)]);
+const ownerName = computed(() => protagonistName(props.model.state, activeProtagonist(props.model.state)));
 function selectMajor(id: string) {
   if (props.model.busy || majorId.value === id) return;
   majorId.value = id;

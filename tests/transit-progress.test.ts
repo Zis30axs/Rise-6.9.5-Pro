@@ -58,8 +58,7 @@ it('starts the bus at boarding time and excludes fare previews, failed rides and
 });
 
 it('keeps the actual transfer stop on a two-bus map trip', () => {
-  const start = createInitialState();
-  start.locationId = 'takao-mountain';
+  const start = reduceState(createInitialState(), { type: 'novel_travel', locationId: 'takao-mountain' });
   const end = reduceState(start, { type: 'novel_travel', locationId: 'highland' });
   const receipts = newTransitJourneys(start, end);
   expect(receipts).toHaveLength(2);

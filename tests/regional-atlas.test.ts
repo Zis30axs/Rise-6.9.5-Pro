@@ -183,8 +183,10 @@ describe('regional atlas and the existing travel ledger', () => {
       app.mount(el);
       await nextTick();
       await select('california-redding');
-      expect(el.querySelector<HTMLButtonElement>('.fm-go')?.disabled).toBe(true);
-      expect(el.querySelector('[data-atlas-route]')).toBeNull();
+      expect(el.querySelector<HTMLButtonElement>('[data-quick-transfer]')?.disabled).toBe(false);
+      expect(el.querySelector('[data-transfer-via]')?.textContent).toContain('萨克拉门托');
+      expect(el.querySelector('[data-transfer-quote]')?.textContent).toMatch(/290 分钟.*¥8100/);
+      expect(el.querySelector('[data-atlas-route] path')).not.toBeNull();
       await click('[data-route-origin]');
       await select('california-sacramento');
       expect(el.querySelector('[data-atlas-preview]')).not.toBeNull();

@@ -1,3 +1,4 @@
+import { shortestLegs } from '../route-connections';
 import { beijingTravelLeg } from '../../runtime/beijing';
 import { internationalLeg } from '../../runtime/california';
 import { londonPlaces } from '../../runtime/london';
@@ -266,31 +267,7 @@ function regionalPath(edges: RouteEdge[], from: string, to: string): number[][] 
     add(edge);
     add({ ...edge, from: edge.to, to: edge.from, pts: [...edge.pts].reverse() });
   }
-  const remaining = new Set(adjacent.keys());
-  const cost = new Map([[from, 0]]);
-  const previous = new Map<string, RouteEdge>();
-  while (remaining.size) {
-    let current: string | undefined, best = Infinity;
-    for (const id of remaining) {
-      const minutes = cost.get(id) ?? Infinity;
-      if (minutes < best) { current = id; best = minutes; }
-    }
-    if (!current || current === to) break;
-    remaining.delete(current);
-    for (const edge of adjacent.get(current)!) {
-      const next = best + edge.minutes;
-      if (!remaining.has(edge.to) || next >= (cost.get(edge.to) ?? Infinity)) continue;
-      cost.set(edge.to, next);
-      previous.set(edge.to, edge);
-    }
-  }
   // No straight-line fallback for disconnected sights, including California exhibits.
-  const legs: number[][][] = [];
-  for (let id = to; id !== from;) {
-    const edge = previous.get(id);
-    if (!edge) return [];
-    legs.unshift(edge.pts);
-    id = edge.from;
-  }
-  return legs.flatMap((pts, i) => i ? pts.slice(1) : pts);
+  const legs = shortestLegs(from, to, id => adjacent.get(id) ?? []);
+  return legs?.flatMap(({ pts }, i) => i ? pts.slice(1) : pts) ?? [];
 }

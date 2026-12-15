@@ -107,6 +107,8 @@ export interface CourseRecord {
   score?: number;
 }
 export interface AcademicState {
+  /** Saved only between stamping a personal registration and pocketing that student's card. */
+  studentCardPending?: true;
   studyEfficiency?: { day: number; minutes: number };
   coursework?: CourseRecord[];
   majorId: string;
@@ -431,6 +433,7 @@ export interface InteractionPresentation {
   journey?: TransitJourney;
   /** Visual clock is complete even if an optional event is waiting at 75%. */
   travelProgress?: number;
+  travelSpeed?: import('./travel-art/shots').TravelSpeed;
   label: string;
   progress: number;
   error?: string;
@@ -503,11 +506,12 @@ export interface RejectedReplyPresentation {
 }
 
 export interface ShellActions {
-  commitParcelOpening?(action: import('../runtime/parcel-opening-state').ParcelOpeningAction): void;
+  commitParcelOpening?(action: import('../runtime/parcel-opening').EnrollmentAction): void;
   beginProtagonistSwitch?(target: import('../runtime/dual-protagonists').ProtagonistId): import('./protagonist-switch').ProtagonistSwitchLease | null;
   dispatch(action: WorldAction): void;
   interact?(action: WorldAction): Promise<boolean>;
   resolveInteraction?(accept: boolean): Promise<void>;
+  setTravelSpeed?(speed: import('./travel-art/shots').TravelSpeed): void;
   skipTravel?(): void;
   inspectTraveler?(id: string): void;
   answerTraveler?(accept: boolean): boolean;

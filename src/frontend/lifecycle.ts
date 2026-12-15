@@ -1,5 +1,4 @@
-import { activeParcelOpening } from '../runtime/parcel-opening-state';
-import { reduceParcelOpening } from '../runtime/parcel-opening';
+import { activeEnrollmentDesk, reduceParcelOpening } from '../runtime/parcel-opening';
 import { readWeekDraft, WEEK_SKIP_SYSTEM, weekContext, weekWindow, type WeekSkipPreview } from '../runtime/week-skip';
 import {parsePeekDraft} from './phone/peek-draft';
 import {continueNpcPeekPages} from '../runtime/npc-peek-pages';
@@ -28,7 +27,7 @@ import { unreadByContact } from './phone/inbox';
 import { peekHistory } from './phone/phone-history';
 import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
-import { TRAVEL_DURATION_MS } from './travel-art/shots';
+import { playTravel } from './travel-art/shots';
 import { travelSprite } from './travel-art/cast';
 import { planMeeting, sightingStops, SIGHTING_MS, type Sighting } from './travel-art/encounters';
 import { arrivalsAfterSave, movement, storyWithTravel, type TripViews } from './travel-art/receipts';
@@ -109,7 +108,8 @@ export function mountShell(
     cafeOffer?: MargoCafeOffer;
     journey?: TransitJourney;
     displayedRideIds: string[];
-    stop?: { person: Sighting; until: number; faced?: WorldState };
+    stop?: { person: Sighting; remainingMs: number; faced?: WorldState };
+    stopPlayback?: () => void;
     arrival: WorldState;
     hasEvent: boolean;
     skipTravel?: boolean;
@@ -244,7 +244,7 @@ export function mountShell(
   async function tickAutonomousSms() {
     // Defer starting an automatic request while away. A request already in flight
     // belongs to its chat and ticket even if the player switches tabs.
-    if (smsWorking || dead || doc.hidden || activeParcelOpening(model.state) || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
+    if (smsWorking || dead || doc.hidden || activeEnrollmentDesk(model.state) || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
     // No queued SMS: the idle timer must not parse/copy four protagonists and their history.
     if (!model.state.autonomousSms?.pending) { smsResult = undefined; return; }
     const initial = snapshot();
@@ -296,6 +296,8 @@ export function mountShell(
   }
   const currentInteraction = (pending: PendingInteraction) => pendingInteraction === pending && stillCurrent(pending.request);
   function clearInteractionTimer(pending: PendingInteraction) {
+    pending.stopPlayback?.();
+    pending.stopPlayback = undefined;
     if (pending.timer !== undefined) hostWindow.clearInterval(pending.timer);
     pending.timer = undefined;
   }
@@ -451,39 +453,49 @@ export function mountShell(
         cafeOffer, journey, displayedRideIds: covered, working: true, resolve,
       };
       pendingInteraction = pending;
-      const stops = sightingStops(journey?.scene);
-      const duration = journey?.scene && travelSprite(journey.scene.actor) ? TRAVEL_DURATION_MS : INTERACTION_DURATION_MS;
-      let elapsedMs = 0, lastTick = Date.now();
-      pending.timer = hostWindow.setInterval(() => {
+      const finish = () => {
         if (!currentInteraction(pending)) { cancelInteraction(); return; }
-        const view = model.interaction;
-        const now = Date.now();
-        const delta = Math.max(0, now - lastTick);
-        lastTick = now;
-        if (!view || view.phase !== 'progress') return;
-        if (pending.skipTravel) {
-          stops.length = 0;
-          elapsedMs = duration;
-        } else if (pending.stop && now < pending.stop.until) return;
-        pending.stop = undefined;
-        view.spotlight = undefined;
-        elapsedMs += delta;
-        const stop = stops[0];
-        if (stop && !pending.declinedMeeting && elapsedMs >= stop.at) {
-          stops.shift();
-          elapsedMs = stop.at;
-          pending.stop = { person: stop.person, until: now + SIGHTING_MS };
-          view.spotlight = stop.person;
-        }
-        const elapsed = Math.min(1, elapsedMs / duration);
-        view.progress = Math.round(elapsed * (pending.hasEvent ? 75 : 100));
-        if (journey?.scene) view.travelProgress = elapsed * 100;
-        if (pending.stop?.person.call) inspectTraveler(pending.stop.person.id);
-        if (elapsed < 1) return;
         clearInteractionTimer(pending);
         pending.working = false;
         if (pending.hasEvent) model.interaction = { phase: 'choice', label, journey, progress: 75, detail: pending.cafeOffer?.preview };
         else void resolveInteraction(false);
+      };
+      if (journey?.scene && travelSprite(journey.scene.actor)) {
+        const stops = sightingStops(journey.scene);
+        pending.stopPlayback = playTravel(hostWindow, journey.scene.mode, {
+          read(delta) {
+            if (!currentInteraction(pending)) { cancelInteraction(); return; }
+            const view = model.interaction;
+            if (view?.phase !== 'progress') return;
+            if (pending.skipTravel) return { speed: 1, skip: true };
+            // Keep the tap window in real time, even at 4×. A choice pauses indefinitely.
+            if (pending.stop && (pending.stop.remainingMs -= delta) > 0) return;
+            pending.stop = undefined;
+            view.spotlight = undefined;
+            return { speed: view.travelSpeed ?? 1, stopAt: pending.declinedMeeting ? undefined : stops[0]?.at };
+          },
+          paint(position) {
+            const view = model.interaction!;
+            view.progress = Math.round(position * (pending.hasEvent ? 75 : 100));
+            view.travelProgress = position * 100;
+            const stop = stops[0];
+            if (!stop || pending.declinedMeeting || position < stop.at) return;
+            stops.shift();
+            pending.stop = { person: stop.person, remainingMs: SIGHTING_MS };
+            view.spotlight = stop.person;
+            if (stop.person.call) inspectTraveler(stop.person.id);
+          },
+          finish,
+        });
+        return;
+      }
+      // Actions without an illustrated trip retain the ordinary interaction clock.
+      const start = Date.now();
+      pending.timer = hostWindow.setInterval(() => {
+        if (!currentInteraction(pending)) { cancelInteraction(); return; }
+        const elapsed = Math.min(1, Math.max(0, Date.now() - start) / INTERACTION_DURATION_MS);
+        if (model.interaction) model.interaction.progress = Math.round(elapsed * (pending.hasEvent ? 75 : 100));
+        if (elapsed === 1) finish();
       }, 40);
     });
   }
@@ -627,7 +639,7 @@ export function mountShell(
   const actions: ShellActions = {
     commitParcelOpening(action) {
       if (dead || bridge.session() !== session || model.busy || model.switchingProtagonist)
-        throw new Error('请重新进入这个聊天，再处理新生包裹。');
+        throw new Error('请重新进入这个聊天，再继续办理入学。');
       const before = snapshot();
       const nativePersona = action.type === 'open' && action.recipient === 'custom' ? bridge.readPersona?.() : undefined;
       const next = reduceParcelOpening(before, action, nativePersona);
@@ -694,6 +706,10 @@ export function mountShell(
     },
     interact,
     resolveInteraction,
+    setTravelSpeed(speed) {
+      if (pendingInteraction?.stopPlayback && model.interaction?.phase === 'progress')
+        model.interaction.travelSpeed = speed;
+    },
     skipTravel() {
       if (pendingInteraction?.journey?.scene && model.interaction?.phase === 'progress')
         pendingInteraction.skipTravel = true;

@@ -105,7 +105,7 @@ import { CONSTRUCTION_BACKEND_JOB_ID, getCounterServices, getLocationServiceQuot
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
 import AcademicSetup from './AcademicSetup.vue';
 import ParcelOpening from './ParcelOpening.vue';
-import { activeParcelOpening } from '../runtime/parcel-opening-state';
+import { activeEnrollmentDesk } from '../runtime/parcel-opening';
 import { academicMajors, bookReadingVenueAt, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { r27et1Equipped } from '../runtime/equipment';
@@ -347,7 +347,13 @@ let lastBassLine = '';
 const lastSoyoHomeLine = { tea: '', sofa: '' };
 let lastSakikoPianoLine = '';
 let pendingSceneActivity = false;
-const parcelOpening = computed(() => !!activeParcelOpening(props.model.state) && !!props.actions.commitParcelOpening);
+// The active account changes mid-flight. Let the switch land before mounting or focusing a form.
+const ordinaryRegistration = ref(false);
+watch(currentProtagonist, () => { ordinaryRegistration.value = false; });
+const canRegister = computed(() => !switchingLease.value && !props.model.switchingProtagonist);
+const enrollmentDesk = computed(() => canRegister.value && !ordinaryRegistration.value && props.actions.commitParcelOpening
+  ? activeEnrollmentDesk(props.model.state) : null);
+const parcelOpening = computed(() => !!enrollmentDesk.value);
 const shellBlocked = computed(() => parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
 const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
@@ -2195,8 +2201,9 @@ onBeforeUnmount(() => {
     <TransitArrival v-if="model.transitArrivals?.length && !model.interaction && !switchingLease"
       :key="model.transitArrivals[0].id" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />
-    <ParcelOpening v-if="parcelOpening" :model="model" :actions="actions" />
-    <AcademicSetup v-else-if="!model.state.academics" :model="model" :actions="actions" />
+    <ParcelOpening v-if="enrollmentDesk" :key="enrollmentDesk.kind === 'parcel' ? 'parcel' : currentProtagonist"
+      :desk="enrollmentDesk" :model="model" :actions="actions" @ordinary="ordinaryRegistration = true" />
+    <AcademicSetup v-else-if="canRegister && !model.state.academics" :key="currentProtagonist" :model="model" :actions="actions" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />
     <PhonePerspectiveReader v-if="phonePerspective" :key="phonePerspective.entry.id + ':' + model.phoneSceneJump?.token"
       :text="phonePerspective.entry.text" :viewpoint="phonePerspective.viewpoint" @close="closePhonePerspective" />

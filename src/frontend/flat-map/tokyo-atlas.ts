@@ -1,5 +1,5 @@
 // Native positions, campus maps, and journey costs are in game units. This sheet is
-// for the interactive city view only: it projects the same IDs onto the Tokyo atlas.
+// shared by the interactive map and switch camera; only display coordinates change.
 import { universityWalk } from '../../runtime/university-walks';
 import { planTokyoTram, tokyoTramLines, tokyoTramStops, type TokyoTramStopId } from '../../runtime/tokyo-mobility';
 import { sheets, type Pin, type MapSheet } from './maps';

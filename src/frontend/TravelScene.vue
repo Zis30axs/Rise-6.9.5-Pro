@@ -6,35 +6,47 @@ import type { TravelScene } from './travel-art/route';
 import { streetArt, type TravelSprite } from './travel-art/cast';
 import neighbors from '../../assets/travel-pico/neighbors.webp?inline';
 import { renderScenery } from './travel-art/scene.js';
-import { roadMidpoint, travelShots, TRAVEL_DURATION_MS } from './travel-art/shots';
+import { REDUCED_MOTION, travelShots } from './travel-art/shots';
 import { sceneCamera } from './travel-art/camera';
 
 const props = defineProps<{
   scene: TravelScene;
   sprite: TravelSprite;
-  elapsed?: number;
+  elapsed: number;
+  replay: boolean;
   spotlight?: Sighting;
   meeting?: Meeting;
 }>();
 const emit = defineEmits<{ inspect: [id: string] }>();
 const prefix = 'uc-travel-' + useId();
-const caller = computed(() => props.elapsed === undefined ? undefined : callingSlot(props.scene));
+const caller = computed(() => props.replay ? undefined : callingSlot(props.scene));
 const sequence = computed(() => travelShots(props.scene.mode));
 const illustration = computed(() => renderScenery(
   props.scene, props.sprite, prefix, sequence.value.duration, neighbors,
   streetArt(props.scene.residents, props.meeting?.slot, caller.value),
 ));
 const svg = ref<SVGSVGElement>();
-const automatic = ref(0);
 const reduced = ref(false);
-const shot = computed(() => {
-  const { shots } = sequence.value;
-  if (reduced.value && !props.spotlight) return shots[shots.length - 1];
-  const percent = props.elapsed ?? automatic.value;
-  return shots.reduce((last, next) => percent >= next.start ? next : last);
-});
+const position = computed(() => reduced.value && !props.spotlight ? 1 : props.elapsed / 100);
+const shot = computed(() => sequence.value.shots.reduce((last, next) => position.value >= next.start ? next : last));
 const size = ref({ width: 1200, height: 750 });
-const box = computed(() => sceneCamera(props.scene, shot.value.name, caller.value, size.value));
+const cameras = computed(() => sequence.value.shots.map(cut => ({
+  start: cut.start, box: sceneCamera(props.scene, cut.name, caller.value, size.value).split(' ').map(Number),
+})));
+const box = computed(() => {
+  // Ease between adjacent framings as the SVG changes pose or enters the cabin.
+  const frames = cameras.value;
+  let box = frames[0].box;
+  for (const frame of frames.slice(1)) {
+    const t = (position.value - frame.start) / .06 + .5;
+    if (t <= 0) break;
+    if (t >= 1) { box = frame.box; continue; }
+    const weight = t * t * (3 - 2 * t);
+    box = box.map((value, index) => value + (frame.box[index] - value) * weight);
+    break;
+  }
+  return box.join(' ');
+});
 const anchor = ref<Record<string, string>>();
 const speech = ref<HTMLElement>();
 function placeTarget() {
@@ -52,21 +64,21 @@ function placeTarget() {
   };
 }
 let observer: ResizeObserver | undefined;
-const timers: ReturnType<typeof setTimeout>[] = [];
-function frame(resumingRoad = false) {
+let motion: MediaQueryList | undefined;
+function updateMotion() { reduced.value = !!motion?.matches; }
+function frame() {
   const el = svg.value;
   if (!el) return;
-  const cut = shot.value;
-  const midpoint = props.spotlight?.slot === 'road' || (resumingRoad && cut.name === 'moving');
-  const cue = midpoint ? roadMidpoint(props.scene.mode) : cut.cue;
-  if (cut.still || props.spotlight || reduced.value) el.pauseAnimations?.();
-  else el.unpauseAnimations?.();
-  el.setCurrentTime?.(cue * sequence.value.duration);
-  placeTarget();
+  // Speed, encounters, camera and progress all follow the same position.
+  el.pauseAnimations?.();
+  el.setCurrentTime?.(position.value * sequence.value.duration);
+  if (props.spotlight || anchor.value) placeTarget();
 }
 onMounted(() => {
   const el = svg.value!;
-  reduced.value = !!el.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  motion = el.ownerDocument.defaultView?.matchMedia?.(REDUCED_MOTION);
+  motion?.addEventListener?.('change', updateMotion);
+  updateMotion();
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = el;
     if (width && height) size.value = { width, height };
@@ -77,19 +89,12 @@ onMounted(() => {
     observer.observe(el);
   }
   frame();
-  if (props.elapsed === undefined) {
-    for (const { start } of sequence.value.shots.slice(1)) {
-      timers.push(setTimeout(() => { automatic.value = start; }, TRAVEL_DURATION_MS * start / 100));
-    }
-  }
 });
-watch([size, box, speech], placeTarget, { flush: 'post' });
-watch([shot, illustration, () => props.spotlight], (_, previous) => {
-  frame(previous[2]?.slot === 'road');
-}, { flush: 'post' });
+watch([size, speech], placeTarget, { flush: 'post' });
+watch([position, illustration, () => props.spotlight], frame, { flush: 'post' });
 onBeforeUnmount(() => {
   observer?.disconnect();
-  timers.forEach(timer => clearTimeout(timer));
+  motion?.removeEventListener?.('change', updateMotion);
 });
 </script>
 

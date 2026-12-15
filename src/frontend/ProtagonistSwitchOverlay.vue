@@ -146,7 +146,7 @@ defineExpose({ skip });
   <section ref="root" class="protagonist-switch-overlay" :class="{ 'is-night': hour < 6 || hour >= 20 }" data-protagonist-switch :data-switch-phase="phase" :data-switch-progress="progress.toFixed(3)" :data-switch-from="lease.source.protagonist" :data-switch-to="lease.target.protagonist" :data-switch-committed="committed" aria-label="角色切换">
     <div class="protagonist-switch-map" :class="{ 'world-map': mapMode === '3d' }" :style="{ opacity: mapOpacity }">
       <SwitchFlatMap v-if="mapMode === '2d'" :source="lease.source" :target="lease.target"
-        :phase="phase" :progress="progress" :committed="committed" />
+        :phase="phase" :progress="progress" :committed="committed" :size="size" :day="hour >= 6 && hour < 20" />
       <SandboxCity v-else scope="city" :active="true" :width="size.width" :height="size.height"
         :bearing="switchBearing" :view-scale="1" :selected-id="''"
         :location-id="lease.source.locationId" :busy="true"

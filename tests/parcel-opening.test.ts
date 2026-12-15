@@ -4,7 +4,7 @@ import { studentCredential } from '../src/frontend/credentials';
 import { playableIdentityCard } from '../src/frontend/identity-card';
 import { createNewGameState, parseState, reduceState } from '../src/runtime/model';
 import { activeParcelOpening, parcelPersonaAccent, parcelRecipients } from '../src/runtime/parcel-opening-state';
-import { reduceParcelOpening } from '../src/runtime/parcel-opening';
+import { activeEnrollmentDesk, reduceParcelOpening } from '../src/runtime/parcel-opening';
 import { activeProtagonist, personState } from '../src/runtime/protagonist-world';
 import type { WorldState } from '../src/frontend/types';
 import { studentSignaturePaths, studentSignatureText } from '../src/frontend/student-signature';
@@ -108,5 +108,74 @@ describe('once-only game opening', () => {
     a.save(reduceParcelOpening(first, { type: 'open', recipient: 'renako' }), { parcelOpening: true });
     expect(() => b.save(reduceParcelOpening(second, { type: 'open', recipient: 'sakiko' }), { parcelOpening: true })).toThrow();
     expect(activeProtagonist(b.load())).toBe('renako');
+  });
+});
+
+describe('personal registration after the first delivery', () => {
+  function completeFirst() {
+    const open = reduceParcelOpening(fresh(), { type: 'open', recipient: 'soyo' });
+    const enrolled = reduceParcelOpening(open, { type: 'enroll', majorId: 'computer-science' });
+    return reload(reduceParcelOpening(enrolled, { type: 'collect' }));
+  }
+
+  it('resumes each individual student card without replaying or replacing the parcel', () => {
+    const first = completeFirst();
+    let state = first;
+    expect(activeEnrollmentDesk(state)).toBeNull();
+    for (const [owner, majorId] of [['sakiko', 'music'], ['emma', 'law'], ['renako', 'design']] as const) {
+      state = reload(reduceState(state, { type: 'switch_protagonist', target: owner }));
+      expect(activeEnrollmentDesk(state)).toEqual({ kind: 'personal', initial: { phase: 'registration', recipient: owner } });
+      const command = { type: 'enroll-personal', owner, majorId } as const;
+      expect(() => reduceParcelOpening(state, { ...command, owner: 'soyo' })).toThrow();
+      expect(() => reduceParcelOpening(state, { ...command, majorId: 'missing' })).toThrow();
+      state = reload(reduceParcelOpening(state, command));
+      expect(activeEnrollmentDesk(state)).toEqual({ kind: 'personal', initial: { phase: 'collection', recipient: owner } });
+      expect(() => reduceParcelOpening(state, command)).toThrow();
+      expect(state.academics?.majorId).toBe(majorId);
+      expect(state.academics?.studentCardPending).toBe(true);
+      const away = reload(reduceState(state, { type: 'switch_protagonist', target: 'soyo' }));
+      expect(activeEnrollmentDesk(away)).toBeNull();
+      expect(away.academics).toEqual(first.academics);
+      expect(() => reduceParcelOpening(away, { type: 'collect-personal', owner })).toThrow();
+      state = reload(reduceState(away, { type: 'switch_protagonist', target: owner }));
+      expect(activeEnrollmentDesk(state)?.initial.phase).toBe('collection');
+      const pending = state;
+      state = reload(reduceParcelOpening(pending, { type: 'collect-personal', owner }));
+      expect(pending.academics?.studentCardPending).toBe(true);
+      expect(state.academics).not.toHaveProperty('studentCardPending');
+      expect(state.protagonists?.parcelOpening).toEqual(first.protagonists?.parcelOpening);
+      expect(state.clock).toEqual(first.clock);
+      expect(activeEnrollmentDesk(state)).toBeNull();
+      expect(() => reduceParcelOpening(state, { type: 'collect-personal', owner })).toThrow();
+    }
+    expect(parcelRecipients.map(id => personState(state, id).academics?.majorId))
+      .toEqual(['computer-science', 'music', 'law', 'design']);
+  });
+
+  it('uses a later imported Persona and never borrows the original recipient', () => {
+    const first = completeFirst();
+    const imported = reload(reduceState(first, { type: 'add_custom_protagonist', profile: { name: '春芽', description: '新同学' } }));
+    expect(activeEnrollmentDesk(imported)).toMatchObject({ kind: 'personal', initial: { phase: 'registration', recipient: 'custom' } });
+    const pending = reload(reduceParcelOpening(imported, { type: 'enroll-personal', owner: 'custom', majorId: 'design' }));
+    expect(studentCredential(playableIdentityCard(pending, 'custom'), pending, 'custom'))
+      .toMatchObject({ holderName: '春芽', faculty: '设计学部', status: 'awaiting', studentNo: null });
+    expect(pending.protagonists?.parcelOpening).toEqual(first.protagonists?.parcelOpening);
+    expect(personState(pending, 'soyo').academics).toEqual(first.academics);
+  });
+
+  it('never puts a parcel in a legacy save or reissues existing credentials', () => {
+    const legacy = reload(createNewGameState());
+    expect(activeEnrollmentDesk(legacy)).toMatchObject({ kind: 'personal', initial: { phase: 'registration', recipient: 'soyo' } });
+    const existing = reload(reduceState(legacy, { type: 'choose_academics', majorId: 'music' }));
+    expect(activeEnrollmentDesk(existing)).toBeNull();
+    expect(existing.protagonists).not.toHaveProperty('parcelOpening');
+    const command = { type: 'enroll-personal', owner: 'soyo', majorId: 'music' } as const;
+    expect(() => reduceParcelOpening(fresh(), command)).toThrow();
+    const pending = reload(reduceParcelOpening(legacy, command));
+    expect(pending.protagonists).not.toHaveProperty('parcelOpening');
+    expect(() => parseState({ ...pending, academics: { ...pending.academics, studentCardPending: 'yes' } })).toThrow();
+    const done = reload(reduceParcelOpening(pending, { type: 'collect-personal', owner: 'soyo' }));
+    expect(done.academics).toEqual(existing.academics);
+    expect(done.protagonists).not.toHaveProperty('parcelOpening');
   });
 });

@@ -157,6 +157,9 @@ const gates: readonly WalkOnly[] = [
   {id:'W8', name:'飞鸟山园内步道', entrance:'asukayama-park', label:'飞鸟山公园入口', members:{'asukayama-park':0,asukayama:6}},
   {id:'W2', name:'月之森正门过桥路', entrance:'city-park', label:'神田川沿岸公园', members:{'city-park':0,'tsukinomori-gate':7}},
 ];
+export function tokyoWalkEntrance(id: string) {
+  return gates.find(g => g.entrance !== id && Object.hasOwn(g.members, id))?.entrance;
+}
 export function tokyoWalkRestriction(from: string, to: string) {
   if (from === to) return null;
   if (from === 'tsukinomori-gate' && highSchoolAt(to)?.id === 'tsukinomori' || to === 'tsukinomori-gate' && highSchoolAt(from)?.id === 'tsukinomori') {

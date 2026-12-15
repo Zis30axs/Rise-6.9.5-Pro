@@ -41,8 +41,10 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1},skin,prefi
  const text=(x,y,txt,size,fill,weight=600,ext='')=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="middle" ${ext}>${esc(txt)}</text>`;
  const grad=(id,stops,dir='x1="0%" y1="0%" x2="0%" y2="100%"')=>`<linearGradient id="${id}" ${dir}>${stops.map((q,i)=>{let [color,alpha=1,t=i/(stops.length-1)]=typeof q==='string'?[q]:q;return `<stop offset="${t}" stop-color="${color}" stop-opacity="${alpha}"/>`}).join('')}</linearGradient>`;
  const radial=(id,c,op=1)=>`<radialGradient id="${id}"><stop stop-color="${c}" stop-opacity="${op}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
- const animate=(attr,values,times,d=D,ext='')=>`<animate attributeName="${attr}" values="${values.join(';')}"${times?' keyTimes="'+times.join(';')+'"':''} dur="${d}s" repeatCount="indefinite" ${ext}/>`;
- const transform=(type,values,times,d=D)=>`<animateTransform attributeName="transform" type="${type}" values="${values.join(';')}"${times?' keyTimes="'+times.join(';')+'"':''} dur="${d}s" repeatCount="indefinite"/>`;
+ // The route ends at its destination. Short gait/pedal cycles still loop inside it.
+ const repeats=d=>d===D?'fill="freeze"':'repeatCount="indefinite"';
+ const animate=(attr,values,times,d=D,ext='')=>`<animate attributeName="${attr}" values="${values.join(';')}"${times?' keyTimes="'+times.join(';')+'"':''} dur="${d}s" ${repeats(d)} ${ext}/>`;
+ const transform=(type,values,times,d=D)=>`<animateTransform attributeName="transform" type="${type}" values="${values.join(';')}"${times?' keyTimes="'+times.join(';')+'"':''} dur="${d}s" ${repeats(d)}/>`;
  const move=(contents,vals,times,d=D)=>g(transform('translate',vals,times,d)+contents,`transform="translate(${vals[0]})"`);
  const turn=(contents,angles,x=0,y=0,d=D,times)=>g(transform('rotate',angles.map(a=>a+' '+x+' '+y),times,d)+contents,`transform="rotate(${angles[0]} ${x} ${y})"`);
  const fade=(contents,v,t,d=D)=>g(animate('opacity',v,t,d)+contents,'opacity="'+v[0]+'"');
