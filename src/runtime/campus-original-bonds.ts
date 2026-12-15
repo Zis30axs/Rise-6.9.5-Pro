@@ -46,8 +46,6 @@ export const campusOriginalBonds: readonly CampusBond[] = [
   ["oc-nvidia", "oc-neon", "关注其演示的同行", 48, "经营高端机组的同行", 50, "campus"],
   ["oc-eagle", "oc-england", "长期交际与商务伙伴", 66, "维系重要往来的伙伴", 78, "campus"],
   ["oc-kaiser", "oc-deutschland", "放心不下的妹妹", 82, "严厉的长姐", 67, "family"],
-  ["oc-kaiser", "oc-dropout", "拒绝包庇的弟弟", -70, "不肯替自己出头的长姐", -35, "family"],
-  ["oc-deutschland", "oc-dropout", "拒绝替他担保的弟弟", -56, "拒绝替自己担保的姐姐", -24, "family"],
   ["oc-kaiser", "oc-austria", "曾反对妹妹与她交往", -14, "曾干预恋情的前任长姐", -9, "campus"],
   ["oc-kaiser", "oc-france", "对妹妹的现任有意见", 8, "恋人家中挑剔的长姐", 15, "campus"],
   ["oc-deutschland", "oc-austria", "仍有默契的前任", 55, "偶尔提起旧事的前任", 57, "campus"],

@@ -27,7 +27,11 @@ const travel = (s: WorldState, locationId: string) => reduceState(s, { type: 'no
 
 describe('星见丘原创人物、组织与校园活动', () => {
   it('逐人核对稳定 ID、学籍、日程、房间、室外锚点、素材回退和群引用', () => {
-    expect(campusIndividuals.size).toBe(38);
+    expect(campusIndividuals.size).toBe(37);
+    expect(residentById('oc-dropout')).toBeUndefined();
+    expect(resolveNetworkAccount('person:oc-dropout')).toBeNull();
+    expect(npcPortraitIds).not.toContain('oc-dropout');
+    expect(affinityBook.entries).toHaveLength(campusIndividuals.size * AFFINITY_TIERS.length);
     expect(new Set(allResidentCast.map(p => p.id)).size).toBe(allResidentCast.length);
     expect(book.entries.every(e => e.enabled && !e.constant && e.keys.length > 0)).toBe(true);
     expect(campusOrganizations.has('oc-mib')).toBe(true);
@@ -63,7 +67,6 @@ describe('星见丘原创人物、组织与校园活动', () => {
         const presence = residentPresence(id, clock(d,h))!;
         expect(knownLocations.has(presence.locationId), id + '@' + presence.locationId).toBe(true);
         if (presence.available) visible++;
-        if (id === 'oc-dropout') expect(['commercial','convenience','junction']).toContain(presence.locationId);
       }
       expect(visible, person.name).toBeGreaterThan(0);
       expect(residentPresence(id,clock(1,2))?.available).toBe(false);
@@ -91,7 +94,9 @@ describe('星见丘原创人物、组织与校园活动', () => {
     expect(side('oc-deutschland','oc-france')?.roleLabel).toBe('现任恋人');
     expect(side('oc-deutschland','oc-austria')?.roleLabel).toContain('前任');
     expect(side('oc-nvidia','oc-amd')?.roleLabel).toContain('表姐');
-    expect(graph.people.get('oc-dropout')?.endorsements).toEqual([]);
+    expect(graph.people.has('oc-dropout')).toBe(false);
+    expect(side('oc-kaiser','oc-deutschland')?.roleLabel).toBe('放心不下的妹妹');
+    expect(side('oc-deutschland','oc-kaiser')?.roleLabel).toBe('严厉的长姐');
     for (const owner of ['soyo','sakiko','emma','renako'] as const) {
       expect(personState(state,owner).contacts.some(c => campusIndividuals.has(c.id))).toBe(false);
       expect([...graph.pairs.values()].some(p => p.a === owner && campusIndividuals.has(p.b) || p.b === owner && campusIndividuals.has(p.a))).toBe(false);
@@ -160,6 +165,35 @@ describe('星见丘原创人物、组织与校园活动', () => {
     expect(unspoken).toMatchObject({roleLabel:'态度未明',affinity:null});
     expect(() => applyStoryActions(state,[{...change,to:'oc-mib'}])).toThrow();
     expect(() => applyStoryActions(state,[{...change,to:change.from}])).toThrow();
+  });
+
+  it('停用人物的旧档能读回，保留私聊和其他人的关系，但不再安排出场', () => {
+    const old = JSON.parse(JSON.stringify(enableProtagonists(createInitialState())));
+    const former = 'oc-dropout';
+    old.npcProfessions.people[former] = {majorId:null,careerId:null,qualification:null,careerExperience:0};
+    old.wardrobe = { [former]: {category:'casual'} };
+    const kept = {from:'oc-kaiser',to:'oc-deutschland',affinity:84,label:'妹妹',reason:'一起看展'};
+    old.npcWorld = {npcs:[],bags:{},items:[],campusBonds:[kept,{...kept,to:former},{...kept,from:former}]};
+    old.contacts.push({id:former,name:'旧联系人',tag:'认识',summary:'曾经见过',affinity:0,status:'认识',
+      sourcePersonId:former,portraitId:former,isMain:true});
+    old.phone.push({id:'earlier',npcId:former,text:'折椅已经还了。',read:true,at:'第 1 天 07:00'});
+    old.protagonists.internet = {
+      guests:[],follows:[['person:soyo','person:' + former]],
+      posts:[
+        {id:'old',author:'person:' + former,text:'借用折椅',at:0,parent:null,likes:[]},
+        {id:'reply',author:'person:soyo',text:'收到了',at:0,parent:'old',likes:['person:' + former]},
+      ],
+    };
+    const state = parseState(old);
+    expect(state.npcProfessions!.people[former]).toBeUndefined();
+    expect(state.wardrobe?.[former]).toBeUndefined();
+    expect(state.npcWorld!.campusBonds).toEqual([kept]);
+    expect(state.phone).toEqual(old.phone);
+    expect(state.contacts.find(c => c.id === former)?.portraitId).toBe('busin');
+    expect(relationshipNetwork(state,'soyo').people.has(former)).toBe(false);
+    expect(state.protagonists!.internet).toMatchObject({follows:[],posts:[{id:'reply',parent:null,likes:[]}]});
+    expect(parseState(state).phone).toEqual(state.phone);
+    expect(() => applyStoryActions(state,[{...kept,type:'campus_bond',to:former}])).toThrow();
   });
 
   it('旧档补入新名册，已有专业、联系人、余额和私聊照旧', () => {

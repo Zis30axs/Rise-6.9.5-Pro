@@ -23,7 +23,6 @@ export const campusPortraitHeights = {
   'oc-eagle': 580,
   'oc-kaiser': 580,
   'oc-deutschland': 580,
-  'oc-dropout': 580,
   'oc-france': 580,
   'oc-england': 580,
   'oc-austria': 580,

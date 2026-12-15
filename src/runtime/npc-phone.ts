@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID, savedPortrait } from './legacy-campus';
 import type { CharacterContact, CharacterPortraitId, GeneratedStory, WorldState } from '../frontend/types';
 import { parseNpcPeekPages, reservedPeekIdentity, type NpcPeekPages } from './npc-peek-pages';
 import { residentEncounterCityBlock, worldSceneRoster } from './world-presence';
@@ -173,8 +174,9 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
   if (root.version !== 1) return fail('不支持的联系人版本');
   const meetings = unique(list(root.meetings, 500, item => {
     const r = object(item, ['id', 'owner', 'npcId', 'name', 'portraitId', 'summary', 'at', 'locationId']);
-    if (!isCharacterPortraitId(r.portraitId)) return fail('立绘无效');
-    return { id: id(r.id), owner: owner(r.owner), npcId: id(r.npcId), name: text(r.name, 40), portraitId: r.portraitId,
+    const portraitId = savedPortrait(r.portraitId);
+    if (!isCharacterPortraitId(portraitId)) return fail('立绘无效');
+    return { id: id(r.id), owner: owner(r.owner), npcId: id(r.npcId), name: text(r.name, 40), portraitId,
       summary: text(r.summary, 500), at: minute(r.at), locationId: id(r.locationId) };
   }), r => r.owner + ':' + r.npcId);
   const evidence = unique(list(root.evidence, 4000, item => {
@@ -283,6 +285,16 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
     if(reservedPeekIdentity(npcId))return fail('不能为主角另存一部手机');
     return {owner:owner(r.owner),npcId,pages:parseNpcPeekPages(r.pages)};
   }),p=>p.owner+':'+p.npcId);
+  // Leave the transcript and its message indices intact, but never schedule another reply.
+  for (const request of requests) {
+    if (request.npcId === RETIRED_CAMPUS_ID && request.status === 'pending') request.status = 'declined';
+  }
+  for (const message of messages) {
+    if (message.direction !== 'outgoing' || message.status !== 'pending') continue;
+    if (message.channel === 'npc' && message.targetId === RETIRED_CAMPUS_ID) message.status = 'silent';
+    if (message.channel === 'group' && message.responsePlan?.some(p => p.id === RETIRED_CAMPUS_ID && p.status === 'pending'))
+      silencePending(result, message.owner, message.targetId, id => id === RETIRED_CAMPUS_ID);
+  }
   if (options.retireControlled) retireControlledNpcThreads(result);
   return result;
 }
@@ -484,6 +496,7 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
   let responderId: string | null;
   let responsePlan: NpcTextMessage['responsePlan'];
   if (channel === 'npc') {
+    if (targetId === RETIRED_CAMPUS_ID) return fail('该联系人已停用');
     if (targetId === controlledPerson(s)) return fail('该人物现在由玩家控制，请切换到她的手机或使用主角之间的短信');
     if (!contactFor(s, who, targetId)) return fail('请先认识此人并保存联系人');
     responderId = targetId;
@@ -498,7 +511,7 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
     // Residents who are controllable protagonists are not sampled as background NPCs.
     const candidates = group.custom
       // Own groups: members who are still her contacts; someone with no known schedule can still read the phone.
-      ? group.memberIds.filter(i => i !== controlledPerson(s) && !isProtagonistPerson(i) && contactFor(s, who, i) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId)?.available !== false)
+      ? group.memberIds.filter(i => i !== RETIRED_CAMPUS_ID && i !== controlledPerson(s) && !isProtagonistPerson(i) && contactFor(s, who, i) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId)?.available !== false)
       : group.memberIds.filter(i => i !== controlledPerson(s) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId)?.available);
     const count = candidates.length ? 1 + hash(requestId + ':count') % Math.min(3, candidates.length) : 0;
     const selected = [...candidates].sort((a, b) => hash(requestId + ':' + a) - hash(requestId + ':' + b) || a.localeCompare(b)).slice(0, count);
@@ -521,6 +534,7 @@ function silencePending(social: NpcPhoneState, who: ProtagonistId, groupId: stri
   }
 }
 function groupMemberCandidate(s: WorldState, who: ProtagonistId, personId: string): string {
+  if (personId === RETIRED_CAMPUS_ID) return fail('该联系人已停用');
   if (personId === controlledPerson(s) || isProtagonistPerson(personId)) return fail('主角之间请直接用短信联系，不能拉进自建群');
   if (!contactFor(s, who, personId)) return fail('只能拉已保存的联系人进群');
   return personId;
@@ -760,7 +774,7 @@ export function npcPeekPeople(s:WorldState) {
   const last=new Map<string,{at:number;order:number}>();let order=0;
   for(const c of s.contacts){
     const id=npcIdForContact(c);
-    if(!safeContact(c)||reservedPeekIdentity(id)||reservedPeekIdentity(c.name))continue;
+    if(id===RETIRED_CAMPUS_ID||!safeContact(c)||reservedPeekIdentity(id)||reservedPeekIdentity(c.name))continue;
     targets.set(id,{id,name:c.name,about:c.summary.slice(0,500),contact:true});contactIds.set(c.id,id);
   }
   const encounter=current ? worldSceneRoster(s).find(r=>r.person.id===current && r.canTalk && r.distance<=7 && !r.person.protagonistId)?.person : undefined;

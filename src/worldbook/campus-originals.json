@@ -889,7 +889,7 @@
       ],
       "constant": false,
       "enabled": true,
-      "content": "机械史博士二年级。德国三姐弟的长姐，自律威严，把家族荣誉、传统礼仪看得很重。出门带一只银怀表，热爱古董和赛艇，教妹妹时要求严格，外人欺负妹妹又会站出来。她当年强烈反对戴伊奇兰德与欧斯特莱希交往，对如今的弗兰斯也颇有意见。对弟弟纳滋德伊奇的言行非常厌恶，拒绝替他求情。",
+      "content": "机械史博士二年级。戴伊奇兰德的姐姐，自律威严，把家族荣誉、传统礼仪看得很重。出门带一只银怀表，热爱古董和赛艇，教妹妹时要求严格，外人欺负妹妹又会站出来。她当年强烈反对戴伊奇兰德与欧斯特莱希交往，对如今的弗兰斯也颇有意见。",
       "extensions": {
         "personId": "oc-kaiser",
         "publicProfile": "研究机械与历史的博士生，银怀表一直收在上衣口袋里。",
@@ -940,7 +940,7 @@
       ],
       "constant": false,
       "enabled": true,
-      "content": "大三组织管理与经济。在学生会联络大三年级，兼任德系同乡会会长。组织事情很在行，却难以拒绝集体的请求。别人的差旅报销慢了，她就先垫钱，月底总在逐项对收据。和欧斯特莱希曾是恋人，后来接受弗兰斯的追求，两人至今交往。与前任仍有微妙默契，和长姐也会为这些事拌嘴。与露西亚维持正常商业合作，拒绝给在校外惹事的弟弟担保。",
+      "content": "大三组织管理与经济。在学生会联络大三年级，兼任德系同乡会会长。组织事情很在行，却难以拒绝集体的请求。别人的差旅报销慢了，她就先垫钱，月底总在逐项对收据。和欧斯特莱希曾是恋人，后来接受弗兰斯的追求，两人至今交往。与前任仍有微妙默契，也常为这事和姐姐德伊奇蒂郭拌嘴。与露西亚维持正常商业合作。",
       "extensions": {
         "personId": "oc-deutschland",
         "publicProfile": "大三学生会年级联络代表，兼德系同乡会会长。",
@@ -972,54 +972,6 @@
         "lunchRoom": "uni-dining-seminar",
         "lunchStart": 725,
         "gender": "女"
-      }
-    },
-    {
-      "name": "纳滋德伊奇",
-      "keys": [
-        "纳滋德伊奇"
-      ],
-      "constant": false,
-      "enabled": true,
-      "content": "校外退学生。德国三姐弟的弟弟，美院落榜后又从就读的学校退学。热衷对着寥寥几个路人发表自命不凡的演讲，连自己借来的折椅都收拾不齐。几次因违规被门卫拦下。他把过错推给别人，学生们通常径直绕开。两位姐姐拒绝替他担保，他只好自己找零工、还欠下的租金。",
-      "extensions": {
-        "personId": "oc-dropout",
-        "publicProfile": "在校外街头出没的退学生，几次因违规被门卫拒绝入校。",
-        "anchor": "junction-east",
-        "home": "commercial",
-        "majorId": null,
-        "campusYear": 0,
-        "campusRole": "校外退学生",
-        "specialty": "校外退学生",
-        "level": "校外",
-        "affiliations": [],
-        "routine": [
-          {
-            "weekdays": [
-              1,
-              3,
-              5,
-              6
-            ],
-            "start": 900,
-            "end": 990,
-            "locationId": "junction",
-            "activity": "在校门外的街口揽零工，等店家过来",
-            "anchorId": "junction-east"
-          },
-          {
-            "weekdays": [
-              2,
-              4
-            ],
-            "start": 720,
-            "end": 780,
-            "locationId": "convenience",
-            "activity": "在街边吃午饭，折好纸袋再走",
-            "anchorId": "convenience-west"
-          }
-        ],
-        "gender": "男"
       }
     },
     {

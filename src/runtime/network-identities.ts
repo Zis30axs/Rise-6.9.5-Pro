@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID } from './legacy-campus';
 import originals from '../worldbook/campus-originals.json';
 import majo from '../worldbook/majo-residents.json';
 import watanare from '../worldbook/watanare-residents.json';
@@ -136,12 +137,27 @@ export function parseInternetState(raw: unknown): InternetState {
   if (accounts.size !== networkAccounts.length + guests.length + (customName ? 1 : 0)) throw Error('网友账号重复');
   const seen = new Set<string>();
   const follows: [string, string][] = [];
+  const former = 'person:' + RETIRED_CAMPUS_ID;
   for (const pair of (raw as InternetState).follows) {
+    if (Array.isArray(pair) && pair.length === 2 && pair.includes(former) &&
+        accounts.has(pair[0] === former ? pair[1] : pair[0])) continue;
     if (!Array.isArray(pair) || pair.length !== 2 || !accounts.has(pair[0]) || !accounts.has(pair[1]) || pair[0] === pair[1] || accounts.get(pair[0])!.dormant)
       throw Error('网络关注对象无效');
     if (!seen.has(pair.join('|'))) { follows.push([pair[0], pair[1]]); seen.add(pair.join('|')); }
   }
-  return {follows, guests, ...(customName ? { customName } : {}), ...(Object.hasOwn(raw,'posts') ? {posts:parseNetworkFeed((raw as InternetState).posts,new Set([...accounts.values()].filter(a=>!a.dormant).map(a=>a.id)))} : {})};
+  const result: InternetState = { follows, guests, ...(customName ? { customName } : {}) };
+  if (Object.hasOwn(raw, 'posts')) {
+    // Validate old threads before removing this author. Keep other people's replies and likes.
+    const authors = new Set([...accounts.values()].filter(a => !a.dormant).map(a => a.id));
+    const posts = parseNetworkFeed((raw as InternetState).posts, authors.add(former));
+    const removed = new Set(posts.filter(p => p.author === former).map(p => p.id));
+    result.posts = posts.filter(p => !removed.has(p.id));
+    for (const post of result.posts) {
+      if (post.parent && removed.has(post.parent)) post.parent = null;
+      if (post.likes.includes(former)) post.likes = post.likes.filter(id => id !== former);
+    }
+  }
+  return result;
 }
 export function changeNetworkFollow(raw: InternetState | undefined, from: string, to: string, following: boolean): InternetState {
   const next = parseInternetState(raw);

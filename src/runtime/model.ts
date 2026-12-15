@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID, savedPortrait } from './legacy-campus';
 import { hotelForRoom, type Hotel } from './hotels';
 import { activeHotelStay, applyHotelDesk, hotelActivityBlocked, hotelForService, HOTEL_WALK_MINUTES, isHotelGuestRoom, isPrivateHotelRoom, parseLodging } from './lodging';
 import { EDOGAWA, SOYO_BASS, isGiftInstrument, changeInstrument, inventoryInstrument, parseBass, shopIsOpen, workshopQuote } from './edogawa';
@@ -772,6 +773,7 @@ function parseScenePresence(
     }
   }
   const scene: ScenePresence = { ...coordinates, seed: sceneSeed(item.seed), encounterId: legacyLandmarkRoad || (oldCampusArea && !interior && typeof item.encounterId === 'string' && item.encounterId.startsWith('ped-')) || item.encounterId === null ? null : id(item.encounterId, 'scene.encounterId') };
+  if (scene.encounterId === RETIRED_CAMPUS_ID) scene.encounterId = null;
   // Canonical residents are identity-validated, not schedule-validated: an active
   // narrative encounter may temporarily place them anywhere without editing their routine.
   // Story-created people are checked against the shared registry once the whole save is read.
@@ -1262,8 +1264,9 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       const hasRelationNote = !!value && typeof value === 'object' && Object.hasOwn(value, 'relationNote');
       const item = object(value, ['id', 'name', 'tag', 'summary', 'affinity', 'status', ...(version === '1.11.0' ? ['portraitId', 'sourcePersonId', 'isMain'] : []), ...(hasRelationNote ? ['relationNote'] : []), ...(hasConfession ? ['confession'] : [])], path);
       const contactId = id(item.id, `${path}.id`);
+      const portrait = savedPortrait(item.portraitId);
       const profile = version === '1.11.0' ? {
-        portraitId: isCharacterPortraitId(item.portraitId) ? item.portraitId : invalid(`${path}.portraitId`),
+        portraitId: isCharacterPortraitId(portrait) ? portrait : invalid(`${path}.portraitId`),
         sourcePersonId: item.sourcePersonId === null ? null : id(item.sourcePersonId, `${path}.sourcePersonId`),
         isMain: boolean(item.isMain, `${path}.isMain`),
       } : legacyCharacterProfile(contactId);

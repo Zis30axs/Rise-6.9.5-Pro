@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID } from './legacy-campus';
 import { campusIndividuals } from './campus-originals';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
 import { characterForPerson, TSUKINOMORI_STUDENT_TYPE, TSUKINOMORI_STUDENT_LABEL, isAppearanceNpcType, type AppearanceNpcType } from '../frontend/character-appearance';
@@ -110,7 +111,10 @@ export function parseNpcWorld(raw: unknown): NpcWorldState {
   }
   if (row.campusBonds === undefined) return { npcs, bags, items };
   if (!Array.isArray(row.campusBonds)) return fail('人物关系记录无效');
-  const campusBonds = row.campusBonds.map(parseCampusBond);
+  // Only legacy save records may mention a retired resident. New actions still use parseCampusBond.
+  const campusBonds = row.campusBonds
+    .filter(b => b?.from !== RETIRED_CAMPUS_ID && b?.to !== RETIRED_CAMPUS_ID)
+    .map(parseCampusBond);
   if (new Set(campusBonds.map(b => b.from + '/' + b.to)).size !== campusBonds.length) return fail('重复的人物关系记录');
   return { npcs, bags, items, campusBonds };
 }

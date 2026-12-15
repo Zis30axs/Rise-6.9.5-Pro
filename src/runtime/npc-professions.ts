@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID } from './legacy-campus';
 import type { WorldState } from '../frontend/types';
 import { getAcademicMajor } from './academics';
 import { PROTAGONIST_PERSON_ID_LIST } from './dual-protagonists';
@@ -40,6 +41,7 @@ export function parseNpcProfessions(value: unknown): NpcProfessions {
   const defaults = starter();
   const known = new Set(npcResidents.map(item => item.id));
   for (const [id, source] of Object.entries(incoming)) {
+    if (id === RETIRED_CAMPUS_ID) continue;
     if (!known.has(id) || !source || typeof source !== 'object' || Array.isArray(source))
       throw new Error('NPC职业存档无效：人物');
     const person = source as Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID } from './legacy-campus';
 import type { WorldState } from '../frontend/types';
 import { live2dPeople, type Live2dOutfit } from './live2d-pack';
 import { live2dIdentity } from './live2d-identity';
@@ -72,7 +73,8 @@ function validDetails(value: unknown, source: string): WardrobeDetails {
 /** Old saves simply have no wardrobe, and retain the old Live2D starting behavior. */
 export function parseWardrobeState(value: unknown): WardrobeState {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('存档衣柜格式无效');
-  const rows = value as Record<string, unknown>, result: WardrobeState = {};
+  const { [RETIRED_CAMPUS_ID]: _retired, ...rows } = value as Record<string, unknown>;
+  const result: WardrobeState = {};
   if (Object.keys(rows).length > people.size) throw new Error('存档衣柜人数无效');
   for (const [name, raw] of Object.entries(rows)) {
     if (!people.has(name) || !raw || typeof raw !== 'object' || Array.isArray(raw))

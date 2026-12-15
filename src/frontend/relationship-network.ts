@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID } from '../runtime/legacy-campus';
 import { campusIndividuals, campusOrganizations } from '../runtime/campus-originals';
 import background from '../worldbook/background-characters.json';
 import { allResidentCast, WATANARE_QUINTET_IDS } from '../runtime/npc-cast';
@@ -60,7 +61,7 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
 
   function addResident(id: string, name: string, summary: string, tag?: string, place?: string) {
     id = canonical(id);
-    if (people.has(id)) return;
+    if (id === RETIRED_CAMPUS_ID || people.has(id)) return;
     const card = buildContactIdentityCard({ id, name, summary, tag }, state.npcWorld);
     // Contact cards also serve the identity wallet. Directory entries have no implied phone bond.
     if (card.bonds.some(b => b.personId === 'protagonist')) {
@@ -93,8 +94,9 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
   for (const owner of owners) {
     const rows = state.protagonists ? personState(state, owner).contacts : owner === viewer ? state.contacts : undefined;
     if (!rows) continue;
-    contacts.set(owner, rows);
-    for (const c of rows) {
+    const active = rows.filter(c => (c.sourcePersonId ?? c.id) !== RETIRED_CAMPUS_ID);
+    contacts.set(owner, active);
+    for (const c of active) {
       const id = contactId(c);
       if (id !== c.id && !people.has(c.id) && !aliases.has(c.id)) aliases.set(c.id, id);
       addResident(id, c.name, c.summary, c.tag);

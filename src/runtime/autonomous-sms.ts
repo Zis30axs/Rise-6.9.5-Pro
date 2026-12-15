@@ -1,3 +1,4 @@
+import { RETIRED_CAMPUS_ID } from './legacy-campus';
 import type { WorldState } from '../frontend/types';
 import { isProtagonistId, PROTAGONISTS, PROTAGONIST_PERSON_IDS, protagonistForPerson, isProtagonistPerson, type ProtagonistId } from './dual-protagonists';
 import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
@@ -64,7 +65,7 @@ export function parseAutonomousSmsState(raw: unknown, now: number): AutonomousSm
     throw new Error('自动短信历史记录无效');
   const pending = raw.pending === null ? null : ticket(raw.pending, now);
   if (pending && history.some(row => row.id === pending.id)) throw new Error('自动短信任务重复');
-  return { version: 1, nextAt: raw.nextAt as number, pending, history };
+  return { version: 1, nextAt: raw.nextAt as number, pending: pending?.peerId === RETIRED_CAMPUS_ID ? null : pending, history };
 }
 
 function candidates(state: WorldState, owner: ProtagonistId): AutonomousSmsPeer[] {
@@ -77,6 +78,7 @@ function candidates(state: WorldState, owner: ProtagonistId): AutonomousSmsPeer[
       if (validOwner(peerId) && peerId !== owner) candidate = { kind: 'protagonist', peerId };
     } else {
       const peerId = npcIdForContact(contact);
+      if (peerId === RETIRED_CAMPUS_ID) continue;
       const protagonist = protagonistForPerson(peerId);
       if (protagonist && protagonist !== owner) candidate = { kind: 'protagonist', peerId: protagonist };
       else if (validId(peerId) && !isProtagonistPerson(peerId)) candidate = { kind: 'npc', peerId };
