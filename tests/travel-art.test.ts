@@ -158,6 +158,48 @@ it('keeps the two possible routes independent when stopping for Mutsumi', () => 
   expect(faced.story).toEqual(start.story);
 });
 
+it('offers Mutsumi only on the final platform frame and keeps the paid bus trip on a tap', () => {
+  const before = atStop();
+  const ride = { type: 'novel_travel', locationId: 'city-park' } as const;
+  const arrival = reduceState(before, ride);
+  const scene = movement(before, arrival, ride, 'soyo').journey!.scene!;
+  expect(scene.mode).toBe('bus');
+  const stops = sightingStops(scene);
+  expect(stops).toHaveLength(1);
+  expect(stops[0]).toMatchObject({ at: 1, person: { slot: 'destination', id: 'bang-mutsumi' } });
+  expect(stops[0].person.call).toBeUndefined();
+  const { meeting, faced } = planMeeting(before, arrival, scene, stops[0].person);
+  expect(meeting.detail).toBe('下车后和她打招呼');
+  expect(faced.scene?.encounterId).toBe('bang-mutsumi');
+  expect(faced.locationId).toBe(arrival.locationId);
+  expect(faced.clock).toEqual(arrival.clock);
+  expect(faced.player.balance).toBe(arrival.player.balance);
+  expect(faced.transit.sequence).toBe(arrival.transit.sequence);
+});
+
+it.each(['bus', 'train', 'taxi'] as const)('keeps the %s clear of platform encounters, even for Uika', mode => {
+  const state = atStop();
+  const base = illustratedJourney('sakiko', state, reduceState(state, walk), walk)!.scene!;
+  const scene = { ...base, mode, residents: { departure: 'bang-anon', road: 'bang-mutsumi', destination: 'bang-uika' } as const };
+  expect(callingSlot(scene)).toBeUndefined();
+  const stops = sightingStops(scene);
+  expect(stops.map(stop => stop.person.slot)).toEqual(['departure', 'destination']);
+  expect(stops.every(stop => !stop.person.call)).toBe(true);
+  expect(stops[1].at).toBe(1);
+  expect(() => planMeeting(state, state, scene, { id: 'bang-mutsumi', name: '小睦', slot: 'road' })).toThrow();
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.innerHTML = renderScenery(scene, travelSprite('sakiko')!, 'platform', travelShots(mode).duration,
+    undefined, streetArt(scene.residents));
+  expect(svg.querySelector('[data-spot="road"]')).toBeNull();
+  expect(svg.querySelector('[data-role="platform"] [data-spot="destination"]')).toBeTruthy();
+  const times = (role: string) => svg.querySelector('[data-role="' + role + '"]')!.parentElement!
+    .querySelector('animate')!.getAttribute('keyTimes')!.split(';').map(Number);
+  const platform = times('platform'), vehicle = times('vehicle');
+  expect(platform[2]).toBeLessThanOrEqual(vehicle[1]);
+  expect(vehicle[4]).toBeLessThanOrEqual(platform[3]);
+});
+
 it('reserves the special Uika greeting for Sakiko and never forces a call at departure', () => {
   const start = atStop();
   start.clock = { day: 1, hour: 17, minute: 0 };

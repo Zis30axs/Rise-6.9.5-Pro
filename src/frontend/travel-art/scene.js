@@ -652,13 +652,18 @@ function passenger(seat){
    rr(476,665,136,31,trim,13)+rr(503,675,82,8,ink,4);
  return cushion+g(passenger,'data-pose="front" data-role="passenger"')+sill;
 }
+// Share the cut points so a vehicle and the people on the platform never
+// overlap, including when seeking directly to a frame at a different speed.
+const boarded=.138, alighted=.843;
 function platform(waiting){
- let floor=boat?rr(0,538,1200,112,tint('#ae7d5d'))+all(5,i=>rr(0,543+22*i,1200,2,tint('#724741'))):
-    rr(0,548,1200,98,useColor('street'))+rr(0,543,1200,6,metal)+rr(0,550,1200,4,amber)+
+ const floor=boat?rr(0,538,1200,112,tint('#ae7d5d'))+all(5,i=>rr(0,543+22*i,1200,2,tint('#724741'))):
+    rr(0,548,1200,98,useColor('walkway'))+rr(0,548,1200,98,useColor('street'))+
+    rr(0,543,1200,6,metal)+rr(0,550,1200,4,amber)+
     all(20,i=>rr(i*66,560,54,3,amber));
- const gate=boat||air?rr(0,485,1200,6,metal)+rr(0,487,1200,2,white)+all(10,i=>rr(15+137*i,484,6,65,metal)):'';
+ const gate=rr(0,485,1200,6,metal)+rr(0,487,1200,2,white)+all(10,i=>rr(15+137*i,484,6,65,metal))+
+    (boat||air?'':rr(0,520,1200,4,metal)+rr(0,521,1200,1,white));
  const stage=gate+floor+waiting+at(464,607,el(0,0,79,12,useColor('shadow'))+atRest(217)+expressArrival());
- return fade(stage,[1,1,0,0,1,1],[0,.097,.138,.843,.882,1]);
+ return fade(g(stage,'data-role="platform"'),[1,1,0,0,1,1],[0,.097,boarded,alighted,.882,1]);
 }
  function pillowBack(seat){
    const rim=tone(seat,mid,.24);
@@ -1029,7 +1034,7 @@ function platform(waiting){
    rr(-184,-175,368,49,navy)+text(0,-143,short(o.name,15),23,white,700)+buildingPane(-77,-117,144,112,bright)+use('tree',242,1,1.09)+use('shrub',-223,2,1.3);
  }
  function seated(){
-   return fade(clip(rr(-38,-114,75,48,navy,4),getSprite('front',0,-20,95)),[0,0,1,1,0,0],[0,.138,.15,.83,.843,1]);
+   return fade(clip(rr(-38,-114,75,48,navy,4),getSprite('front',0,-20,95)),[0,0,1,1,0,0],[0,boarded,.15,.83,alighted,1]);
  }
  function roadWheel(x,y,s=1){
    return at(x,y,wheel(28,true),s)
@@ -1224,6 +1229,7 @@ function platform(waiting){
   }else{
     const vehicle=bus?omni():train?tram():boat?ferry():car();
     figure=move(at(0,boat?538:train?550:566,vehicle,train?.94:bus?1.02:taxi?1.18:1.13),['503 0','554 0','589 0','638 0','677 0'],[0,.19,.48,.81,1]);
+    if(!boat)figure=fade(g(figure,'data-role="vehicle"'),[0,0,1,1,0,0],[0,boarded,.171,.81,alighted,1]);
   }
   let front='';
   if(!air&&!boat){

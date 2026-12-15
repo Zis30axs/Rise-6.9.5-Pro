@@ -1,5 +1,6 @@
 import type { TravelScene } from './route';
 import type { Slot } from './residents';
+import { isStreetTrip } from './shots';
 
 // The original panorama spans 1200 units. On portrait screens frame the
 // traveller and the speaking resident together. Extend the sky and pavement
@@ -7,7 +8,7 @@ import type { Slot } from './residents';
 export function sceneCamera(scene: TravelScene, shot: string, caller: Slot | undefined,
   { width, height }: { width: number; height: number }) {
   const ratio = width / height;
-  const street = scene.mode === 'walk' || scene.mode === 'bike';
+  const street = isStreetTrip(scene.mode);
   const platform = !street && (shot === 'departure' || shot === 'destination');
   const cabin = shot === 'cabin';
   const slot = shot === 'moving' ? 'road' : shot === 'departure' || shot === 'destination' ? shot : undefined;

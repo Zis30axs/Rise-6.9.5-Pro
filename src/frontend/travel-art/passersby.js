@@ -166,9 +166,9 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
   const board = standing('departure',first,856,583,172,true,true);
   const arrive = standing('destination',last,878,583,174,true,true);
   const platform = fade(board,[1,1,0,0],[0,.45,.5,1])+fade(arrive,[0,0,1,1],[0,.5,.55,1]);
-  // Keep the far-side silhouettes clear of the carriages as the camera pans.
+  // Leave the space above a waiting resident free for their name and speech.
   const train = mode === 'train';
-  const edge = train ? 118 : 221;
+  const edge = train || residents.departure || residents.destination ? 118 : 221;
   const curb = train ? 452 : 449;
   const road = air || mode==='boat' ? '' :
     neighbor(pick(),edge,curb,148,false,true)+

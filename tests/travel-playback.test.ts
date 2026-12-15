@@ -100,6 +100,9 @@ it('keeps the normal fare and clock after fast playback, and does not commit at 
   expect(model.interaction?.travelSpeed).toBe(2);
   vi.advanceTimersByTime(2000);
   expect(model.interaction?.spotlight?.slot).toBe('destination');
+  expect(model.interaction?.travelProgress).toBe(100);
+  expect(model.interaction?.phase).toBe('progress');
+  expect(model.interaction?.meeting).toBeUndefined();
   vi.advanceTimersByTime(2200);
   expect(model.interaction).toBeNull();
   expect(await result).toBe(true);

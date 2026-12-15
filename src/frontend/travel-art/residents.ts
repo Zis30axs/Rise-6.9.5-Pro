@@ -6,6 +6,7 @@ import { RING_DESK_ID, RING_ENTRANCE_ID } from '../../runtime/ring-venue';
 import { residentSocialAgendaPresence } from '../../runtime/social-agenda';
 import type { WorldState } from '../types';
 import type { TravelScene } from './route';
+import { isStreetTrip } from './shots';
 
 export const residents = [...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, TAE] as const;
 export type Resident = typeof residents[number];
@@ -53,7 +54,7 @@ export function travelResidents(
   const pick = (pool: Resident[]) => pool[Math.floor(draw() * pool.length)];
   if (ends.length) result.destination = pick(ends);
   if (starts.length) result.departure = pick(starts);
-  if ((mode === 'walk' || mode === 'bike') && passing.length && draw() < .4)
+  if (isStreetTrip(mode) && passing.length && draw() < .4)
     result.road = pick(passing);
   return result;
 }

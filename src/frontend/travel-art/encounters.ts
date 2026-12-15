@@ -1,7 +1,7 @@
 import { isBikeableTrip, locations, reduceState } from '../../runtime/model';
 import { gameMinute } from '../../runtime/game-calendar';
 import type { WorldState } from '../types';
-import { roadMidpoint } from './shots';
+import { isStreetTrip, roadMidpoint } from './shots';
 import { callingSlot, encounterLines } from './lines';
 import { streetArt, travelSprite } from './cast';
 import { residentAt, type Resident, type Slot } from './residents';
@@ -26,13 +26,15 @@ export interface Meeting extends Sighting {
 export const SIGHTING_MS = 2100;
 export function sightingStops(scene?: TravelScene) {
   if (!scene?.residents || !travelSprite(scene.actor)) return [];
-  const cues = { departure: .06, road: roadMidpoint(scene.mode), destination: .92 };
+  // Wait for the final, disembarked frame even at 4× or with reduced motion.
+  const street = isStreetTrip(scene.mode);
+  const cues = { departure: .06, road: roadMidpoint(scene.mode), destination: street ? .92 : 1 };
   const caller = callingSlot(scene);
   const art = streetArt(scene.residents, undefined, caller);
   const stops: { at: number; person: Sighting }[] = [];
   for (const slot of ['departure', 'road', 'destination'] as const) {
     const id = scene.residents[slot];
-    if (!id || !art[slot]) continue;
+    if (!id || !art[slot] || (slot === 'road' && !street)) continue;
     const { name, voice } = encounterLines(scene, id, slot);
     const call = caller === slot ? voice : undefined;
     stops.push({ at: cues[slot], person: { slot, id, name, call } });
@@ -45,10 +47,12 @@ export function sightingStops(scene?: TravelScene) {
 export function planMeeting(before: WorldState, arrival: WorldState, scene: TravelScene, person: Sighting) {
   const { slot, id } = person;
   const { question, voice } = encounterLines(scene, id, slot);
+  const arrivalDetail = isStreetTrip(scene.mode) ? '抵达后和她打招呼' : '下车后和她打招呼';
   const meeting: Meeting = { ...person, question, voice, detail: slot === 'departure'
-    ? '暂不出发，留在' + scene.from.name : '抵达后和她打招呼' };
+    ? '暂不出发，留在' + scene.from.name : arrivalDetail };
   let next = slot === 'departure' ? before : arrival;
   if (slot === 'road') {
+    if (!isStreetTrip(scene.mode)) throw new Error('等下车再去找她吧。');
     const along = residentAt(before, id);
     if (!along?.outdoors) throw new Error('她已经走远了。');
     const locationId = along.place;

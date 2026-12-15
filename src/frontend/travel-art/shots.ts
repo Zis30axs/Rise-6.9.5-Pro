@@ -3,6 +3,7 @@ import type { TravelScene } from './route';
 // Fractions of a single, complete SVG pass. These are camera changes only;
 // none of them should seek the traveller past a section of the route.
 export const roadMidpoint = (mode: TravelScene['mode']) => mode === 'bike' ? .53 : .50;
+export const isStreetTrip = (mode: TravelScene['mode']) => mode === 'walk' || mode === 'bike';
 const departure = { start: 0, name: 'departure' };
 const street = [departure, { start: .10, name: 'moving' }, { start: .875, name: 'destination' }];
 const aboard = [

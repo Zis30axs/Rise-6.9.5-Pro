@@ -80,7 +80,9 @@ onBeforeUnmount(() => { previousFocus = null; });
           <p v-if="interaction.error" class="interaction-error" role="alert">{{ interaction.error }}</p>
         </div>
         <div class="interaction-choices">
-          <button type="button" class="interaction-secondary" data-interaction-reject @click="actions.answerTraveler?.(false)">继续赶路</button>
+          <button type="button" class="interaction-secondary" data-interaction-reject @click="actions.answerTraveler?.(false)">
+            {{ interaction.travelProgress === 100 ? '先走一步' : '继续赶路' }}
+          </button>
           <button v-if="!interaction.meeting.unavailable" type="button" class="interaction-primary" data-travel-accept @click="meet">
             {{ interaction.error ? '再试一次' : interaction.meeting.call ? '去找' + interaction.meeting.name : '去看看' }}
           </button>

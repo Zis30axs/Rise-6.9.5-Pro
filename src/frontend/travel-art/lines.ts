@@ -1,5 +1,6 @@
 import type { Resident, Slot } from './residents';
 import type { CastId, TravelScene } from './route';
+import { isStreetTrip } from './shots';
 
 interface Lines {
   name: string;
@@ -97,7 +98,9 @@ export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
 // across redraws without changing the story's random rolls.
 export function callingSlot(scene: TravelScene): Slot | undefined {
   const { actor, residents, day, from, to, mode } = scene;
-  if (!residents) return;
+  // Passengers can choose to talk on the platform. Nobody flags down a ride,
+  // including Uika when Sakiko is travelling.
+  if (!residents || !isStreetTrip(mode)) return;
   const slots = ['road', 'destination'] as const;
   if (actor === 'sakiko') {
     const uika = slots.find(slot => residents[slot] === 'bang-uika');
