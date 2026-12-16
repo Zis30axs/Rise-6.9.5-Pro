@@ -22,7 +22,8 @@ def verify():
                 continue
             payload=json.loads(archive.read('assets/'+model['definitionSha']))
             definition=payload['definition'];files=payload['files']
-            refs=[definition['model'],*definition['textures'],definition['physics']]
+            refs=[definition['model'],*definition['textures']]
+            if definition.get('physics'): refs.append(definition['physics'])
             refs += [r['file'] for r in definition['expressions']]
             refs += [r['file'] for group in definition['motions'].values() for r in group]
             for ref in refs:
@@ -32,7 +33,14 @@ def verify():
             assert archive.read('assets/'+files[definition['model']]['sha256']).startswith(b'moc\x0b')
             for texture in definition['textures']:
                 assert archive.read('assets/'+files[texture]['sha256']).startswith(b'\x89PNG\r\n\x1a\n')
-        assert len(manifest['models'])==94 and core_reused==1
+        from collections import Counter
+        counts = dict(Counter(model['person'] for model in manifest['models']))
+        assert counts == descriptor['counts'] and core_reused == 1
+        assert sum(v for k,v in counts.items() if not k.startswith('poppin-')) == 94
+        assert len({model['id'] for model in manifest['models']}) == len(manifest['models'])
+        pp = {k:v for k,v in counts.items() if k.startswith('poppin-')}
+        if pp:
+            assert pp == dict.fromkeys(['poppin-kasumi','poppin-tae','poppin-rimi','poppin-saya','poppin-arisa'],6)
     report={'models':len(manifest['models']),'assets':len(assets),'coreReused':core_reused,'allReferencesAndHashes':'passed'}
     print(json.dumps(report))
     return report
