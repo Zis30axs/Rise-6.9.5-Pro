@@ -1,9 +1,4 @@
-"""The one WebP setting for runtime images that go into unread-city-lite-assets.zip.
-
-Lanzou caps a single upload at 100 MB, so the main asset ZIP holds no lossless WebP:
-every derived sprite, avatar, wallpaper and background is lossy WebP at quality 88
-with a lossless alpha plane. Source PNG/JPEG files stay where they are.
-"""
+"""WebP encoding for runtime images. Keep source files and the alpha plane intact."""
 from __future__ import annotations
 
 import base64
@@ -21,11 +16,11 @@ def has_alpha(image: Image.Image) -> bool:
     return image.mode in ('RGBA', 'LA', 'PA') or (image.mode == 'P' and 'transparency' in image.info)
 
 
-def encode_lossy_webp(image: Image.Image) -> bytes:
+def encode_lossy_webp(image: Image.Image, *, quality: int = LOSSY_WEBP['quality']) -> bytes:
     """Encode with LOSSY_WEBP; transparent images keep an exact alpha channel."""
     mode = 'RGBA' if has_alpha(image) else 'RGB'
     output = io.BytesIO()
-    image.convert(mode).save(output, format='WEBP', quality=LOSSY_WEBP['quality'],
+    image.convert(mode).save(output, format='WEBP', quality=quality,
                              alpha_quality=LOSSY_WEBP['alphaQuality'], method=LOSSY_WEBP['method'])
     data = output.getvalue()
     if is_lossless_webp(data):
@@ -34,6 +29,25 @@ def encode_lossy_webp(image: Image.Image) -> bytes:
         if decoded.size != image.size:
             raise ValueError('WebP encoding changed the image size')
     return data
+
+
+def compact_core_png(data: bytes) -> bytes | None:
+    """Return a smaller WebP for large static PNGs, or keep the original PNG."""
+    if len(data) < 512 * 1024:
+        return None
+    with Image.open(io.BytesIO(data)) as image:
+        if (image.format != 'PNG' or image.mode not in ('RGB', 'RGBA') or image.is_animated
+                or any(key in image.info for key in ('icc_profile', 'exif', 'transparency'))):
+            return None
+        # Texture atlases need sharp edges and exactly the original opacity mask.
+        encoded = encode_lossy_webp(image, quality=94)
+        if len(encoded) >= len(data):
+            return None
+        if image.mode == 'RGBA':
+            with Image.open(io.BytesIO(encoded)) as decoded:
+                if decoded.convert('RGBA').getchannel('A').tobytes() != image.getchannel('A').tobytes():
+                    return None
+        return encoded
 
 
 def is_lossless_webp(data: bytes) -> bool:

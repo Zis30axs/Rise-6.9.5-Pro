@@ -17,7 +17,7 @@ import zipfile
 from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, build_extras
 from remote_asset_config import remote_offers
 from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
-from lossy_webp import lossless_payload
+from lossy_webp import compact_core_png, lossless_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 # Only complete JavaScript string literals are candidates. Small icons stay inline.
@@ -39,12 +39,14 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     if 'UNREAD_CITY_IMMERSIVE_BUNDLE' not in source[:512]:
         raise ValueError('Not a known production IIFE')
     assets: dict[str, tuple[str, bytes]] = {}
+    png_replacements: dict[str, str] = {}
+    png_bytes_saved = 0
     # Enrollment is the first screen, before the offline art pack is installed.
     enrollment_art = {digest(path.read_bytes()) for path in (ROOT / 'assets/story-cg/academic-selection').glob('*.webp')}
     occurrences = 0
 
     def replace(match: re.Match[str]) -> str:
-        nonlocal occurrences
+        nonlocal occurrences, png_bytes_saved
         mime, encoded = match.group('mime'), match.group('encoded')
         if not (mime.startswith('image/') or mime.startswith('model/') or mime in
                 ('application/octet-stream', 'application/json', 'audio/mpeg', 'video/mp4')):
@@ -55,6 +57,16 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         sha = digest(binary)
         if sha in enrollment_art:
             return match.group(0)
+        # Convert only extracted core PNGs. The same bytes must drive the loader,
+        # the manifest and the ZIP member, including repeated references.
+        if mime == 'image/png':
+            if sha in png_replacements:
+                sha = png_replacements[sha]
+                mime, binary = assets[sha]
+            elif (webp := compact_core_png(binary)) is not None:
+                png_bytes_saved += len(binary) - len(webp)
+                png_replacements[sha] = digest(webp)
+                sha, mime, binary = png_replacements[sha], 'image/webp', webp
         original = assets.setdefault(sha, (mime, binary))
         if original != (mime, binary):
             raise ValueError('SHA collision / conflicting MIME: ' + sha)
@@ -161,6 +173,7 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     report = {'status': 'offline-assets-extracted', 'fullScriptBytes': len(source.encode('utf-8')),
               'liteScriptBytes': len(script.encode('utf-8')), 'assets': len(entries),
               'extractedBytes': total, 'replacedLiteralOccurrences': occurrences,
+              'pngsConvertedToWebp': len(png_replacements), 'pngBytesSaved': png_bytes_saved,
               'manifestSha256': manifest_sha, 'zipBytes': len(archive_bytes),
               'zipSha256': digest(archive_bytes), 'reconstructionMode': 'IndexedDB Blob URLs after pack verification',
               'remotePackMode': 'mirror' if offers.get('core', {}).get('mirrorUrl') else 'release-link' if offers else 'local-only',
