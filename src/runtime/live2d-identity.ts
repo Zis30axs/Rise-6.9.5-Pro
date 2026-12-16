@@ -6,8 +6,13 @@ import { isTomoriSpeaker } from '../frontend/tomori-art-policy';
 import { isSakikoSpeaker } from '../frontend/sakiko-art-policy';
 import type { Live2dPerson } from './live2d-pack';
 
-export const live2dNames: Record<Live2dPerson,string> = {soyo:'长崎素世',anon:'千早爱音',tomori:'高松灯',raana:'要乐奈',taki:'椎名立希',sakiko:'丰川祥子',mutsumi:'若叶睦',uika:'三角初华',umiri:'八幡海铃',nyamu:'祐天寺若麦'};
+export const live2dNames: Record<Live2dPerson,string> = {soyo:'长崎素世',anon:'千早爱音',tomori:'高松灯',raana:'要乐奈',taki:'椎名立希',sakiko:'丰川祥子',mutsumi:'若叶睦',uika:'三角初华',umiri:'八幡海铃',nyamu:'祐天寺若麦','poppin-kasumi':'户山香澄','poppin-tae':'花园多惠','poppin-rimi':'牛込里美','poppin-saya':'山吹沙绫','poppin-arisa':'市谷有咲'};
 const aliases: Partial<Record<Live2dPerson,readonly string[]>> = {
+  'poppin-kasumi':['poppin-kasumi','kasumi','户山香澄','戸山香澄','香澄','toyama kasumi'],
+  'poppin-tae':['poppin-tae','tae','花园多惠','花園たえ','多惠','たえ','hanazono tae'],
+  'poppin-rimi':['poppin-rimi','rimi','牛込里美','牛込りみ','里美','りみ','ushigome rimi'],
+  'poppin-saya':['poppin-saya','saya','山吹沙绫','山吹沙綾','沙绫','沙綾','yamabuki saya','yamabuki saaya'],
+  'poppin-arisa':['poppin-arisa','arisa','市谷有咲','市ヶ谷有咲','有咲','ichigaya arisa'],
   soyo:['soyo','长崎素世','素世','protagonist-soyo'],
   sakiko:['protagonist-sakiko'], raana:['bang-rana','bang-raana','rana','raana'],
   uika:['uika','misumi uika','uika misumi','misumi-uika','bang-uika','三角初华','初华','doloris'],
