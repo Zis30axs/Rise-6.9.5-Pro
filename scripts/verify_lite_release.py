@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed audit of Lite PNG plus its matching, data-only offline asset archive.
 
-Release audit checks structure, counts and byte lengths. It does not verify SHA-256.
-Content-addressed names remain the runtime installer's cache keys.
+Read the same final bytes as the installer, including deduplicated map portraits.
 """
 from __future__ import annotations
 import hashlib
@@ -14,6 +13,7 @@ from zipfile import ZipFile
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID
 from card_codec import extract_card
 from build_lite_release import PNG_LIMIT
+from lite_archive import read_core_asset
 from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, MAX_EXTRAS_BYTES
 from build_sandbox_pack import PACK_PATH, SOURCES as SANDBOX_SOURCES
 from verify_downtown_art import extract_v2
@@ -69,9 +69,15 @@ def verify() -> dict:
     with ZipFile(archive) as zip_file:
         manifest = json.loads(zip_file.read('manifest.json'))
         assets = manifest['assets']
-        # Each self-contained map crop must be externalized into this SAME ZIP.
-        svg_assets = [asset for asset in assets if asset['mime'] == 'image/svg+xml']
-        svg_payloads = [zip_file.read(asset['path']) for asset in svg_assets]
+        if len(assets) != report['assets'] or len(zip_file.infolist()) != len(assets) + 1:
+            raise ValueError('ZIP asset count does not match report')
+        if set(zip_file.namelist()) != {'manifest.json', *(x['path'] for x in assets)}:
+            raise ValueError('ZIP entries mismatch')
+        svg_payloads = set()
+        for asset in assets:
+            raw = read_core_asset(zip_file, asset)
+            if asset['mime'] == 'image/svg+xml':
+                svg_payloads.add(raw)
         for avatar in sorted((ROOT / 'assets/map-avatars').glob('*.svg')):
             if avatar.read_bytes() not in svg_payloads:
                 raise ValueError('Lite ZIP 缺少地图 SVG 头像：' + avatar.name)
@@ -90,16 +96,6 @@ def verify() -> dict:
         missing_sizes = Counter(path.stat().st_size for path in art_files) - zip_sizes
         if missing_sizes:
             raise ValueError('市区立绘没有按清单数量进入素材包')
-        if len(assets) != report['assets']:
-            raise ValueError('ZIP asset count does not match report')
-        if set(zip_file.namelist()) != {'manifest.json', *(x['path'] for x in assets)}:
-            raise ValueError('ZIP entries mismatch')
-        for x in assets:
-            if zip_file.getinfo(x['path']).compress_type != 0:
-                raise ValueError('ZIP entry unexpectedly compressed; importer accepts STORE only')
-            raw = zip_file.read(x['path'])
-            if len(raw) != x['bytes']:
-                raise ValueError('ZIP asset length mismatch: ' + x['path'])
     extras = archive.with_name(EXTRAS_NAME)
     if extras.stat().st_size > MAX_EXTRAS_BYTES or extras.stat().st_size != report['extrasPackBytes']:
         raise ValueError('附属整合包大小不正确')

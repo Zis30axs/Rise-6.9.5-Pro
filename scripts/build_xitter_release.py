@@ -5,6 +5,7 @@ import hashlib
 import json
 import zipfile
 from build_lite_card import build
+from lite_archive import read_core_asset
 from build_tauri_import_card import compress_card_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,8 +22,7 @@ def main():
         pack = json.loads(archive.read('manifest.json'))
         hashes = {a['sha256'] for a in pack['assets']}
         for a in pack['assets']:
-            raw = archive.read(a['path'])
-            assert len(raw) == a['bytes'] and hashlib.sha256(raw).hexdigest() == a['sha256']
+            read_core_asset(archive, a)
     checked = []
     for file, a in art['assets'].items():
         encoded = base64.b64encode((ROOT / 'assets/network' / file).read_bytes()).decode('ascii')

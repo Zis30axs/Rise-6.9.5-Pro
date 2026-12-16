@@ -50,6 +50,22 @@ def compact_core_png(data: bytes) -> bytes | None:
         return encoded
 
 
+def compact_background(data: bytes) -> bytes | None:
+    """Re-encode opaque scene art from the source file only when it saves at least 5%."""
+    with Image.open(io.BytesIO(data)) as image:
+        if image.format != 'WEBP' or image.mode != 'RGB' or image.is_animated or 'icc_profile' in image.info:
+            return None
+        output = io.BytesIO()
+        image.save(output, format='WEBP', quality=80, method=4)
+        encoded = output.getvalue()
+        if len(encoded) * 100 > len(data) * 95:
+            return None
+        with Image.open(io.BytesIO(encoded)) as result:
+            if result.size != image.size:
+                raise ValueError('Background dimensions changed')
+        return encoded
+
+
 def is_lossless_webp(data: bytes) -> bool:
     """True when a WebP stores its picture as VP8L (lossless), including inside VP8X."""
     if len(data) < 16 or data[:4] != b'RIFF' or data[8:12] != b'WEBP':

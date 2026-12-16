@@ -1,6 +1,5 @@
-/* Lite asset loader. ZIP entries are verified data, never executable scripts.
-   Core pack: unread-city-lite-assets.zip (includes Tokyo 3D sandbox model).
-   Uses standard STORE manifest rules. */
+/* Lite core ZIP. Verify final asset bytes after bounded STORE/DEFLATE reads
+   and reconstruction of any SVG that shares its raster with another entry. */
 const __UC_LITE_ENTRIES__ = __UC_LITE_ASSET_LIST__;
 const __UC_LITE_PACK_SHA__ = __UC_LITE_PACK_DIGEST__;
 const __UC_LITE_DB_NAME__ = 'unread-city-lite-assets-v1';
@@ -84,7 +83,7 @@ async function __ucLiteZipEntries(file, expectedAssets, limits = {}) {
     const local = view.getUint32(at + 42, true);
     const next = at + 46 + nameLength + extra + comment;
     if (next > size || flags & 1 || !(method === 0 || (limits.deflate && method === 8)) || (method === 0 && packed !== unpacked) || local === 0xffffffff || (limits.maxEntryBytes && unpacked > limits.maxEntryBytes)) {
-      throw Error('素材包只能使用未加密、无压缩的标准 ZIP');
+      throw Error('素材包加密、压缩方式不支持或大小异常');
     }
     const name = decode.decode(bytes.subarray(at + 46, at + 46 + nameLength));
     const allowed = limits.allowedNames ? limits.allowedNames.includes(name) : /^(manifest\.json|assets\/[0-9a-f]{64})$/.test(name);
@@ -111,19 +110,18 @@ async function __ucLiteZipRead(file, entry) {
   const blob = await __ucLiteZipSlice(file, entry);
   if (entry.method !== 8) return new Uint8Array(await blob.arrayBuffer());
   const reader = blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-  const chunks = []; let total = 0;
+  const result = new Uint8Array(entry.unpacked);
+  let total = 0;
   try {
     for (;;) {
       const {done, value} = await reader.read();
       if (done) break;
+      if (total + value.byteLength > result.length) throw Error('ZIP 解压大小异常');
+      result.set(value, total);
       total += value.byteLength;
-      if (total > entry.unpacked) throw Error('ZIP 解压大小异常');
-      chunks.push(value);
     }
     if (total !== entry.unpacked) throw Error('ZIP 解压数据不完整');
   } finally { await reader.cancel(); reader.releaseLock(); }
-  const result = new Uint8Array(total); let at = 0;
-  for (const chunk of chunks) { result.set(chunk, at); at += chunk.byteLength; }
   return result;
 }
 async function __ucLiteSha256(bytes) {
@@ -131,16 +129,18 @@ async function __ucLiteSha256(bytes) {
   return [...hash].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 async function __ucPackImport(file, pack, report) {
-  const entries = await __ucLiteZipEntries(file, pack.entries.length);
+  const entries = await __ucLiteZipEntries(file, pack.entries.length, {
+    deflate: true, maxEntryBytes: Math.max(2_000_000, ...pack.entries.map(row => row.bytes)),
+  });
   const manifest = entries.get('manifest.json');
-  if (!manifest || manifest.length > 2_000_000) throw Error('缺少有效的核心素材清单');
+  if (!manifest || manifest.unpacked > 2_000_000) throw Error('缺少有效的核心素材清单');
   const manifestBytes = await __ucLiteZipRead(file, manifest);
   if (await __ucLiteSha256(manifestBytes) !== pack.sha) {
     // A UI-only release changes sourceSha256. Accept the old pack only if every expected asset agrees.
     const old = JSON.parse(new TextDecoder().decode(manifestBytes));
     if (old.schema !== 'unread-city-lite-assets-v1' || !Array.isArray(old.assets) ||
         old.assets.length !== pack.entries.length || !pack.entries.every((row, i) =>
-          ['sha256','mime','bytes','path'].every(key => old.assets[i]?.[key] === row[key]))) {
+          ['sha256','mime','bytes','path','svgImage','svgOffset'].every(key => old.assets[i]?.[key] === row[key]))) {
       throw Error('资源包与 Lite 角色卡版本不匹配');
     }
   }
@@ -150,15 +150,43 @@ async function __ucPackImport(file, pack, report) {
     for (let index = 0; index < pack.entries.length; index++) {
       const row = pack.entries[index];
       if (!/^[0-9a-f]{64}$/.test(row.sha256) || !/^[-a-zA-Z0-9.+]+\/[-a-zA-Z0-9.+]+$/.test(row.mime)) throw Error('无效的资源清单');
-      const entry = entries.get(row.path);
-      if (!entry || entry.length !== row.bytes) throw Error('素材缺失或长度不正确');
-      const bytes = await __ucLiteZipRead(file, entry);
+      const bytes = await __ucLiteCoreBytes(file, entries, row);
       if (await __ucLiteSha256(bytes) !== row.sha256) throw Error('素材校验失败：' + row.sha256.slice(0, 8));
       await __ucLitePut(db, 'assets', row.sha256, new Blob([bytes], {type: row.mime}));
       if (index % 8 === 0 || index === pack.entries.length - 1) report((index + 1) + '/' + pack.entries.length + ' 张素材已校验');
     }
     await __ucLitePut(db, 'meta', 'ready', pack.sha);
   } finally { db.close(); }
+}
+async function __ucLiteCoreBytes(file, entries, row) {
+  const entry = entries.get(row.path);
+  if (!row.svgImage) {
+    if (!entry || entry.unpacked !== row.bytes) throw Error('素材缺失或长度不正确');
+    return __ucLiteZipRead(file, entry);
+  }
+  // Read directly from the ZIP so hash ordering never affects shared images.
+  const image = entries.get('assets/' + row.svgImage);
+  const offset = row.svgOffset;
+  if (!entry || !image || row.mime !== 'image/svg+xml' || !Number.isInteger(offset) ||
+      offset <= 0 || offset >= entry.unpacked ||
+      entry.unpacked + 4 * Math.ceil(image.unpacked / 3) !== row.bytes) {
+    throw Error('头像引用或长度不正确');
+  }
+  const template = await __ucLiteZipRead(file, entry);
+  const raster = await __ucLiteZipRead(file, image);
+  const result = new Uint8Array(row.bytes);
+  result.set(template.subarray(0, offset));
+  // Offsets count UTF-8 bytes. Multiples of three avoid padding between chunks.
+  const encoder = new TextEncoder();
+  let at = offset;
+  for (let i = 0; i < raster.length; i += 12288) {
+    const chunk = raster.subarray(i, i + 12288);
+    const text = btoa(String.fromCharCode(...chunk));
+    result.set(encoder.encode(text), at);
+    at += text.length;
+  }
+  result.set(template.subarray(offset), at);
+  return result;
 }
 async function __ucPackHydrate(pack) {
   let db;

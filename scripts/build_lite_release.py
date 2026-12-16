@@ -12,12 +12,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import zipfile
 
 from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, build_extras
 from remote_asset_config import remote_offers
 from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
-from lossy_webp import compact_core_png, lossless_payload
+from lite_archive import pack_core
+from lossy_webp import compact_background, compact_core_png, lossless_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 # Only complete JavaScript string literals are candidates. Small icons stay inline.
@@ -39,14 +39,17 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     if 'UNREAD_CITY_IMMERSIVE_BUNDLE' not in source[:512]:
         raise ValueError('Not a known production IIFE')
     assets: dict[str, tuple[str, bytes]] = {}
-    png_replacements: dict[str, str] = {}
-    png_bytes_saved = 0
+    # Vite emits data URLs without filenames. Only known scene art gets a second WebP pass.
+    backgrounds = {digest(path.read_bytes()) for path in (ROOT / 'assets/backgrounds').rglob('*.webp')
+                   if 'sources' not in path.parts}
+    replacements: dict[str, str] = {}
+    counts = {'pngsConvertedToWebp': 0, 'pngBytesSaved': 0, 'backgroundsCompressed': 0, 'backgroundBytesSaved': 0}
     # Enrollment is the first screen, before the offline art pack is installed.
     enrollment_art = {digest(path.read_bytes()) for path in (ROOT / 'assets/story-cg/academic-selection').glob('*.webp')}
     occurrences = 0
 
     def replace(match: re.Match[str]) -> str:
-        nonlocal occurrences, png_bytes_saved
+        nonlocal occurrences
         mime, encoded = match.group('mime'), match.group('encoded')
         if not (mime.startswith('image/') or mime.startswith('model/') or mime in
                 ('application/octet-stream', 'application/json', 'audio/mpeg', 'video/mp4')):
@@ -57,16 +60,17 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         sha = digest(binary)
         if sha in enrollment_art:
             return match.group(0)
-        # Convert only extracted core PNGs. The same bytes must drive the loader,
-        # the manifest and the ZIP member, including repeated references.
-        if mime == 'image/png':
-            if sha in png_replacements:
-                sha = png_replacements[sha]
-                mime, binary = assets[sha]
-            elif (webp := compact_core_png(binary)) is not None:
-                png_bytes_saved += len(binary) - len(webp)
-                png_replacements[sha] = digest(webp)
-                sha, mime, binary = png_replacements[sha], 'image/webp', webp
+        if sha in replacements:
+            sha = replacements[sha]
+            mime, binary = assets[sha]
+        elif sha not in assets and (mime == 'image/png' or (mime == 'image/webp' and sha in backgrounds)):
+            png = mime == 'image/png'
+            webp = compact_core_png(binary) if png else compact_background(binary)
+            if webp is not None:
+                counts['pngsConvertedToWebp' if png else 'backgroundsCompressed'] += 1
+                counts['pngBytesSaved' if png else 'backgroundBytesSaved'] += len(binary) - len(webp)
+                replacements[sha] = digest(webp)
+                sha, mime, binary = replacements[sha], 'image/webp', webp
         original = assets.setdefault(sha, (mime, binary))
         if original != (mime, binary):
             raise ValueError('SHA collision / conflicting MIME: ' + sha)
@@ -107,8 +111,6 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
                              if (sakiko_indoor_dir / f'{pose}.webp').read_bytes() not in payloads]
     if sakiko_indoor_missing:
         raise ValueError('祥子室内私服未被拆进 Lite ZIP：' + ','.join(sakiko_indoor_missing))
-    entries = [{'sha256': sha, 'mime': mime, 'bytes': len(raw), 'path': 'assets/' + sha}
-               for sha, (mime, raw) in sorted(assets.items())]
     sandbox_shas = {digest((ROOT / path).read_bytes()) for path, _ in SANDBOX_SOURCES.values()}
     leaked = sorted(sandbox_shas & set(assets))
     if leaked:
@@ -116,13 +118,10 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     lossless = sorted(sha for sha, (mime, raw) in assets.items() if lossless_payload(mime, raw))
     if lossless:
         raise ValueError('主素材包里还有无损 WebP，先用 scripts/lossy_webp.py 的设置转成有损：' + ','.join(lossless))
-    total = sum(row['bytes'] for row in entries)
-    if len(entries) < 18 or total < MIN_REMOVED_BYTES or len(compact) >= len(source) - 15_000_000:
-        raise ValueError(f'Lite resource extraction too small: {len(entries)} resources, {total} bytes')
-    manifest = {'schema': 'unread-city-lite-assets-v1', 'sourceSha256': digest(source.encode('utf-8')),
-                'assets': entries}
-    manifest_bytes = (json.dumps(manifest, ensure_ascii=True, separators=(',', ':'), sort_keys=True) + '\n').encode('utf-8')
-    manifest_sha = digest(manifest_bytes)
+    total = sum(len(data) for _, data in assets.values())
+    if len(assets) < 18 or total < MIN_REMOVED_BYTES or len(compact) >= len(source) - 15_000_000:
+        raise ValueError(f'Lite resource extraction too small: {len(assets)} resources, {total} bytes')
+    entries, manifest_sha, archive_bytes, zip_stats = pack_core(assets, digest(source.encode('utf-8')))
     if bootstrap.count('__UC_LITE_ASSET_LIST__') != 1 or bootstrap.count('__UC_LITE_PACK_DIGEST__') != 1:
         raise ValueError('Asset loader template has changed')
     loader = bootstrap.replace('__UC_LITE_ASSET_LIST__', json.dumps(entries, separators=(',', ':')))
@@ -151,17 +150,6 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     sandbox_zip, sandbox_descriptor = build_sandbox_pack()
     loader += host_bootstrap('sandbox_asset_loader.js', '__UC_SANDBOX_DESCRIPTOR__', '__UC_SANDBOX__', sandbox_descriptor)
     loader += (ROOT / 'scripts/extras_asset_loader.js').read_text(encoding='utf-8')
-    from io import BytesIO
-    output = BytesIO()
-    with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
-        for path, data in [('manifest.json', manifest_bytes)] + [
-            (row['path'], assets[row['sha256']][1]) for row in entries
-        ]:
-            member = zipfile.ZipInfo(path, date_time=(2026, 10, 20, 0, 0, 0))
-            member.compress_type = zipfile.ZIP_STORED
-            member.external_attr = 0o644 << 16
-            archive.writestr(member, data)
-    archive_bytes = output.getvalue()
     if len(archive_bytes) > MAX_ASSET_ZIP_BYTES:
         raise ValueError(f'主素材包 {len(archive_bytes):,} 字节，超过 {MAX_ASSET_ZIP_BYTES:,} 字节上限（蓝奏云单文件 100 MB）')
     offers = remote_offers(len(archive_bytes), LIVE2D_SOURCE.stat().st_size, len(sandbox_zip))
@@ -173,7 +161,7 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     report = {'status': 'offline-assets-extracted', 'fullScriptBytes': len(source.encode('utf-8')),
               'liteScriptBytes': len(script.encode('utf-8')), 'assets': len(entries),
               'extractedBytes': total, 'replacedLiteralOccurrences': occurrences,
-              'pngsConvertedToWebp': len(png_replacements), 'pngBytesSaved': png_bytes_saved,
+              **counts, **zip_stats,
               'manifestSha256': manifest_sha, 'zipBytes': len(archive_bytes),
               'zipSha256': digest(archive_bytes), 'reconstructionMode': 'IndexedDB Blob URLs after pack verification',
               'remotePackMode': 'mirror' if offers.get('core', {}).get('mirrorUrl') else 'release-link' if offers else 'local-only',

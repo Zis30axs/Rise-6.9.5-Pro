@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID
+from lite_archive import read_core_asset
 from verify_downtown_art import extract_v2
 
 APPS = ('worldmessages', 'worldshop', 'worlddelivery', 'worldcalendar', 'appie', 'worldstock', 'forum', 'music', 'law', 'code', 'econ', 'design', 'lit', 'math', 'psych', 'bio', 'twiitch', 'peek', 'settings')
@@ -40,13 +41,15 @@ def audit(card):
                     raise ValueError('Phone artwork key missing from final script: ' + path)
     with ZipFile(ROOT / 'dist/unread-city-lite-assets.zip') as archive:
         entries = json.loads(archive.read('manifest.json'))['assets']
-        stage = json.loads((ROOT / 'assets/kaguya-live/manifest.json').read_text('utf-8'))
-        if not any(e['sha256'] == stage['modelSha256'] and e['bytes'] == stage['modelBytes'] for e in entries):
-            raise ValueError('Moon stage VRM missing from the offline asset pack')
+        # Twiitch reads the three compressed model chunks. The VRM belongs to the standalone demo.
+        stage = ROOT / 'assets/kaguya-live/live2d'
+        for index in range(3):
+            chunk = stage / f'kaguya.moc3.{index}.bin'
+            sha = hashlib.sha256(chunk.read_bytes()).hexdigest()
+            if not any(e['sha256'] == sha and e['bytes'] == chunk.stat().st_size for e in entries):
+                raise ValueError('Missing Twiitch model chunk: ' + chunk.name)
         for e in entries:
-            data = archive.read(e['path'])
-            if len(data) != e['bytes'] or hashlib.sha256(data).hexdigest() != e['sha256'] or archive.getinfo(e['path']).compress_type != 0:
-                raise ValueError('Invalid offline asset: ' + e['path'])
+            read_core_asset(archive, e)
     return {'status':'passed-packaging-audit', 'nativeHandset':True, 'desktopIconKeys':len(APPS)*len(OWNERS), 'walletCardKeys':len(cards)*len(OWNERS), 'externalAssets':len(entries), 'physicalDeviceTested':False}
 
 
