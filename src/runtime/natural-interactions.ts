@@ -6,7 +6,8 @@ import { novelScenePlaces } from './campus-interiors';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { sceneLocationId } from './scene-context';
 import { residentById } from './npc-cast';
-import { parseSocialAgenda, startSocialAgenda, type SocialAgenda, type SocialAgendaDraft } from './social-agenda';
+import { parseSocialAgenda, startSocialAgenda, type SocialAgenda } from './social-agenda';
+import { scheduleSmsVisit, type VisitPreference } from './sms-visit';
 
 /** "Go home" follows the selected character, not the shared outdoor housing district. */
 export const protagonistHomeRooms: Readonly<Record<ProtagonistId, string>> = Object.freeze({
@@ -159,7 +160,7 @@ export function recordSocialInvitations(state: WorldState, actions: readonly Sto
 
 /** Apply an NPC/other-protagonist decision only to the invitation sent in this thread. */
 export function applySocialInvitationReply(state: WorldState, messageId: string,
-  decision: SocialInvitationDecision | undefined, response: string | null, agenda?: SocialAgendaDraft): WorldState {
+  decision: SocialInvitationDecision | undefined, response: string | null, agenda?: VisitPreference): WorldState {
   if (!decision) { if (agenda) throw new Error('未作出同意决定不能保存赴约日程'); return state; }
   const next: WorldState = JSON.parse(JSON.stringify(state));
   const invitation = next.protagonists?.socialInvitations?.find(row => row.messageId === messageId);
@@ -167,10 +168,12 @@ export function applySocialInvitationReply(state: WorldState, messageId: string,
   if (agenda && decision !== 'accepted') throw new Error('拒绝和暂缓邀约时不能设定赴约日程');
   if (decision === 'accepted') {
     invitation.status = 'accepted';
-    if (agenda) startSocialAgenda(next,invitation,agenda);
+    scheduleSmsVisit(next, invitation, agenda);
   }
   if (decision === 'declined') invitation.status = 'declined';
-  invitation.response = response.slice(0, 500);
+  // The inbox keeps blank-line bubble boundaries. The invitation stores a
+  // single-line summary, which must also pass parseSocialInvitations on reload.
+  invitation.response = response.replace(/[\t\r\n]+/g, ' ').trim().slice(0, 500);
   next.protagonists!.revision++;
   return next;
 }

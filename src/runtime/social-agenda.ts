@@ -61,7 +61,7 @@ function clockStep(step: AgendaStep): AgendaDraftStep {
     time:String(Math.floor(step.at%1440/60)).padStart(2,'0')+':'+String(step.at%60).padStart(2,'0'),
     detail:step.detail };
 }
-function checkSteps(steps: AgendaStep[], invite: Pick<SocialInvitation,'day'|'time'>): void {
+function checkSteps(steps: AgendaStep[], invite: Pick<SocialInvitation,'day'|'time'> & Partial<Pick<SocialInvitation,'source'>>): void {
   if (steps.length<3 || steps.length>12) return fail('应包括出发、到场、离开且最多十二步');
   if (steps.filter(s=>s.kind==='depart').length!==1 || steps.filter(s=>s.kind==='arrive').length!==1 ||
     steps.filter(s=>s.kind==='leave').length!==1) return fail('出发、到场、离开各一次');
@@ -76,7 +76,7 @@ function checkSteps(steps: AgendaStep[], invite: Pick<SocialInvitation,'day'|'ti
     steps.slice(departure+1).some(s=>s.kind==='prepare')) return fail('准备、出发、到场、离开的先后顺序');
   const due=agreedMinute(invite), arrived=steps[arrival]!.at, left=steps[leaving]!.at;
   if(arrived<due-720 || arrived>due+720 || left>due+1440 ||
-    arrived-steps[departure]!.at<10) return fail('到场偏差、行程耗时或离开时间不合理');
+    (invite.source!=='sms' && arrived-steps[departure]!.at<10)) return fail('到场偏差、行程耗时或离开时间不合理');
 }
 
 /** Strict model-facing plan; the planned arrival may deliberately differ from the agreed time. */
@@ -143,21 +143,25 @@ export function agendaTargetResident(state:WorldState,row:SocialInvitation):stri
   const person=targetPerson(state,row);
   return !agendaTargetProtagonist(state,row)&&residentById(person)?person:null;
 }
-function checkConflict(state:WorldState,invite:SocialInvitation,steps:AgendaStep[]) {
+function firstConflict(state:WorldState,invite:SocialInvitation,depart:number,leave:number) {
   // Reserve the entire journey, not merely the minutes spent at the venue.
-  const depart=steps.find(s=>s.kind==='depart')!.at;
-  const leave=steps.find(s=>s.kind==='leave')!.at;
   const protagonist=agendaTargetProtagonist(state,invite),resident=agendaTargetResident(state,invite);
-  if(!protagonist&&!resident) return fail('赴约人物不属于现有居民');
+  if(!protagonist&&!resident) return {start:depart,reason:'赴约人物不属于现有居民'};
+  const overlaps: {start:number;reason:string}[]=[];
   for(const other of state.protagonists?.socialInvitations ?? []){
     if(other.id===invite.id||other.status!=='accepted'||other.agenda?.status!=='scheduled') continue;
     if(protagonist?agendaTargetProtagonist(state,other)!==protagonist:agendaTargetResident(state,other)!==resident)continue;
     const a=other.agenda.steps.find(s=>s.kind==='depart')!.at;
     const b=other.agenda.steps.find(s=>s.kind==='leave')!.at;
-    if(depart<b&&a<leave) return fail('同一人物同时有两项赴约');
+    if(depart<b&&a<leave) overlaps.push({start:a,reason:'同一人物同时有两项赴约'});
   }
-  if(protagonist && state.protagonists?.devices[protagonist].calendar.some(c=>depart<c.start+c.duration&&c.start<leave))
-    return fail('赴约和对方手机日历冲突');
+  if(protagonist) for(const c of state.protagonists?.devices[protagonist].calendar ?? [])
+    if(depart<c.start+c.duration&&c.start<leave) overlaps.push({start:c.start,reason:'赴约和对方手机日历冲突'});
+  return overlaps.sort((a,b)=>a.start-b.start)[0] ?? null;
+}
+function checkConflict(state:WorldState,invite:SocialInvitation,steps:AgendaStep[]) {
+  const conflict=firstConflict(state,invite,steps.find(s=>s.kind==='depart')!.at,steps.find(s=>s.kind==='leave')!.at);
+  if(conflict) fail(conflict.reason);
 }
 function receiptId(invitationId:string,suffix:string):string {
   let hash=2166136261;
@@ -175,6 +179,49 @@ export function startSocialAgenda(state:WorldState,invite:SocialInvitation,raw:S
   const plan=createAgenda(raw,invite,socialMinute(state));
   checkConflict(state,invite,plan.steps);
   invite.agenda=plan;
+}
+
+/** An active conversation pins a resident in place. Release that pin at the
+ * actual boundary, even when a single wait skips the whole return journey. */
+function endResidentConversation(state: WorldState, invite: SocialInvitation) {
+  const id = agendaTargetResident(state, invite);
+  if (!id) return;
+  for (const owner of enabledProtagonists(state)) {
+    const person = personState(state, owner);
+    if (person.scene?.encounterId === id) person.scene = { ...person.scene, encounterId: null };
+  }
+}
+
+/** Locally timed SMS. A resident leaving now must be recorded here: the clock
+ * settles only the open-left interval (previous, current]. Playable characters
+ * still need actual travel receipts from background-life. */
+export function startSmsJourney(state:WorldState,invite:SocialInvitation,minutes:number,stay:number,destination:string):void {
+  if(invite.source!=='sms'||invite.status!=='accepted'||invite.agenda) return;
+  const now=socialMinute(state), due=agreedMinute(invite);
+  const futureDate=invite.day>state.clock.day || due-now>720;
+  const depart=futureDate ? Math.max(now,due-minutes) : now;
+  const arrive=depart+minutes, meeting=Math.max(arrive,due);
+  if(arrive>due+720 || meeting>=maxMinute) return;
+  let leave=Math.min(meeting+stay,due+1440,maxMinute);
+  const conflict=firstConflict(state,invite,depart,leave);
+  if(conflict) leave=conflict.start;
+  if(leave<=meeting) return;
+  const leavingNow=depart===now && !!agendaTargetResident(state,invite);
+  const steps:AgendaStep[]=[
+    {kind:'depart',at:depart,detail:'正在前往'+destination,done:leavingNow},
+    {kind:'arrive',at:arrive,detail:'抵达'+destination,done:false},
+    {kind:'leave',at:leave,detail:'离开'+destination,done:false},
+  ];
+  checkSteps(steps,invite);
+  const plan:SocialAgenda={revision:1,status:'scheduled',rationale:'已通过短信约好见面。',triggers:[],steps,events:[]};
+  if(leavingNow) {
+    endResidentConversation(state,invite);
+    event(plan,invite.id,now,'depart',steps[0]!.detail);
+  }
+  invite.agenda=plan;
+  const actor=agendaTargetProtagonist(state,invite);
+  const life=actor && state.protagonists?.backgroundLife?.people[actor];
+  if(life && !life.pending) life.nextDecisionAt=Math.min(life.nextDecisionAt,depart);
 }
 function hasEvidence(state:WorldState,invitation:SocialInvitation,source:string,turnId:string):boolean {
   // Only the actually committed current story or a saved itinerary event can
@@ -240,8 +287,12 @@ export function settleSocialAgendas(before:WorldState,state:WorldState):void {
   const locationOf=(world:WorldState,owner:ProtagonistId):string => enabledProtagonists(world).includes(owner) && world.protagonists ? personState(world,owner).locationId : world.locationId;
   for(const invitation of state.protagonists.socialInvitations ?? []){
     const plan=invitation.agenda;
-    if(invitation.status!=='accepted'||!plan)continue;
-    const due=agreedMinute(invitation),who=agendaTargetProtagonist(state,invitation);
+    if(invitation.status!=='accepted')continue;
+    const due=agreedMinute(invitation);
+    // Reminders belong to the agreement, even if no journey could be scheduled.
+    if(invitation.source==='sms'&&start<due&&due<=end)notify(state,invitation.owner,invitation,due);
+    if(!plan)continue;
+    const who=agendaTargetProtagonist(state,invitation);
     if(plan.status==='scheduled'){
       const background=who?state.protagonists.backgroundLife?.people[who]:undefined;
       const depart=plan.steps.find(step=>step.kind==='depart')!;
@@ -257,6 +308,7 @@ export function settleSocialAgendas(before:WorldState,state:WorldState):void {
         if(!who){
           if(step.at<=start||step.at>end)continue;
           step.done=true;
+          if(step.kind==='depart'||step.kind==='leave') endResidentConversation(state,invitation);
           event(plan,invitation.id,step.at,step.kind,step.detail);
           continue;
         }
@@ -292,7 +344,6 @@ export function settleSocialAgendas(before:WorldState,state:WorldState):void {
     }
     if(start<due&&due<=end){
       event(plan,invitation.id,due,'due','双方约定的见面时间已到，应以实际位置和已执行行程判断是否到场');
-      if(invitation.source==='sms')notify(state,invitation.owner,invitation,due);
     }
   }
 }
@@ -315,7 +366,8 @@ export function residentSocialAgendaPresence(state:WorldState,residentId:string)
       continue;
     }
     if(arrival.done&&now>=arrival.at)return {phase:'present' as const,locationId:invitation.locationId,detail:'按约定来到这里'};
-    if(now<arrival.at)return {phase:'travel' as const,locationId:invitation.locationId,detail:'正在赴约途中'};
+    if(now<arrival.at)return {phase:'travel' as const,locationId:invitation.locationId,
+      detail:invitation.source==='sms' && depart.detail.startsWith('正在前往') ? depart.detail : '正在赴约途中'};
   }
   return null;
 }

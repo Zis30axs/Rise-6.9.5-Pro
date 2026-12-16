@@ -626,7 +626,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     location: privateAppointment
       ? { locationId:privateAppointment.phase==='present'?privateAppointment.locationId:null,
         destinationId:privateAppointment.locationId,
-        activity:privateAppointment.phase==='present'?'已经抵达约定地点':'正在赴约途中或已经离开',
+        activity:privateAppointment.phase==='present'?'已经抵达约定地点':privateAppointment.detail,
         available:privateAppointment.phase==='present', position:null }
       : presence ? { ...presence, locationId: residentArea ? sceneLocationId(residentArea.id) : presence.locationId,
         position: residentAnchor ? { x:residentAnchor.x+.6,z:residentAnchor.z+.6 } : null }

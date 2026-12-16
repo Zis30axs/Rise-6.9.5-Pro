@@ -2,7 +2,8 @@ import { phoneStickerSuggestions } from './group-stickers';
 import { PHONE_REPLY_MAX_PARTS, readPhoneReplyBody } from './phone-message-body';
 import type { WorldState } from '../frontend/types';
 import { pendingSmsInvitationContext, type SocialInvitationDecision } from './natural-interactions';
-import { agendaTargetProtagonist, appointmentForSms, type SocialAgendaDraft } from './social-agenda';
+import { agendaTargetProtagonist, appointmentForSms } from './social-agenda';
+import { DEFAULT_VISIT_MINUTES, MAX_VISIT_MINUTES, readVisitPreference, type VisitPreference } from './sms-visit';
 import { getSceneContext } from './scene-context';
 import { activeProtagonist, gameMinute, otherProtagonist, personState, protagonistName, protagonistNames, type ProtagonistTextMessage } from './protagonist-world';
 import { mainStoryEntries } from './phone-scene';
@@ -89,7 +90,7 @@ export interface ParsedPhoneReply {
   text: string | null;
   sceneText?: string;
   inviteDecision?: SocialInvitationDecision;
-  inviteAgenda?: SocialAgendaDraft;
+  inviteAgenda?: VisitPreference;
 }
 
 export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allowSilence = false): ParsedPhoneReply {
@@ -120,8 +121,7 @@ export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allow
   const hasInviteAgenda = Object.hasOwn(value, 'inviteAgenda');
   if (Object.keys(value).some(key=>!['messageId','text','messages','inviteDecision','inviteAgenda'].includes(key)) ||
       hasInviteDecision && (typeof value.inviteDecision !== 'string' || !['accepted','declined','deferred'].includes(value.inviteDecision)) ||
-      hasInviteAgenda && (!hasInviteDecision || value.inviteDecision !== 'accepted' ||
-        !value.inviteAgenda || typeof value.inviteAgenda !== 'object' || Array.isArray(value.inviteAgenda))) {
+      hasInviteAgenda && value.inviteDecision !== 'accepted') {
     throw new Error('短信回复字段不正确。');
   }
   const message = readPhoneReplyBody(value, 1000, allowSilence);
@@ -136,9 +136,11 @@ export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allow
         sceneText.replace(/<tts>[^<>]*<\/tts>/gi, '')
       ))) sceneText = '';
   if (hasInviteDecision && message === null) throw new Error('邀约决定必须附带实际回复短信。');
+  // Only a duration is advisory. Never forward model-provided places or clock steps.
+  const preference = readVisitPreference(value.inviteAgenda);
   return { text: message, ...(sceneText ? { sceneText } : {}),
     ...(hasInviteDecision ? { inviteDecision: value.inviteDecision as SocialInvitationDecision } : {}),
-    ...(hasInviteAgenda ? {inviteAgenda:value.inviteAgenda as SocialAgendaDraft}: {}) };
+    ...(preference ? { inviteAgenda: preference } : {}) };
 }
 
 export function parsePhoneReply(raw: unknown, messageId: string): string {
@@ -157,7 +159,12 @@ export function phoneReplyProtocol(options: { npc: boolean; group?: boolean; inv
     `输出 <phone_reply>{"messages":["短信正文"]}</phone_reply>。messages 按发送顺序写 1–${PHONE_REPLY_MAX_PARTS} 条，每项是一条独立气泡，总长度不超过 1000 字。通常回复一条，有追加一句或单发图片的语气时才自然分条。不要让每个短句都另起一条。`+(options.npc?'忙碌或无需回复可用 {"text":null}。':''),
     options.group ? '群聊只扮演本轮指定成员，别人另行生成。可把 group.stickers 里的原样记号（如 [千早爱音_期待]）作为一条独立消息。' : '私聊可把 stickers 里的原样记号作为一条独立消息。',
     '表情包可选，符合语气时才发。不要编造记号、写发件人前缀或发图床链接。',
-    options.invitation ? '仅针对 invitation 的真实回复可加 inviteDecision=accepted/declined/deferred；accepted 可附 inviteAgenda={rationale,steps:[{kind,day,time,detail}]}，kind 为 prepare/depart/arrive/leave，按真实游戏日和行程规划未来步骤，允许早到或迟到。计划不等于已执行或已购买；拒绝、暂缓或沉默不加 agenda，沉默不加决定。' : '',
+    options.invitation ? [
+      '回复本次 invitation 时，按本人意愿写 inviteDecision。答应填 accepted，拒绝填 declined，暂缓填 deferred。沉默时省略决定。',
+      '答应示例 <phone_reply>{"messages":["好，待会儿见。"],"inviteDecision":"accepted"}</phone_reply>。',
+      `仅在答应且想指定停留时长时可加 "inviteAgenda":{"stayMinutes":45}，分钟数为 1–${MAX_VISIT_MINUTES} 的整数，省略默认 ${DEFAULT_VISIT_MINUTES} 分钟。`,
+      '即时邀约按当前游戏时间动身，另约日期由系统安排。路程、到场和离开由系统计算。无需交代出发地点、编写行程步骤或声称已经到场。',
+    ].join('') : '',
     '通常到 </phone_reply> 就结束。只有值得呈现收件人反应时，才在标签后补一小段简体中文第三人称侧写（可用 |人物|情绪|台词|）。它仅供查看对方视角，不进入主线，不执行行动。',
   ].filter(Boolean).join('\n');
 }

@@ -400,8 +400,8 @@ export interface GeneratedStory {
   phoneDecision?: 'silence';
   /** An NPC/other-protagonist SMS may decide one previously sent invitation. */
   inviteDecision?: import('../runtime/natural-interactions').SocialInvitationDecision;
-  /** A recipient's planned actions are committed together with acceptance. */
-  inviteAgenda?: import('../runtime/social-agenda').SocialAgendaDraft;
+  /** SMS can suggest a duration. Only the local scheduler owns the itinerary. */
+  inviteAgenda?: import('../runtime/sms-visit').VisitPreference;
   /** Optional off-screen novel passage accompanying a manually requested SMS reply. */
   phoneSceneText?: string;
   autonomousSmsText?: string | null;

@@ -251,14 +251,13 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
       x:anchor.x,z:anchor.z,locationId:agenda.locationId,pinned:true,color:0x859c6d,portraitId:contact?.portraitId??characterForPerson(resident.id),
       contactId:contact?.id??null,isMain:contact?.isMain??false});
   }
-  // A registered resident explicitly named by the active encounter is present here,
-  // even when their ordinary schedule points elsewhere in the same city. Ending the encounter removes
-  // this projection and lets the authored schedule take over again.
+  // A same-city conversation can override ordinary routines, but cannot pull
+  // someone back from a journey or out of an active appointment elsewhere.
   const encounterId = scene?.encounterId;
   const encounterLocationId = state.interior?.roomId ?? (scene ? sceneLocationId(scene.areaId) : state.locationId);
   // Only a resident who is in the protagonist's city can be called over.
   if (encounterId && !hidden.includes(encounterId) && !PROTAGONIST_PERSON_ID_LIST.includes(encounterId) &&
-      !residentEncounterCityBlock(state, encounterId)) {
+      !residentSocialAgendaPresence(state, encounterId) && !residentEncounterCityBlock(state, encounterId)) {
     const alreadyHere = people.some(person =>
       person.id === encounterId && isSameScenePlace(person, encounterLocationId, !!state.interior));
     if (!alreadyHere) {

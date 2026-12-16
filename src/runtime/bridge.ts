@@ -54,7 +54,7 @@ import { hereResidentialDoor, residentialDoorLabel } from './residential-doors';
 import { protagonistHomeRooms } from './natural-interactions';
 import { socialPromptPlan, type SocialPromptPlan } from './social-prompt';
 import { housingForPerson } from './majo-housing';
-import { socialAgendaContext } from './social-agenda';
+import { residentSocialAgendaPresence, socialAgendaContext } from './social-agenda';
 import { diagnosePlayerIllnesses } from './illness';
 import { resolveWeather, weatherNarrative } from './weather';
 import { lawCareerStoryContext } from './law-career';
@@ -853,7 +853,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         } : {}),
         ...(campusFocus.groups.length ? { campusOrganizations: campusFocus.groups } : {}),
         residentPositionHints: catalogLines(allResidentCast.filter(person =>
-          relevantResident(person.id) && !PROTAGONIST_PERSON_ID_LIST.includes(person.id) && !residentEncounterCityBlock(snapshot, person.id)).map(person => {
+          relevantResident(person.id) && !PROTAGONIST_PERSON_ID_LIST.includes(person.id) &&
+          residentSocialAgendaPresence(snapshot, person.id)?.phase !== 'travel' &&
+          !residentEncounterCityBlock(snapshot, person.id)).map(person => {
           const presence = residentPresence(person.id, snapshot.clock, snapshot.npcProfessions?.people[person.id]?.majorId);
           const locationId = residentCurrentLocationId(snapshot, person.id) ?? person.home;
           const activity = locationId === (presence?.locationId ?? person.home) ? presence?.activity : null;
