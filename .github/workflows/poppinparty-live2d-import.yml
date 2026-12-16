@@ -1,0 +1,45 @@
+name: PoppinParty Live2D import
+on:
+  push:
+    branches: [feat/poppinparty-live2d-import]
+    paths:
+      - '.github/workflows/poppinparty-live2d-import.yml'
+      - 'scripts/import_poppinparty_live2d.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: poppinparty-live2d-import
+  cancel-in-progress: true
+jobs:
+  import:
+    if: github.ref == 'refs/heads/feat/poppinparty-live2d-import'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: Zis30axs/dsh-live2d-poppinparty
+          ref: 463d0f2d4816dc2a51f571713266307695690067
+          path: .poppinparty-source
+          persist-credentials: false
+      - name: Normalize and verify models
+        run: |
+          python scripts/import_poppinparty_live2d.py .poppinparty-source
+          python scripts/verify_live2d_extension.py
+      - name: Test runtime identity integration
+        run: |
+          npm ci
+          npx vitest run tests/poppinparty-live2d-identity.test.ts tests/live2d-ensemble.test.ts
+          npx vue-tsc --noEmit
+      - name: Commit verified optional package
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/live2d-ensemble/manifest.json assets/live2d-ensemble/pack.json assets/live2d-ensemble/unread-city-live2d.zip
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Add 30 verified PoppinParty Live2D outfits"
+          git push origin HEAD:refs/heads/feat/poppinparty-live2d-import
