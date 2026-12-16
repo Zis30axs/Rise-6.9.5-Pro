@@ -1,6 +1,6 @@
 export const groupLabels = {
   family: '至亲家庭', campus: '学园同窗', mujica: 'Ave Mujica', crychic: 'CRYCHIC',
-  mygo: 'MyGO!!!!!', legal: '事务伙伴', social: '日常往来',
+  mygo: 'MyGO!!!!!', poppin: 'Poppin’Party', sumimi: 'sumimi', legal: '事务伙伴', social: '日常往来',
 } as const;
 export type RelationGroup = keyof typeof groupLabels;
 export type IdentityMeshGroup = 'all' | RelationGroup;
@@ -49,6 +49,8 @@ export const personalBonds: readonly [string, string, string, RelationGroup][] =
   ['bang-uika', 'bang-taki', '高中同班同学', 'campus'],
   ['bang-umiri', 'bang-taki', '高中同班同学', 'campus'],
   ['bang-marina', 'bang-taki', 'RiNG 同事', 'social'],
+  ['poppin-kasumi', 'toyama-asuka', '户山家姐妹', 'family'],
+  ['sumimi-mana', 'bang-uika', 'sumimi 搭档', 'sumimi'],
   ['poppin-tae', 'bang-anon', '在琴行相识', 'social'],
   ['renako', 'watanare-miyoko', '母女', 'family'],
   ['watanare-haruna', 'watanare-miyoko', '母女', 'family'],

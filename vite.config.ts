@@ -7,7 +7,7 @@ export default defineConfig({
   assetsInclude: ['**/*.glb'],
   plugins: [
     unreadCityOfflinePackPlugin(),
-    // Export map-avatar SVGs as BASE64 data URL literals, not Vite's URL-encoded SVG.
+    // Export map-avatar and clipped portrait SVGs as BASE64 data URL literals, not Vite's URL-encoded SVG.
     // The existing Lite ZIP externalizer then finds and moves these large assets
     // into its SHA-256-verified local archive; the card PNG stays lightweight.
     {
@@ -17,7 +17,7 @@ export default defineConfig({
         const query = '?offline-map-headshot';
         if (!id.endsWith(query)) return null;
         const filename = id.slice(0, -query.length);
-        if (!/(?:^|[/\\])assets[/\\]map-avatars[/\\][^/\\]+\.svg$/.test(filename)) {
+        if (!/(?:^|[/\\])assets[/\\](?:map-avatars|characters[/\\]poppin-party)[/\\][^/\\]+\.svg$/.test(filename)) {
           throw new Error('Unapproved SVG headshot import: ' + id);
         }
         const encoded = readFileSync(filename).toString('base64');

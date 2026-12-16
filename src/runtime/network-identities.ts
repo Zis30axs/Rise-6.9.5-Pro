@@ -4,6 +4,7 @@ import majo from '../worldbook/majo-residents.json';
 import watanare from '../worldbook/watanare-residents.json';
 import bang from '../worldbook/bang-dream-canon.json';
 import background from '../worldbook/background-characters.json';
+import music from '../worldbook/poppin-party.json';
 import edogawa from '../worldbook/edogawa-music.json';
 import circle from '../worldbook/circle-livehouse.json';
 import clinic from '../worldbook/fengjin-clinic.json';
@@ -27,6 +28,12 @@ export interface InternetState { follows: [string, string][]; guests: {nickname:
 const authored: Record<string, [string, string, string]> = {
   soyo: ['aroma', 'soyo', '茶与香气，偶尔记下一点日常。'],
   sakiko: ['夜曲', 'sakiko', '把没有说完的话留给音乐。'],
+  'poppin-kasumi': ['星星的回音', 'kasumi', '今天又找到一段闪闪发光的旋律！'],
+  'poppin-rimi': ['低音与巧克力螺', 'rimi', '把今天哼到的曲子记在这里。'],
+  'poppin-saya': ['烤箱旁的鼓点', 'saya', '面包出炉前，还来得及练一遍。'],
+  'poppin-arisa': ['盆栽值日生', 'ichigaya_arisa', '养盆栽，偶尔弹琴。'],
+  'toyama-asuka': ['跑完这一圈', 'toyama_asuka', '跑步和读书的日常。'],
+  'sumimi-mana': ['真奈的甜甜圈', 'sumimi_mana', '和初华一起唱歌。今天也辛苦啦！'],
   'poppin-tae': ['花园电气吉他', 'otae', '今天也想听听不同的声音。'],
   'bang-tomori': ['流星收集箱', 'tomori', '收集石头，也收集一闪而过的句子。'],
   'bang-anon': ['AnON', 'anon', '今天也想试一点新东西。'],
@@ -51,7 +58,7 @@ type Entry = { name: string; keys?: string[]; extensions?: { personId?: string; 
 const entries: Entry[] = [
   {name: '长崎素世', keys: ['素世'], extensions: {personId: 'soyo'}},
   {name: '丰川祥子', keys: ['祥子'], extensions: {personId: 'sakiko'}},
-  ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...edogawa.entries, ...originals.entries, ...clinic.entries, ...background.entries,
+  ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...edogawa.entries, ...music.entries, ...originals.entries, ...clinic.entries, ...background.entries,
 ];
 const people = [...new Map(entries.flatMap(entry => {
   const {personId, networkAccount} = entry.extensions ?? {};
@@ -82,6 +89,8 @@ export const networkAccounts: readonly NetworkAccount[] = Object.freeze([
   account('chatter:finwatch', 'chatter', '东都财经观察', 'tokyo_finwatch', '汇整东京股票板块轮动、除息动向与汇市公开快讯。'),
   account('chatter:livehouse', 'chatter', '最后一排', 'livehouse_backrow', '记录公开演出和散场后的街灯。'),
   account('chatter:plants', 'chatter', '阳台有点绿', 'balcony_green', '植物、浇水和慢慢生长的日子。'),
+  account('band:poppin-party', 'band', 'Poppin’Party', 'poppinparty', 'Poppin’Party 五人的演出和音乐消息。'),
+  account('band:sumimi', 'band', 'sumimi', 'sumimi', '三角初华与纯田真奈的双人偶像组合。'),
   account('band:mygo', 'band', 'MyGO!!!!!', 'mygo', 'MyGO!!!!! 官方账号。'),
   account('band:avemujica', 'band', 'Ave Mujica', 'avemujica', 'Ave Mujica 官方账号。'),
   account('band:crychic', 'band', 'CRYCHIC', 'crychic', '留在那段时光里的声音。'),
@@ -101,6 +110,11 @@ for (const [id, e] of people) {
     if (id === 'fengjin' && key === '谈心') continue;
     if (!aliases.has(key)) aliases.set(key, `person:${id}`);
   }
+}
+for (const entry of music.entries) {
+  if (entry.extensions.personId) continue;
+  const band = entry.name === 'sumimi' ? 'band:sumimi' : 'band:poppin-party';
+  for (const name of entry.keys) if (/^[a-z’']+$/i.test(name)) aliases.set(name.toLowerCase(), band);
 }
 for (const name of ['CRYCHIC', 'crychic']) aliases.set(name, 'band:crychic');
 export const accountById = (id: string) => byId.get(id) ?? null;

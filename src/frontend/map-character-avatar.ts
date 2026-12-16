@@ -16,6 +16,7 @@ import { isMarinaSpeaker, resolveMarinaExpressionPortrait } from './marina-art';
 import { isUikaSpeaker, resolveUikaExpressionPortrait } from './uika-art';
 import { isUmiriSpeaker, resolveUmiriExpressionPortrait } from './umiri-art';
 import { isNyamuSpeaker, resolveNyamuExpressionPortrait } from './nyamu-art';
+import { musicAliases, musicPortraits } from './poppin-art';
 import { majoExpressionFor, resolveMajoSpeaker } from './majo-art';
 import { watanareExpressionFor } from './watanare-art';
 import { campusPortraitAvatar, novelNpcAtlases, staticNpcPortraitSource } from './novel-npc-atlases';
@@ -84,7 +85,7 @@ function headshotFor(person: MapAvatarIdentity): MapAvatarAsset | null {
     person.personId ? personIdHeadshotAliases[person.personId] : undefined,
     person.personId?.replace(/^watanare-/, 'wata-'),
     person.protagonistId ? protagonistAvatarIds[person.protagonistId] : undefined,
-    personAvatarIds[person.name],
+    personAvatarIds[person.name] ?? musicAliases[person.name.toLowerCase()],
   ];
   for (const id of candidates) {
     if (id && generatedHeadshots[id]) return { kind: 'headshot', src: generatedHeadshots[id] };
@@ -139,7 +140,7 @@ export function resolveMapCharacterAvatar(person: MapAvatarIdentity, ignoreNewHe
     return src ? { kind: 'sprite', src } : null;
   }
 
-  if (person.personId?.startsWith('majo-')) {
+  if (person.personId && (person.personId.startsWith('majo-') || Object.hasOwn(musicPortraits, person.personId))) {
     const src = majoExpressionFor(person.personId, 'neutral');
     return src ? { kind: 'sprite', src } : null;
   }

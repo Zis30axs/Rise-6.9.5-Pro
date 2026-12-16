@@ -16,8 +16,13 @@ export async function loadNetworkArt(root) {
     if (target[row.personId]) throw Error('Duplicate network avatar identity');
     target[row.personId] = 'data:image/webp;base64,' + bytes.toString('base64');
   }
+  // Map, conversation and social account share the same local face.
+  for (const id of ['poppin-kasumi','poppin-rimi','poppin-arisa','poppin-saya','sumimi-mana','toyama-asuka']) {
+    const face = await readFile(path.join(root, 'assets/map-avatars', id + '.svg'));
+    avatars[id] = 'data:image/svg+xml;base64,' + face.toString('base64');
+  }
   const svg = {};
-  for (const name of ['default', 'xitter', 'wordmark', 'mygo', 'avemujica', 'crychic', 'news', 'weather', 'transit', 'city', 'midnight', 'campus', 'livehouse', 'plants']) {
+  for (const name of ['default', 'xitter', 'wordmark', 'mygo', 'avemujica', 'poppin-party', 'sumimi', 'crychic', 'news', 'weather', 'transit', 'city', 'midnight', 'campus', 'livehouse', 'plants']) {
     const raw = await readFile(path.join(base, name + '.svg'), 'utf8');
     if (!raw.startsWith('<svg ') || /<(?:script|foreignObject|image)\b|\bon\w+\s*=|(?:href|src)\s*=|url\((?!#[\w-]+\))/i.test(raw)) throw Error('Non-static network SVG: ' + name);
     svg[name] = raw;
@@ -26,6 +31,6 @@ export async function loadNetworkArt(root) {
   avatars.default = data('default');
   const mygoGroupIcon = await readFile(path.join(root, 'assets/phone-visuals/groups/mygo-band.webp'));
   avatars['mygo-band'] = 'data:image/webp;base64,' + mygoGroupIcon.toString('base64');
-  for (const [id, name] of Object.entries({'band:mygo':'mygo', 'band:avemujica':'avemujica', 'band:crychic':'crychic', 'institution:reuters':'news', 'institution:nhk':'news', 'institution:weather':'weather', 'institution:transit':'transit', 'institution:tokyo':'city', 'chatter:midnight':'midnight', 'chatter:campus':'campus', 'chatter:livehouse':'livehouse', 'chatter:plants':'plants'})) avatars[id] = data(name);
+  for (const [id, name] of Object.entries({'band:poppin-party':'poppin-party', 'band:sumimi':'sumimi', 'band:mygo':'mygo', 'band:avemujica':'avemujica', 'band:crychic':'crychic', 'institution:reuters':'news', 'institution:nhk':'news', 'institution:weather':'weather', 'institution:transit':'transit', 'institution:tokyo':'city', 'chatter:midnight':'midnight', 'chatter:campus':'campus', 'chatter:livehouse':'livehouse', 'chatter:plants':'plants'})) avatars[id] = data(name);
   return {avatars, wallpapers, icon: svg.xitter, wordmark: svg.wordmark};
 }

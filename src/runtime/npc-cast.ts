@@ -4,6 +4,8 @@ import schoolLore from '../worldbook/hoshimigaoka-university.json' with { type: 
 import { campusRoutine } from './university-routines';
 import highSchoolLore from '../worldbook/high-schools.json' with { type: 'json' };
 import { highSchoolRoutine } from './high-school-routines';
+import musicLore from '../worldbook/poppin-party.json' with { type: 'json' };
+import { POPPIN_NAME, poppinLineup, sumimiLineup, circleMusicVisit } from './poppin-party';
 import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
 import { EDOGAWA, TAE, shopIsOpen } from './edogawa';
 import lore from '../worldbook/majo-residents.json' with { type: 'json' };
@@ -57,7 +59,7 @@ const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries);
 export const toyokawaMizuhoCast = toyokawaResidents.filter(person => person.id === 'toyokawa-mizuho');
 const clinicResidents = mapWorldbookResidents(clinicLore.entries);
 const highSchoolResidents = mapWorldbookResidents(highSchoolLore.entries);
-export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents, ...mapWorldbookResidents(originalLore.entries)]);
+export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents, ...mapWorldbookResidents(originalLore.entries), ...mapWorldbookResidents(musicLore.entries)]);
 
 export const MAJO_GROUP_ID = 'majo-circle';
 export const MAJO_GROUP_NAME = '大家的日常';
@@ -73,10 +75,13 @@ export const AVE_MUJICA_MEMBER_IDS = ['bang-mutsumi', 'bang-uika', 'bang-umiri',
 
 export const residentGroups = Object.freeze({
   ...campusPhoneGroups,
+  'poppin-party': { id: 'poppin-party', name: POPPIN_NAME, memberIds: poppinLineup.map(person => person.id) },
   [MAJO_GROUP_ID]: { id: MAJO_GROUP_ID, name: MAJO_GROUP_NAME, memberIds: residentCast.map(r => r.id) },
   [WATANARE_GROUP_ID]: { id: WATANARE_GROUP_ID, name: WATANARE_GROUP_NAME, memberIds: [...WATANARE_QUINTET_IDS] },
   [MYGO_GROUP_ID]: { id: MYGO_GROUP_ID, name: MYGO_GROUP_NAME, memberIds: [...MYGO_MEMBER_IDS] },
   [AVE_MUJICA_GROUP_ID]: { id: AVE_MUJICA_GROUP_ID, name: AVE_MUJICA_GROUP_NAME, memberIds: [...AVE_MUJICA_MEMBER_IDS] },
+  // Uika's default invitation still leads to Ave Mujica. Mana can invite to sumimi.
+  sumimi: { id: 'sumimi', name: 'sumimi', memberIds: sumimiLineup.map(person => person.id) },
 });
 export const residentGroupById = (id: string) =>
   (residentGroups as Record<string, { id: string; name: string; memberIds: string[] } | undefined>)[id] ?? null;
@@ -209,6 +214,30 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
   ],
 
   // BanG Dream! cast
+  'poppin-kasumi': [
+    { from: 11 * 60, until: 13 * 60, anchorId: 'home-plaza', activity: '在杂司谷街口录下信号灯的节奏' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '在 CiRCLE 门前看演出海报，轻声哼着新歌' },
+  ],
+  'poppin-arisa': [
+    { from: 10 * 60, until: 12 * 60, anchorId: 'downtown-avenue', activity: '在目白台街区替流星堂跑腿' },
+    { from: 16 * 60 + 30, until: 18 * 60, anchorId: 'bookshop-west', activity: '在街角书店翻盆栽养护手册' },
+  ],
+  'poppin-rimi': [
+    { from: 12 * 60, until: 13 * 60 + 30, anchorId: 'commercial-arcade', activity: '沿商店街去买巧克力螺' },
+    { from: 16 * 60, until: 18 * 60, anchorId: 'city-park-trail', activity: '沿神田川步道听新录的贝斯小样' },
+  ],
+  'poppin-saya': [
+    { from: 8 * 60, until: 10 * 60, anchorId: 'commercial-arcade', activity: '在商店街帮家里送早上烤好的面包' },
+    { from: 16 * 60, until: 18 * 60, anchorId: 'street-cafe', activity: '在街边咖啡馆旁整理送货单，稍歇片刻' },
+  ],
+  'toyama-asuka': [
+    { from: 13 * 60, until: 16 * 60, anchorId: 'library-east', activity: '从图书馆借了几本书，在东侧台阶核对还书日期' },
+    { from: 17 * 60, until: 18 * 60 + 30, anchorId: 'sports-east', activity: '在运动场东边慢跑，绕完一圈就停下喝水' },
+  ],
+  'sumimi-mana': [
+    { from: 11 * 60, until: 13 * 60, anchorId: 'grand-promenade', activity: '在新宿录影间隙寻找新开的甜甜圈店' },
+    { from: 16 * 60 + 30, until: 18 * 60, anchorId: 'commercial-arcade', activity: '在池袋商店街挑选下次录制要用的小物' },
+  ],
   'bang-tomori': [
     { from: 12 * 60 + 30, until: 14 * 60 + 30, anchorId: 'circle-plaza', activity: '蹲在 CiRCLE 门外砖阶旁认真拾起并端详光滑的小石子' },
     { from: 16 * 60 + 30, until: 19 * 60, anchorId: 'bookshop-east', activity: '抱着笔记本从街角书店出来，不时望着路面上的落叶' },
@@ -328,6 +357,8 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
     activity: '在律师事务所整理卷宗并协助艾玛调查', available: true,
     housing: housing?.id ?? null, district: 'grand-commercial', outfit: residentOutfit(id),
   };
+  const musicVisit = circleMusicVisit(id, clock.day ?? 1, minute);
+  if (musicVisit) return { ...musicVisit, anchorId: null, available: true, housing: null, district: 'circle', outfit: residentOutfit(id) };
   const campus = campusRoutine(person,clock,savedMajor);
   if (campus) return { anchorId: null, ...campus, available: true, housing: housing?.id ?? null, district: 'campus', outfit: residentOutfit(id) };
   // A saved subject alone doesn't enroll a school student in university.

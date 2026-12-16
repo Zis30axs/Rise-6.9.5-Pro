@@ -1,3 +1,4 @@
+import musicLore from '../worldbook/poppin-party.json';
 import { campusIndividuals, campusOrganizations } from '../runtime/campus-originals';
 import { campusOriginalBonds } from '../runtime/campus-original-bonds';
 import { getAcademicMajor } from '../runtime/academics';
@@ -734,7 +735,20 @@ interface ResidentProfilePreset {
   quote?: string;
 }
 
+const musicProfiles = new Map<string, ResidentProfilePreset>();
+for (const { name, extensions: { personId, directory } } of musicLore.entries) {
+  if (!personId || !directory) continue;
+  const [, month, day] = directory.birthDate.split('.').map(Number);
+  const preset = { gender: '女', bloodType: '—', schoolOrAffiliation: directory.affiliation,
+    gradeOrTitle: directory.title, familySummary: directory.family, birthDate: directory.birthDate,
+    zodiac: month && day ? resolveZodiac(month, day) : '—' };
+  musicProfiles.set(personId, preset);
+  musicProfiles.set(name, preset);
+}
+
 const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
+  'poppin-tae': { gender: '女', bloodType: '—', schoolOrAffiliation: '星见丘大学 · Poppin’Party',
+    gradeOrTitle: '大三 · 主音吉他', familySummary: '家中养着兔子', birthDate: '2005.12.04', zodiac: '射手座' },
   // 渡奈系列 - 妹妹与高中同学（高一，16岁，2009年生）
   'watanare-haruna': {
     birthDate: '2009.05.28',
@@ -1772,7 +1786,8 @@ export function buildContactIdentityCard(
   const serial = formatDeterministicCardSerial(`${contact.id}:${contact.name}`);
   const cleanCode = contact.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 10) || 'RESIDENT';
 
-  const preset =
+  const musician = musicProfiles.get(originalId) ?? musicProfiles.get(contact.name);
+  const preset = musician ??
     KNOWN_RESIDENT_PROFILES[contact.id] ??
     KNOWN_RESIDENT_PROFILES[contact.sourcePersonId ?? ''] ??
     KNOWN_RESIDENT_PROFILES[contact.name];
@@ -1800,7 +1815,7 @@ export function buildContactIdentityCard(
     bloodType = preset.bloodType;
     gender = preset.gender;
     schoolOrAffiliation = preset.schoolOrAffiliation;
-    gradeOrTitle = contact.tag || preset.gradeOrTitle;
+    gradeOrTitle = musician?.gradeOrTitle ?? (contact.tag || preset.gradeOrTitle);
     familySummary = preset.familySummary;
     quote = contact.summary || preset.quote || quote;
   } else {
@@ -1853,17 +1868,19 @@ export function buildContactIdentityCard(
     cardSerial: serial,
     municipality: '东京都',
     authorityLabel: '住所地区市町村长',
-    categoryBadge: original && contact.affinity === undefined ? '人物档案' : contact.isMain ? '主要人物档案' : '在册联系人',
+    categoryBadge: (original || musician) && contact.affinity === undefined ? '人物档案' : contact.isMain ? '主要人物档案' : '在册联系人',
     schoolOrAffiliation,
     gradeOrTitle,
-    studentNo: original ? (original.level === '本科' || original.level === '研究生' ? 'UNR-' + serial : '—') : `UNR-2025-${cleanCode.slice(0, 5)}`,
+    studentNo: musician ? 'UNR-' + formatDeterministicCardSerial(originalId)
+      : original ? (original.level === '本科' || original.level === '研究生' ? 'UNR-' + serial : '—')
+      : `UNR-2025-${cleanCode.slice(0, 5)}`,
     residenceAddress: '住址未登记',
     anchorZoneId: original?.home ?? 'library',
     anchorZoneLabel: original?.home ? resolveLocationName(original.home) : '校园与街区',
     anchorSpotDetail: contact.status || '常规活动区域',
     issueDate: '2025.09.01',
     expiryDate: '2029.08.31',
-    phoneDisplay: original && contact.affinity === undefined ? '—' : '通讯录已登记',
+    phoneDisplay: (original || musician) && contact.affinity === undefined ? '—' : '通讯录已登记',
     appaPayHandle: `APPA-${cleanCode.slice(0, 6)}`,
     familySummary,
     signatureText: contact.name,
@@ -1971,6 +1988,9 @@ export function resolveIdentityCardById(
   const person = campusIndividuals.get(trimmed) ?? [...campusIndividuals.values()].find(p => p.keys.includes(trimmed));
   if (person) return buildContactIdentityCard({ id: person.extensions.personId!, name: person.name, summary: person.extensions.publicProfile }, state.npcWorld);
 
+  const musician = musicLore.entries.find(row => row.extensions.personId && (row.extensions.personId === trimmed || row.keys.includes(trimmed)));
+  if (musician) return buildContactIdentityCard({ id: musician.extensions.personId!, name: musician.name, summary: musician.extensions.publicProfile });
+  if (trimmed === 'poppin-tae' || trimmed === '花园多惠') return buildContactIdentityCard({ id: 'poppin-tae', name: '花园多惠' });
   const profilePreset =
     KNOWN_RESIDENT_PROFILES[trimmed] ??
     KNOWN_RESIDENT_PROFILES[normalized];

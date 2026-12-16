@@ -43,7 +43,7 @@ describe('Live House confirmed registry',()=>{
   });
   it('loads older saves without fabricating registrations from legacy success logs or activity IDs',()=>{
     const old=initial();delete old.livehouse;old.interior!.activityId='livehouse-create-band';old.journal.push({id:'old-success',text:'已经登记成功',at:'第 1 天 17:50'});
-    const next=parseState(JSON.parse(JSON.stringify(old)));expect(next.livehouse!.bands.map(b=>b.name)).toEqual(['MyGO!!!!!','Ave Mujica']);expect(next.livehouse!.bookings).toEqual([]);expect(next.livehouse!.invitations).toEqual([]);
+    const next=parseState(JSON.parse(JSON.stringify(old)));expect(next.livehouse!.bands.map(b=>b.name)).toEqual(['MyGO!!!!!','Ave Mujica','Poppin’Party']);expect(next.livehouse!.bookings).toEqual([]);expect(next.livehouse!.invitations).toEqual([]);
   });
   it('creates phone calendars lazily even when the old save has not enabled protagonist features',()=>{
     let s=atDesk(createInitialState());s=reduceState(s,register());s=atDesk(s,'book');s=reduceState(s,booking());

@@ -3,6 +3,7 @@ import { isProtagonistId, PROTAGONISTS, protagonistForPerson, type ProtagonistId
 import { activeProtagonist, gameMinute, personState, protagonistNames, applyPhoneReply } from './protagonist-world';
 import { applyNpcPhoneCommand, applyNpcPhoneReply, npcPhoneReplyContext } from './npc-phone';
 import { phoneReplyContext } from './phone-reply';
+import { POPPIN_NAME, poppinLineup } from './poppin-party';
 import canon from '../worldbook/bang-dream-canon.json';
 import { residentById } from './npc-cast';
 import { canManageLivehouseAndBand } from './campus-interiors';
@@ -14,8 +15,8 @@ export interface MusicProfile { personId: string; source: 'fixed' | 'random'; sk
 /** A member may hold several roles at once; the first is the one they joined with. */
 export interface BandMember { personId: string; name: string; roles: MusicRole[]; joinedAt: number }
 export const musicRolesLabel = (roles: readonly MusicRole[]) => roles.map(r => musicRoleNames[r]).join(' / ');
-export type BandLeader = ProtagonistId | 'bang-anon';
-export type EstablishedBand = 'mygo' | 'ave-mujica';
+export type BandLeader = ProtagonistId | 'bang-anon' | 'poppin-kasumi';
+export type EstablishedBand = 'mygo' | 'ave-mujica' | 'poppin-party';
 export interface FormerBandMember extends BandMember { leftAt: number }
 export interface BandRecord {
   id: string; name: string; founder: BandLeader; createdAt: number; members: BandMember[];
@@ -26,7 +27,7 @@ export interface BandRecord {
 }
 export interface PerformanceBooking { id: string; bandId: string; title: string; start: number; duration: number; createdAt: number; owner: ProtagonistId; memberIds: string[] }
 export interface BandInvitation { id: string; bandId: string; from: ProtagonistId; personId: string; name: string; role: MusicRole; messageId: string; at: number; status: 'pending' | 'accepted' | 'declined' | 'later' | 'cancelled'; reply: string | null }
-export interface LivehouseState { version: 1; bands: BandRecord[]; bookings: PerformanceBooking[]; invitations: BandInvitation[]; profiles: MusicProfile[]; establishedBandsVersion?: 1 }
+export interface LivehouseState { version: 1; bands: BandRecord[]; bookings: PerformanceBooking[]; invitations: BandInvitation[]; profiles: MusicProfile[]; establishedBandsVersion?: 1 | 2 }
 export interface BandRegistrationInput { id: string; name: string; founderRole: MusicRole }
 export interface BookingInput { id: string; bandId: string; title: string; start: number; duration: number }
 export interface BandInviteCommand { type: 'band_invite'; bandId: string; contactId: string; role: MusicRole }
@@ -58,8 +59,8 @@ function rows<T>(x: unknown, max: number, parse: (x: unknown) => T, key: (x: T) 
   return result;
 }
 export const musicPersonId = (id: ProtagonistId) => id === 'emma' ? 'majo-emma' : id === 'renako' ? 'watanare-renako' : `protagonist-${id}`;
-export const bandLeaderPersonId = (band: Pick<BandRecord, 'founder'>) => band.founder === 'bang-anon' ? 'bang-anon' : musicPersonId(band.founder);
-export const bandLeaderName = (band: Pick<BandRecord, 'founder'>) => band.founder === 'bang-anon' ? '千早爱音' : protagonistNames[band.founder];
+export const bandLeaderPersonId = (band: Pick<BandRecord, 'founder'>) => isProtagonistId(band.founder) ? musicPersonId(band.founder) : band.founder;
+export const bandLeaderName = (band: Pick<BandRecord, 'founder'>) => isProtagonistId(band.founder) ? protagonistNames[band.founder] : residentById(band.founder)!.name;
 const personOwner = (id: string): ProtagonistId | null => PROTAGONISTS.find(p => musicPersonId(p) === id) ?? protagonistForPerson(id);
 const establishedBands: readonly { key: EstablishedBand; name: string; founder: BandLeader; members: readonly [string, string, readonly MusicRole[]][] }[] = [
   { key: 'mygo', name: 'MyGO!!!!!', founder: 'bang-anon', members: [
@@ -70,7 +71,12 @@ const establishedBands: readonly { key: EstablishedBand; name: string; founder: 
     ['protagonist-sakiko', '丰川祥子', ['keyboard']], ['bang-mutsumi', '若叶睦', ['guitar']],
     ['bang-uika', '三角初华', ['vocal', 'guitar']], ['bang-umiri', '八幡海铃', ['bass']], ['bang-nyamu', '祐天寺若麦', ['drums']],
   ] },
+  { key: 'poppin-party', name: POPPIN_NAME, founder: 'poppin-kasumi',
+    members: poppinLineup.map(member => [member.id, member.name, member.roles]) },
 ];
+const bandLimit = 50 + establishedBands.length;
+const profileLimit = 300 + establishedBands.reduce((sum, band) => sum + band.members.length, 0);
+const bandNameKey = (name: string) => name.normalize('NFKC').replace(/[’‘]/g, "'").toLowerCase();
 function memberAt(band: BandRecord, personId: string, at: number): boolean {
   return band.members.some(m => m.personId === personId && m.joinedAt <= at)
     || !!band.formerMembers?.some(m => m.personId === personId && m.joinedAt <= at && at <= m.leftAt);
@@ -97,17 +103,17 @@ export function parseBandInviteCommand(raw: unknown): BandInviteCommand {
 export function parseLivehouseState(raw: unknown, now: number): LivehouseState {
   const r = obj(raw, ['version', 'bands', 'bookings', 'invitations', 'profiles', ...optionalKeys(raw, ['establishedBandsVersion'])]);
   if (r.version !== 1) fail('记录版本无效');
-  if (Object.hasOwn(r, 'establishedBandsVersion') && r.establishedBandsVersion !== 1) fail('既有乐队版本无效');
-  const profiles = rows(r.profiles, 310, raw => {
+  if (Object.hasOwn(r, 'establishedBandsVersion') && r.establishedBandsVersion !== 1 && r.establishedBandsVersion !== 2) fail('既有乐队版本无效');
+  const profiles = rows(r.profiles, profileLimit, raw => {
     const p = obj(raw, ['personId', 'source', 'skills']), skills = obj(p.skills, [...MUSIC_ROLES]);
     if (p.source !== 'fixed' && p.source !== 'random') fail('能力来源无效');
     return { personId: ident(p.personId), source: p.source as MusicProfile['source'], skills: Object.fromEntries(MUSIC_ROLES.map(k => [k, num(skills[k], 0, 100)])) as MusicProfile['skills'] };
   }, p => p.personId);
-  const bands: BandRecord[] = rows(r.bands, 52, raw => {
+  const bands: BandRecord[] = rows(r.bands, bandLimit, raw => {
     const b = obj(raw, ['id', 'name', 'founder', 'createdAt', 'members', ...optionalKeys(raw, ['established', 'registeredBy', 'formerMembers'])]);
     const definition = establishedBands.find(d => d.key === b.established);
     if (Object.hasOwn(b, 'established') && !definition) fail('既有乐队无效');
-    const founder: BandLeader = b.founder === 'bang-anon' && definition?.key === 'mygo' ? 'bang-anon' : who(b.founder);
+    const founder: BandLeader = definition && b.founder === definition.founder ? definition.founder : who(b.founder);
     if (definition && (founder !== definition.founder || b.name !== definition.name)) fail('既有乐队的名称或 Leader 无效');
     const createdAt = num(b.createdAt, 0, now);
     const parseMember = (raw: unknown, former = false) => {
@@ -126,10 +132,11 @@ export function parseLivehouseState(raw: unknown, now: number): LivehouseState {
     return { id: ident(b.id), name: text(b.name, 40), founder, createdAt, members,
       ...(definition ? { established: definition.key } : {}), ...(registeredBy ? { registeredBy } : {}), ...(formerMembers ? { formerMembers } : {}) };
   }, b => b.id);
-  if (new Set(bands.map(b => b.name.normalize('NFKC').toLowerCase())).size !== bands.length) fail('乐队重名');
+  if (new Set(bands.map(b => bandNameKey(b.name))).size !== bands.length) fail('乐队重名');
   for (const definition of establishedBands) {
     const count = bands.filter(b => b.established === definition.key).length;
-    if (count > 1 || r.establishedBandsVersion === 1 && count !== 1) fail('既有乐队记录缺失或重复');
+    const required = r.establishedBandsVersion === 2 || (r.establishedBandsVersion === 1 && definition.key !== 'poppin-party');
+    if (count > 1 || required && count !== 1) fail('既有乐队记录缺失或重复');
   }
   const bookings = rows(r.bookings, 200, raw => {
     const b = obj(raw, ['id', 'bandId', 'title', 'start', 'duration', 'createdAt', 'owner', 'memberIds']);
@@ -154,7 +161,7 @@ export function parseLivehouseState(raw: unknown, now: number): LivehouseState {
     return { id: ident(i.id), bandId, from, personId, name: text(i.name), role: invitedRole, messageId: ident(i.messageId), at, status: i.status as BandInvitation['status'], reply };
   }, i => i.id);
   if (new Set(invitations.map(i => i.messageId)).size !== invitations.length) fail('重复邀请短信');
-  return { version: 1, bands, bookings, invitations, profiles, ...(r.establishedBandsVersion === 1 ? { establishedBandsVersion: 1 as const } : {}) };
+  return { version: 1, bands, bookings, invitations, profiles, ...(r.establishedBandsVersion === 1 || r.establishedBandsVersion === 2 ? { establishedBandsVersion: r.establishedBandsVersion } : {}) };
 }
 
 
@@ -196,13 +203,16 @@ const fixedSkills: Record<string, Partial<MusicProfile['skills']>> = {
   '若叶睦': { guitar: 93 }, '三角初华': { vocal: 94, guitar: 90 }, '八幡海铃': { bass: 96 }, '祐天寺若麦': { drums: 86 },
   'bang-tomori': { vocal: 90 }, 'bang-anon': { guitar: 58 }, 'bang-taki': { drums: 94 }, 'bang-rana': { guitar: 97 },
   'bang-mutsumi': { guitar: 93 }, 'bang-uika': { vocal: 94, guitar: 90 }, 'bang-umiri': { bass: 96 }, 'bang-nyamu': { drums: 86 },
+  'poppin-kasumi': { vocal: 93, guitar: 85 }, 'poppin-tae': { guitar: 96 },
+  'poppin-rimi': { bass: 92 }, 'poppin-saya': { drums: 93 }, 'poppin-arisa': { keyboard: 94 },
+  'sumimi-mana': { vocal: 92 },
   'bang-marina': { guitar: 90 }, '月岛麻里奈': { guitar: 90 },
 };
 const hash = (s: string) => { let n = 2166136261; for (const c of s) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return n >>> 0; };
 function ensureProfile(registry: LivehouseState, personId: string, seed: string, name = '') {
   const saved = registry.profiles.find(p => p.personId === personId);
   if (saved) return saved;
-  if (registry.profiles.length >= 310) fail('能力记录已满');
+  if (registry.profiles.length >= profileLimit) fail('能力记录已满');
   const canonical = canon.entries.find(e => e.keys.includes(name));
   const fixed = (key: string) => Object.hasOwn(fixedSkills, key) ? fixedSkills[key] : undefined;
   const known = fixed(personId) ?? fixed(canonical?.name ?? '');
@@ -213,20 +223,22 @@ function ensureProfile(registry: LivehouseState, personId: string, seed: string,
 
 /** Initial membership is established history, not a newly sent or accepted invitation. */
 function seedEstablishedBands(registry: LivehouseState): void {
-  if (registry.establishedBandsVersion === 1) return;
-  const normalized = (name: string) => name.normalize('NFKC').replace(/[\s!]/g, '').toLowerCase();
+  if (registry.establishedBandsVersion === 2) return;
+  const normalized = (name: string) => bandNameKey(name).replace(/[\s!]/g, '');
   for (const definition of establishedBands) {
+    // A version-one roster already records both older bands, including departures.
+    if (registry.establishedBandsVersion === 1 && definition.key !== 'poppin-party') continue;
     let band = registry.bands.find(b => b.established === definition.key)
       ?? registry.bands.find(b => b.name === definition.name)
       ?? registry.bands.find(b => normalized(b.name) === normalized(definition.name));
     if (!band) {
-      if (registry.bands.length >= 52) fail('乐队登记已满');
+      if (registry.bands.length >= bandLimit) fail('乐队登记已满');
       let id = `established-${definition.key}`, suffix = 0;
       while (registry.bands.some(b => b.id === id)) id = `established-${definition.key}-${++suffix}`;
       band = { id, name: definition.name, founder: definition.founder, createdAt: 0, members: [], established: definition.key };
       registry.bands.push(band);
     } else {
-      if (band.founder !== definition.founder && band.founder !== 'bang-anon') band.registeredBy ??= band.founder;
+      if (band.founder !== definition.founder && isProtagonistId(band.founder)) band.registeredBy ??= band.founder;
       band.established = definition.key;
       band.name = definition.name;
       band.founder = definition.founder;
@@ -238,7 +250,7 @@ function seedEstablishedBands(registry: LivehouseState): void {
       }
     }
   }
-  registry.establishedBandsVersion = 1;
+  registry.establishedBandsVersion = 2;
 }
 
 export function createInitialLivehouse(): LivehouseState {
@@ -264,8 +276,8 @@ export function prepareLivehouseInteraction(s: WorldState, action: Extract<World
       if (existing.founder !== owner || existing.name !== input.name || existing.members[0]?.roles[0] !== input.founderRole) fail('重复登记内容不一致');
       return false;
     }
-    if (registry.bands.filter(b => !b.established).length >= 50 || registry.bands.length >= 52) fail('乐队登记已满');
-    if (registry.bands.some(b => b.name.normalize('NFKC').toLowerCase() === input.name.normalize('NFKC').toLowerCase())) fail('乐队名称已经登记');
+    if (registry.bands.filter(b => !b.established).length >= 50 || registry.bands.length >= bandLimit) fail('乐队登记已满');
+    if (registry.bands.some(b => bandNameKey(b.name) === bandNameKey(input.name))) fail('乐队名称已经登记');
     const personId = musicPersonId(owner);
     ensureProfile(registry, personId, input.id);
     registry.bands.push({ id: input.id, name: input.name, founder: owner, createdAt: now + 20, members: [{ personId, name: protagonistNames[owner], roles: [input.founderRole], joinedAt: now + 20 }] });
@@ -351,6 +363,10 @@ export function bandReplyContext(s: WorldState, messageId: string) {
   if (!band.members.some(m => m.personId === musicPersonId(invitation.from))) fail('邀请人已退出乐队');
   // Relevant fixed musician lore, unlike the broader player context, is safe to give to this NPC.
   const musicianLore = canon.entries.filter(e => e.keys.includes(invitation.name)).map(e => e.content);
+  if (!musicianLore.length && (invitation.personId.startsWith('poppin-') || invitation.personId === 'sumimi-mana')) {
+    const profile = residentById(invitation.personId)?.profile;
+    if (profile) musicianLore.push(profile);
+  }
   return { ...base, task: 'band_invitation_reply', invitation: { bandName: band.name, role: musicRoleNames[invitation.role], kind: band.members.some(m => m.personId === invitation.personId) ? '兼任' : '加入', members: band.members.map(m => ({ name: m.name, role: musicRolesLabel(m.roles) })) }, musicianLore,
     instruction: '你只为指定收件人决定是否接受这条明确的乐队邀请。依据人物性格、现有乐队与关系，可以同意、拒绝或暂缓。不得替其他人同意，不得虚构成员或档期。' };
 }

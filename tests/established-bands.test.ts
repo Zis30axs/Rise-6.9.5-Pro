@@ -45,7 +45,7 @@ describe('established bands and roster authority', () => {
     const old = enableProtagonists(createInitialState());
     delete old.livehouse;
     const migrated = parseState(old);
-    expect(migrated.livehouse!.bands).toHaveLength(2);
+    expect(migrated.livehouse!.bands).toHaveLength(3);
     expect(migrated.clock).toEqual(old.clock);
     expect(migrated.player).toEqual(old.player);
     expect(migrated.protagonists!.conversations).toEqual(old.protagonists!.conversations);
@@ -88,7 +88,7 @@ describe('established bands and roster authority', () => {
     const mygo = migrated.livehouse!.bands.find(b => b.established === 'mygo')!;
     expect(mygo).toMatchObject({ id: 'legacy-mygo', founder: 'bang-anon', registeredBy: 'soyo' });
     expect(mygo.members).toHaveLength(5);
-    expect(migrated.livehouse!.bands).toHaveLength(2);
+    expect(migrated.livehouse!.bands).toHaveLength(3);
     expect(migrated.livehouse!.profiles.find(p => p.personId === 'protagonist-soyo')!.skills.bass).toBe(91);
     expect(migrated.player).toEqual(old.player);
     expect(migrated.clock).toEqual(old.clock);
@@ -147,15 +147,15 @@ describe('established bands and roster authority', () => {
     expect(() => parseState(bad)).toThrow(/邀请/);
   });
 
-  it('retains a full old registry while adding the two established bands', () => {
+  it('retains a full old registry while adding the three established bands', () => {
     const old = legacyMygo();
     const template = old.livehouse!.bands[0];
     old.livehouse!.bands = Array.from({ length: 50 }, (_, n) => ({ ...structuredClone(template), id: `custom-${n}`, name: `自建乐队 ${n}` }));
     old.livehouse!.profiles = [old.livehouse!.profiles.find(p => p.personId === 'protagonist-soyo')!,
       ...Array.from({ length: 299 }, (_, n) => ({ personId: `guest-${n}`, source: 'random' as const, skills: { vocal: 50, guitar: 50, bass: 50, drums: 50, keyboard: 50 } }))];
     const migrated = parseState(old);
-    expect(migrated.livehouse!.bands).toHaveLength(52);
-    expect(migrated.livehouse!.profiles).toHaveLength(309);
+    expect(migrated.livehouse!.bands).toHaveLength(53);
+    expect(migrated.livehouse!.profiles).toHaveLength(314);
     expect(migrated.livehouse!.bands.slice(0, 50)).toEqual(old.livehouse!.bands);
     expect(parseState(migrated).livehouse).toEqual(migrated.livehouse);
   });

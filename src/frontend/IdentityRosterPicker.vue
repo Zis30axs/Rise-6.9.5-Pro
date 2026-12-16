@@ -39,9 +39,9 @@ const filteredCardCatalog = computed<ResidentIdentityCard[]>(() => {
       return item.id.startsWith('watanare-') || item.id.startsWith('wata-') || /真唯|紫阳花|纱月|香穗|玲奈子|星来/.test(item.name);
     }
     if (rosterCategoryFilter.value === 'band') {
-      return item.id.startsWith('bang-') || item.id === 'poppin-tae' || Boolean(item.stageProfile) || /素世|祥子|睦|初华|海铃|喵梦|若麦|灯|立希|爱音|乐奈/.test(item.name);
+      return item.id.startsWith('bang-') || item.id.startsWith('poppin-') || item.id === 'sumimi-mana' || Boolean(item.stageProfile) || /素世|祥子|睦|初华|海铃|喵梦|若麦|灯|立希|爱音|乐奈/.test(item.name);
     }
-    return !cardOwner(item.id) && !item.id.startsWith('watanare-') && !item.id.startsWith('bang-');
+    return !cardOwner(item.id) && !item.id.startsWith('watanare-') && !item.id.startsWith('bang-') && !item.id.startsWith('poppin-') && item.id !== 'sumimi-mana';
   });
 });
 

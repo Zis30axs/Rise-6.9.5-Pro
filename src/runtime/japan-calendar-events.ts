@@ -4,6 +4,8 @@
  * https://eco.mtk.nao.ac.jp/koyomi/yoko/2027/rekiyou271.html
  * Later years are game-only projections, not published government dates. */
 import lore from '../worldbook/majo-residents.json' with { type: 'json' };
+import poppinLore from '../worldbook/poppin-party.json' with { type: 'json' };
+import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
 import bandLore from '../worldbook/bang-dream-canon.json' with { type: 'json' };
 import watanareLore from '../worldbook/watanare-residents.json' with { type: 'json' };
 import { gameCalendar, GAME_DAY_LIMIT } from './game-calendar';
@@ -40,8 +42,8 @@ const BANG_DREAM_BIRTHDAY_IDS = {
   "祐天寺若麦": "bang-nyamu"
 } as const;
 /** Band members and family birthdays are read from the character worldbook, not duplicated here. */
-export const bangDreamBirthdays: readonly ResidentBirthday[] = Object.freeze(bandLore.entries.flatMap(entry => {
-  const personId = BANG_DREAM_BIRTHDAY_IDS[entry.name as keyof typeof BANG_DREAM_BIRTHDAY_IDS];
+export const bangDreamBirthdays: readonly ResidentBirthday[] = Object.freeze([...bandLore.entries, ...poppinLore.entries, ...edogawaLore.entries].flatMap(entry => {
+  const personId = BANG_DREAM_BIRTHDAY_IDS[entry.name as keyof typeof BANG_DREAM_BIRTHDAY_IDS] ?? entry.extensions?.personId;
   if (!personId) return [];
   const match = BIRTHDAY_PATTERN.exec(entry.content);
   if (!match) return [];

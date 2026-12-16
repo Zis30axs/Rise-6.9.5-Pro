@@ -157,15 +157,14 @@ export function relationshipNetwork(state: WorldState, viewer: ProtagonistId) {
   shared(WATANARE_QUINTET_IDS, '芦谷五人组', 'campus');
   for (const id of WATANARE_QUINTET_IDS) fact(id, 'watanare-michiru', '芦谷高中师生', 'campus');
   shared(['watanare-himiko', 'watanare-suzuran', 'watanare-chizuru', 'watanare-miki'], '5déesse 成员', 'campus');
+  formation('sumimi', 'sumimi', [['bang-uika', '吉他与演唱'], ['sumimi-mana', '演唱']]);
   for (const band of (state.livehouse ?? createInitialLivehouse()).bands) {
     for (const m of band.members) addResident(m.personId, m.name, band.name);
-    if (band.established) {
-      const key = band.established === 'mygo' ? 'mygo' : 'mujica';
-      members[key] = new Set(band.members.map(m => canonical(m.personId)));
-    }
+    const group = band.established === 'mygo' ? 'mygo' : band.established === 'ave-mujica' ? 'mujica'
+      : band.established === 'poppin-party' ? 'poppin' : 'social';
+    if (group !== 'social') members[group] = new Set(band.members.map(m => canonical(m.personId)));
     formation(band.established ?? 'band:' + band.id, band.name, band.members.map(m => [m.personId, musicRolesLabel(m.roles)]), true);
-    shared(band.members.map(m => m.personId), band.name + ' 队友',
-      band.established === 'mygo' ? 'mygo' : band.established === 'ave-mujica' ? 'mujica' : 'social');
+    shared(band.members.map(m => m.personId), band.name + ' 队友', group);
   }
   for (const circle of state.protagonists?.society?.circles ?? []) {
     shared(circle.memberIds, circle.title, 'social');

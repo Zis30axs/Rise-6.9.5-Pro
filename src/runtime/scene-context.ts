@@ -1,3 +1,4 @@
+import { POPPIN_NAME, poppinLineup, sumimiLineup } from './poppin-party';
 import { EDOGAWA, TAE } from './edogawa';
 import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence, WorldState } from '../frontend/types';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
@@ -301,12 +302,20 @@ export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
   }
   if (roomId === 'circle-cafe' || roomId === 'circle-studio') {
     const marina = allResidentCast.find(row => row.id === 'bang-marina');
+    const lineup = roomId === 'circle-studio' ? poppinLineup : sumimiLineup;
+    const guests = lineup.map(({ id, x, z }) => {
+      const person = allResidentCast.find(row => row.id === id)!;
+      const identity = roomId === 'circle-studio' ? POPPIN_NAME + ' 乐手' : 'sumimi 成员';
+      return { id, name: person.name, candidateName: person.name, identity, tags: ['常驻人物', identity],
+        description: person.publicProfile, x, z, locationId: roomId, color: 0x859c6d,
+        portraitId: characterForPerson(id), contactId: null, isMain: false };
+    });
     return marina ? [{
       id: marina.id, name: marina.name, candidateName: marina.name,
       identity: 'CiRCLE 店员', tags: ['常驻人物', '店员'],
       description: marina.publicProfile, x: 0, z: -2.2, locationId: roomId, color: 0x859c6d,
       portraitId: characterForPerson(marina.id), contactId: null, isMain: false,
-    }] : [];
+    }, ...guests] : guests;
   }
   const housing = housingForInterior(roomId);
   if (housing || roomId === 'clinic') {

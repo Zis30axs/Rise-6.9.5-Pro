@@ -17,6 +17,15 @@ const PRIMARY: Record<string, { title: string; motif: CyanotypeMotif; places: re
     places: [['sakiko', 50, 22], ['bang-uika', 76, 36], ['bang-nyamu', 67, 71], ['bang-umiri', 34, 73], ['bang-mutsumi', 23, 38]],
     traces: [[4, 0], [0, 1], [1, 2], [2, 3], [3, 4]], notes: [277.18, 329.63, 415.3, 493.88, 440],
   },
+  'poppin-party': {
+    title: '星形吉他座', motif: 3,
+    places: [['poppin-kasumi', 50, 18], ['poppin-tae', 80, 41], ['poppin-rimi', 69, 77], ['poppin-saya', 31, 77], ['poppin-arisa', 20, 41]],
+    traces: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]], notes: [392, 493.88, 293.66, 329.63, 440],
+  },
+  sumimi: {
+    title: '双星座', motif: 3,
+    places: [['bang-uika', 32, 59], ['sumimi-mana', 68, 41]], traces: [[0, 1]], notes: [349.23, 523.25],
+  },
 };
 export const personalPlateId = 'acquaintances';
 const otherSlots = [[50, 19], [77, 33], [77, 64], [50, 79], [23, 64], [23, 33], [50, 49]] as const;
@@ -24,7 +33,7 @@ const otherNotes = [293.66, 329.63, 392, 440, 493.88, 587.33, 659.25];
 export type AtlasPlate = { id: string; name: string; title: string; motif: CyanotypeMotif; ids: string[]; roles: ReadonlyMap<string, string> };
 export type AtlasStar = { id: string; x: number; y: number; note: number; lit: boolean };
 const ownAuthoredPlate = (id: string) => Object.hasOwn(PRIMARY, id);
-const orderedPrimary = ['mygo', 'crychic', 'ave-mujica'];
+const orderedPrimary = ['mygo', 'crychic', 'ave-mujica', 'poppin-party', 'sumimi'];
 
 export function atlasPlates(net: RelationshipNetwork): AtlasPlate[] {
   const found = net.atlas.formations.filter(f => ownAuthoredPlate(f.id) || [...f.members.keys()].some(id => net.atlas.known.has(id)));

@@ -1,5 +1,7 @@
 /** Built-in chat groups reuse local band icons. Other groups use small offline emblems. */
 const bandIcons = new Map([
+  ['poppin-party', 'band:poppin-party'],
+  ['sumimi', 'band:sumimi'],
   ['mygo-band', 'band:mygo'],
   ['ave-mujica', 'band:avemujica'],
 ]);
