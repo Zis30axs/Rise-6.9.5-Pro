@@ -3,6 +3,7 @@ import { createApp, nextTick } from 'vue';
 import { mapLocationPoint } from '../src/frontend/campus-map-layout';
 import FlatMap from '../src/frontend/flat-map/FlatMap.vue';
 import { positionOf, sheets, solveRoutePath } from '../src/frontend/flat-map/maps';
+import { regionalLayout, type RegionalView } from '../src/frontend/flat-map/regional-layout';
 import { positionOfMapPresence } from '../src/frontend/flat-map/presence';
 import { districtMapPlaces } from '../src/frontend/map-districts';
 import { mapDepartures, mapTrip, submitMapTrip } from '../src/frontend/map-travel';
@@ -32,6 +33,43 @@ function savedAt(locationId: string): ShellModel {
   return { state: parseState(JSON.parse(JSON.stringify(state))), busy: false, notice: '' } as ShellModel;
 }
 const minute = ({ clock }: WorldState) => clock.day * 1440 + clock.hour * 60 + clock.minute;
+
+describe('map-anchored road labels', () => {
+  const sheet = { ...sheets.beijing, pins: [], districts: [], roads: [
+    { name: '机场高速', tier: 'major', code: 'S12', pts: [[-4000, 0], [0, 0], [4000, 0]] },
+  ] };
+  const view: RegionalView = { sheet, pins: [], size: { w: 1024, h: 600 }, center: { x: 0, y: 0 },
+    scale: 1, zoom: 1, chosen: '', here: '', origin: '', controls: [],
+    showLabels: true, showPins: true, showRail: true };
+
+  it.each([390, 1440])('moves names and shields with the road at width %i', w => {
+    const base = { ...view, size: { w, h: 480 } };
+    const before = regionalLayout(base).labels;
+    const after = regionalLayout({ ...base, center: { x: 21, y: -14 } }).labels;
+    expect(new Set(before.map(l => l.kind))).toEqual(new Set(['road', 'shield']));
+    for (const label of before.filter(l => l.x > 55 && l.x < w - 55)) {
+      const moved = after.find(other => other.key === label.key)!;
+      expect(moved.x).toBeCloseTo(label.x - 21);
+      expect(moved.y).toBeCloseTo(label.y + 14);
+      expect(moved.angle).toBe(label.angle);
+    }
+    expect(regionalLayout({ ...base, center: { x: 2600, y: 0 } }).labels.length).toBeGreaterThan(0);
+    expect(regionalLayout({ ...base, showLabels: false }).labels).toHaveLength(0);
+  });
+
+  it('hides obstructed labels without relocating their neighbors or changing the saved projection', () => {
+    const before = regionalLayout(view).labels;
+    const { x, y, key } = before.find(l => l.kind === 'shield')!;
+    const blocked = regionalLayout({ ...view, controls: [[x - 2, y - 2, x + 2, y + 2]] }).labels;
+    expect(blocked).toEqual(before.filter(l => l.key !== key));
+    const zoomed = regionalLayout({ ...view, scale: 1.05 }).labels;
+    for (const label of zoomed) {
+      const old = before.find(l => l.key === label.key)!;
+      expect(label.x - 512).toBeCloseTo((old.x - 512) * 1.05);
+    }
+    expect(regionalLayout(view).labels).toEqual(before);
+  });
+});
 
 describe('regional atlas and the existing travel ledger', () => {
   it.each(inventory)('%s: restores saved destinations; exhibits cannot become destinations', async (region, places, sights) => {

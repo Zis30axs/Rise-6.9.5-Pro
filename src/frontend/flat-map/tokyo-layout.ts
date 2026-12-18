@@ -9,10 +9,15 @@ const roads = [
 const vertices = (data:number[]) => Array.from({length:data.length/2},(_,i)=>[data[i*2],data[i*2+1]]);
 function paths() {
   const d=tokyoGeometry();
+  const streets = roads.map(([name,code],i)=>({name,code,tier:'major',pts:vertices(d.roads[3][i])}));
+  const rail = d.rails.map(([k,name,line])=>({name,tier:'rail',pts:vertices(line),main:k<=2||k===6}));
+  const rivers = d.waterpaths.map((line,i)=>({name:i?'隅田川':'神田川',tier:'road',pts:vertices(line)}));
+  const districts = d.districts.map(([x,y,name,local])=>({x,y,name,id:name,local}));
   return {
-    streets:roads.map(([name,code],i)=>({name,code,tier:'major',pts:vertices(d.roads[3][i])})),
-    rail:d.rails.map(([k,name,line])=>({name,tier:'rail',pts:vertices(line),main:k<=2||k===6})),
-    rivers:d.waterpaths.map((line,i)=>({name:i?'隅田川':'神田川',tier:'road',pts:vertices(line)})),
+    all: [...streets, ...rail, ...rivers],
+    main: [...streets, ...rail.filter(r => r.main), ...rivers],
+    empty: [] as RoadLabel[],
+    districts, local: districts.filter(d => d.local), areas: districts.filter(d => !d.local),
   };
 }
 let mapPaths:ReturnType<typeof paths> | undefined;
@@ -92,12 +97,11 @@ export function tokyoAnnotationLayout(view:RegionalView,timed:Set<string>,filter
     controls.push(marker.box); markers.push(marker);
   }
   stops();
-  // Reuse the native collision and line clipping logic. The resulting view is
-  // annotations only: geographic railways never acquire a selectable place ID.
-  const {streets,rail,rivers}=mapPaths ??= paths();
-  const names:RoadLabel[] = z>.18 ? [...streets,...rail.filter(r=>r.main||view.showRail),...rivers] : [];
-  const districts=tokyoGeometry().districts.filter(([,,,local])=>local ? z>.32:z>.1 && z<.46)
-    .map(([x,y,name])=>({x,y,name,id:name}));
+  // Reuse geometry by detail level so panning only projects the cached labels.
+  const pathsByLayer = mapPaths ??= paths();
+  const names = z <= .18 ? pathsByLayer.empty : view.showRail ? pathsByLayer.all : pathsByLayer.main;
+  const districts = z <= .1 ? undefined : z <= .32 ? pathsByLayer.areas :
+    z < .46 ? pathsByLayer.districts : pathsByLayer.local;
   const lines:RegionalView={...view,controls,showRail:true, pins:[],
     sheet:{...view.sheet,pins:[],roads:names,districts}};
   return {markers:markers.reverse(),stations:stationLabels,lines};

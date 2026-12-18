@@ -26,6 +26,7 @@ interface Marker {
   label?: { x: number; y: number; text: string; font: number };
 }
 interface Caption {
+  key: string; mapX: number; mapY: number;
   x: number; y: number; angle: number; text: string; font: number;
   width: number; height: number; vertical: boolean;
   kind: 'road' | 'district' | 'shield';
@@ -37,42 +38,131 @@ const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const widthOf = (text: string, font: number) => Math.ceil(Array.from(text).reduce((width, ch) =>
   width + (ch.charCodeAt(0) > 255 ? 1.04 : /[MW@]/.test(ch) ? .93 : .66) * font, 0));
 
-/** Clip each segment to the visible window, merging adjacent visible stretches.
- * Sampling the original segment midpoint loses road names when zoomed in. */
-function visibleRuns(road: RoadLabel, project: (x: number, y: number) => Point, w: number, h: number) {
-  const runs: Run[] = [];
-  for (let i = 1; i < road.pts.length; i++) {
-    const [ax, ay] = road.pts[i - 1], [bx, by] = road.pts[i];
-    const [x, y] = project(ax, ay), [u, v] = project(bx, by);
-    const dx = u - x, dy = v - y, length = Math.hypot(dx, dy);
-    if (!length) continue;
-    let t0 = 0, t1 = 1;
-    for (const [direction, margin] of [[-dx, x - 8], [dx, w - 8 - x], [-dy, y - 8], [dy, h - 8 - y]]) {
-      if (!direction) {
-        if (margin < 0) { t1 = -1; break; }
-      } else if (direction < 0) t0 = Math.max(t0, margin / direction);
-      else t1 = Math.min(t1, margin / direction);
+interface Anchor extends Caption { dx: number; dy: number }
+interface Plan {
+  scale: number;
+  compact: boolean;
+  rail: boolean;
+  districts: MapSheet['districts'];
+  grid: Map<string, Anchor[]>;
+}
+// The sheet data is immutable. Keep only the last detail level of each road set.
+const plans = new WeakMap<RoadLabel[], Plan>();
+const noRoads: RoadLabel[] = [];
+const cellAt = (px: number) => Math.floor(px / 256);
+
+function measure(road: RoadLabel, scale: number): Run {
+  const points: Point[] = [], lengths: number[] = [];
+  let length = 0;
+  for (const [x, y] of road.pts) {
+    const point: Point = [x * scale, y * scale];
+    if (points.length) {
+      const step = distance(points[points.length - 1], point);
+      if (!step) continue;
+      length += step;
     }
-    if (t1 <= t0) continue;
-    const start: Point = [x + dx * t0, y + dy * t0];
-    let run = runs.at(-1);
-    if (!run || distance(run.points.at(-1)!, start) > 1) {
-      run = { points: [start], lengths: [0], length: 0 };
-      runs.push(run);
-    }
-    run.length += (t1 - t0) * length;
-    run.points.push([x + dx * t1, y + dy * t1]);
-    run.lengths.push(run.length);
+    points.push(point);
+    lengths.push(length);
   }
-  return runs.filter(run => run.length > 38).map(run => ({ road, run }));
+  return { points, lengths, length };
 }
 
 function pointAt(run: Run, offset: number): Point {
-  let i = 1;
-  while (i + 1 < run.points.length && run.lengths[i] < offset) i++;
-  const f = (offset - run.lengths[i - 1]) / (run.lengths[i] - run.lengths[i - 1] || 1);
-  const [a, b] = run.points[i - 1], [x, y] = run.points[i];
+  let lo = 0, hi = run.points.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >>> 1;
+    if (run.lengths[mid] < offset) lo = mid;
+    else hi = mid;
+  }
+  const f = (offset - run.lengths[lo]) / (run.lengths[hi] - run.lengths[lo]);
+  const [a, b] = run.points[lo], [x, y] = run.points[hi];
   return [a + (x - a) * f, b + (y - b) * f];
+}
+
+/** Lay out the whole sheet at the smallest scale in the zoom band. No viewport,
+ * pin or toolbar can move a name to a different point on its road. */
+function labelPlan(sheet: MapSheet, scale: number, compact: boolean, rail: boolean) {
+  const roads = sheet.roads ?? noRoads;
+  const cached = plans.get(roads);
+  if (cached && cached.scale === scale && cached.rail === rail &&
+      cached.compact === compact && cached.districts === sheet.districts) return cached.grid;
+  // Avoid comparing every pair of labels on long, highly magnified roads.
+  const grid = new Map<string, Anchor[]>();
+  function place(key: string, kind: Caption['kind'], tone: string, text: string, x: number, y: number, font: number, angle = 0) {
+    const badge = kind === 'shield';
+    const vertical = !badge && Math.abs(angle) > 1.27 && /^[\u4e00-\u9fff]+$/.test(text);
+    const width = vertical ? text.length * (font + 2) + 3 : widthOf(text, font) + (badge ? 12 : 5);
+    const height = font + (badge ? 8 : 6);
+    const s = Math.abs(Math.sin(angle)), c = Math.abs(Math.cos(angle));
+    const dx = (c * width + s * height) / 2, dy = (s * width + c * height) / 2;
+    const pad = badge ? 5 : 3;
+    const gx = cellAt(x), gy = cellAt(y);
+    for (let i = gx - 1; i <= gx + 1; i++) {
+      for (let j = gy - 1; j <= gy + 1; j++) {
+        const bucket = grid.get(i + ',' + j);
+        if (!bucket) continue;
+        for (const other of bucket) {
+          if (Math.abs(x - other.x) < dx + other.dx + pad && Math.abs(y - other.y) < dy + other.dy + pad) return false;
+          if (kind === other.kind && text === other.text && Math.hypot(x - other.x, y - other.y) < 195) return false;
+        }
+      }
+    }
+    const rotation = angle * 180 / Math.PI + (vertical && angle < 0 ? 180 : 0);
+    const anchor = { key, kind, tone, text, x, y, mapX: x / scale, mapY: y / scale,
+      dx, dy, font, angle: rotation, vertical, width, height };
+    const cell = gx + ',' + gy;
+    if (!grid.has(cell)) grid.set(cell, []);
+    grid.get(cell)!.push(anchor);
+    return true;
+  }
+
+  const lines = roads.map((road, index) => ({ road, index, run: measure(road, scale) }))
+    .filter(({ road, run }) => run.length > 38 && (rail || road.tier !== 'rail'))
+    .sort((a, b) => b.run.length - a.run.length);
+  function nameRoad({ road, index, run }: typeof lines[number], badge: boolean) {
+    const text = badge ? road.code : road.name;
+    if (!text) return;
+    const font = badge ? 10.5 : road.tier === 'rail' ? 11 : road.tier === 'major' ? 11.5 : 10.5;
+    const width = widthOf(text, font) + 9;
+    if (run.length < (badge ? width : width * 1.24)) return;
+    const tone = badge && road.tier !== 'rail' ? (/^(G\d|I[- ]|A\d|M\d)/.test(text) ? 'highway' : 'local') : road.tier;
+    // Subdivide by whole-road arc length. Alternating thirds keep existing
+    // anchors when doubling the density and interleave route shields with names.
+    const level = Math.max(0, Math.floor(Math.log2(run.length / 220)));
+    const count = 2 ** level;
+    const phase = badge === (level % 2 === 0) ? 2 / 3 : 1 / 3;
+    for (let slot = 0; slot < count; slot++) {
+      for (const shift of [0, -.1, .1, .2, -.2]) {
+        const fraction = (slot + phase + shift) / count;
+        const offset = fraction * run.length;
+        if (offset < width / 2 || offset > run.length - width / 2) continue;
+        const [x, y] = pointAt(run, offset);
+        let angle = 0;
+        if (!badge) {
+          const a = pointAt(run, offset - width / 2), b = pointAt(run, offset + width / 2);
+          // Reject hairpins, bridge turns and other spans too curved for a straight label.
+          if (distance(a, b) < width * .96 || distance([x, y], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) > 6) continue;
+          angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+          if (angle > Math.PI / 2) angle -= Math.PI;
+          if (angle < -Math.PI / 2) angle += Math.PI;
+          if (Math.abs(angle) > 1.42 && /[\u4e00-\u9fff]/.test(text)) angle = Math.PI / 2;
+        }
+        const kind = badge ? 'shield' : 'road';
+        const key = kind + ':' + index + ':' + text + ':' + fraction.toFixed(8);
+        if (place(key, kind, tone, text, x, y, font, angle)) break;
+      }
+    }
+  }
+  for (const item of lines) if (item.road.code) nameRoad(item, true);
+  for (const district of sheet.districts || []) {
+    const tone = /河|湖|海峡|海湾|洋|海岸/.test(district.name) ? 'water' : 'area';
+    place('district:' + district.id, 'district', tone, district.name, district.x * scale, district.y * scale, compact ? 14 : 16);
+  }
+  for (const tier of ['major', 'rail', 'road', 'minor']) {
+    for (const item of lines) if (item.road.tier === tier) nameRoad(item, false);
+  }
+  plans.set(roads, { scale, compact, rail, districts: sheet.districts, grid });
+  return grid;
 }
 
 export function regionalLayout(view: RegionalView) {
@@ -120,65 +210,27 @@ export function regionalLayout(view: RegionalView) {
   }
   // Paint the chosen landmark last, above secondary dots.
   markers.reverse();
-  if (!view.showLabels) return { markers, labels };
+  if (!view.showLabels || !(scale > 0) || !Number.isFinite(scale)) return { markers, labels };
 
-  function place(kind: Caption['kind'], tone: string, text: string, x: number, y: number, font: number, angle = 0) {
-    const badge = kind === 'shield';
-    const vertical = !badge && Math.abs(angle) > 1.27 && /^[\u4e00-\u9fff]+$/.test(text);
-    const width = vertical ? text.length * (font + 2) + 3 : widthOf(text, font) + (badge ? 12 : 5);
-    const height = font + (badge ? 8 : 6);
-    const s = Math.abs(Math.sin(angle)), c = Math.abs(Math.cos(angle));
-    const dx = (c * width + s * height) / 2, dy = (s * width + c * height) / 2;
-    const box: ControlRect = [x - dx, y - dy, x + dx, y + dy];
-    if (!free(box, badge ? 5 : 3)) return false;
-    taken.push(box);
-    const rotation = angle * 180 / Math.PI + (vertical && angle < 0 ? 180 : 0);
-    labels.push({ kind, tone, text, x, y, font, angle: rotation, vertical, width, height });
-    return true;
-  }
-  const roads = (sheet.roads || []).filter(road => road.tier !== 'rail' || view.showRail)
-    .flatMap(road => visibleRuns(road, project, w, h))
-    .sort((a, b) => b.run.length - a.run.length);
-  const seen = new Map<string, Point[]>();
-  function nameRoad({ road, run }: { road: RoadLabel; run: Run }, badge: boolean) {
-    const text = badge ? road.code : road.name;
-    if (!text) return;
-    const id = (badge ? 'code:' : 'name:') + text, nearby = seen.get(id) || [];
-    if (nearby.length >= 2) return;
-    const rail = road.tier === 'rail', major = road.tier === 'major';
-    const font = badge ? 10.5 : rail ? 11 : major ? 11.5 : 10.5;
-    const width = widthOf(text, font) + 9;
-    if (run.length < (badge ? width : width * 1.24)) return;
-    const tone = badge && !rail ? (/^(G\d|I[- ]|A\d|M\d)/.test(text) ? 'highway' : 'local') : road.tier;
-    for (const f of badge ? [.35, .65, .5, .2, .8, .1, .9] : [.53, .8, .22, .4, .65, .1, .9, .3, .7]) {
-      const offset = f * run.length, [x, y] = pointAt(run, offset);
-      if (nearby.some(point => distance(point, [x, y]) < 460)) continue;
-      let angle = 0;
-      if (!badge) {
-        if (offset < width / 2 || offset > run.length - width / 2) continue;
-        const a = pointAt(run, offset - width / 2), b = pointAt(run, offset + width / 2);
-        // Reject hairpins, bridge turns and other spans too curved for a straight label.
-        if (distance(a, b) < width * .96 || distance([x, y], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) > 6) continue;
-        angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-        if (angle > Math.PI / 2) angle -= Math.PI;
-        if (angle < -Math.PI / 2) angle += Math.PI;
-        if (Math.abs(angle) > 1.42 && /[\u4e00-\u9fff]/.test(text)) angle = Math.PI / 2;
-      }
-      if (place(badge ? 'shield' : 'road', tone, text, x, y, font, angle)) {
-        nearby.push([x, y]);
-        seen.set(id, nearby);
-        if (run.length < 640 || nearby.length >= 2) break;
+  const layoutScale = 2 ** (Math.floor(Math.log2(scale) * 4) / 4);
+  const grid = labelPlan(sheet, layoutScale, compact, view.showRail);
+  const left = cellAt((center.x - w / (2 * scale)) * layoutScale);
+  const right = cellAt((center.x + w / (2 * scale)) * layoutScale);
+  const top = cellAt((center.y - h / (2 * scale)) * layoutScale);
+  const bottom = cellAt((center.y + h / (2 * scale)) * layoutScale);
+  for (let i = left; i <= right; i++) {
+    for (let j = top; j <= bottom; j++) {
+      const bucket = grid.get(i + ',' + j);
+      if (!bucket) continue;
+      for (const anchor of bucket) {
+        const { mapX, mapY, dx, dy } = anchor;
+        const [x, y] = project(mapX, mapY);
+        // Hide a covered label in place. Never move it to fill a screen-space gap.
+        if (free([x - dx, y - dy, x + dx, y + dy], anchor.kind === 'shield' ? 5 : 3)) {
+          labels.push({ ...anchor, x, y });
+        }
       }
     }
-  }
-  for (const item of roads) if (item.road.code) nameRoad(item, true);
-  for (const district of sheet.districts || []) {
-    const [x, y] = project(district.x, district.y);
-    const tone = /河|湖|海峡|海湾|洋|海岸/.test(district.name) ? 'water' : 'area';
-    place('district', tone, district.name, x, y, compact ? 14 : 16);
-  }
-  for (const tier of ['major', 'rail', 'road', 'minor']) {
-    for (const item of roads) if (item.road.tier === tier) nameRoad(item, false);
   }
   return { markers, labels };
 }

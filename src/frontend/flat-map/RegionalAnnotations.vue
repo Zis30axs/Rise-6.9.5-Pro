@@ -10,8 +10,9 @@ const layout = computed(() => regionalLayout(props.view));
 </script>
 <template>
   <g data-atlas-annotations text-anchor="middle" dominant-baseline="central" stroke-linejoin="round">
-    <g pointer-events="none" aria-hidden="true">
-      <g v-for="(label, i) in layout.labels" :key="i" :transform="'translate(' + label.x + ' ' + label.y + ') rotate(' + label.angle + ')'"
+    <g pointer-events="none" aria-hidden="true"
+       :transform="`translate(${view.size.w / 2 - view.center.x * view.scale} ${view.size.h / 2 - view.center.y * view.scale})`">
+      <g v-for="label in layout.labels" :key="label.key" :transform="'translate(' + label.mapX * view.scale + ' ' + label.mapY * view.scale + ') rotate(' + label.angle + ')'"
          :data-atlas-road="label.kind === 'road' ? label.text : undefined"
          :data-atlas-shield="label.kind === 'shield' ? label.text : undefined"
          :data-atlas-district="label.kind === 'district' ? label.text : undefined"
