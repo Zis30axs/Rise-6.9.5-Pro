@@ -31,7 +31,8 @@ export const scoredBonds: Array<{
   { a: 'renako', b: 'watanare-haruna', label: '甘织家亲姐妹', affinity: 90, group: 'family' },
   { a: 'renako', b: 'watanare-mai', label: '芦谷闪耀羁绊', affinity: 86, group: 'campus' },
   { a: 'renako', b: 'watanare-ajisai', label: '温柔治愈同伴', affinity: 84, group: 'campus' },
-  { a: 'watanare-haruna', b: 'watanare-seira', label: '月之森高一同窗', affinity: 78, group: 'campus' }
+  { a: 'watanare-haruna', b: 'watanare-seira', label: '月之森高一同窗', affinity: 78, group: 'campus' },
+  { a: 'poppin-kasumi', b: 'poppin-arisa', label: '公开恋人 · 流星堂半同居', affinity: 96, group: 'poppin' }
 ];
 
 // Named pairs from the resident profiles. These record a relationship without assigning it a score.

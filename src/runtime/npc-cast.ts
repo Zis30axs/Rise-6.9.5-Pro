@@ -215,12 +215,12 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
 
   // BanG Dream! cast
   'poppin-kasumi': [
-    { from: 11 * 60, until: 13 * 60, anchorId: 'home-plaza', activity: '在杂司谷街口录下信号灯的节奏' },
-    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '在 CiRCLE 门前看演出海报，轻声哼着新歌' },
+    { from: 10 * 60, until: 12 * 60 + 30, anchorId: 'downtown-avenue', activity: '挽着有咲的手在目白台街区一起替流星堂跑腿，顺便商量今晚回流星堂吃什么' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '和有咲十指相扣站在 CiRCLE 门前看演出海报，凑近把刚哼出的新歌副歌唱给她听' },
   ],
   'poppin-arisa': [
-    { from: 10 * 60, until: 12 * 60, anchorId: 'downtown-avenue', activity: '在目白台街区替流星堂跑腿' },
-    { from: 16 * 60 + 30, until: 18 * 60, anchorId: 'bookshop-west', activity: '在街角书店翻盆栽养护手册' },
+    { from: 10 * 60, until: 12 * 60 + 30, anchorId: 'downtown-avenue', activity: '被香澄挽着手臂在目白台街区替流星堂跑腿，嘴上嫌她黏人却顺手帮她提着吉他袋' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '陪香澄在 CiRCLE 门前看演出海报，耳尖微红地吐槽她当众撒娇却顺手记下她哼的旋律' },
   ],
   'poppin-rimi': [
     { from: 12 * 60, until: 13 * 60 + 30, anchorId: 'commercial-arcade', activity: '沿商店街去买巧克力螺' },
