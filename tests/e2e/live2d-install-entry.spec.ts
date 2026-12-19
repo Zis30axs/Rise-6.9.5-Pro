@@ -1,3 +1,4 @@
+import { enrollStudent } from './enrollment-helpers';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
@@ -21,8 +22,7 @@ test('Lite exposes Live2D installation inside the card settings and clears it on
   await (await corePicker).setFiles('dist/unread-city-lite-assets.zip');
   await expect(core).toHaveText('✅ 已安装，请刷新页面', { timeout: 60_000 });
   await page.reload();
-  await page.locator('[data-academic-major="computer-science"]').click();
-  await page.locator('[data-academic-confirm]').click();
+  await enrollStudent(page);
 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);

@@ -1,3 +1,4 @@
+import { enrollStudent } from './enrollment-helpers';
 import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -19,8 +20,7 @@ for (const viewport of viewports) {
     await page.locator('input[type="file"]').setInputFiles(`${folder}/release/unread-city-lite-assets.zip`);
     await expect(page.locator('#unread-city-lite-import')).toContainText('已安装', { timeout: 60_000 });
     await page.reload();
-    await page.locator('[data-academic-major="computer-science"]').click();
-    await page.locator('[data-academic-confirm]').click();
+    await enrollStudent(page);
 
     const dock = page.getByRole('navigation', { name: '世界面板' });
     const menu = dock.getByRole('group', { name: '更多功能' });

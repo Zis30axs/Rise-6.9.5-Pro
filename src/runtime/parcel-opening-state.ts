@@ -18,8 +18,7 @@ export type ParcelOpeningAction =
   | { type: 'open'; recipient: ParcelStockRecipient }
   | { type: 'open'; recipient: 'custom'; accent: string; expectedName: string; expectedAvatar: string | null }
   | { type: 'enroll'; majorId: string }
-  | { type: 'collect' }
-  | { type: 'ordinary-registration' };
+  | { type: 'collect' };
 
 export const DEFAULT_PERSONA_ACCENT = '#9a5a3b';
 export function normalizeParcelAccent(value: unknown): string | null {

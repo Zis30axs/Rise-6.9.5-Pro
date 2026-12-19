@@ -1,3 +1,4 @@
+import { enrollStudent } from './enrollment-helpers';
 import { expect, test } from '@playwright/test';
 import { selectDockAction } from './tool-dock-helpers';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,8 +25,7 @@ for (const viewport of viewports) {
     await page.route('**/api/**', route => route.abort());
     await page.route('https://**', route => route.abort());
     await page.goto('/');
-    await page.locator('[data-academic-major="computer-science"]').click();
-    await page.locator('[data-academic-confirm]').click();
+    await enrollStudent(page);
     await selectDockAction(page, '能力');
     const panel = page.locator('[data-abilities-panel]');
     await expect(panel).toBeVisible();

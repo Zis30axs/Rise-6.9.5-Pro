@@ -186,7 +186,7 @@ ST-iPhonie 继续使用原 `stTtsDialogue` 命名空间，以 `card:<角色头�
 
 ### 专业、多科学习与课程表（2026-10-18）
 
-新生登记默认由 ParcelOpening 承载；新档签收一次，后续角色直接进入纸面登记与领证。AcademicSetup 只用于主动选择或异常回退的普通登记表，可预览三科和周课表后确认。底层display:contents容器inert，场景暂停；模态保留退出、焦点环回和独立滚动，保存失败保留选择。样式通过shell.css内联进入ShadowRoot。
+新生登记统一由 ParcelOpening 承载。新档签收一次，后续角色直接进入本人的纸面登记与领证流程。显示失败可重新打开入学材料或返回酒馆，不会更改登记进度。保存失败时保留当前选择。
 
 AcademicTimetable显示今天/整周课程，前往沿用已有模式的地图移动规则；保留原待办。AcademicProgress逐科显示目标/点数，以及已探索跨专业科目和最近结算。App学习窗口使用分组下拉框明确选科，教室仅列本专业，图书馆与书店列24科。getAcademicStudyQuote统一资格/费用/概率预告；只在选择时长确认后抽取，跨科随机净变化存入lastGain。书店两个模式都有“选书阅读”；图书馆新增study-reading，旧十分钟浏览保留。
 

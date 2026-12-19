@@ -8,6 +8,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await page.goto('/');
     await page.locator('.pick[data-actor="soyo"]').click();
     await page.locator('#tape').click();
+    await page.getByRole('button', { name: '入学设置' }).click();
+    await expect(page.locator('#panelBody [data-do="motion"]')).toBeVisible();
+    await expect(page.locator('#panelBody [data-do="ordinary"], [data-academic-setup]')).toHaveCount(0);
+    await page.locator('[data-parcel-opening] #close').click();
     await page.locator('[data-major="computer-science"]').click();
     await page.locator('#confirm').click();
     await page.locator('#pocket').click();
@@ -20,6 +24,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(page.locator('[data-academic-setup], [data-protagonist-switch]')).toHaveCount(0);
     await expect(desk.locator('[data-major]')).toHaveCount(9);
     await expect(desk.locator('#confirm')).toBeDisabled();
+    await page.getByRole('button', { name: '入学设置' }).click();
+    await expect(page.locator('#panelBody [data-do="motion"]')).toBeVisible();
+    await expect(page.locator('#panelBody [data-do="ordinary"], [data-academic-setup]')).toHaveCount(0);
+    await page.locator('[data-parcel-opening] #close').click();
     await desk.locator('[data-major="law"]').click();
     await desk.locator('#confirm').click();
     await expect(desk.locator('#front')).toHaveAttribute('aria-label', /樱羽艾玛.*法学部/);

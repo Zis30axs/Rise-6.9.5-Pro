@@ -92,13 +92,19 @@ describe('once-only game opening', () => {
       .toEqual(['#16c87c']);
   });
 
-  it('falls back to ordinary enrollment without assigning a major or rearming the animation', () => {
-    const signed = reduceParcelOpening(fresh(), { type: 'open', recipient: 'emma' });
-    const skipped = reload(reduceParcelOpening(signed, { type: 'ordinary-registration' }));
-    expect(activeProtagonist(skipped)).toBe('emma');
-    expect(activeParcelOpening(skipped)).toBeNull();
-    expect(skipped.academics).toBeNull();
-    expect(reduceState(skipped, { type: 'choose_academics', majorId: 'law' }).academics?.majorId).toBe('law');
+  it('keeps the signed desk active until the student enrolls and collects the card', () => {
+    const signed = reload(reduceParcelOpening(fresh(), { type: 'open', recipient: 'emma' }));
+    expect(() => reduceParcelOpening(signed, { type: 'collect' })).toThrow();
+    // Stale clients must not be able to mark an unsigned or unregistered parcel complete.
+    const obsolete = { type: 'ordinary-registration' } as unknown as Parameters<typeof reduceParcelOpening>[1];
+    expect(() => reduceParcelOpening(fresh(), obsolete)).toThrow();
+    expect(() => reduceParcelOpening(signed, obsolete)).toThrow();
+    expect(activeEnrollmentDesk(signed)).toEqual({ kind: 'parcel', initial: { phase: 'registration', recipient: 'emma' } });
+    expect(signed.academics).toBeNull();
+    const issued = reload(reduceParcelOpening(signed, { type: 'enroll', majorId: 'law' }));
+    expect(() => reduceParcelOpening(issued, obsolete)).toThrow();
+    expect(activeEnrollmentDesk(issued)?.initial.phase).toBe('collection');
+    expect(activeEnrollmentDesk(reduceParcelOpening(issued, { type: 'collect' }))).toBeNull();
   });
 
   it('refuses a stale opening write, including when both viewers created a fresh state', () => {

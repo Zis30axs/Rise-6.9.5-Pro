@@ -1,3 +1,4 @@
+import { enrollStudent } from './enrollment-helpers';
 import { expect, test } from '@playwright/test';
 import { selectDockAction } from './tool-dock-helpers';
 
@@ -7,8 +8,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.addInitScript(() => localStorage.setItem('unread-city.map.view.v1', '2d'));
     await page.goto('/');
-    await page.locator('[data-academic-major="computer-science"]').click();
-    await page.locator('[data-academic-confirm]').click();
+    await enrollStudent(page);
     const shell = page.locator('.uc-shell');
     await shell.evaluate(el => {
       const centers = new Set<string>();
@@ -34,8 +34,7 @@ for (const width of [320, 390, 1440]) {
   test(`flat map region menu and theme control at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await page.goto('/');
-    await page.locator('[data-academic-major="computer-science"]').click();
-    await page.locator('[data-academic-confirm]').click();
+    await enrollStudent(page);
     await selectDockAction(page, '地图');
 
     const map = page.locator('.fm');

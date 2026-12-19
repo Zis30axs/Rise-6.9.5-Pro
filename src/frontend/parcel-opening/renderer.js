@@ -538,7 +538,7 @@ export function mountParcelRenderer(root, options) {
   if(lock)return;
   const selected=mql.matches||settings.quietMotion;
   el('panelTitle').textContent=el('menu').getAttribute('aria-label');
-  pb.innerHTML=`<button class="row" data-do="motion" aria-pressed="${!!selected}" ${mql.matches?'disabled':''}><strong>减少动效</strong><i>${mql.matches?'跟随系统':selected?'开':'关'}</i></button><button class="row" data-do="sound" aria-pressed="${settings.sound!==false}"><strong>纸张与印章音效</strong><i>${settings.sound!==false?'开':'关'}</i></button>${state.phase==='registration'?'<button class="row" data-do="ordinary"><strong>使用普通登记表</strong>'+icon('arrow')+'</button>':''}${state.phase==='arrived'&&!actors.custom?'<button class="row" disabled><strong>酒馆 Persona</strong><i>'+(options.nativePersonaAvailable?'请在酒馆选择':'请从酒馆进入')+'</i></button>':''}<button class="row" data-do="exit"><strong>返回酒馆</strong>${icon('arrow')}</button>`;
+  pb.innerHTML=`<button class="row" data-do="motion" aria-pressed="${!!selected}" ${mql.matches?'disabled':''}><strong>减少动效</strong><i>${mql.matches?'跟随系统':selected?'开':'关'}</i></button><button class="row" data-do="sound" aria-pressed="${settings.sound!==false}"><strong>纸张与印章音效</strong><i>${settings.sound!==false?'开':'关'}</i></button>${state.phase==='arrived'&&!actors.custom?'<button class="row" disabled><strong>酒馆 Persona</strong><i>'+(options.nativePersonaAvailable?'请在酒馆选择':'请从酒馆进入')+'</i></button>':''}<button class="row" data-do="exit"><strong>返回酒馆</strong>${icon('arrow')}</button>`;
   if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','')}
  }
  function closeMenu(){
@@ -591,7 +591,6 @@ export function mountParcelRenderer(root, options) {
    if(action==='sign-persona'){closeMenu();void sign('custom')}
    if(action==='motion'){settings.quietMotion=!settings.quietMotion;motionChanged();menu();focusFirst(pb.firstElementChild)}
    if(action==='sound'){toggleSound();menu();focusFirst(pb.children[1])}
-   if(action==='ordinary'){closeMenu();commit({type:'ordinary-registration'})}
    if(action==='exit')options.exit();
   };
   dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}};

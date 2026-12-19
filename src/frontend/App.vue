@@ -115,7 +115,6 @@ import { runInteraction } from './interaction-action';
 import { completeLocationService, packageLocationService } from './location-service-action';
 import { CONSTRUCTION_BACKEND_JOB_ID, isCounterService, getLocationServiceQuote, getLocationStatus, getTakeawayQuote } from '../runtime/location-services';
 import { atMargoCafe } from '../runtime/margo-cafe-menu';
-import AcademicSetup from './AcademicSetup.vue';
 import ParcelOpening from './ParcelOpening.vue';
 import { activeEnrollmentDesk } from '../runtime/parcel-opening';
 import { academicMajors, bookReadingVenueAt, getAcademicOverview, getAcademicProgress, getAcademicStudyQuote, getAcademicSubjectById } from '../runtime/academics';
@@ -365,11 +364,8 @@ const lastSoyoHomeLine = { tea: '', sofa: '' };
 let lastSakikoPianoLine = '';
 let pendingSceneActivity = false;
 // The active account changes mid-flight. Let the switch land before mounting or focusing a form.
-const ordinaryRegistration = ref(false);
-watch(currentProtagonist, () => { ordinaryRegistration.value = false; });
-const canRegister = computed(() => !switchingLease.value && !props.model.switchingProtagonist);
-const enrollmentDesk = computed(() => canRegister.value && !ordinaryRegistration.value && props.actions.commitParcelOpening
-  ? activeEnrollmentDesk(props.model.state) : null);
+const enrollmentDesk = computed(() => switchingLease.value || props.model.switchingProtagonist
+  ? null : activeEnrollmentDesk(props.model.state));
 const parcelOpening = computed(() => !!enrollmentDesk.value);
 const shellBlocked = computed(() => talentsOpen.value || parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
@@ -1911,7 +1907,7 @@ onBeforeUnmount(() => {
           <p v-else-if="academicProgress">本专业按实际学习分钟积累学习点，各科独立提升。<template v-if="r27et1Equipped(model.state)"> 当前 R-27ET1 学习点 +25%。</template></p>
           <div class="bed-rest-options"><button v-for="{ option, quote } in studyQuotes" :key="option.id" :data-study-option="option.id" :disabled="model.busy || !!quote.blockedReason" @click="chooseStudy(option.id)"><strong>{{ option.label }}</strong><span>{{ option.minMinutes < 60 ? `${option.minMinutes}–${option.maxMinutes} 分钟` : `${option.minMinutes / 60}–${option.maxMinutes / 60} 小时` }}</span><small>常规精力消耗 {{ getStudyEnergyCost(option.minMinutes) }}–{{ getStudyEnergyCost(option.maxMinutes) }} 点<template v-if="quote.isCrossMajor">，困惑时额外消耗 3 点</template></small><small>学科提升 +{{ quote.minPoints }}–{{ quote.maxPoints }} 点 · 当前效率 {{ quote.efficiency }}%</small><small>{{ activityImpact('study', option.minMinutes, option.maxMinutes) }}</small><small v-if="quote.blockedReason">{{ quote.blockedReason }}</small></button></div>
           <p class="bed-rest-note">确认后结算一次时长与学习结果。精力须足够完成本档时长；取消不消耗。</p>
-          <p v-if="studyAttempted && model.notice" class="academic-setup-error" data-study-error role="alert">{{ model.notice }}<span>学习结果尚未保存，已保留科目选择，可重试。</span></p>
+          <p v-if="studyAttempted && model.notice" class="academic-study-error" data-study-error role="alert">{{ model.notice }}<span>学习结果尚未保存，已保留科目选择，可重试。</span></p>
           <button class="bed-rest-cancel" @click="closeStudyPicker">取消</button>
         </section>
       </div>
@@ -2306,8 +2302,7 @@ onBeforeUnmount(() => {
       :key="model.transitArrivals[0].id" :state="model.state" :journey="model.transitArrivals[0].journey" @finished="model.transitArrivals?.shift()" />
     <RejectedReplyEditor :model="model" :actions="actions" />
     <ParcelOpening v-if="enrollmentDesk" :key="enrollmentDesk.kind === 'parcel' ? 'parcel' : currentProtagonist"
-      :desk="enrollmentDesk" :model="model" :actions="actions" @ordinary="ordinaryRegistration = true" />
-    <AcademicSetup v-else-if="canRegister && !model.state.academics" :key="currentProtagonist" :model="model" :actions="actions" />
+      :desk="enrollmentDesk" :model="model" :actions="actions" />
     <TalentTree v-if="talentsOpen && !enrollmentDesk" :key="currentProtagonist" :model="model" :actions="actions"
       @close="closeTalents" @compose="text => { talentsOpen = false; void prepareAction(text); }" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />

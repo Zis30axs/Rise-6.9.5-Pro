@@ -1,3 +1,4 @@
+import { enrollStudent } from './enrollment-helpers';
 import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { enableSandbox } from './sandbox-pack';
@@ -31,8 +32,7 @@ for (const viewport of viewports) {
     await page.locator('input[type="file"]').setInputFiles(`${folder}/release/unread-city-lite-assets.zip`);
     await expect(page.locator('#unread-city-lite-import')).toContainText('已安装', { timeout: 60_000 });
     await page.reload();
-    await page.locator('[data-academic-major="computer-science"]').click();
-    await page.locator('[data-academic-confirm]').click();
+    await enrollStudent(page);
     const noOverflow = async () => {
       expect(await page.locator('.uc-shell').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);

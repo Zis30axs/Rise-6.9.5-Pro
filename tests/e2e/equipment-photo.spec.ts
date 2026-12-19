@@ -1,3 +1,4 @@
+import { enrollStudent } from './enrollment-helpers';
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { selectDockAction } from './tool-dock-helpers';
@@ -20,8 +21,7 @@ for (const viewport of viewports) test(`CRYCHIC backpack photo ${viewport.width}
   await page.locator('input[type="file"]').setInputFiles(`${output}/release/unread-city-lite-assets.zip`);
   await expect(page.locator('#unread-city-lite-import')).toContainText('已安装', { timeout: 60_000 });
   await page.reload();
-  await page.locator('[data-academic-major="music"]').click();
-  await page.locator('[data-academic-confirm]').click();
+  await enrollStudent(page, 'music');
   await selectDockAction(page, '背包');
   const panel = page.locator('[data-inventory-panel]');
   const item = panel.locator('[data-equipment-item="crychic-photo"]');

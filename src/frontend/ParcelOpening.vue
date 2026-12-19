@@ -19,7 +19,6 @@ import markup from './parcel-opening/markup.html?raw';
 import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; desk: EnrollmentDesk }>();
-const emit = defineEmits<{ ordinary: [] }>();
 // Capture the owner at mount. A delayed click must never register a different student.
 const desk = props.desk;
 const host = ref<HTMLDivElement>();
@@ -51,22 +50,28 @@ function commit(action: ParcelOpeningAction) {
     const owner = desk.initial.recipient;
     if (action.type === 'enroll') save({ type: 'enroll-personal', owner, majorId: action.majorId });
     else if (action.type === 'collect') save({ type: 'collect-personal', owner });
-    else if (action.type !== 'ordinary-registration') throw new Error('请核对当前登记人的姓名。');
+    else throw new Error('请核对当前登记人的姓名。');
   }
-  if (action.type === 'ordinary-registration') emit('ordinary');
 }
 
-function useOrdinaryRegistration() {
-  try { commit(desk.initial.phase === 'collection' ? { type: 'collect' } : { type: 'ordinary-registration' }); }
-  catch (error) { fallbackError.value = error instanceof Error ? error.message : '暂时无法保存，请重试。'; }
+async function recover() {
+  if (props.desk.initial.phase === 'collection') {
+    try { commit({ type: 'collect' }); }
+    catch (error) { fallbackError.value = error instanceof Error ? error.message : '暂时无法保存，请重试。'; }
+    return;
+  }
+  fallbackError.value = '';
+  fallback.value = false;
+  await nextTick();
+  await mountDesk();
 }
 
-onMounted(async () => {
-  const node = host.value, initial = desk.initial;
+async function mountDesk() {
+  const node = host.value, initial = props.desk.initial;
   if (!node) return;
   try {
     if (!props.actions.commitParcelOpening) throw new Error('No parcel command handler');
-    const root = node.attachShadow({ mode: 'open', delegatesFocus: true });
+    const root = node.shadowRoot ?? node.attachShadow({ mode: 'open', delegatesFocus: true });
     const doc = node.ownerDocument, style = doc.createElement('style'), template = doc.createElement('template');
     style.textContent = styles;
     template.innerHTML = markup; // Static local markup. No story or user content.
@@ -117,8 +122,9 @@ onMounted(async () => {
     await nextTick();
     recovery.value?.focus();
   }
-});
+}
 
+onMounted(mountDesk);
 onBeforeUnmount(() => renderer?.dispose());
 </script>
 
@@ -128,10 +134,10 @@ onBeforeUnmount(() => renderer?.dispose());
     aria-label="新生登记" @keydown.escape.stop.prevent="actions.exit()">
     <div>
       <h1>新生登记</h1>
-      <p v-if="desk.initial.phase === 'collection'">入学登记已保存，稍后可在「我」里查看学生证。</p>
-      <p v-else>暂时无法打开入学材料。你可以继续填写普通登记表。</p>
+      <p v-if="props.desk.initial.phase === 'collection'">入学登记已保存，稍后可在「我」里查看学生证。</p>
+      <p v-else>暂时无法打开入学材料，请重试。</p>
       <p v-if="fallbackError" role="alert">{{ fallbackError }}</p>
-      <button ref="recovery" type="button" @click="useOrdinaryRegistration">{{ desk.initial.phase === 'collection' ? '收好学生证' : '填写登记表' }}</button>
+      <button ref="recovery" type="button" @click="recover">{{ props.desk.initial.phase === 'collection' ? '收好学生证' : '重新打开入学材料' }}</button>
       <button type="button" @click="actions.exit()">返回酒馆</button>
     </div>
   </section>

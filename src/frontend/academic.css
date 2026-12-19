@@ -1,36 +1,7 @@
-.academic-setup-overlay { position:absolute; inset:0; z-index:120; display:grid; place-items:center; padding:28px 24px 64px; background:#10251ce8; backdrop-filter:blur(7px); }
-.academic-setup { display:flex; flex-direction:column; width:min(920px,100%); max-height:100%; min-height:0; color:#ececde; background:#172d25; border:1px solid #b9b68d66; border-radius:18px; box-shadow:0 18px 70px #08150f88; overflow:hidden; }
-.academic-setup-heading { flex:none; padding:24px 28px 18px; border-bottom:1px solid #d5cfac24; }
-.academic-setup-heading>small { color:#d9c49b; font-size:11px; letter-spacing:.15em; }
-.uc-shell .academic-setup-heading h1 { margin:6px 0 9px; font:28px/1.5 'Songti SC',SimSun,serif; color:#f2ddb0; }
-.academic-setup-heading>p { max-width:660px; font-size:12px; color:#b7c2b0; line-height:1.8; }
-.academic-setup-scroll { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:20px 28px; }
-.academic-choices { min-width:0; border:0; padding:0; margin:0 0 22px; }
-.academic-choices legend { padding:0 0 12px; color:#e8dbc0; font-size:14px; }
-.academic-choices legend>span { color:#a8b49c; font:12px Georgia,serif; padding-right:8px; }
-.academic-major-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
-.academic-subject-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
-.uc-shell .academic-choices button { min-width:0; min-height:58px; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px; border:1px solid #c7c09a42; border-radius:9px; background:#d7ddbf06; text-align:left; color:#ecebd8; }
-.academic-choices button strong { font-size:14px; font-weight:500; overflow-wrap:anywhere; }
-.academic-choices button small { font-size:10px; line-height:1.65; color:#aebba4; overflow-wrap:anywhere; }
-.uc-shell .academic-choices button[aria-pressed=true] { border-color:#e3c78e; background:#d9c39b1a; box-shadow:inset 0 0 0 1px #e3c78e55; }
-.academic-choices button[aria-pressed=true] strong { color:#f5dba6; }
-.academic-choice-note,.academic-empty { font-size:12px; color:#b1bea7; line-height:1.8; }
-.uc-shell .academic-choice-note { margin-bottom:12px; }
-.academic-selection-goals { padding:16px; border:1px solid #d6c29538; border-radius:9px; background:#cfc19208; }
-.uc-shell .academic-selection-goals h2 { font-size:14px; font-weight:500; color:#e9d3aa; }
-.academic-selection-goals ol { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:10px; }
-.academic-selection-goals li { display:grid; grid-template-columns:82px 1fr; gap:10px; }
-.academic-selection-goals li>span { color:#d9c093; font-size:11px; }
-.academic-selection-goals li>p { color:#bbc7b0; font-size:11px; line-height:1.8; overflow-wrap:anywhere; }
+.academic-empty { font-size:12px; color:#b1bea7; line-height:1.8; }
 .academic-rule { color:#aab8a0; font-size:11px; line-height:1.8; }
-.academic-setup-scroll>.academic-rule { margin-top:16px; }
-.academic-setup-error { margin-top:14px!important; padding:10px 12px; border-left:2px solid #e0b496; color:#efd3b0; background:#9b6e3b12; font-size:12px; overflow-wrap:anywhere; }
-.academic-setup-error span { display:block; margin-top:4px; }
-.academic-setup-footer { flex:none; display:flex; gap:12px; justify-content:flex-end; padding:14px 28px; border-top:1px solid #d5cfac24; background:#172d25; }
-.uc-shell .academic-setup-footer button { min-height:44px; padding:10px 16px; border-radius:8px; font-size:13px; }
-.uc-shell .academic-exit { color:#bac6ae; border:1px solid #c5c49f33; }
-.uc-shell .academic-confirm { display:flex; align-items:center; justify-content:space-between; gap:30px; background:#ddc79b; color:#213c2d; }
+.academic-study-error { margin-top:14px!important; padding:10px 12px; border-left:2px solid #e0b496; color:#efd3b0; background:#9b6e3b12; font-size:12px; overflow-wrap:anywhere; }
+.academic-study-error span { display:block; margin-top:4px; }
 .academic-progress { padding:18px; margin:0 0 20px; border:1px solid #cebc8d38; border-radius:11px; background:#c6d2b508; }
 .academic-progress header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; }
 .academic-progress header>div { min-width:0; }
@@ -44,14 +15,6 @@
 .world-panels .academic-goal { margin-top:13px; color:#e2dfc9; font-size:13px; line-height:1.8; }
 .world-panels .academic-remaining,.world-panels .academic-last-gain { margin-top:8px; color:#aebda6; font-size:11px; overflow-wrap:anywhere; }
 .world-panels .academic-progress .academic-rule { margin-top:12px; }
-.academic-curriculum-preview { margin-bottom:22px; }
-.uc-shell .academic-curriculum-preview>h2 { font-size:14px; color:#e8dbc0; margin-bottom:12px; }
-.academic-preview-subject { min-width:0; padding:14px; border:1px solid #d6c29538; border-radius:9px; background:#cfc19208; }
-.uc-shell .academic-preview-subject h3 { font-size:14px; color:#e9d3aa; margin:0 0 8px; }
-.academic-preview-subject>p { font-size:11px; line-height:1.8; color:#bbc7b0; }
-.academic-preview-subject ol { padding:0; margin:12px 0 0; list-style:none; display:grid; gap:9px; }
-.academic-preview-subject li { font-size:11px; line-height:1.75; color:#c3ccb8; overflow-wrap:anywhere; }
-.academic-preview-subject li>span { display:block; font-size:10px; color:#d9c093; }
 .academic-timetable { min-width:0; padding:16px; margin:0 0 20px; border:1px solid #cebc8d38; border-radius:11px; background:#c6d2b508; }
 .academic-timetable>header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:14px; }
 .uc-shell .academic-timetable h2 { font-size:17px; color:#e9d3aa; margin:0 0 5px; }
@@ -101,22 +64,7 @@
 .study-cross-outcomes>p { color:#bac6ad; font-size:11px; line-height:1.8; margin:5px 0; overflow-wrap:anywhere; }
 @media(max-width:760px) {
  .uc-shell .academic-study-overlay { padding-bottom:128px; }
- .academic-setup-overlay { padding:16px 12px 128px; }
- .academic-setup { border-radius:13px; }
- .academic-setup-heading { padding:16px 18px 13px; }
- .uc-shell .academic-setup-heading h1 { font-size:23px; margin:4px 0 7px; }
- .academic-setup-heading>p { font-size:11px; }
- .academic-setup-scroll { padding:16px 18px; }
- .academic-major-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
- .academic-subject-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
- .uc-shell .academic-choices button { padding:10px; }
- .academic-setup-footer { padding:12px 18px; gap:8px; }
- .uc-shell .academic-setup-footer button { padding:9px 11px; font-size:12px; }
- .academic-confirm { flex:1; gap:10px!important; }
- .academic-selection-goals { padding:12px; }
- .academic-selection-goals li { grid-template-columns:65px 1fr; gap:7px; }
  .academic-progress { padding:14px; }
- .academic-preview-subject { padding:12px; }
  .academic-timetable { padding:12px; }
  .academic-lesson { grid-template-columns:88px minmax(0,1fr); gap:8px; }
  .academic-progress-grid { grid-template-columns:minmax(0,1fr); }
@@ -137,174 +85,3 @@
 .uc-shell .academic-correction-buttons button { min-height:44px; padding:9px 13px; border:1px solid #cebc9260; border-radius:7px; color:#f3e5c4; font-size:12px; }
 .uc-shell .academic-correction-buttons button:first-child { background:#d4bb8a; color:#203b2e; }
 .uc-shell .academic-correction-buttons button:disabled { opacity:.45; cursor:default; }
-
-/* Enrollment: compact faculty selector, a single rich preview, and a fixed confirmation bar. */
-.academic-setup.enrollment { width:min(1060px,100%); background:#17251f; border-color:#c4c3a52b; border-radius:16px; }
-.enrollment .enrollment-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; padding:20px 26px 15px; background:#1a2b23; }
-.enrollment-masthead { display:flex; align-items:center; gap:10px; color:#e1d4ac; min-width:0; }
-.enrollment-masthead div,.enrollment-identity { display:flex; flex-direction:column; gap:3px; }
-.enrollment-masthead strong { font-size:14px; font-weight:600; letter-spacing:.12em; }
-.enrollment-masthead small { font-size:8px; letter-spacing:.09em; color:#a8b6a6; }
-.enrollment-identity { text-align:right; justify-content:center; }
-.enrollment-identity small,.enrollment-footer-selection small { font-size:10px; color:#aeb9ab; }
-.enrollment-identity strong { font-size:13px; color:#eee6d1; }
-.uc-shell .enrollment-heading h1 { grid-column:1/-1; margin:13px 0 0; font:600 25px/1.35 inherit; font-family:inherit; color:#f1eee3; }
-.enrollment-heading>p { grid-column:1/-1; margin:4px 0 0; color:#aebbaa; font-size:12px; }
-.enrollment .enrollment-scroll { display:grid; grid-template-columns:minmax(220px,.85fr) minmax(0,1.55fr); gap:22px; align-items:start; padding:20px 26px 22px; scroll-behavior:smooth; }
-.enrollment-choices { position:sticky; top:0; margin:0; }
-.enrollment-choices legend { color:#abb9ac; font-size:11px; padding-bottom:10px; }
-.enrollment .enrollment-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
-.uc-shell .enrollment-choices .enrollment-grid button { position:relative; min-height:92px; display:flex; align-items:center; justify-content:center; padding:10px 3px; gap:8px; border:1px solid #c0c8ad24; border-radius:10px; background:#ced8c208; text-align:center; transition:background .18s,border-color .18s,transform .18s; }
-.enrollment-grid button svg { width:30px; height:30px; color:var(--faculty-accent); flex:none; }
-.enrollment-grid button strong { color:#dfdfd2; font-size:13px; font-weight:500; }
-.uc-shell .enrollment-choices .enrollment-grid button[aria-pressed=true] { background:color-mix(in srgb,var(--faculty-accent) 12%,#1c2e26); border-color:var(--faculty-accent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--faculty-accent) 30%,transparent); }
-.enrollment-grid button[aria-pressed=true] strong { color:var(--faculty-accent); }
-.enrollment-selection-dot { position:absolute; top:8px; right:8px; width:5px; height:5px; border-radius:50%; background:transparent; }
-.enrollment-grid button[aria-pressed=true] .enrollment-selection-dot { background:var(--faculty-accent); }
-.enrollment-preview { min-width:0; border:1px solid #c0c8ad26; border-radius:12px; overflow:hidden; background:#203129; scroll-margin:8px; }
-.enrollment-cover { position:relative; aspect-ratio:16/7; min-height:136px; max-height:230px; isolation:isolate; overflow:hidden; color:var(--faculty-accent); background:radial-gradient(ellipse at 83% 12%,color-mix(in srgb,var(--faculty-accent) 28%,#152720),transparent 68%),linear-gradient(130deg,#14211c,#29382e); }
-.enrollment-cover::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 39px,#ffffff08 39px 40px),repeating-linear-gradient(0deg,transparent 0 39px,#ffffff08 39px 40px); mask-image:linear-gradient(90deg,transparent,#000); }
-.enrollment-cover::after { content:''; position:absolute; inset:0; z-index:1; background:linear-gradient(0deg,#101e19eb,transparent 76%); pointer-events:none; }
-.enrollment-cover-symbol { position:absolute; width:35%; height:auto; right:8%; top:10%; opacity:.75; }
-.enrollment-cover-image { position:absolute; width:100%; height:100%; inset:0; object-fit:cover; object-position:center; }
-.enrollment-cover-caption { position:absolute; left:20px; bottom:16px; right:14px; z-index:2; }
-.enrollment-cover-caption small { font-size:9px; font-weight:600; letter-spacing:.16em; color:var(--faculty-accent); }
-.uc-shell .enrollment-cover-caption h2 { margin:4px 0 0; font-family:inherit; font-size:26px; line-height:1.2; color:#f5f2e8; font-weight:600; }
-.enrollment-copy { padding:16px 19px 18px; }
-.enrollment-tagline { color:#d5ddd0; font-size:13px; line-height:1.65; margin-bottom:17px; }
-.enrollment-copy section { margin:0 0 17px; }
-.uc-shell .enrollment-copy section>h3 { color:#aebcab; font-size:11px; font-weight:500; margin:0 0 9px; }
-.enrollment-subjects { display:flex; flex-wrap:wrap; gap:6px; }
-.enrollment-subjects span { padding:7px 10px; border:1px solid #d3dcc329; border-radius:6px; color:#e3e6da; font-size:12px; background:#d6deca08; }
-.enrollment-feature { display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid #d3dcc313; }
-.enrollment-feature svg { width:24px; height:24px; flex:none; color:var(--faculty-accent); }
-.enrollment-feature strong,.enrollment-job strong { display:block; color:#f1eee4; font-size:13px; font-weight:500; }
-.enrollment-feature p,.enrollment-job small { display:block; color:#aab7a9; font-size:11px; line-height:1.6; margin-top:3px; overflow-wrap:anywhere; }
-.enrollment-job { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#cad9c309; border:1px solid #d3dcc31b; padding:10px; border-radius:7px; margin-top:6px; }
-.enrollment-job>div:first-child { min-width:0; }
-.enrollment-job>div:last-child { flex:none; text-align:right; }
-.enrollment-job b { font-size:13px; font-weight:600; color:var(--faculty-accent); }
-.enrollment-details { border-top:1px solid #c0c8ad26; padding-top:8px; }
-.enrollment-details summary { cursor:pointer; padding:10px 0; min-height:36px; font-size:12px; color:#b8c5b6; }
-.enrollment-details .academic-subject-grid { grid-template-columns:1fr; margin:0 0 12px; }
-.enrollment-details .academic-preview-subject ol { margin-top:8px; }
-.enrollment-details .academic-timetable { margin-bottom:10px; }
-.enrollment-empty { min-height:280px; padding:38px 20px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; }
-.enrollment-empty svg { width:70px; height:70px; opacity:.75; color:#c1b48a; }
-.uc-shell .enrollment-empty h2 { font-size:19px; color:#e8e5d8; margin:0; font-weight:500; }
-.enrollment-empty p { color:#aebbaa; font-size:12px; max-width:260px; line-height:1.7; }
-.enrollment-preview>.academic-setup-error { margin:12px; }
-.enrollment .enrollment-footer { align-items:center; padding:12px 26px; gap:12px; background:#1a2b23; }
-.enrollment-footer-selection { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
-.enrollment-footer-selection strong { font-size:13px; color:#e6e2d5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.uc-shell .enrollment-footer .academic-confirm { min-width:150px; background:#dfd4ae; color:#1b2d24; font-weight:600; }
-.uc-shell .enrollment-footer .academic-confirm:disabled { opacity:.4; cursor:default; }
-.enrollment button:focus-visible,.enrollment summary:focus-visible { outline:2px solid #eee1b3; outline-offset:2px; }
-@media(max-width:760px) {
- .academic-setup.enrollment { border-radius:12px; }
- .enrollment .enrollment-heading { padding:14px 15px 11px; }
- .uc-shell .enrollment-heading h1 { font-size:22px; margin-top:9px; }
- .enrollment .enrollment-scroll { display:flex; flex-direction:column; gap:15px; padding:12px 15px 18px; }
- .enrollment-choices { position:static; width:100%; flex:none; }
- .enrollment-preview { width:100%; flex:none; }
- .uc-shell .enrollment-choices .enrollment-grid button { min-height:64px; padding:7px 2px; gap:4px; }
- .enrollment-grid button svg { width:25px; height:25px; }
- .enrollment-grid button strong { font-size:12px; }
- .enrollment-cover { aspect-ratio:16/9; min-height:124px; }
- .enrollment-cover-caption { left:14px; bottom:12px; }
- .uc-shell .enrollment-cover-caption h2 { font-size:24px; }
- .enrollment-copy { padding:13px; }
- .enrollment .enrollment-footer { padding:10px 12px; gap:8px; }
- .uc-shell .enrollment-footer .academic-confirm { min-width:0; flex:none; gap:10px; }
- .enrollment-footer-selection strong { font-size:12px; }
- .enrollment-footer-selection small { font-size:9px; }
- .enrollment-masthead small { font-size:7px; }
- .enrollment-empty { min-height:156px; padding:18px 12px; gap:8px; }
- .enrollment-empty svg { width:36px; height:36px; }
-}
-@media(prefers-reduced-motion:reduce) { .enrollment-scroll { scroll-behavior:auto!important; } .enrollment-grid button { transition:none!important; } }
-
-
-/* Enrollment: a single responsive view; its artwork has an independent slot. */
-.academic-enrollment { width:min(960px,100%); background:#181d23; color:#e9e9e5; border-color:#b9b9b12c; border-radius:16px; }
-.academic-enrollment .enrollment-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:20px 25px 16px; border-color:#ffffff12; }
-.academic-enrollment .enrollment-heading>div { min-width:0; }
-.academic-enrollment .enrollment-heading small { font-size:11px; color:#b6b5a9; }
-.uc-shell .academic-enrollment .enrollment-heading h1 { margin:5px 0; font:600 26px/1.35 system-ui,sans-serif; color:#f2f0e9; }
-.academic-enrollment .enrollment-heading p { font-size:12px; line-height:1.5; color:#9fa8ad; }
-.enrollment-owner { flex:none; display:grid; gap:4px; text-align:right; }
-.enrollment-owner span { color:#929ba2; font-size:10px; }
-.enrollment-owner strong { color:#dfddd5; font-size:13px; font-weight:500; }
-.academic-enrollment .enrollment-body { display:grid; grid-template-columns:minmax(230px,.85fr) minmax(0,1.65fr); gap:24px; align-items:start; padding:22px 25px; }
-.academic-enrollment .enrollment-picker { margin:0; }
-.academic-enrollment .enrollment-picker legend { width:100%; display:flex; justify-content:space-between; align-items:baseline; color:#e8e6df; font-size:13px; padding-bottom:12px; }
-.enrollment-picker legend small { font-size:11px; font-weight:400; color:#909aa1; }
-.academic-enrollment .enrollment-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.uc-shell .academic-enrollment .enrollment-grid button { position:relative; aspect-ratio:1.02; min-height:64px; display:flex; justify-content:center; align-items:center; gap:8px; padding:8px 2px; text-align:center; background:#ffffff04; border:1px solid #ffffff15; border-radius:10px; color:#c6cbd0; transition:background .15s,border-color .15s; }
-.academic-enrollment .enrollment-grid button svg { width:26px; height:26px; color:var(--faculty-accent); }
-.academic-enrollment .enrollment-grid button strong { font-size:13px; font-weight:500; }
-.uc-shell .academic-enrollment .enrollment-grid button[aria-pressed=true] { border-color:var(--faculty-accent); background:color-mix(in srgb,var(--faculty-accent) 13%,#181d23); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--faculty-accent) 25%,transparent); }
-.academic-enrollment .enrollment-grid button[aria-pressed=true] strong { color:#f1f0ed; }
-.enrollment-selected { position:absolute; top:5px; right:7px; color:var(--faculty-accent); font-size:11px; }
-.enrollment-picker-note { margin-top:14px; color:#9aa3a9; font-size:11px; line-height:1.65; }
-.enrollment-detail { min-width:0; overflow:hidden; border:1px solid #ffffff14; border-radius:12px; background:#20262e; }
-.enrollment-hero { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:16/9; min-height:145px; background:linear-gradient(130deg,color-mix(in srgb,var(--faculty-accent) 22%,#18212a),#19212a 66%); }
-.enrollment-hero::before { content:''; position:absolute; inset:0; z-index:-1; background:repeating-linear-gradient(120deg,transparent 0 46px,#ffffff07 47px 48px); }
-.enrollment-hero::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,#12171def 0%,#12171d66 48%,transparent 90%); pointer-events:none; }
-.enrollment-hero img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.enrollment-hero-symbol { position:absolute; right:8%; top:8%; height:60%; width:auto; color:var(--faculty-accent); opacity:.75; }
-.enrollment-hero-copy { position:absolute; z-index:1; bottom:0; left:0; right:0; padding:18px 21px; }
-.enrollment-hero-copy small { text-transform:uppercase; font-size:10px; letter-spacing:.08em; color:var(--faculty-accent); font-weight:600; }
-.uc-shell .enrollment-hero-copy h2 { color:#faf7ed; font-size:27px; font-weight:600; margin:4px 0 6px; line-height:1.2; }
-.enrollment-hero-copy p { color:#dddfe0; font-size:12px; line-height:1.5; max-width:95%; }
-.enrollment-detail-body { padding:16px 19px 10px; }
-.enrollment-section { padding:0 0 15px; margin:0 0 15px; border-bottom:1px solid #ffffff10; min-width:0; }
-.uc-shell .enrollment-section h3 { font-size:11px; font-weight:500; color:#a5afb7; margin:0 0 9px; }
-.enrollment-courses { display:flex; gap:6px; flex-wrap:wrap; }
-.enrollment-courses span { color:#dedfdf; font-size:12px; padding:5px 9px; border:1px solid #ffffff15; border-radius:5px; background:#ffffff04; }
-.enrollment-features { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-.enrollment-features>div { min-width:0; }
-.enrollment-features>div+div { border-left:1px solid #ffffff10; padding-left:14px; }
-.enrollment-section strong { font-size:13px; font-weight:550; color:#ececea; overflow-wrap:anywhere; }
-.enrollment-section p { margin:5px 0 0; color:#a9b1b9; font-size:11px; line-height:1.6; overflow-wrap:anywhere; }
-.enrollment-job { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; padding:8px 0; }
-.enrollment-job+.enrollment-job { border-top:1px solid #ffffff0d; }
-.enrollment-job-pay { flex:none; text-align:right; display:grid; gap:4px; }
-.enrollment-job-pay strong { color:var(--faculty-accent); font-variant-numeric:tabular-nums; }
-.enrollment-job-pay small { color:#9ba6ac; font-size:10px; }
-.uc-shell .enrollment-disclosure { display:flex; align-items:center; justify-content:space-between; min-height:44px; width:100%; padding:0 0 6px; color:#c4cbd0; font-size:12px; text-align:left; }
-.enrollment-disclosure span { font-size:19px; font-weight:300; }
-.enrollment-expanded { display:grid; gap:12px; padding-bottom:8px; }
-.enrollment-expanded .academic-subject-grid { grid-template-columns:1fr; }
-.enrollment-expanded .academic-timetable { margin:0; }
-.enrollment-empty { min-height:300px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; padding:28px; border:1px dashed #ffffff20; border-radius:12px; color:#aab3bd; text-align:center; }
-.enrollment-empty svg { color:#c7bda4; opacity:.75; }
-.uc-shell .enrollment-empty h2 { font-size:20px; color:#e4e2dc; font-weight:500; }
-.enrollment-empty p { max-width:235px; font-size:12px; line-height:1.7; }
-.enrollment-error { grid-column:1/-1; }
-.academic-enrollment .enrollment-footer { background:#181d23; padding:12px 25px; border-color:#ffffff15; align-items:center; gap:12px; }
-.enrollment-footer-selection { margin-left:auto; color:#9fa9af; font-size:12px; }
-.uc-shell .academic-enrollment .academic-confirm { background:#dec9a0; color:#292b2c; gap:18px; font-weight:600; }
-.uc-shell .academic-enrollment .academic-confirm:disabled { opacity:.45; cursor:default; }
-.uc-shell .academic-enrollment .academic-exit { border-color:#ffffff16; color:#9da6ae; }
-.academic-enrollment button:focus-visible { outline:2px solid #e3ca9b; outline-offset:2px; }
-@media(max-width:760px) {
-  .academic-enrollment .enrollment-heading { padding:14px 14px 11px; }
-  .uc-shell .academic-enrollment .enrollment-heading h1 { font-size:21px; }
-  .academic-enrollment .enrollment-body { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px 13px; }
-  .uc-shell .academic-enrollment .enrollment-grid button { aspect-ratio:auto; min-height:58px; gap:5px; padding:6px 2px; }
-  .academic-enrollment .enrollment-grid button svg { width:22px; height:22px; }
-  .academic-enrollment .enrollment-grid button strong { font-size:12px; }
-  .academic-enrollment .enrollment-grid { gap:6px; }
-  .enrollment-picker-note { display:none; }
-  .enrollment-empty { min-height:130px; padding:16px; gap:6px; }
-  .enrollment-empty svg { width:42px; height:42px; }
-  .uc-shell .enrollment-empty h2 { font-size:15px; }
-  .enrollment-hero-copy { padding:12px 14px; }
-  .uc-shell .enrollment-hero-copy h2 { font-size:22px; }
-  .enrollment-hero-copy p { font-size:11px; }
-  .enrollment-detail-body { padding:13px 13px 6px; }
-  .enrollment-section { padding-bottom:11px; margin-bottom:11px; }
-  .academic-enrollment .enrollment-footer { padding:9px 13px; gap:7px; }
-  .enrollment-footer-selection { display:none; }
-}

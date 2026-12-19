@@ -73,8 +73,6 @@ export function reduceParcelOpening(previous: WorldState, action: EnrollmentActi
     case 'collect':
       if (parcel.phase === 'collection') return set(before, { ...parcel, phase: 'complete' });
       break;
-    case 'ordinary-registration':
-      return set(before, { ...parcel, phase: 'complete' });
   }
   throw new Error('现在无法完成这一步，请重新查看包裹。');
 }
