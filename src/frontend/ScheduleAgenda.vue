@@ -4,6 +4,7 @@ import { FRESHMAN_REGISTRATION_DAY, gameCalendar, gameDayFromISO, GAME_DAY_LIMIT
 import { japanPublicHoliday } from '../runtime/japan-calendar-events';
 import { protagonistName } from '../runtime/protagonist-world';
 import { agendaDateLabel, agendaDay, agendaTime, agendaView, agendaWeek, type AgendaEntry, type AgendaKind } from './agenda-view';
+import { agendaRoute } from './agenda-route';
 import agendaStyle from './schedule-agenda.css?inline';
 import type { WorldState } from './types';
 
@@ -32,6 +33,8 @@ const month = computed(() => {
 });
 const holiday = computed(() => japanPublicHoliday(selected.value));
 const entries = computed(() => view.value.entries(selected.value));
+const routes = computed(() => Object.fromEntries(entries.value.map(row=>
+  [row.key,agendaRoute(props.state,row,entries.value)] as const)));
 const nearby = computed(() => {
   const meet = [] as AgendaEntry[];
   for (let i = today.value; i <= Math.min(today.value + 6, GAME_DAY_LIMIT); i++)
@@ -147,7 +150,14 @@ watch(today, (value, before) => { if (selected.value === before) select(value); 
             <div class="agenda-label"><b>{{ labels[row.kind] }}</b><small v-if="status(row)">{{ status(row) }}</small></div>
             <strong>{{ row.title }}</strong>
             <p>{{ row.place }}<span v-if="row.detail"> · {{ row.detail }}</span></p>
-            <slot name="entry-actions" :row="row"/>
+            <template v-if="routes[row.key]">
+              <p v-if="routes[row.key]?.notice" class="agenda-route" :class="{ 'agenda-late':routes[row.key]?.late }">
+                {{ routes[row.key]?.notice }}
+                <span v-for="trip in routes[row.key]?.options" :key="trip.name"> · {{ trip.name }} {{trip.minutes}} 分钟</span>
+              </p>
+              <p v-if="routes[row.key]?.hint">{{ routes[row.key]?.hint }}</p>
+            </template>
+            <slot name="entry-actions" :row="row" :route="routes[row.key]"/>
           </div>
         </li>
       </ul>
@@ -162,3 +172,8 @@ watch(today, (value, before) => { if (selected.value === before) select(value); 
     </section>
   </section>
 </template>
+
+<style scoped>
+.agenda-item .agenda-route {color:#24675d; font-size:12px; line-height:1.65; font-weight:600}
+.agenda-item .agenda-route.agenda-late {color:#b34437}
+</style>

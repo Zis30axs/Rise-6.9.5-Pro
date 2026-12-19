@@ -1,3 +1,5 @@
+import { freeTime } from './resident-day';
+import type { WeatherState } from './weather';
 import originalLore from '../worldbook/campus-originals.json' with { type: 'json' };
 import { campusIndividuals, campusPhoneGroups } from './campus-originals';
 import schoolLore from '../worldbook/hoshimigaoka-university.json' with { type: 'json' };
@@ -260,7 +262,7 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
   'bang-nyamu': [{ from: 16 * 60 + 30, until: 19 * 60 + 30, anchorId: 'grand-plaza', activity: '在新宿商业娱乐区霓虹店招前拿着手机构思新视频话题' }],
 };
 
-export function residentPresence(id: string, clock: { hour: number; minute: number; day?: number }, savedMajor?: string | null) {
+function fixedPresence(id: string, clock: { hour: number; minute: number; day?: number }, savedMajor?: string | null) {
   const person = residentById(id);
   if (!person) return null;
   const minute = clock.hour * 60 + clock.minute;
@@ -364,11 +366,13 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
   // A saved subject alone doesn't enroll a school student in university.
   const highSchool = !person.campusYear ? highSchoolRoutine(id, clock) : null;
   if (highSchool) return { ...highSchool, available: true, housing: housing?.id ?? null, district: 'campus', outfit: highSchool.outfit ?? residentOutfit(id) };
-  if (campusIndividuals.has(id)) return { anchorId: null, locationId: person.home,
-    activity: minute < 420 || minute >= 1350 ? '在住处休息' : '处理自己的私人事务',
-    available: false, housing: null, district: null, outfit: residentOutfit(id) };
-  if (id.startsWith('uni-') || id.startsWith('hs-') || id === TAE) return { anchorId: null, locationId: person.home,
-    activity: '处理私人事务', available: false, housing: null, district: null, outfit: residentOutfit(id) };
+  if (campusIndividuals.has(id) || id.startsWith('uni-') || id.startsWith('hs-') || id === TAE) {
+    const awake = minute >= 480 && minute < 1350;
+    return { anchorId: null, locationId: person.home, free: awake, flexible: true,
+      activity: !awake ? '休息' : minute < 660 ? '整理随身物品，看看今天的安排'
+        : minute < 990 ? '给朋友回消息，安排空闲时间' : minute < 1200 ? '吃饭休息' : '听音乐，准备明天的东西',
+      available: awake, housing: null, district: null, outfit: residentOutfit(id) };
+  }
   const cafeVisit = cafeVisitForPerson(id, clock);
   if (id === MARGO_CAFE_OWNER_ID || cafeVisit) {
     const atCafe = isMargoCafeOpen(clock) && (id === MARGO_CAFE_OWNER_ID || !!cafeVisit);
@@ -393,7 +397,7 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
     : null;
   const anchorId = outdoorSlot?.anchorId ?? null;
   return {
-    anchorId,
+    anchorId, free: !sleeping && !streaming && !outdoorSlot,
     // At home the authored housing interior is a real map location; the older
     // home marker string remains authoritative only when no interior exists.
     locationId: anchorId ? anchorLocationId(anchorId) : housing?.interiorId ?? person.home,
@@ -403,4 +407,30 @@ export function residentPresence(id: string, clock: { hour: number; minute: numb
     district: housing?.district ?? null,
     outfit: residentOutfit(id),
   };
+}
+
+
+type ResidentClock = { day?: number; hour: number; minute: number };
+function unscheduled(slot: ReturnType<typeof fixedPresence>) {
+  return !!slot && 'free' in slot && !!slot.free;
+}
+
+export function residentPresence(id:string, clock:ResidentClock, savedMajor?:string|null, weather?:WeatherState) {
+  const slot=fixedPresence(id,clock,savedMajor);
+  if (!slot || !unscheduled(slot)) return slot;
+  const flexible='flexible' in slot && !!slot.flexible;
+  const visit=freeTime(residentById(id)!, clock, slot.locationId, flexible, savedMajor,
+    m=>unscheduled(fixedPresence(id,{day:clock.day,hour:Math.floor(m/60),minute:m%60},savedMajor)), weather);
+  if (!visit) return slot;
+  return { ...slot, ...visit, anchorId:null, district:'outing', available:visit.phase==='outing' };
+}
+
+/** Only commitments with a specific place and time constrain social plans. */
+export function residentCommitment(id:string, clock:ResidentClock, major?:string|null) {
+  const slot=fixedPresence(id,clock,major);
+  if(!slot || unscheduled(slot))return;
+  if(slot.district==='campus' || slot.district==='circle' ||
+      ['ring-desk','legal-office','clinic',EDOGAWA].includes(slot.locationId) ||
+      id===MARGO_CAFE_OWNER_ID || id==='toyokawa-sadaharu' && slot.available ||
+      id==='majo-koko' && slot.activity==='直播中') return slot;
 }

@@ -1694,7 +1694,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         const facultyPractice = facultyPracticeId && independentStudySubject(next, facultyPracticeId) === action.subjectId;
         const selfStudy = lessonKind === 'background-self-study';
         const channel = selfStudy ? 'background-self-study' : facultyPractice ? 'classroom' : readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
-        if (!selfStudy && channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
+        if (!(selfStudy && channel === 'background-self-study') && channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
         const crossMajor = !getAcademicSubject(next.academics.majorId, action.subjectId);
         if (selfStudy && crossMajor) throw new Error('只能自习本人课表内的科目。');
         if (channel === 'classroom' && crossMajor && !facultyPractice) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');

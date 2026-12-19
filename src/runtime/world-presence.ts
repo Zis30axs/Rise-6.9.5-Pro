@@ -56,7 +56,7 @@ export function residentCurrentLocationId(state: WorldState, residentId: string)
   if (!resident) return null;
   return residentSocialAgendaPresence(state, residentId)?.locationId
     ?? activeOtherSideNpcLocation(state, residentId)?.locationId
-    ?? residentPresence(residentId, state.clock, state.npcProfessions?.people[residentId]?.majorId)?.locationId
+    ?? residentPresence(residentId, state.clock, state.npcProfessions?.people[residentId]?.majorId, state.weather)?.locationId
     ?? resident.home;
 }
 
@@ -132,8 +132,8 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
   // Once a resident has a personal save, only that save may position her.
   const hidden = state.protagonists ? PROTAGONIST_PERSON_ID_LIST : [];
   const people: WorldScenePerson[] = state.interior
-    ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hidden, state.npcProfessions)
-    : scene ? getScenePeople(scene, state.contacts, state.clock, hidden, state.npcProfessions) : [];
+    ? getInteriorPeople(state.interior.roomId, state.contacts, state.clock, hidden, state.npcProfessions, state.weather)
+    : scene ? getScenePeople(scene, state.contacts, state.clock, hidden, state.npcProfessions, state.weather) : [];
   // Story-created people stand where the narrative placed them, until they leave.
   people.push(...storyNpcPeople(state, scene));
   // Emma's standing legal partner also attends the actual court when retained
@@ -206,7 +206,7 @@ export function worldScenePeople(state: WorldState): WorldScenePerson[] {
           ?? { x: room.spawn.x, z: room.spawn.z }
         : null;
       // Keep the resident at their real scheduled anchor if the override did not move them.
-      const scheduled = residentPresence(resident.id, state.clock, state.npcProfessions?.people[resident.id]?.majorId);
+      const scheduled = residentPresence(resident.id, state.clock, state.npcProfessions?.people[resident.id]?.majorId, state.weather);
       const original = scenePersonAnchors.find(anchor => anchor.id === scheduled?.anchorId);
       const originalArea = original && getSceneArea(original.x, original.z);
       const retained = original && originalArea && sceneLocationId(originalArea.id) === override.locationId
@@ -382,21 +382,21 @@ export interface WorldMapRadarPerson {
   activity?: string;
 }
 
-// A name search may point to an advertised class, club or staffed counter.
+// The directory can surface actual public activities, including unplanned free time.
 // It must never turn a private itinerary into a remote radar marker.
 const publicWorkplaces = new Set([EDOGAWA, CIRCLE_CAFE_ROOM_ID, 'ring-desk', 'clinic', 'legal-office']);
 export function publicResidentSchedule(state: WorldState, id: string) {
   if (PROTAGONIST_PERSON_ID_LIST.includes(id) || state.scene?.encounterId === id ||
       isNpcUnderCourtRestriction(state, id, state.clock.day, state.clock.hour) ||
       residentSocialAgendaPresence(state, id) || activeOtherSideNpcLocation(state, id)) return;
-  const slot = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
+  const slot = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId, state.weather);
   if (!slot?.available) return;
   const { locationId, activity } = slot;
   const university = universityRoomIndex.get(locationId);
   const onCampus = slot.district === 'campus' && (highSchoolAt(locationId) || (university && university.building.id !== 'uni-dorm'));
-  if (!onCampus && !publicWorkplaces.has(locationId) &&
+  if (slot.district !== 'outing' && !slot.anchorId && !onCampus && !publicWorkplaces.has(locationId) &&
       !(id === MARGO_CAFE_OWNER_ID && locationId === MARGO_CAFE_ROOM_ID)) return;
-  return { locationId, activity };
+  return { locationId, activity, until:'until' in slot ? slot.until : undefined };
 }
 
 /** Keep indoor scene IDs (and therefore access) private to the scene. Only
@@ -512,15 +512,15 @@ export function worldMapRadarPeople(state: WorldState): WorldMapRadarPerson[] {
         description = agenda.detail;
       } else if (contact) {
         const override = activeOtherSideNpcLocation(state, resident.id);
-        const scheduled = residentPresence(resident.id, state.clock, state.npcProfessions?.people[resident.id]?.majorId);
+        const scheduled = residentPresence(resident.id, state.clock, state.npcProfessions?.people[resident.id]?.majorId, state.weather);
         if (override) {
           locationId = override.locationId;
           pt = resolveAnchorPoint(null, override.locationId);
           description = override.status;
-        } else if (scheduled?.available) {
+        } else if (scheduled?.available && !('flexible' in scheduled && scheduled.flexible && scheduled.district!=='outing')) {
           locationId = scheduled.locationId;
           pt = resolveAnchorPoint(scheduled.anchorId, scheduled.locationId);
-          if (scheduled.district === 'campus') activity = scheduled.activity;
+          activity = scheduled.activity;
         }
       }
       if (!locationId || !pt) continue;

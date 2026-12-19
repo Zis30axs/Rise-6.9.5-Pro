@@ -61,7 +61,7 @@ export function agendaView(state: WorldState) {
     ...invitationCards(state).map((p): AgendaEntry => ({
       key: 'meeting:' + p.id, id: p.id, kind: 'meeting', start: dayStart(p.day) + timeMinute(p.time),
       title: '和' + (p.incoming && p.protagonistId ? protagonistName(state, p.protagonistId) : p.name) + '见面', locationId: p.locationId, place: placeName(p.locationId),
-      status: p.statusLabel, tentative: p.status !== 'accepted',
+      status: p.statusLabel, tentative: p.status !== 'accepted' || p.shelf === 'pending',
       canTravel: p.status === 'accepted' && p.shelf === 'upcoming',
     })),
     ...calendar.filter(p => validDay(agendaDay(p.start))).map((p): AgendaEntry => ({

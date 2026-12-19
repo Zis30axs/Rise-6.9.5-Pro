@@ -1,3 +1,4 @@
+import { outingRooms } from './resident-day';
 import { POPPIN_NAME, poppinLineup, sumimiLineup } from './poppin-party';
 import { EDOGAWA, TAE } from './edogawa';
 import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence, WorldState } from '../frontend/types';
@@ -345,14 +346,27 @@ export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
 }
 
 /** Authored indoor people are separate from outdoor anchors and random pedestrians. */
-export function getInteriorPeople(roomId: string, contacts: readonly CharacterContact[] = [], clock?: { hour: number; minute: number; day?: number }, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions']): ScenePerson[] {
+export function getInteriorPeople(roomId: string, contacts: readonly CharacterContact[] = [], clock?: { hour: number; minute: number; day?: number }, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions'], weather?: WorldState['weather']): ScenePerson[] {
   if (!clock) return [];
   if (roomId === 'court-hearing') return getInteriorPeopleForValidation(roomId);
   if (roomId === TSUKINOMORI_GATE_ID && !tsukinomoriGateStudentsPresent(clock)) return [];
-  return getInteriorPeopleForValidation(roomId).flatMap(person => {
+  const roster = getInteriorPeopleForValidation(roomId);
+  const room = getCampusInterior(roomId);
+  if (room && outingRooms.has(roomId)) {
+    for (const resident of allResidentCast) {
+      const visit = residentPresence(resident.id,clock,professions?.people[resident.id]?.majorId,weather);
+      if (!visit?.available || visit.locationId!==roomId || roster.some(row=>row.id===resident.id)) continue;
+      const i = roster.length;
+      roster.push({ id:resident.id, name:resident.name, candidateName:resident.name, identity:'常驻居民',
+        tags:['常驻人物'], description:resident.publicProfile, x:room.spawn.x + (i%5-2)*.7,
+        z:room.spawn.z - 1 - (Math.floor(i/5)%3)*.75, locationId:roomId, color:0x859c6d,
+        portraitId:characterForPerson(resident.id), contactId:null, isMain:false });
+    }
+  }
+  return roster.flatMap(person => {
     if (hiddenPersonIds.includes(person.id)) return [];
     const gateStudent = roomId === TSUKINOMORI_GATE_ID && person.npcType === TSUKINOMORI_STUDENT_TYPE;
-    const presence = gateStudent ? null : residentPresence(person.id, clock, professions?.people[person.id]?.majorId);
+    const presence = gateStudent ? null : residentPresence(person.id, clock, professions?.people[person.id]?.majorId, weather);
     if (!gateStudent && (!presence?.available || presence.locationId !== roomId)) return [];
     const contact = contacts.find(contact => contact.sourcePersonId === person.id || contact.id === person.id);
     const summary = contact?.summary ?? person.description;
@@ -413,7 +427,7 @@ export function residentEncounterPerson(
   };
 }
 
-export function getScenePeople(scene: ScenePresence, contacts: readonly CharacterContact[] = [], clock?: {hour: number; minute: number; day?: number}, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions']): ScenePerson[] {
+export function getScenePeople(scene: ScenePresence, contacts: readonly CharacterContact[] = [], clock?: {hour: number; minute: number; day?: number}, hiddenPersonIds: readonly string[] = [], professions?: WorldState['npcProfessions'], weather?: WorldState['weather']): ScenePerson[] {
   const hidden = new Set(hiddenPersonIds);
   const names = new Set<string>();
   const people = scenePersonAnchors.filter(anchor => !anchor.residentOnly).map(anchor => {
@@ -431,7 +445,14 @@ export function getScenePeople(scene: ScenePresence, contacts: readonly Characte
   // expose authored meeting anchors for save validation, not live presence.
   for (const resident of allResidentCast) {
     if (hidden.has(resident.id)) continue;
-    const presence = clock ? residentPresence(resident.id, clock, professions?.people[resident.id]?.majorId) : null;
+    const presence = clock ? residentPresence(resident.id, clock, professions?.people[resident.id]?.majorId, weather) : null;
+    if (presence?.available && presence.district==='outing' && presence.locationId===fortuneKiosk.id &&
+        sceneLocationId(scene.areaId)===fortuneKiosk.id) {
+      people.push({id:resident.id,name:resident.name,candidateName:resident.name,identity:'常驻居民',
+        tags:['常驻人物'],description:presence.activity,x:fortuneKiosk.scene.x+.5,z:fortuneKiosk.scene.z,
+        locationId:fortuneKiosk.id,color:0x859c6d,portraitId:characterForPerson(resident.id),contactId:null,isMain:false});
+      continue;
+    }
     if (clock && !presence?.anchorId) continue;
     const anchorId = !clock && resident.id === MARGO_CAFE_OWNER_ID ? 'junction-west' : presence?.anchorId ?? resident.anchor;
     const anchor = scenePersonAnchors.find(a => a.id === anchorId);

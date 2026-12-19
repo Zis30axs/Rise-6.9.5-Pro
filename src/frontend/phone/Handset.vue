@@ -3,6 +3,7 @@ import {computed,nextTick,onMounted,onBeforeUnmount,ref,toRaw,watch} from 'vue';
 import type {ShellActions,ShellModel} from '../types';
 import {activeProtagonist,defaultPhoneAppearance,enableProtagonists,gameMinute,protagonistName,type PhoneAppearance} from '../../runtime/protagonist-world';
 import {resolveWeather,weatherNarrative} from '../../runtime/weather';
+import {agendaView} from '../agenda-view';
 import {handsetClock} from '../phone-game-clock';
 import {spatialPhoneLease} from '../phone-spatial';
 import {phoneModels} from '../phone-spatial-model';
@@ -102,9 +103,16 @@ const clock=computed(()=>handsetClock(props.model.state));
 // The desktop widgets read only the clock, weather and this owner's own calendar, never a detailed snapshot.
 const today=computed(()=>{const d=clock.value.date,w=weatherNarrative(resolveWeather(props.model.state));
   return {month:d.getUTCMonth()+1,date:d.getUTCDate(),weekday:'星期'+'日一二三四五六'[d.getUTCDay()],weather:`${w.icon} ${w.label}`,weatherId:w.id,weatherName:w.label};});
-const upcoming=computed(()=>{const now=gameMinute(props.model.state);
-  return (props.model.state.protagonists?.devices[owner.value].calendar??[]).filter(e=>e.start+e.duration>now).sort((a,b)=>a.start-b.start)
-    .slice(0,appearance.value.layout==='focus'?3:1).map(e=>({id:e.id,key:phoneCalendarNoticeId(e),title:e.title,when:`${dayLabel(e.start,now)} ${minuteLabel(e.start)}`}));});
+const upcoming=computed(()=>{
+  const view=agendaView(props.model.state), now=view.now, first=view.next();
+  if(!first)return [];
+  const day=Math.floor(first.start/1440)+1;
+  return view.entries(day).filter(e=>!e.tentative&&!e.done&&(e.end===undefined?e.start>=now:e.end>now))
+    .slice(0,appearance.value.layout==='focus'?3:1).map(e=>({
+      id:e.key,key:e.key.startsWith('calendar:')?phoneCalendarNoticeId(e):'day:'+day,title:e.title,
+      when:dayLabel(e.start,now)+' '+minuteLabel(e.start),
+    }));
+});
 // Previews on the lock screen never mark anything as read.
 const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)return [];
   const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)), now=gameMinute(state);

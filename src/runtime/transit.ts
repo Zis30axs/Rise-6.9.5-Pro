@@ -1,3 +1,5 @@
+import { fortuneKioskPin } from './fortune-kiosk-data';
+import { cityVenuePins } from './city-venue-pins';
 import { highSchoolAt, highSchoolPins, highSchoolStopPins, highSchoolStops, highSchoolStreetId } from './high-schools';
 import { universityPins, universityStreetId } from './university-campus';
 import { shopPin } from './edogawa';
@@ -99,7 +101,7 @@ export function getTransitRoutes(stopId: string, vehicleId: TransitVehicleId = '
 }
 
 /** Catchment is for walking to the stop, not for boarding from a landmark. */
-const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...budokanPins, shopPin, marketStreetPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins].map(p => [p.id, p]));
+const tokyoBusPins = new Map([...map.tokyo.pins.filter(p => p.kind === 'place'), ...cityVenuePins, ...budokanPins, shopPin, marketStreetPin, fortuneKioskPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins].map(p => [p.id, p]));
 export function busMapDistance(a: string, b: string): number {
   const from = tokyoBusPins.get(highSchoolStreetId(universityStreetId(a))), to = tokyoBusPins.get(highSchoolStreetId(universityStreetId(b)));
   return from && to ? Math.hypot(from.x - to.x, from.y - to.y) : Infinity;

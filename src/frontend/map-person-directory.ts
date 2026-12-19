@@ -1,3 +1,6 @@
+import { isNpcUnderCourtRestriction } from '../runtime/court-legal-effects';
+import { residentSocialAgendaPresence } from '../runtime/social-agenda';
+import { activeOtherSideNpcLocation } from '../runtime/other-side';
 import { characterForPerson } from './character-appearance';
 import type { WorldState } from './types';
 import { PROTAGONIST_PERSON_ID_LIST } from '../runtime/dual-protagonists';
@@ -5,7 +8,7 @@ import { getCampusInterior } from '../runtime/campus-interiors';
 import { schoolRoomById } from '../runtime/high-schools';
 import { universityRoomIndex } from '../runtime/university-campus';
 import { housingForPerson } from '../runtime/majo-housing';
-import { allResidentCast } from '../runtime/npc-cast';
+import { allResidentCast, residentPresence } from '../runtime/npc-cast';
 import { residentialDoor } from '../runtime/residential-doors';
 import { scenePersonLabel } from '../runtime/scene-context';
 import { publicResidentSchedule, worldMapRadarPeople } from '../runtime/world-presence';
@@ -20,6 +23,7 @@ type MapDirectoryEntry = {
   place?: string;
   activity?: string;
   status?: string;
+  until?: number;
 };
 
 type DirectoryState = Pick<WorldState, 'contacts' | 'protagonists'>;
@@ -43,21 +47,29 @@ function mapDestination(roomId: string, parentId: string | undefined, resolve: R
   return { locationId: direct ? roomId : parentId, place: campusRoomLabel(roomId) ?? place };
 }
 
-type MapListing = Pick<MapDirectoryEntry, 'locationId' | 'place' | 'activity' | 'status'>;
+type MapListing = Pick<MapDirectoryEntry, 'locationId' | 'place' | 'activity' | 'status' | 'until'>;
 function residentListing(state: WorldState, id: string, row: Radar[number] | undefined, resolve: ResolveLocation): MapListing {
+  const slot = publicResidentSchedule(state, id);
+  const clock = (minute:number) => String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+  const until = slot?.until;
+  const leaving = until===undefined ? '' : ' · 预计 '+clock(until)+' 离开';
   if (row) {
     const listing = mapDestination(row.locationId, row.placeId, resolve);
-    return { ...listing, activity: row.activity,
+    return { ...listing, until, activity: slot?.locationId===row.locationId ? slot.activity+leaving : row.activity,
       ...(row.atDoor && listing.locationId === row.locationId && listing.place ? { place: listing.place + ' · 门口' } : {}) };
   }
-  const known = residentContact(state, id);
-  // Only a published campus or work slot can supply a lead for a stranger.
-  // Never substitute a registered home for a missing position.
-  const slot = !known && publicResidentSchedule(state, id);
+  // A contact can also be in a public room outside the local radar.
   if (slot) return {
     ...mapDestination(slot.locationId, getCampusInterior(slot.locationId)?.parentLocationId, resolve),
-    activity: '日程 · ' + slot.activity,
+    until, activity: '日程 · ' + slot.activity+leaving,
   };
+  if (!isNpcUnderCourtRestriction(state,id,state.clock.day,state.clock.hour) &&
+      !activeOtherSideNpcLocation(state,id) && !residentSocialAgendaPresence(state,id)) {
+    const slot=residentPresence(id,state.clock,state.npcProfessions?.people[id]?.majorId,state.weather);
+    if (slot && 'phase' in slot && slot.phase==='travel') return {status:slot.activity+' · '+clock(slot.until)+' 左右到达'};
+    if (slot && 'free' in slot && slot.free) return {status:'空闲 · 暂无位置消息，可发消息约见'};
+    if (slot?.activity==='休息') return {status:'休息中'};
+  }
   return { status: '暂无位置消息' };
 }
 

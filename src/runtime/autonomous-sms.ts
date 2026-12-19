@@ -225,7 +225,7 @@ export function autonomousSmsContext(state: WorldState, id: string) {
   }
   const resident = residentById(task.peerId);
   const social = p.npcPhone;
-  const presence = residentPresence(task.peerId, state.clock, state.npcProfessions?.people[task.peerId]?.majorId);
+  const presence = residentPresence(task.peerId, state.clock, state.npcProfessions?.people[task.peerId]?.majorId, state.weather);
   return {
     ...common,
     stickers: phoneStickerSuggestions(resident?.name ?? contact.name),

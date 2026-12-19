@@ -23,7 +23,7 @@ export function residentAt(state: WorldState, id: Resident) {
   if (agenda?.phase === 'travel') return;
   const fixed = agenda ?? activeOtherSideNpcLocation(state, id);
   if (fixed) return { place: fixed.locationId, outdoors: false };
-  const routine = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
+  const routine = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId, state.weather);
   if (routine?.available) return { place: routine.locationId, outdoors: !!routine.anchorId };
 }
 

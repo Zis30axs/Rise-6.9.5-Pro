@@ -26,7 +26,7 @@ import { studyEfficiency } from '../runtime/study-efficiency';
 import { getStoreAvailability } from '../runtime/convenience-store';
 import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
 import { protagonistRecap } from '../runtime/protagonist-narrative';
-import { formatGameDate, formatGameStamp, gameCalendar } from '../runtime/game-calendar';
+import { formatGameDate, formatGameStamp, gameCalendar, gameMinute } from '../runtime/game-calendar';
 import { gameCalendarOccasions, upcomingGameCalendarOccasions } from '../runtime/japan-calendar-events';
 import { diagnosePlayerIllnesses } from '../runtime/illness';
 import { lawCases, lawOwner } from '../runtime/law-career';
@@ -193,8 +193,8 @@ const recentChanges = computed(() => props.model.state.journal.slice(-6).reverse
 const lifeRecap = computed(() => protagonistRecap(props.model.state));
 const lawProgress = computed(() => lawOwner(props.model.state));
 
-async function travelToPlan(locationId: string) {
-  if (await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId })) emit('travelled');
+async function travelToPlan(locationId: string, mode?: 'walk'|'tram') {
+  if (await runInteraction(props.model, props.actions, { type: 'novel_travel', locationId, ...(mode ? {mode} : {}) })) emit('travelled');
 }
 
 function courseTravelBlocked(locationId: string) {
@@ -433,7 +433,7 @@ function courseTravelBlocked(locationId: string) {
         <template v-else>
           <ScheduleAgenda :state="model.state" :scope="model.memoryScope" :weather="weatherLabel">
             <template #go-journal><button type="button" aria-label="跳到出行与日常手记" @click="jumpToDailyJournal">手记</button></template>
-            <template #entry-actions="{ row }">
+            <template #entry-actions="{ row, route }">
               <div v-if="row.kind === 'plan' && !row.done" class="me-agenda-actions">
                 <button v-if="row.locationId !== agendaLocation" type="button" class="fp-btn-line" :data-schedule-destination="row.locationId"
                   :disabled="model.busy" @click="travelToPlan(row.locationId)">前往</button>
@@ -451,8 +451,18 @@ function courseTravelBlocked(locationId: string) {
                 </button>
                 <small v-if="row.locationId !== agendaLocation && courseTravelBlocked(row.locationId)">{{ courseTravelBlocked(row.locationId) }}</small>
               </div>
-              <div v-else-if="row.stockCode" class="me-agenda-actions">
+              <div v-else-if="(row.kind==='calendar' || row.kind==='performance') && (row.end??0)>gameMinute(model.state)" class="me-agenda-actions">
+                <button type="button" class="fp-btn-line" :disabled="model.busy || row.locationId===agendaLocation || !!courseTravelBlocked(row.locationId)" @click="travelToPlan(row.locationId)">
+                  {{row.locationId===agendaLocation?'已在此处':'前往日程地点'}}
+                </button>
+              </div>
+              <div v-else-if="row.stockCode"  class="me-agenda-actions">
                 <button type="button" class="fp-btn-line" @click="emit('stock', row.stockCode)">查看行情</button>
+              </div>
+              <div v-if="route && !route.previous && route.options.some(t=>t.mode) && (row.kind!=='meeting'||row.canTravel)" class="me-agenda-actions">
+                <template v-for="trip in route.options" :key="trip.name">
+                  <button v-if="trip.mode" class="fp-btn-line" type="button" :disabled="model.busy" @click="travelToPlan(row.locationId,trip.mode)">{{trip.name}}前往</button>
+                </template>
               </div>
             </template>
           </ScheduleAgenda>

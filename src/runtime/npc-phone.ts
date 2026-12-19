@@ -511,8 +511,8 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
     // Residents who are controllable protagonists are not sampled as background NPCs.
     const candidates = group.custom
       // Own groups: members who are still her contacts; someone with no known schedule can still read the phone.
-      ? group.memberIds.filter(i => i !== RETIRED_CAMPUS_ID && i !== controlledPerson(s) && !isProtagonistPerson(i) && contactFor(s, who, i) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId)?.available !== false)
-      : group.memberIds.filter(i => i !== controlledPerson(s) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId)?.available);
+      ? group.memberIds.filter(i => i !== RETIRED_CAMPUS_ID && i !== controlledPerson(s) && !isProtagonistPerson(i) && contactFor(s, who, i) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId, s.weather)?.available !== false)
+      : group.memberIds.filter(i => i !== controlledPerson(s) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId, s.weather)?.available);
     const count = candidates.length ? 1 + hash(requestId + ':count') % Math.min(3, candidates.length) : 0;
     const selected = [...candidates].sort((a, b) => hash(requestId + ':' + a) - hash(requestId + ':' + b) || a.localeCompare(b)).slice(0, count);
     responsePlan = selected.map(id => ({id, status: 'pending'}));
@@ -593,7 +593,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
   if (source.status !== 'pending') return fail('这条短信已经处理');
   const actorId = source.responderId!, resident = residentById(actorId), contact = contactFor(s, source.owner, actorId);
   const meeting = social.meetings.find(m => m.owner === source.owner && m.npcId === actorId);
-  const presence = residentPresence(actorId, s.clock, s.npcProfessions?.people[actorId]?.majorId);
+  const presence = residentPresence(actorId, s.clock, s.npcProfessions?.people[actorId]?.majorId, s.weather);
   const privateAppointment = residentSocialAgendaPresence(s,actorId);
   const residentAnchor = scenePersonAnchors.find(a => a.id === presence?.anchorId);
   const residentArea = residentAnchor ? getSceneArea(residentAnchor.x, residentAnchor.z) : null;

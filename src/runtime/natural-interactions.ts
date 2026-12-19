@@ -6,7 +6,7 @@ import { novelScenePlaces } from './campus-interiors';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { sceneLocationId } from './scene-context';
 import { residentById } from './npc-cast';
-import { parseSocialAgenda, startSocialAgenda, type SocialAgenda } from './social-agenda';
+import { agreedMinute, residentScheduleConflict, parseSocialAgenda, startSocialAgenda, type SocialAgenda } from './social-agenda';
 import { scheduleSmsVisit, type VisitPreference } from './sms-visit';
 
 /** "Go home" follows the selected character, not the shared outdoor housing district. */
@@ -43,7 +43,10 @@ export function pendingSmsInvitationContext(state: WorldState, messageId: string
     invite.messageId === messageId && invite.status === 'pending');
   if (!row) return null;
   const { owner, targetId, targetName, source, locationId, day, time, message, status, createdAt, response } = row;
-  return { owner, targetId, targetName, source, locationId, day, time, message, status, createdAt, response };
+  const due=agreedMinute(row);
+  const clash=residentScheduleConflict(state,row,due,due+60);
+  return { owner, targetId, targetName, source, locationId, day, time, message, status, createdAt, response,
+    ...(clash ? { scheduleConflict:'与既定课程或排班冲突，请婉拒或提出改期，使用 declined 或 deferred。' } : {}) };
 }
 
 const invitationLimit = 120;

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {computed,nextTick,onMounted,ref,watch} from 'vue';
+import {agendaView,agendaTime} from '../agenda-view';
+import {calendarPlaces, venueHint, agendaRoute} from '../agenda-route';
 import {saveDevicePrivacy} from '../phone-device-settings';
 import {phoneRequestId} from './request-id';
 import {phoneCalendarNoticeId} from './notification-center';
@@ -163,7 +165,9 @@ function order(i:Product){
 const linkedEvent = props.page === 'worldcalendar' && props.calendarNotice
   ? data.value.calendar.find(event => phoneCalendarNoticeId(event) === props.calendarNotice) : undefined;
 const currentDate = data.value.calendarDate;
-const initialDate = linkedEvent ? gameCalendar(Math.floor(linkedEvent.start / 1440) + 1) : currentDate;
+const linkedDay=props.page==='worldcalendar' && props.calendarNotice?.startsWith('day:') ? Number(props.calendarNotice.slice(4)) : 0;
+const initialDate = linkedEvent ? gameCalendar(Math.floor(linkedEvent.start / 1440) + 1)
+  : linkedDay>=1 && linkedDay<=GAME_DAY_LIMIT && Number.isInteger(linkedDay) ? gameCalendar(linkedDay) : currentDate;
 const monthOffset = ref((initialDate.year - currentDate.year) * 12 + initialDate.month - currentDate.month);
 const selected = ref(initialDate.iso), adding = ref(false);
 day.value = initialDate.iso;
@@ -186,6 +190,41 @@ const displayDay = (iso:string) => {
 };
 const place=(id:string)=>data.value.destinations.find(p=>p.id===id)?.name??'';
 const colorOf = (event:typeof events.value[number]) => event.stockCode ? 'stock' : event.id.startsWith('live:') ? 'live' : 'personal';
+const searchPlace=ref(''), editId=ref(''), repeat=ref<''|'daily'|'weekly'>('');
+const places=computed(calendarPlaces);
+const groups=computed(()=>{
+  const result=new Map<string,typeof places.value>();
+  const term=searchPlace.value.trim().toLowerCase();
+  for(const p of places.value) {
+    if(term && !(p.name+p.group+p.id).toLowerCase().includes(term))continue;
+    if(!result.has(p.group))result.set(p.group,[]);
+    result.get(p.group)!.push(p);
+  }
+  return [...result];
+});
+watch(searchPlace,()=>{
+  if(!groups.value.some(([,list])=>list.some(p=>p.id===address.value)))
+    address.value=groups.value[0]?.[1][0]?.id??'';
+});
+const draftHint=computed(()=>{
+  if(!adding.value||!day.value||!time.value||!address.value)return '';
+  try{
+    const target=gameDayFromISO(day.value);
+    const [h,m]=time.value.split(':').map(Number);
+    const start=(target-1)*1440+h*60+m;
+    if(data.value.active!==data.value.owner)return venueHint(address.value,start,duration.value);
+    const view=agendaView(props.model.state);
+    const draft={key:'calendar:'+editId.value,kind:'calendar' as const,id:editId.value,start,end:start+duration.value,
+      title:title.value,place:place(address.value),locationId:address.value};
+    const route=agendaRoute(props.model.state,draft,view.entries(target));
+    return [route?.notice,route?.hint].filter(Boolean).join(' · ');
+  }catch{return '';}
+});
+function editEvent(event:typeof events.value[number]){
+  toggleAdd(true);
+  editId.value=event.id; title.value=event.title; address.value=event.locationId;
+  time.value=agendaTime(event.start);day.value=eventDay(event.start);duration.value=event.duration;
+}
 const calendarRows = computed(() => {
   const current = data.value.calendarDate.iso;
   const daily = data.value.dailyPlans.map(plan=>({
@@ -196,7 +235,24 @@ const calendarRows = computed(() => {
     key:'event:'+event.id, time:minuteLabel(event.start), date:eventDay(event.start), tone:colorOf(event),
     title:event.title, location:place(event.locationId), detail:event.duration+' 分钟', event,
   }));
-  return [...daily,...appointments].sort((a,b) => a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  const shared:typeof daily=[];
+  if(data.value.active===data.value.owner) {
+    const view=agendaView(props.model.state);
+    const start=isoOf(1)<firstGameDate.iso?1:gameDayFromISO(isoOf(1));
+    const end=isoOf(days.value)>lastGameDate.iso?GAME_DAY_LIMIT:gameDayFromISO(isoOf(days.value));
+    const shownDays=new Set(Array.from({length:end-start+1},(_,i)=>start+i));
+    if(agendaOnly.value) {
+      for(const row of props.model.state.protagonists?.socialInvitations??[])shownDays.add(row.day);
+      // Include a full academic term in list mode even when browsing another month.
+      for(let d=view.today;d<=Math.min(view.today+112,GAME_DAY_LIMIT);d++)shownDays.add(d);
+    }
+    for(const d of shownDays) for(const row of view.entries(d)){
+      if(row.kind!=='lesson'&&row.kind!=='meeting')continue;
+      shared.push({key:row.key,time:agendaTime(row.start),date:eventDay(row.start),tone:row.kind,title:row.title,
+        location:row.place,detail:row.status??('课程 · 至 '+agendaTime(row.end!)),event:undefined});
+    }
+  }
+  return [...daily,...appointments,...shared].sort((a,b) => a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
 });
 const marked = computed(() => {
   const marks=new Map<string,string[]>();
@@ -223,6 +279,11 @@ function moveMonth(step:number) {
 }
 function toggleAdd(open:boolean) {
   adding.value=open;
+  searchPlace.value='';editId.value='';repeat.value='';title.value='';
+  if(open){
+    time.value='19:00';duration.value=30;
+    address.value=places.value.some(p=>p.id===data.value.locationId)?data.value.locationId:'gate';
+  }
   day.value=selected.value;
   error.value='';saved.value='';
   void nextTick(() => {
@@ -235,7 +296,9 @@ function saveDate() {
   return run(async()=>{
     if (!/^\d\d:\d\d$/.test(time.value)) throw Error('请选择开始时间');
     const [h,m]=time.value.split(':').map(Number), iso=day.value;
-    await act({type:'calendar_save',id:phoneRequestId(),locationId:address.value,title:title.value,
+    if(!groups.value.some(([,list])=>list.some(p=>p.id===address.value)))throw Error('请从搜索结果中选择地点');
+    await act({type:'calendar_save',id:editId.value||phoneRequestId(),locationId:address.value,title:title.value,
+      ...(repeat.value?{repeat:repeat.value}:{}),
       start:(gameDayFromISO(iso)-1)*1440+h*60+m,duration:duration.value});
     title.value=''; adding.value=false;
     focusDate(iso);
@@ -339,14 +402,25 @@ function saveDate() {
 
 <template v-else-if="page==='worldcalendar'">
   <form v-if="adding" class="hs-form cal-edit" @submit.prevent="saveDate">
-    <header><button type="button" :disabled="working" @click="toggleAdd(false)">取消</button><h2>新日程</h2>
+    <header><button type="button" :disabled="working" @click="toggleAdd(false)">取消</button><h2>{{editId?'修改日程':'新日程'}}</h2>
       <button type="submit" :disabled="working||model.busy||!title.trim()">保存日程</button></header>
     <input ref="dateTitle" v-model="title" aria-label="新日程" required maxlength="100" placeholder="想做什么？">
     <section>
       <label>日期<input v-model="day" type="date" required :min="data.calendarDate.iso" :max="lastGameDate.iso"></label>
       <label>时间<input v-model="time" type="time" required></label>
       <label>时长（分钟）<input v-model.number="duration" type="number" min="1" max="1440" required></label>
-      <label>地点<select v-model="address"><option v-for="p in data.destinations" :key="p.id" :value="p.id">{{p.name}}</option></select></label>
+      <label>查找地点<input v-model="searchPlace" placeholder="城市、地点或房间" type="search"></label>
+      <label>地点<select required v-model="address" aria-label="日程地点">
+        <option disabled value="">请选择地点</option>
+        <optgroup v-for="[name,list] in groups" :key="name" :label="name">
+          <option v-for="p in list" :key="p.id" :value="p.id">{{p.name}}</option>
+        </optgroup>
+      </select></label>
+      <label v-if="!editId">重复<select v-model="repeat">
+        <option value="">仅这次</option><option value="daily">连续 7 天</option><option value="weekly">每周一次，共 4 次</option>
+      </select></label>
+      <small v-if="!groups.length" role="status">没有匹配地点</small>
+      <small v-else-if="draftHint" role="status">{{draftHint}}</small>
     </section>
   </form>
   <template v-else>
@@ -392,7 +466,8 @@ function saveDate() {
             <b>{{r.title}}</b>
             <small>{{r.detail}}<template v-if="r.location"> · {{r.location}}</template></small>
             <div v-if="r.event" class="ga-event-actions">
-              <button v-if="r.event.stockCode" type="button" @click="$emit('stock',r.event.stockCode)">打开东都证券</button>
+              <button v-if="!r.event.stockCode && !r.event.id.startsWith('live:') && r.event.start>=data.now" type="button" :disabled="working||model.busy" @click="editEvent(r.event)">改期</button>
+              <button v-if="r.event.stockCode" type="button"  @click="$emit('stock',r.event.stockCode)">打开东都证券</button>
               <button v-if="r.event.stockCode&&r.event.start<=data.now&&!r.event.reviewed" type="button" @click="run(()=>act({type:'stock_review',id:r.event!.id}))">记录回顾</button>
               <button type="button" class="hs-danger" :disabled="working||model.busy" @click="run(()=>act({type:'calendar_delete',id:r.event!.id}))">{{r.event.id.startsWith('live:')?'从日历移除':'删除日程'}}</button>
             </div>

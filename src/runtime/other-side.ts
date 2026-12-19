@@ -84,7 +84,7 @@ export function npcAt(state: WorldState, id: string): { locationId: string; kind
   if (validOverride) {
     const locationId = validOverride.locationId;
     if (getCampusInterior(locationId)) return { locationId, kind: 'room', x: 0, z: 0 };
-    const presence = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
+    const presence = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId, state.weather);
     const oldAnchor = scenePersonAnchors.find(point => point.id === presence?.anchorId);
     const oldArea = oldAnchor && getSceneArea(oldAnchor.x, oldAnchor.z);
     if (oldAnchor && oldArea && sceneLocationId(oldArea.id) === locationId)
@@ -92,8 +92,13 @@ export function npcAt(state: WorldState, id: string): { locationId: string; kind
     const landmark = sceneLandmarks.find(p => sceneLocationId(p.id) === locationId);
     return landmark ? { locationId, kind: 'outdoor', x: landmark.x, z: landmark.z } : null;
   }
-  const present = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId);
+  const present = residentPresence(id, state.clock, state.npcProfessions?.people[id]?.majorId, state.weather);
   if (!present || !present.available) return null;
+  if (!present.anchorId && present.district==='outing') {
+    const marker=sceneLandmarks.find(p=>sceneLocationId(p.id)===present.locationId);
+    if(marker) return { locationId:present.locationId,kind:'outdoor',x:marker.x,z:marker.z };
+  }
+  if ('flexible' in present && present.flexible && present.district!=='outing') return null;
   if (!present.anchorId) return { locationId: present.locationId, kind: 'room', x: 0, z: 0 };
   const anchor = scenePersonAnchors.find(p => p.id === present.anchorId);
   const area = anchor && getSceneArea(anchor.x, anchor.z);

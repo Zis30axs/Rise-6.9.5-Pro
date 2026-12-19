@@ -15,7 +15,10 @@ const input = ref<HTMLInputElement>();
 const radar = computed(() => worldMapRadarPeople(props.state));
 const people = computed(() => mapPersonDirectory(props.state, radar.value, props.resolveLocation));
 const hasQuery = computed(() => Boolean(query.value.trim()));
-const matches = computed(() => mapPersonResults(props.state, radar.value, people.value, query.value));
+const browsable=ref(false);
+const publicPeople=computed(()=>people.value.filter(row=>row.locationId && row.activity));
+const matches = computed(() => browsable.value && !hasQuery.value ? publicPeople.value
+  : mapPersonResults(props.state, radar.value, people.value, query.value));
 onMounted(() => input.value?.focus({ preventScroll: true }));
 </script>
 
@@ -25,7 +28,10 @@ onMounted(() => input.value?.focus({ preventScroll: true }));
       <input ref="input" v-model="query" type="search" placeholder="输入人物姓名" aria-label="搜索人物姓名">
       <button type="button" aria-label="关闭人物搜索" @click="emit('close')">关闭</button>
     </div>
-    <small v-if="!hasQuery && matches.length">附近与已认识的人 · 输入姓名可查找其他人</small>
+    <div v-if="!hasQuery" class="people-views">
+      <button type="button" :aria-pressed="!browsable" @click="browsable=false">附近与熟人</button>
+      <button type="button" :aria-pressed="browsable" @click="browsable=true">公开活动 · {{ publicPeople.length }}</button>
+    </div>
     <ul v-if="matches.length" class="map-person-results" aria-label="人物搜索结果">
       <li v-for="person in matches" :key="person.id">
         <button v-if="person.locationId" type="button" @click="emit('locate', person.locationId, person.id)">
@@ -39,3 +45,9 @@ onMounted(() => input.value?.focus({ preventScroll: true }));
     <p v-else role="status">{{ hasQuery ? '没有找到这个名字。' : '这里暂无推荐人物。可以输入姓名查找。' }}</p>
   </section>
 </template>
+
+<style scoped>
+.people-views { display:flex; gap:5px; padding:3px 0 7px; }
+.people-views button {flex:1; border:0; padding:7px 2px; border-radius:8px; background:#74838a15; color:inherit; font-size:12px}
+.people-views button[aria-pressed=true] {background:#246a60;color:white}
+</style>

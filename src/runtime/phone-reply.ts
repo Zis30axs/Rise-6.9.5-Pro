@@ -163,7 +163,7 @@ export function phoneReplyProtocol(options: { npc: boolean; group?: boolean; inv
       '回复本次 invitation 时，按本人意愿写 inviteDecision。答应填 accepted，拒绝填 declined，暂缓填 deferred。沉默时省略决定。',
       '答应示例 <phone_reply>{"messages":["好，待会儿见。"],"inviteDecision":"accepted"}</phone_reply>。',
       `仅在答应且想指定停留时长时可加 "inviteAgenda":{"stayMinutes":45}，分钟数为 1–${MAX_VISIT_MINUTES} 的整数，省略默认 ${DEFAULT_VISIT_MINUTES} 分钟。`,
-      '即时邀约按当前游戏时间动身，另约日期由系统安排。路程、到场和离开由系统计算。无需交代出发地点、编写行程步骤或声称已经到场。',
+      '遇到 scheduleConflict 应婉拒或协商改期。约好稍后见面时由系统按路程倒推出发时间。路程、到场和离开由系统计算。无需交代出发地点、编写行程步骤或声称已经到场。',
     ].join('') : '',
     '通常到 </phone_reply> 就结束。只有值得呈现收件人反应时，才在标签后补一小段简体中文第三人称侧写（可用 |人物|情绪|台词|）。它仅供查看对方视角，不进入主线，不执行行动。',
   ].filter(Boolean).join('\n');

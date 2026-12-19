@@ -157,3 +157,27 @@ describe('launcher to native phone applications', () => {
     expect(parts.flatMap(t=>t.topic??[])).toEqual(['#落日#','#Music#']);
   });
 });
+
+it('在手机上搜索新地点，保存重复日程并单独改期',async()=>{
+  const {model,host,open,click,type}=mount();
+  await open('worldcalendar');
+  await click('[aria-label="添加日程"]');
+  await type('[aria-label="新日程"]','看展览');
+  await type('.cal-edit [type=date]','2025-09-03');
+  await type('.cal-edit [type=search]','北京西站');
+  const place=host.querySelector<HTMLSelectElement>('[aria-label="日程地点"]')!;
+  expect(place.value).toBe('beijing-beijing-west');
+  const repeat=host.querySelectorAll<HTMLSelectElement>('.cal-edit select')[1]!;
+  repeat.value='weekly';repeat.dispatchEvent(new Event('change',{bubbles:true}));
+  await nextTick();
+  await click('.cal-edit [type=submit]');
+  await vi.waitFor(()=>expect(model.state.protagonists!.devices.soyo.calendar).toHaveLength(4));
+  const event=host.querySelector<HTMLButtonElement>('.ga-event-actions button')!;
+  expect(event.textContent).toContain('改期');
+  event.click();
+  await nextTick();
+  await type('.cal-edit [type=time]','20:30');
+  await click('.cal-edit [type=submit]');
+  await vi.waitFor(()=>expect(model.state.protagonists!.devices.soyo.calendar.filter(e=>e.start%1440===1230)).toHaveLength(1));
+  expect(model.state.protagonists!.devices.soyo.calendar).toHaveLength(4);
+});

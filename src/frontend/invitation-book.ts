@@ -1,7 +1,7 @@
 import type { CharacterContact, WorldState } from './types';
 import type { SocialInvitation } from '../runtime/natural-interactions';
 import { activeProtagonist, protagonistNames } from '../runtime/protagonist-world';
-import { agendaTargetProtagonist, agreedMinute, socialMinute } from '../runtime/social-agenda';
+import { agendaTargetProtagonist, agreedMinute, socialMinute, residentScheduleConflict } from '../runtime/social-agenda';
 import { formatGameDate, gameCalendar, gameDayFromISO } from '../runtime/game-calendar';
 import { PROTAGONISTS, PROTAGONIST_PERSON_IDS } from '../runtime/dual-protagonists';
 
@@ -48,10 +48,12 @@ export function invitationCards(state: WorldState): InvitationCard[] {
     // The same three-hour window used by the existing travel shortcut. History
     // means the date has passed, never that a meeting happened or was cancelled.
     const past = difference < -180;
-    const shelf: InvitationShelf = past || invite.status === 'declined' ? 'history' : invite.status === 'pending' ? 'pending' : 'upcoming';
+    const conflicts = !past && invite.status==='accepted' && !invite.agenda && invite.source==='sms' &&
+      !!residentScheduleConflict(state, invite, agreedMinute(invite), agreedMinute(invite)+1);
+    const shelf: InvitationShelf = past || invite.status === 'declined' ? 'history' : invite.status === 'pending' || conflicts ? 'pending' : 'upcoming';
     const relativeTime = difference < 0 ? `已过约定时间 ${duration(-difference)}`
       : difference === 0 ? '约定时间到了' : `还有 ${duration(difference)}`;
-    const statusLabel = invite.status === 'declined' ? '已婉拒'
+    const statusLabel = conflicts ? '日程冲突 · 需改约' : invite.status === 'declined' ? '已婉拒'
       : invite.status === 'pending' ? '待回应' : past ? '已过约定时间'
       : difference <= 0 ? '约定时间已到' : '已约定';
     return [{ id: invite.id, ...identity, incoming, source: invite.source, status: invite.status,

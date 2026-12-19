@@ -20,7 +20,7 @@ import { tokyoArt } from './tokyo-art';
 import MapPersonSearch from '../MapPersonSearch.vue';
 import { campusRoomLabel, householdElsewhere, selectedPublicSchedule } from '../map-person-directory';
 import MapCharacterAvatar from '../MapCharacterAvatar.vue';
-import { worldMapRadarPeople } from '../../runtime/world-presence';
+import { publicResidentSchedule, worldMapRadarPeople } from '../../runtime/world-presence';
 import { scenePersonLabel } from '../../runtime/scene-context';
 import { formatGameNumber } from '../format-game-number';
 import { getNovelBackground } from '../novel-backgrounds';
@@ -105,7 +105,21 @@ const maxZoom = computed(() => tokyo.value ? 3.2 / openingScale.value : 36);
 const minZoom = computed(() => atlas.value ? Math.min(.8, fullZoom.value) : Math.min(.8, fit(sheet.value.bounds) / openingScale.value));
 const matrix = computed(() => `translate(${size.value.w / 2} ${size.value.h / 2}) scale(${scale.value}) translate(${-center.value.x} ${-center.value.y})`);
 
-const chosen = computed(() => sheet.value.pins.find(p => p.id === selected.value));
+const searchedPerson = ref('');
+const searchTarget = computed(() => {
+  const id=searchedPerson.value;
+  if(!id)return;
+  const row=radar.value.find(entry=>entry.person.id===id);
+  const lead=selectedPublicSchedule(props.model.state,id,radar.value,personLocationLabel);
+  const roomId=row?.locationId ?? lead?.locationId;
+  if (!roomId || positionOf(roomId)?.pin.id!==selected.value) return;
+  return {id:roomId,name:row ? scenePersonLabel(row.person) : lead?.name,until:lead?.until ?? publicResidentSchedule(props.model.state,id)?.until};
+});
+const chosen = computed(() => {
+  const pin=sheet.value.pins.find(p => p.id === selected.value);
+  const room=searchTarget.value?.id;
+  return pin && room && campusRoomLabel(room) ? {...pin,id:room,name:campusRoomLabel(room)!} : pin;
+});
 const chosenHome = computed(() => residentialDoor(chosen.value?.id));
 const atChosenHome = computed(() => !!chosenHome.value && chosenHome.value.id === herePin.value);
 const chosenHotel = computed(() => chosen.value?.kind === 'place' ? hotelAtLocation(chosen.value.id) ?? hotelForRoom(chosen.value.id) : undefined);
@@ -318,11 +332,10 @@ function fitRoute() {
 }
 
 const radar = computed(() => worldMapRadarPeople(props.model.state));
-const searchedPerson = ref('');
 const scheduleLead = computed(() => {
   if (!searchedPerson.value) return;
   const lead = selectedPublicSchedule(props.model.state, searchedPerson.value, radar.value, personLocationLabel);
-  if (lead?.locationId && positionOf(lead.locationId)?.pin.id === chosen.value?.id) return lead;
+  if (lead?.locationId && positionOf(lead.locationId)?.pin.id === selected.value) return lead;
 });
 const household = computed(() => chosen.value && residentialDoor(chosen.value.id)
   ? householdElsewhere(props.model.state, chosen.value.id, radar.value, personLocationLabel) : []);
@@ -431,6 +444,10 @@ function choose(p: Pin) {
 async function depart(mode?: 'walk' | 'bike' | 'tram' | 'transfer') {
   const p = chosen.value;
   if (!p || p.kind !== 'place' || previewOnly.value || sending.value || props.model.busy) return;
+  if (searchedPerson.value && !searchTarget.value) {
+    togglePersonSearch();
+    return;
+  }
   const option = mode === 'transfer' ? transfer.value : mode === 'tram' ? tram.value : mode === 'bike' ? bike.value : mode === 'walk' ? walk.value : quote.value;
   if (!option || option.blocked) return;
   sending.value = true;
@@ -819,6 +836,8 @@ const visibleChips = computed(() => {
           </div>
 
           <section v-if="quote" class="fm-here-people" data-here-people aria-label="此处人物">
+            <p v-if="searchedPerson && !searchTarget" role="status">对方已离开或位置已更新，请重新搜索。</p>
+            <p v-if="searchTarget?.until && quote && !quote.blocked && model.state.clock.hour*60+model.state.clock.minute+quote.minutes>=searchTarget.until" role="status">按这条路线到达时，对方可能已离开。</p>
             <h4>此处人物<span v-if="nearby.length"> · {{ nearby.length }}</span></h4>
             <ul v-if="nearby.length">
               <li v-for="p in nearby" :key="p.id" :data-person-kind="p.kind" :class="{ 'is-far': p.far }" :title="p.name + ' · ' + (p.room || p.where)">

@@ -1,7 +1,7 @@
 import { enabledProtagonists, personState } from './protagonist-world';
 import type { StoryAction, WorldState } from '../frontend/types';
 import { PROTAGONISTS, protagonistForPerson, type ProtagonistId } from './dual-protagonists';
-import { residentById } from './npc-cast';
+import { residentById, residentCommitment } from './npc-cast';
 import type { SocialInvitation } from './natural-interactions';
 
 export type AgendaStepKind = 'prepare' | 'depart' | 'arrive' | 'leave';
@@ -143,11 +143,25 @@ export function agendaTargetResident(state:WorldState,row:SocialInvitation):stri
   const person=targetPerson(state,row);
   return !agendaTargetProtagonist(state,row)&&residentById(person)?person:null;
 }
+export function residentScheduleConflict(state:WorldState, invite:SocialInvitation, start:number, end:number) {
+  const id=agendaTargetResident(state,invite);
+  if (!id) return;
+  const major=state.npcProfessions?.people[id]?.majorId;
+  // Authored school and work boundaries are on the five-minute grid.
+  for(let at=start;at<end;at+=5-at%5) {
+    const clock={day:Math.floor(at/1440)+1,hour:Math.floor(at%1440/60),minute:at%60};
+    const busy=residentCommitment(id,clock,major);
+    if(busy && busy.locationId!==invite.locationId) return {start:at,reason:'与对方的固定日程冲突'};
+  }
+}
+
 function firstConflict(state:WorldState,invite:SocialInvitation,depart:number,leave:number) {
   // Reserve the entire journey, not merely the minutes spent at the venue.
   const protagonist=agendaTargetProtagonist(state,invite),resident=agendaTargetResident(state,invite);
   if(!protagonist&&!resident) return {start:depart,reason:'赴约人物不属于现有居民'};
   const overlaps: {start:number;reason:string}[]=[];
+  const fixed=residentScheduleConflict(state,invite,depart,leave);
+  if (fixed) overlaps.push(fixed);
   for(const other of state.protagonists?.socialInvitations ?? []){
     if(other.id===invite.id||other.status!=='accepted'||other.agenda?.status!=='scheduled') continue;
     if(protagonist?agendaTargetProtagonist(state,other)!==protagonist:agendaTargetResident(state,other)!==resident)continue;
@@ -195,11 +209,10 @@ function endResidentConversation(state: WorldState, invite: SocialInvitation) {
 /** Locally timed SMS. A resident leaving now must be recorded here: the clock
  * settles only the open-left interval (previous, current]. Playable characters
  * still need actual travel receipts from background-life. */
-export function startSmsJourney(state:WorldState,invite:SocialInvitation,minutes:number,stay:number,destination:string):void {
+export function startSmsJourney(state:WorldState,invite:SocialInvitation,minutes:number,stay:number,destination:string,departure?:number):void {
   if(invite.source!=='sms'||invite.status!=='accepted'||invite.agenda) return;
   const now=socialMinute(state), due=agreedMinute(invite);
-  const futureDate=invite.day>state.clock.day || due-now>720;
-  const depart=futureDate ? Math.max(now,due-minutes) : now;
+  const depart=Math.max(now,departure ?? due-minutes);
   const arrive=depart+minutes, meeting=Math.max(arrive,due);
   if(arrive>due+720 || meeting>=maxMinute) return;
   let leave=Math.min(meeting+stay,due+1440,maxMinute);

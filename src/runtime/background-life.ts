@@ -322,8 +322,7 @@ function nextReservedAppointmentAt(state: WorldState, owner: ProtagonistId, at: 
   const life = state.protagonists!.backgroundLife!.people[owner];
   const personal = personState(state, owner);
   const appointment = appointments(state, owner, at).find(event =>
-    !life.calendarSeen.includes(event.key) &&
-    (event.start <= at + 90 || event.departAt !== undefined && event.departAt <= at + 90));
+    !life.calendarSeen.includes(event.key));
   if (!appointment) return fallback;
   const critical = /和解|决裂|告白|分手|结婚|离婚|退学|签约|辞职|借款|贷款|重大|争执/.test(appointment.title);
   if (!appointment.shared && !critical && at < appointment.start + appointment.duration && personal.locationId !== appointment.locationId) {
@@ -391,8 +390,7 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
   }
   const personal = personState(state, owner);
   const appointment = appointments(state, owner, at).find(event =>
-    !life.calendarSeen.includes(event.key) &&
-    (event.start <= at + 90 || event.departAt!==undefined && event.departAt <= at + 90));
+    !life.calendarSeen.includes(event.key));
   if (appointment) {
     const critical = /和解|决裂|告白|分手|结婚|离婚|退学|签约|辞职|借款|贷款|重大|争执/.test(appointment.title);
     if ((appointment.shared || critical) && at >= appointment.start) {
@@ -426,8 +424,10 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
         return;
       }
       // Do not start a thirty-minute filler activity across the planned departure.
-      life.nextDecisionAt = Math.min(nextQuarter(at), Math.max(at + 1, departureAt));
-      return;
+      if (departureAt <= nextQuarter(at)) {
+        life.nextDecisionAt = Math.max(at + 1, departureAt);
+        return;
+      }
     } else if (at >= appointment.start) {
       seen(appointment.key);
       const studyMinutes = appointment.start + appointment.duration - at;

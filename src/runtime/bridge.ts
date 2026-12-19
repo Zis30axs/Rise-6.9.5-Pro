@@ -856,7 +856,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
           relevantResident(person.id) && !PROTAGONIST_PERSON_ID_LIST.includes(person.id) &&
           residentSocialAgendaPresence(snapshot, person.id)?.phase !== 'travel' &&
           !residentEncounterCityBlock(snapshot, person.id)).map(person => {
-          const presence = residentPresence(person.id, snapshot.clock, snapshot.npcProfessions?.people[person.id]?.majorId);
+          const presence = residentPresence(person.id, snapshot.clock, snapshot.npcProfessions?.people[person.id]?.majorId, snapshot.weather);
           const locationId = residentCurrentLocationId(snapshot, person.id) ?? person.home;
           const activity = locationId === (presence?.locationId ?? person.home) ? presence?.activity : null;
           return [person.id, `${person.name}@${locationId}${activity ? `|${activity.slice(0, 72)}` : ''}`];

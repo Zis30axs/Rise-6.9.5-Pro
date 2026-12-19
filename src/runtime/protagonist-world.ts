@@ -1,3 +1,8 @@
+import { isBeijingLocation } from './beijing';
+import { isInternationalLocation } from './california';
+import { getAcademicTimetable } from './academics';
+import { universityTeachingDay } from './university-term';
+import { agendaTargetProtagonist, agreedMinute } from './social-agenda';
 import { parseParcelOpening, type ParcelOpeningState } from './parcel-opening-state';
 import { freshTalents } from './talent-state';
 import { CONTACT_PROFILE_LIMITS } from './characters';
@@ -133,7 +138,7 @@ export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
   | { type: 'order'; kind: PhoneOrder['kind']; storeId: string; itemId: string; quantity: number; card: FictionalCardId; address: string }
   | { type: 'cancel_order'; id: string }
   | { type: 'receive_order'; id: string }
-  | { type: 'calendar_save'; id: string; title: string; locationId: string; start: number; duration: number; stockCode?: string }
+  | { type: 'calendar_save'; id: string; title: string; locationId: string; start: number; duration: number; stockCode?: string; repeat?: 'daily' | 'weekly' }
   | { type: 'calendar_delete'; id: string }
   | { type: 'send_message'; to?: ProtagonistId; text: string }
   | { type: 'peek_chat_append'; npcId: string; lines: { speaker: 'protagonist' | 'npc'; text: string }[] }
@@ -460,7 +465,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
         validateStockCalendar(event, stockCode);
         return { ...event, stockCode, reviewed: boolean(e.reviewed) };
       }
-      if (!isKnownLocation(locationId)) invalid('日历地点无效');
+      if (!isCalendarLocation(locationId)) invalid('日历地点无效');
       return event;
     })), notifications: distinct(array(d.notifications,200,raw => {
       const n = exact(raw, ['id','text','at','read']), id = string(n.id,128);
@@ -547,6 +552,10 @@ function validateStockCalendar(event: Pick<CalendarEvent,'title'|'locationId'|'s
   if (!name || event.locationId !== STOCK_CALENDAR_LOCATION || event.title !== `回顾${name}行情`) invalid('行情回顾日程无效');
   if (!fitsMarketSession(event.start,event.duration)) fail('请选择交易时段内的回顾时间');
 }
+export function isCalendarLocation(id:string) {
+  return isKnownLocation(id) || isInternationalLocation(id) || isBeijingLocation(id);
+}
+
 function isKnownLocation(locationId: string): boolean {
   return !!getCampusInterior(locationId) || sceneLandmarks.some(x=>x.id===locationId) || ['gate','library','cafe','dorm','teaching','sports','junction','bookshop','convenience','street-cafe','pocket-park','bus-stop'].includes(locationId);
 }
@@ -882,8 +891,11 @@ function parseCommand(raw: unknown): PhoneCommand {
   }
   if (type === 'calendar_save') {
     const isStock = !!raw && typeof raw==='object' && Object.hasOwn(raw,'stockCode');
-    const c=exact(raw,['type','id','title','locationId','start','duration',...(isStock?['stockCode']:[])]);
+    const repeat=!!raw && typeof raw==='object' && Object.hasOwn(raw,'repeat');
+    const c=exact(raw,['type','id','title','locationId','start','duration',...(isStock?['stockCode']:[]),...(repeat?['repeat']:[])]);
+    if (repeat && (isStock || (c.repeat!=='daily' && c.repeat!=='weekly'))) return invalid('重复日程类型无效');
     return {type,id:identifier(c.id),title:string(c.title,100),locationId:identifier(c.locationId),
+      ...(repeat?{repeat:c.repeat as 'daily'|'weekly'}:{}),
       start:integer(c.start,525600000),duration:integer(c.duration,1440,1),...(isStock?{stockCode:identifier(c.stockCode)}:{})};
   }
   if(type==='network_publish'){
@@ -1141,15 +1153,45 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       const performances = (s.livehouse?.bookings ?? []).filter(b => performanceMemberIds(s.livehouse, b).includes(musicPersonId(owner)));
       const performance = performances.find(b => command.id === 'live:' + b.id);
       if (performance && (command.title !== performance.title || command.locationId !== 'livehouse' || command.start !== performance.start || command.duration !== performance.duration)) fail('已确认演出不能通过编辑日历改写');
-      if (performances.some(b => command.id !== 'live:' + b.id && b.start < command.start + command.duration && command.start < b.start + b.duration)) fail('与已确认演出档期冲突');
-      if(command.start<gameMinute(s)) fail('不能添加已经过去的日程');
+      if (performance && command.repeat) fail('已确认演出不能重复添加');
+      if (command.start<gameMinute(s)) fail('不能添加已经过去的日程');
       if (command.stockCode) validateStockCalendar(command,command.stockCode);
-      else if(!isKnownLocation(command.locationId)) fail('日程地点无效');
+      else if(!isCalendarLocation(command.locationId)) fail('日程地点无效');
       if (owner!==who && device.calendar.some(event=>event.id===command.id&&event.stockCode)) fail('请使用当前主角自己的手机');
       const events=device.calendar.filter(x=>x.id!==command.id);
-      if(events.some(e=>e.start<command.start+command.duration&&command.start<e.start+e.duration)) fail('日程时间冲突');
-      if(target.schedule.some(e=>!e.done&&Math.floor(command.start/1440)===s.clock.day-1&&((s.clock.day-1)*1440+Number(e.time.slice(0,2))*60+Number(e.time.slice(3)))>=command.start&&((s.clock.day-1)*1440+Number(e.time.slice(0,2))*60+Number(e.time.slice(3)))<command.start+command.duration)) fail('与现有日程时间冲突');
-      if(events.length>=100) fail('日程已满');const {type:_t,...event}=command;events.push({...event,reminded:false,...(event.stockCode?{reviewed:false}:{})});device.calendar=events;break;
+      const {type:_t,repeat,...event}=command;
+      const count=repeat==='daily'?7:repeat==='weekly'?4:1;
+      if(events.length+count>100) fail('日程已满');
+      const lessons=getAcademicTimetable(target.academics);
+      const meetings=(s.protagonists?.socialInvitations??[]).filter(row=>row.status==='accepted' &&
+        (!row.agenda || row.agenda.status==='scheduled') && (row.owner===owner || agendaTargetProtagonist(s,row)===owner));
+      // Stage the whole series before committing. A conflict on any later day rolls back every copy.
+      for(let i=0;i<count;i++){
+        const start=event.start+i*(repeat==='weekly'?7:1)*1440, end=start+event.duration;
+        if(end>GAME_DAY_LIMIT*1440)fail('日程超出游戏日期范围');
+        const id=i===0?event.id:identifier(event.id+'.'+i);
+        const overlaps=(a:number,b:number)=>a<end && start<b;
+        if(events.some(e=>e.id===id || overlaps(e.start,e.start+e.duration))) fail('日程时间冲突');
+        if(performances.some(b=>id!=='live:'+b.id && overlaps(b.start,b.start+b.duration))) fail('与已确认演出档期冲突');
+        if(target.schedule.some(e=>{
+          const t=(s.clock.day-1)*1440+Number(e.time.slice(0,2))*60+Number(e.time.slice(3));
+          return !e.done && overlaps(t,t+30);
+        })) fail('与现有日程时间冲突');
+        if(!event.stockCode && !performance){
+          for(let day=Math.floor(start/1440)+1;day<=Math.floor((end-1)/1440)+1;day++){
+            const midnight=(day-1)*1440;
+            if(universityTeachingDay(day) && lessons.some(l=>l.weekday===gameWeekday(day) &&
+              overlaps(midnight+l.startMinute,midnight+l.endMinute))) fail('与当天课程冲突，请调整时间');
+          }
+          if(meetings.some(row=>{
+            const due=agreedMinute(row);
+            return overlaps(due,row.agenda?.steps.find(step=>step.kind==='leave')?.at??due+60);
+          })) fail('与已确认的邀约冲突，请调整时间');
+        }
+        events.push({...event,id,start,reminded:false,...(event.stockCode?{reviewed:false}:{})});
+      }
+      device.calendar=events;
+      break;
     }
     case 'calendar_delete': {
       const event=device.calendar.find(x=>x.id===command.id);
