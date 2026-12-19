@@ -15,7 +15,7 @@ export const campusPortraitHeights = {
   'oc-eliza': 580,
   'oc-gpt': 580,
   'oc-claude': 580,
-  'oc-hydrogen': 580,
+  'oc-helium': 580,
   'oc-carbon': 580,
   'oc-neon': 580,
   'oc-nvidia': 580,
