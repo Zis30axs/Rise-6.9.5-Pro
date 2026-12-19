@@ -151,14 +151,19 @@ describe('CRYCHIC photo equipment', () => {
     personState(next,'sakiko').academics=result.academics;
     expect(roundTrip(next).protagonists).toEqual(next.protagonists);
   });
-  it.each(['soyo','sakiko'] as const)('settles the actual inactive classroom schedule for %s', owner => {
-    let s=reduceState(worn(fresh(owner)),{type:'novel_travel',locationId:'classroom'});
+  it.each(['soyo','sakiko'] as const)('settles off-campus background study with the photo for %s', owner => {
+    const locationId = owner === 'soyo' ? 'bookshop' : 'classroom';
+    let s=reduceState(worn(fresh(owner)),{type:'novel_travel',locationId});
     setTestClock(s, { day: 12, hour: 8, minute: 30 });
     s.protagonists!.backgroundLife=initializeBackgroundLife(s);
     s=reduceState(s,{type:'switch_protagonist',target:owner==='soyo'?'sakiko':'soyo'});
     s=reduceState(s,{type:'wait',minutes:90});
-    const academic=personState(s,owner).academics!;
-    expect(academic.lastGain?.equipmentProfile).toBe(`${owner}-music-v1`);
+    const person=personState(s,owner), academic=person.academics!;
+    expect(person.locationId).toBe(locationId);
+    expect(academic.coursework ?? []).toEqual([]);
+    expect(academic.lastGain).toMatchObject({
+      channel: 'background-self-study', interactionId: null, equipmentProfile: `${owner}-music-v1`,
+    });
     expect(academic.lastGain!.points).toBe(academic.lastGain!.minutes*1.5);
     expect(roundTrip(s)).toEqual(s);
   });

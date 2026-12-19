@@ -12,9 +12,10 @@ import { appiePayBalance, applyCardTransaction, FICTIONAL_CARDS, type Protagonis
 import { getAcademicTimetable } from './academics';
 import { gameWeekday } from './game-calendar';
 import { universityTeachingDay } from './university-term';
-import { applyStoryActions, getNovelTravelQuote, reduceState } from './model';
+import { applyStoryActions, getNovelTravelQuote, reduceState, settleBackgroundSelfStudy } from './model';
 import { activeProtagonist, enabledProtagonists, protagonistSlots, gameMinute, legacyView, otherProtagonists, personalState, personState, protagonistNearby, protagonistNames, protagonistsNearby, reduceProtagonistAction, settlePhoneTime, type PersonalState, type PhoneCommand } from './protagonist-world';
-import { protagonistSceneId, protagonistsInTalkingRange } from './world-presence';
+import { campusCourseQuote, protagonistSceneId, protagonistsInTalkingRange } from './world-presence';
+import { getCampusInterior, getStudyEnergyCost, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { agendaTargetProtagonist } from './social-agenda';
 import { protagonistHomeRooms } from './natural-interactions';
 export { protagonistsNearby } from './protagonist-world';
@@ -290,12 +291,21 @@ function complete(state: WorldState, owner: ProtagonistId, activity: BackgroundA
       personal.player.morale = Math.max(0, Math.min(100, personal.player.morale + (item.effects.morale ?? 0)));
       personal.player.foodEnergy = Math.min(3000, personal.player.foodEnergy + item.kcal);
     } else if (activity.kind === 'study') {
-      if (appointment?.source !== 'academic' || appointment.subjectId !== activity.target || activity.start < appointment.start || activity.due !== appointment.start + appointment.duration || activity.start > appointment.start + 15 || appointment.locationId !== personal.locationId) throw new Error('学习安排与本人课表不一致');
-      const outcome = applyStoryActions(ownedView(state, owner, activity.start), [{ type: 'interact', interactionId: 'uni-attend' }], activity.id, owner);
+      if (appointment?.source !== 'academic' || appointment.subjectId !== activity.target || activity.start < appointment.start || activity.due !== appointment.start + appointment.duration || activity.start > appointment.start + 15) throw new Error('学习安排与本人课表不一致');
+      const view = ownedView(state, owner, activity.start), interior = view.interior;
+      const desk = interior ? getCampusInterior(interior.roomId)?.interactions.find(item => item.id === 'uni-attend') : null;
+      const course = appointment.locationId === personal.locationId && desk && interior &&
+        Math.hypot(interior.x - desk.x, interior.z - desk.z) <= INTERIOR_INTERACTION_RANGE
+        ? campusCourseQuote(view, 'uni-attend') : null;
+      const attend = !!course?.task && !course.reason;
+      const outcome = attend
+        ? applyStoryActions(view, [{ type: 'interact', interactionId: 'uni-attend' }], activity.id, owner)
+        : settleBackgroundSelfStudy(view, owner, activity.target, minutes, activity.id);
       // Nutrition has already advanced through this interval, once, below.
       const { foodEnergy, satiety } = personal.player;
       personal.player = { ...outcome.player, foodEnergy, satiety };
-      personal.academics = outcome.academics; personal.interior = outcome.interior;
+      personal.academics = outcome.academics;
+      if (attend) personal.interior = outcome.interior;
     } else {
       if (minutes !== 30) throw new Error('日常活动时长无效');
       const changes = getActivityEffects(activity.kind === 'rest' ? 'rest' : 'bookshelf', minutes);
@@ -390,7 +400,8 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
       record(state, owner, { id: id('calendar'), at, kind: 'decision', text: `日程「${appointment.title}」需要本人参与或双方协调，已保留为待决事项。` });
       return;
     }
-    if (!appointment.shared && !critical && at < appointment.start + appointment.duration && personal.locationId !== appointment.locationId) {
+    if (!appointment.shared && !critical && at < appointment.start + appointment.duration && personal.locationId !== appointment.locationId
+      && (appointment.source !== 'academic' || at < appointment.start)) {
       const view = ownedView(state, owner, at), quote = getNovelTravelQuote(view, appointment.locationId, undefined, owner);
       const departureAt=appointment.departAt===undefined ? appointment.start-quote.minutes :
         Math.max(appointment.departAt,appointment.start-quote.minutes);
@@ -402,6 +413,11 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
           catch (error) { console.error('[UnreadCity] background travel', error); }
         }
         if (!arrival) {
+          if (appointment.source === 'academic') {
+            // Try self-study at the scheduled start even when the route is unavailable.
+            life.nextDecisionAt = appointment.start;
+            return;
+          }
           seen(appointment.key);
           record(state, owner, { id: id('calendar'), at, kind: 'decision', text: `日程「${appointment.title}」的出行暂缓：${quote.blockedReason ?? '当前路线需要本人处理'}。` });
         } else {
@@ -414,8 +430,10 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
       return;
     } else if (at >= appointment.start) {
       seen(appointment.key);
-      if (appointment.source === 'academic' && appointment.subjectId && personal.locationId === appointment.locationId && at <= appointment.start + 15 && personal.player.energy >= Math.ceil((appointment.start + appointment.duration - at) / 6)) {
-        plan('study', appointment.start + appointment.duration - at, `按自己的课表学习${appointment.title}`, appointment.subjectId, appointment.key);
+      const studyMinutes = appointment.start + appointment.duration - at;
+      if (appointment.source === 'academic' && appointment.subjectId && at <= appointment.start + 15 &&
+          studyMinutes > 0 && personal.player.energy >= getStudyEnergyCost(studyMinutes)) {
+        plan('study', studyMinutes, `按自己的课表学习${appointment.title}`, appointment.subjectId, appointment.key);
       } else {
         record(state, owner, { id: id('calendar'), at, kind: 'calendar', text: `日程「${appointment.title}」已到时${personal.locationId === appointment.locationId ? '，本人在安排的地点' : '，本人尚未到达安排的地点'}；具体行动留待本人决定。` });
       }

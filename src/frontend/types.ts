@@ -88,7 +88,7 @@ export interface AcademicGain {
   at: string;
   /** Null means a 1.9 historical record without outcome evidence. */
   outcome: 'normal' | 'inspiration' | 'confusion' | null;
-  channel: 'classroom' | 'study-room' | 'bookshop' | 'court-hearing' | 'soyo-house' | 'talent' | null;
+  channel: 'classroom' | 'study-room' | 'bookshop' | 'background-self-study' | 'court-hearing' | 'soyo-house' | 'talent' | null;
   interactionId: string | null;
   energyConsumed: number | null;
   moraleChange: number | null;

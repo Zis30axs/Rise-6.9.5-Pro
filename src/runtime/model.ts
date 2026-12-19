@@ -1012,7 +1012,7 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
     return {majorId,subjects,lastGain:{subjectId,minutes,points,totalPoints,at,outcome,channel,
       interactionId:String(gain.interactionId),energyConsumed:receipt.cost,moraleChange:0,stressChange:Number(gain.stressChange)},...correctionField};
   }
-  if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop' && channel !== 'court-hearing' && channel !== 'soyo-house') return invalid('academics.lastGain.channel');
+  if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop' && channel !== 'background-self-study' && channel !== 'court-hearing' && channel !== 'soyo-house') return invalid('academics.lastGain.channel');
   const interactionId = gain.interactionId === null ? null : id(gain.interactionId, 'academics.lastGain.interactionId');
   if (channel === 'soyo-house') {
     const { energyDelta, id: practiceId, minutes: duration } = soyoBassPractice;
@@ -1042,9 +1042,9 @@ function parseAcademics(value: unknown, clock: WorldState['clock'], legacy: bool
       outcome, channel, interactionId, energyConsumed, moraleChange, stressChange }, ...correctionField };
   }
   const isFacultyPractice = channel === 'classroom' && interactionId !== null && campusPracticeSubject(interactionId, majorId) === subjectId;
-  if (!isFacultyPractice && (channel === 'bookshop' ? interactionId !== null : !getCampusInterior(channel)!.interactions.some(item => item.id === interactionId && isStudyInteraction(item.id)))) return invalid('academics.lastGain.interactionId');
+  if (!isFacultyPractice && (channel === 'bookshop' || channel === 'background-self-study' ? interactionId !== null : !getCampusInterior(channel)!.interactions.some(item => item.id === interactionId && isStudyInteraction(item.id)))) return invalid('academics.lastGain.interactionId');
   const crossMajor = !getAcademicSubject(majorId, subjectId);
-  if ((!crossMajor && outcome !== 'normal') || (crossMajor && channel === 'classroom' && !isFacultyPractice)) return invalid('academics.lastGain 学习渠道或结果不一致');
+  if ((!crossMajor && outcome !== 'normal') || (crossMajor && (channel === 'background-self-study' || (channel === 'classroom' && !isFacultyPractice)))) return invalid('academics.lastGain 学习渠道或结果不一致');
   const multiplier = outcome === 'inspiration' ? 3 : outcome === 'confusion' ? 1 : 2;
   const energyConsumed = number(gain.energyConsumed, 'academics.lastGain.energyConsumed', 0, 100);
   const equipmentMultiplier = hasEquipment ? historicalAcademicMultiplier(gain.equipmentProfile, majorId, subjectId, !crossMajor) : 1;
@@ -1692,9 +1692,11 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         const readingVenue = bookReadingVenueAt(next);
         const building = universityRoomIndex.get(next.locationId)?.building;
         const facultyPractice = facultyPracticeId && independentStudySubject(next, facultyPracticeId) === action.subjectId;
-        const channel = facultyPractice ? 'classroom' : readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
-        if (channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
+        const selfStudy = lessonKind === 'background-self-study';
+        const channel = selfStudy ? 'background-self-study' : facultyPractice ? 'classroom' : readingVenue ? 'bookshop' : building?.major ? 'classroom' : building?.id === 'uni-library' ? 'study-room' : next.locationId;
+        if (!selfStudy && channel !== 'classroom' && channel !== 'study-room' && channel !== 'bookshop') throw new Error('请先前往教室、图书馆自习室或书店再学习。');
         const crossMajor = !getAcademicSubject(next.academics.majorId, action.subjectId);
+        if (selfStudy && crossMajor) throw new Error('只能自习本人课表内的科目。');
         if (channel === 'classroom' && crossMajor && !facultyPractice) throw new Error('教室仅学习本专业课程；跨专业阅读请去图书馆或书店。');
         if (channel === 'bookshop') {
           const venue = getLocationStatus(readingVenue!, next.clock)!;
@@ -1729,7 +1731,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         progress.points += points;
         const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
         next.academics.lastGain = { ...(talentBonus?{talentBonus}:{}), ...studyEfficiencyReceipt(action.minutes, session.weight), ...(equipment.equipmentProfile ? { equipmentProfile: equipment.equipmentProfile } : {}), ...(equipmentId ? { equipmentId } : {}), subjectId: action.subjectId, minutes: action.minutes, points, totalPoints: progress.points, at, outcome, channel,
-          interactionId: facultyPractice ? facultyPracticeId! : channel === 'bookshop' ? null : channel === 'classroom' ? 'classroom-notes' : 'study-focus',
+          interactionId: selfStudy ? null : facultyPractice ? facultyPracticeId! : channel === 'bookshop' ? null : channel === 'classroom' ? 'classroom-notes' : 'study-focus',
           energyConsumed, moraleChange: next.player.morale - before.morale, stressChange: next.player.stress - before.stress };
         clearInteriorActivity();
         note(next, `学习${subject.name} ${action.minutes} 分钟，进度 +${points}，累计 ${progress.points} 点。${crossMajor ? `跨专业阅读结果：${{ inspiration: '灵感', confusion: '困惑', normal: '普通' }[outcome]}。` : ''}${activityChangeNote(before, next.player)}`);
@@ -3283,6 +3285,12 @@ function deliverInstruments(state: WorldState, actions: readonly (WorldAction | 
     if (held) held.quantity += action.quantity;
     else bag.push({ itemId: action.itemId, quantity: action.quantity });
   }
+}
+
+// Only the background scheduler supplies this context. It is not a story action or a course attendance.
+export function settleBackgroundSelfStudy(state: WorldState, owner: ProtagonistId, subjectId: string, minutes: number, activityId: string): WorldState {
+  return applyLegacyStoryActions(state, [{ type: 'study', subjectId, minutes }], activityId,
+    undefined, owner, undefined, undefined, 'background-self-study');
 }
 
 export function applyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', ownerOverride?: ProtagonistId): WorldState {
