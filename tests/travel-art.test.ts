@@ -33,10 +33,41 @@ it.each(['soyo', 'sakiko', 'renako', 'emma'] as const)('uses %s for both poses w
   expect(JSON.stringify(parseState(after))).not.toContain('data:image/');
 });
 
-it('leaves a custom character and a no-op alone', () => {
+it('plays actual trips for a custom protagonist and ignores a no-op', () => {
   const before = atStop();
-  expect(movement(before, reduceState(before, walk), walk, 'custom').journey).toBeUndefined();
+  const trip = movement(before, reduceState(before, walk), walk, 'custom').journey!;
+  expect(trip.scene).toMatchObject({ actor: 'custom', mode: 'walk' });
+  expect(encounterLines(trip.scene!, 'bang-mutsumi', 'road').question).toBeTruthy();
   expect(movement(before, before, walk).journey).toBeUndefined();
+});
+
+it.each(['soyo01', 'sakiko01', 'emma02', 'custom01'] as const)('plays every shot without sheets for %s', rig => {
+  const before = atStop();
+  const actor = rig.slice(0, -2) as 'soyo' | 'sakiko' | 'emma' | 'custom';
+  const base = movement(before, reduceState(before, walk), walk, actor).journey!.scene!;
+  const sprite = { rig, vector: true } as const;
+  for (const mode of ['walk', 'bike', 'bus', 'train', 'boat', 'plane', 'taxi'] as const) {
+    const scene = { ...base, mode };
+    const svg = renderScenery(scene, sprite, 'trip', travelShots(mode).duration, 'data:image/gif;base64,AAAA');
+    expect(svg).toContain('id="trip-traveler-front"');
+    expect(svg).not.toMatch(/NaN|Infinity|data:image\/gif/);
+    if (mode === 'walk' || mode === 'bike') {
+      expect(svg).toContain('data-rig="' + actor + '-' + mode + '"');
+      expect(svg).toContain('xlink:href="#trip-profile-head"');
+    } else expect(svg).toContain('data-role="passenger"');
+  }
+});
+
+it('illustrates journal-only rides once and keeps the recorded time and stops', () => {
+  const before = atStop();
+  const after = reduceState(before, { ...walk, mode: 'tram' });
+  const arrivals = arrivalsAfterSave(before, after, []);
+  expect(arrivals).toHaveLength(1);
+  const { journey, id } = arrivals[0];
+  expect(journey.scene).toMatchObject({ mode: 'train', mood: 'rain' });
+  expect(journey.scene!.from.name).toBe(journey.from);
+  expect(journey.scene!.to.name).toBe(journey.to);
+  expect(arrivalsAfterSave(before, after, [id])).toEqual([]);
 });
 
 it('keeps a single street cast for a journey and rotates walkers across days', () => {
@@ -342,7 +373,7 @@ it('escapes labels inside the SVG', () => {
   expect(art).not.toContain('<script>');
 });
 
-it.each(['soyo', 'sakiko', 'renako', 'emma'] as const)('separates the two pedalling legs and grips for %s in both directions', actor => {
+it.each(['soyo', 'sakiko', 'renako', 'emma', 'custom'] as const)('separates the two pedalling legs and grips for %s in both directions', actor => {
   const before = atStop();
   const base = illustratedJourney(actor, before, reduceState(before, walk), walk)!.scene!;
   for (const direction of [-1, 1] as const) {

@@ -14,7 +14,8 @@ const aboard = [
   { start: .863, name: 'destination' },
 ];
 
-export function travelShots(mode: TravelScene['mode']) {
+export function travelShots(mode: TravelScene['mode'], passage = false) {
+  if (passage) return { shots: street, duration: 2.8 };
   if (mode === 'bike') return { shots: street, duration: 7.35 };
   if (mode === 'walk') return { shots: street, duration: 18.6 };
   return { shots: aboard, duration: mode === 'plane' ? 2.55 : 5.5 };
@@ -64,7 +65,7 @@ export function playTravel(host: Window, mode: TravelScene['mode'] | { durationM
       const current = legs[leg] ?? mode;
       const indoor = typeof current !== 'string';
       if (position < 1) {
-        const span = motion?.matches ? 1200 : indoor ? current.durationMs : travelShots(current).duration * 1000;
+        const span = motion?.matches ? 1200 : indoor ? current.durationMs : travelShots(current, scene?.passage).duration * 1000;
         position = indoor && motion?.matches ? 1
           : Math.min(indoor ? 1 : input.stopAt ?? 1, position + delta * input.speed / span);
         playback.paint(position, legs[leg]);

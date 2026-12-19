@@ -22,7 +22,7 @@ const props = defineProps<{
 const emit = defineEmits<{ inspect: [id: string, slot: Slot] }>();
 const prefix = 'uc-travel-' + useId();
 const caller = computed(() => props.replay ? undefined : callingSlot(props.scene));
-const sequence = computed(() => travelShots(props.scene.mode));
+const sequence = computed(() => travelShots(props.scene.mode, props.scene.passage));
 const illustration = computed(() => renderScenery(
   props.scene, props.sprite, prefix, sequence.value.duration, neighbors,
   streetArt(props.scene.residents, props.meeting?.slot, caller.value),

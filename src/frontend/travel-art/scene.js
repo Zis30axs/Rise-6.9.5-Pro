@@ -1,3 +1,4 @@
+import { vectorFigure } from './vector-figure.ts';
 import { drawCampusYard } from './campus-yard.js';
 import { streetCast } from './passersby.js';
 import { cycleDistance, drawBicycle } from './bicycle.js';
@@ -15,7 +16,7 @@ const short=(str,n=11)=>Array.from(str).length>n?Array.from(str).slice(0,n-1).jo
 export function renderIndoorWalker(skin, prefix) {
  return renderScenery({mode:'indoor',mood:'sun'},skin,prefix);
 }
-export function renderScenery({from:A,to:B,mode,mood,direction,day=1,campus},skin,prefix,duration=18.6,atlas,residents={},students=[]) {
+export function renderScenery({from:A,to:B,mode,mood,direction,day=1,campus,passage},skin,prefix,duration=18.6,atlas,residents={},students=[]) {
  const rain=mood==='rain'||mood==='storm', snow=mood==='snow', night=mood==='night', gold=mood==='gold';
  const indoor=mode==='indoor', walk=mode==='walk'||indoor, bike=mode==='bike', boat=mode==='boat', air=mode==='plane', train=mode==='train', bus=mode==='bus', taxi=mode==='taxi';
  const wet=rain||snow;
@@ -61,9 +62,10 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1,campus},ski
  const adopt=(id,contents)=>{defs+=g(contents,'id="'+id+'"')};
  const metal=tint('#e8e7de'), navy=tint('#21354e'), white=night?'#cddbef':'#fffdf2', amber='#ffbb57', pool=useColor('pool');
  const reverse = (walk || bike) && direction < 0;
- const walkBegin=.10, walkEnd=.875, stride=D/20;
+ const walkBegin=.10, walkEnd=.875, gait=passage?18.6:D, stride=gait/20;
  const getSprite=(kind,x=0,y=0,h=242)=>at(x,y,use('traveler-'+kind),h/242);
- const walking=({emma02:emmaWalk,renako01:renakoWalk,sakiko01:sakikoWalk,soyo01:soyoWalk})[skin.rig];
+ const vector=skin.vector ? vectorFigure(skin.rig.slice(0,-2)) : undefined;
+ const walking=vector ? vectorWalk : ({emma02:emmaWalk,renako01:renakoWalk,sakiko01:sakikoWalk,soyo01:soyoWalk})[skin.rig];
  // Multiple instances can share a shadow root during transit hand-off.
  const scoped=scene=>('<defs>'+defs+'</defs>'+scene).replace(/(\bid="|xlink:href="#|url\(#)([\w-]+)/g,
    (_, marker, id) => marker + prefix + '-' + id);
@@ -435,7 +437,7 @@ function emmaArt(){
  part('torso',hem,use('em-sheet')+backfill);
 }
 function emmaWalk(h){
- const scale=h/1172, cycle=D/22, count=48;
+ const scale=h/1172, cycle=gait/22, count=48;
  const stridePx=(1610+70)/(44*(walkEnd-walkBegin)*scale);
  const frames=Array.from({length:count+1},(_,i)=>i/count);
  const round=x=>Math.round(x*100)/100,rad=a=>a*Math.PI/180;
@@ -470,7 +472,42 @@ function emmaWalk(h){
  const body=turn(use('em-torso')+arm,half.map(t=>round(.62*Math.cos(4*Math.PI*(t+.1)))),910,855,cycle/2);
  return g(flip(at(0,-h,at(-920,-62,limb(true)+limb(false)+move(body,half.map(t=>'0 '+round(bob(t))),null,cycle/2)),scale)),'data-rig="emma-walk"');
 }
+function vectorWalk(h){
+ const period=stride, phases=Array.from({length:33},(_,i)=>i/32);
+ // At normal speed the pavement moves 1610 units over the moving shot.
+ // During stance the shoe travels back at that speed; the other foot lifts.
+ const reach=1610/(walkEnd-walkBegin)/20/4, round=v=>Math.round(v*100)/100;
+ function step(far){
+   const frames=phases.map(p=>{
+     const t=(p+(far?.5:0))%1, air=t<.5?0:Math.sin(2*Math.PI*t)**2;
+     const x=t<.5?reach*(1-4*t):-reach*Math.cos(2*Math.PI*(t-.5));
+     const hip=-64+1.6*Math.cos(4*Math.PI*t), ankle=-10-air*14;
+     const y=ankle-hip, distance=Math.hypot(x,y);
+     const bend=Math.sqrt(Math.max(0,31**2-distance**2/4))/distance;
+     const kneeX=x/2+y*bend, kneeY=(ankle+hip)/2-x*bend;
+     const point=(a,b)=>round(a)+' '+round(b);
+     return { leg:'M0 '+round(hip)+'L'+point(kneeX,kneeY)+'L'+point(x,ankle),
+       shin:'M'+point(kneeX,kneeY)+'L'+point(x,ankle), shoe:point(x,ankle), tilt:round(22*air) };
+   });
+   const bone=(part,paint,width)=>'<path '+
+     'd="'+frames[0][part]+'" fill="none" stroke="'+paint+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round">'+animate('d',frames.map(f=>f[part]),null,period)+'</path>';
+   const boot=turn(at(0,10,vector.shoe),frames.map(f=>f.tilt),0,0,period);
+   return bone('leg','#352d40',15)+bone('leg',far?'#dba995':'#ffe7d6',11)+
+     bone('shin',vector.socks,12)+move(boot,frames.map(f=>f.shoe),null,period);
+ }
+ const arms=(part,s)=>at(0,-113,turn(part,[24*s,0,-24*s,0,24*s],0,0,period));
+ const body=arms(vector.farSleeve,-1)+vector.coat+arms(vector.sleeve,1)+
+   turn(use('profile-head'),[-1.3,1.4,-1.3],0,-133,period/2);
+ return g(at(0,0,step(true)+step(false)+move(body,['0 1.6','0 -1.6','0 1.6'],null,period/2),h/242),
+   'data-rig="'+skin.rig.slice(0,-2)+'-walk"');
+}
 function prepareTraveler(){
+ if(vector){
+   adopt('traveler-front',vector.front);
+   adopt('traveler-side',vector.side);
+   adopt('profile-head',vector.profileHead);
+   return;
+ }
  if(skin?.rig==='emma02'){
    emmaArt();
    adopt('traveler-front',at(0,-242,use('em-front',-347,-63),242/1171));
@@ -555,7 +592,7 @@ function soyoWalk(h) {
 // Sakiko's side drawing is 218 × 389. The long skirt hides hips and upper legs.
 // Keep the original silhouette down to the hem. Both shoes run in street coordinates.
 function sakikoWalk(h){
- const scale=h/389, cycle=D/25, steps=48, distance=(1610+70)/(2*25*(walkEnd-walkBegin));
+ const scale=h/389, cycle=gait/25, steps=48, distance=(1610+70)/(2*25*(walkEnd-walkBegin));
  const round=v=>Math.round(v*100)/100;
  const bob=t=>2.7*Math.cos(4*Math.PI*t);
  const frames=Array.from({length:steps+1},(_,i)=>i/steps);
@@ -597,7 +634,7 @@ function sakikoWalk(h){
 }
 // Same contact speed as the street at every playback rate. A full cycle has two steps.
 function renakoWalk(h,leftward=reverse){
- const scale=h/1135, cycle=D/20, steps=48, distance=(1610+70)/(2*20*(walkEnd-walkBegin));
+ const scale=h/1135, cycle=gait/20, steps=48, distance=(1610+70)/(2*20*(walkEnd-walkBegin));
  const round=v=>Math.round(v*100)/100;
  const bob=t=>2.65*Math.cos(4*Math.PI*t);
  const frames=Array.from({length:steps+1},(_,i)=>i/steps);
@@ -645,7 +682,7 @@ function streetTraveler(){
  const h=237;
  const shadow=el(-3,0,77,10,useColor('shadow'))+el(0,-1,38,3,ink,'opacity=".26"');
  const localWalking=walking(h);
- const stepTime=skin?.rig==='emma02'?D/44:skin?.rig==='sakiko01'?D/50:stride/2;
+ const stepTime=skin?.rig==='emma02'?gait/44:skin?.rig==='sakiko01'?gait/50:stride/2;
  const trace=move(fade(stroke('M-14 -3Q-26 -5 -32 -12 M-25 1L-39 -1',snow?'#fff':rain?'#b8dcec':paper,2.2),[0,.8,.4,0,0],[0,.15,.48,.68,1],stepTime),['-15 0','-56 -1'],null,stepTime);
  const legs=localWalking+trace;
  const pose=(body,front)=>g(animate('opacity',front?[1,0,1,1]:[0,1,0,0],[0,walkBegin,walkEnd,1],D,'calcMode="discrete"')+body,
@@ -1194,6 +1231,24 @@ function platform(waiting){
     (air?rr(995,282,235,410,seat,61)+rr(991,258,243,131,white,48):'')+
     op(.095,rr(0,-1700,1200,3600,sky));
  }
+ function doorwayScene(){
+   const wall=tint('#f7e7cd'), timber=tint('#97624d'), frame=tint('#5a3d3b');
+   const panels=all(10,i=>at(180*i,0,rr(0,-1250,5,1750,timber)+rr(9,370,160,95,wall,4)+
+     rr(24,385,130,65,tint('#eddbb9'),3)+rr(0,502,176,4,frame)));
+   const door=(x,label)=>at(x,0,rr(-108,126,216,375,frame,5)+rr(-99,135,198,365,timber)+
+     rr(-83,147,166,178,navy,5)+rr(-77,153,154,166,vwin,3)+
+     path('M-77 231L-4 153H43L-77 276Z',white,'opacity=".35"')+
+     rr(-83,340,166,145,frame,3)+rr(-80,343,160,139,timber,3)+
+     rr(55,325,13,47,metal,4)+rr(31,343,35,7,amber,3)+
+     rr(-118,76,236,40,ink,6)+text(0,103,short(label,11),20,paper));
+   const start=reverse?-240:0, end=reverse?0:-240;
+   const hall=panels+door(458,reverse?B.name:A.name)+door(973,reverse?A.name:B.name)+
+     rr(634,177,161,115,frame,4)+rr(643,186,143,97,paper)+rr(652,194,125,80,sky)+
+     path('M652 258L686 227L721 251L748 217L777 244V274H652Z',leaf2)+circ(685,211,12,amber);
+   return g(rr(-50,-1800,1500,2300,wall)+rr(0,355,1200,145,timber)+rr(0,500,1200,2000,tint('#bc896a'))+
+     all(22,i=>rr(0,522+i*54,1200,2,timber))+
+     move(hall,[start,start,end,end].map(v=>v+' 0'),[0,walkBegin,walkEnd,1])+streetTraveler(),'data-passage="true"');
+ }
  function streetScene(){
   const length=walk?1610:bike?cycleDistance:boat?2210:air?2940:2740;
   const key=walk||bike?[0,walkBegin,walkEnd,1]:[0,.104,.205,.796,.899,1];
@@ -1202,7 +1257,7 @@ function platform(waiting){
   let figure;
   if(walk||bike){
    figure=walk?streetTraveler():drawBicycle({
-     rig:skin.rig, reverse, duration:D, start:walkBegin, end:walkEnd,
+     rig:skin.rig, vector:skin.vector, reverse, duration:D, start:walkBegin, end:walkEnd,
      g,at,flip,op,el,circ,rr,path,stroke,ln,move,turn,animate,fade,clip,use,atRest,expressArrival,night,
    });
   }else if(air){
@@ -1216,11 +1271,11 @@ function platform(waiting){
   }
   let people = { road: '', platform: '' };
   const hasAtlas = !campus && !!atlas && !atlas.startsWith('data:image/gif;');
-  if (hasAtlas || Object.keys(residents).length) {
+  if (!campus || Object.keys(residents).length) {
     if (hasAtlas) defs += '<image id="pedestrian-atlas" width="1536" height="1024" xlink:href="'+esc(atlas)+'"/>';
     people = streetCast({
       from:A, to:B, mode, mood, day, seed, length, duration:D, reverse, start:walkBegin, end:walkEnd,
-      hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
+      hasAtlas, campus, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
     });
   }
   if (campus && (walk || bike)) return drawCampusYard({
@@ -1316,5 +1371,5 @@ function platform(waiting){
    all(4,k=>all(3,j=>rr(-92+k*48,-h+19+j*43,27,32,bright&&j%2===1?lit:near,5)+rr(-95+k*48,-h+49+j*43,33,5,metal)));
  }
  prepareTraveler();
- return scoped(streetScene());
+ return scoped(passage?doorwayScene():streetScene());
 }

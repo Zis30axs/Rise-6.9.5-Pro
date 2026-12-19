@@ -29,13 +29,14 @@ function pedalPose(phase, far) {
 }
 
 const wardrobe = {
+  custom01: { paint:'#33837e', trim:'#ffe0a3', top:'#33837e', shade:'#245258', skirt:'#253959', pleat:'#18274c', sock:'#253959', shoe:'#764938' },
   soyo01:   { paint:'#479688', trim:'#b7e8d8', top:'#2c4558', shade:'#1b3047', skirt:'#2e465a', pleat:'#172d44', sock:'#393942', shoe:'#79584b' },
   sakiko01: { paint:'#4678a6', trim:'#c1eafe', top:'#fff7ef', shade:'#ddd0ce', skirt:'#c1b9b7', pleat:'#948d92', sock:'#fff9f1', shoe:'#5b4140' },
   renako01: { paint:'#b04c70', trim:'#ffc0d2', top:'#f8f5f7', shade:'#c5c1d6', skirt:'#57555a', pleat:'#363941', sock:'#554b51', shoe:'#704d44' },
   emma02:   { paint:'#8872a3', trim:'#e6d2fa', top:'#fac7d1', shade:'#da94a7', skirt:'#524550', pleat:'#382e3c', sock:'#fff9f9', shoe:'#69463f' },
 };
 
-export function drawBicycle({rig, reverse, duration, start, end, g, at, flip, op, el, circ, rr,
+export function drawBicycle({rig, vector, reverse, duration, start, end, g, at, flip, op, el, circ, rr,
   path, stroke, ln, move, turn, animate, fade, clip, use, atRest, expressArrival, night}) {
   const style = wardrobe[rig];
   const {paint, trim, top, shade, skirt, pleat} = style;
@@ -145,6 +146,7 @@ export function drawBicycle({rig, reverse, duration, start, end, g, at, flip, op
   }
 
   function head() {
+    if (vector) return at(1,-182,turn(use('profile-head',0,134),[4,5.3,4,3.3,4],0,0,period/2));
     // Retain the original face, locks and ornaments. End the clip at the
     // neckline, before the standing outfit and its hanging sleeves.
     let portrait, x, y, size;

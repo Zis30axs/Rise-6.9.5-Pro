@@ -16,19 +16,16 @@ const props = defineProps<{
   arrived: boolean;
 }>();
 const uid = 'uc-floor-' + useId();
-const artwork = computed(() => {
-  const sprite = props.actor !== 'custom' && travelSprite(props.actor);
-  return sprite ? renderIndoorWalker(sprite, uid) : undefined;
-});
 const accent = computed(() => props.actor === 'custom' && props.state && parcelPersonaAccent(props.state) || '#3a655e');
 const avatar = computed(() => props.actor === 'custom' && props.state?.protagonists?.customProfile?.avatar);
+const artwork = computed(() => avatar.value ? undefined : renderIndoorWalker(travelSprite(props.actor), uid));
 const initial = computed(() => props.state ? Array.from(protagonistName(props.state, props.actor))[0] : '我');
 const swing = computed(() => props.arrived ? 0 : Math.cos(props.phase * Math.PI * 2) * 27);
 </script>
 
 <template>
       <g v-if="artwork" :transform="'scale('+(arrived ? 1 : facing)*height/237+' '+height/237+')'" v-html="artwork"/>
-      <!-- Persona and missing optional art: a walking figure in the player's own colours. -->
+      <!-- Keep a player-provided portrait and accent on the indoor map. -->
       <g v-else :transform="'scale('+height/50+')'" stroke="#383641" stroke-linejoin="round" stroke-linecap="round">
         <g v-for="side in [-1,1]" :key="side" :transform="'rotate('+(swing*side)+' 0 -13)'">
           <path :d="'M'+side*3+' -14v11'" stroke-width="5" />

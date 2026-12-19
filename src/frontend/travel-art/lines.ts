@@ -91,7 +91,7 @@ export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
   if (id === 'bang-mutsumi' && actor === 'soyo' && slot === 'road') voice = '……素世？';
   if (id === 'bang-tomori' && actor === 'renako' && place.id === 'bookshop' && slot !== 'road')
     return { name, voice, question: '她把书挪过来了。一起读读看？' };
-  return { name, voice, question: thought[actor] };
+  return { name, voice, question: actor === 'custom' ? name + '在叫我。要过去看看吗？' : thought[actor] };
 }
 
 // Allow at most one unsolicited interruption per leg. Keep the same choice

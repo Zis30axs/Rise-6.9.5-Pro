@@ -1,3 +1,5 @@
+import { vectorFigure } from './vector-figure.ts';
+
 // One atlas, drawn once in the scene's defs. All cuts use source pixel coordinates.
 // A role has a unique silhouette. Selecting a role removes it from this street.
 const cells = {
@@ -36,7 +38,7 @@ function stride(runner, t) {
 }
 
 export function streetCast({from, to, mode, mood, day, seed, length, duration, reverse, start, end,
-  hasAtlas, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn}) {
+  hasAtlas, campus, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn}) {
   const wet = mood === 'rain' || mood === 'snow';
   const night = mood === 'night';
   const bike = mode === 'bike';
@@ -48,7 +50,7 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     ['reader','musician','florist','listener','tourist','traveler'];
   const seen = new Set();
   function pick(preferred = [], avoid = []) {
-    if (!hasAtlas) return;
+    if (campus) return;
     const options = [...preferred, ...pool.slice(choice%pool.length), ...pool.slice(0,choice%pool.length)];
     const role = options.find(id => !seen.has(id) && !avoid.includes(id) &&
       !(id === 'tourist' && (night || wet)));
@@ -69,7 +71,8 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
   function neighbor(role, x, y, height, lookLeft = false, sheltered = false) {
     if (!role) return '';
     const [sx,sy,w,h,cx,sole,extent] = cells[role];
-    const person = at(-cx,-sole,clip(rr(sx,sy,w,h,'white'),sheet));
+    const person = hasAtlas ? at(-cx,-sole,clip(rr(sx,sy,w,h,'white'),sheet))
+      : at(0,0,vectorFigure(role).front,extent/242);
     const mirror = role === 'reader' || role === 'tourist' ? lookLeft : !lookLeft;
     const flash = role === 'tourist' ? fade(at(-29,-219,
       path('M0 -41L7 -8L35 0L7 7L0 36L-7 8L-39 0L-7 -8Z','#fffdec')+circ(0,0,10,'white')),
@@ -98,6 +101,14 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
     const scale = height / (runner ? 472 : 485);
     const speed = 168 * scale / durationStep;
     const phases = Array.from({length:33},(_,i)=>(i%32)/32);
+    if (!hasAtlas) {
+      const role = runner ? 'jogger' : 'backpacker';
+      const travel = direction * speed * duration;
+      const body = at(0,0,vectorFigure(role).side,height/242);
+      const sprite = ground(49,7)+move(direction<0?flip(body):body,['0 0','0 -4','0 0'],null,durationStep/2);
+      return g(move(sprite,[round(x-travel*midpoint)+' '+y,round(x+travel*(1-midpoint))+' '+y],null,duration),
+        'data-passerby="'+role+'" data-walking="true"');
+    }
     const baseX = runner ? 176 : 562;
     const cut = d => at(-baseX,-1009,clip(path(d,'white'),sheet));
     const torso = runner ?
@@ -154,7 +165,7 @@ export function streetCast({from, to, mode, mood, day, seed, length, duration, r
       if (!night || residents.road)
         road += standing('road',midRole,center-side*(bike?260:304),508,153,reverse);
       if (wet) road += neighbor(pick(),center+side*302,519,174,!reverse);
-      else if (hasAtlas) road += walker(choice%2===0,center+side*(bike?343:284),533,-side,187,mid);
+      else if (!campus) road += walker(choice%2===0,center+side*(bike?343:284),533,-side,187,mid);
     }
     return { road, platform:'' };
   }

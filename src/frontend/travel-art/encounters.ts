@@ -3,7 +3,6 @@ import { gameMinute } from '../../runtime/game-calendar';
 import type { WorldState } from '../types';
 import { isStreetTrip, roadMidpoint } from './shots';
 import { callingSlot, encounterLines } from './lines';
-import { streetArt, travelSprite } from './cast';
 import { residentAt, type Resident, type Slot } from './residents';
 import { vehicleLabels, type TravelScene } from './route';
 
@@ -25,16 +24,15 @@ export interface Meeting extends Sighting {
 // These pauses concern the live interaction only. Saved story replays stay read-only.
 export const SIGHTING_MS = 2100;
 export function sightingStops(scene?: TravelScene) {
-  if (!scene?.residents || !travelSprite(scene.actor)) return [];
+  if (!scene?.residents) return [];
   // Wait for the final, disembarked frame even at 4× or with reduced motion.
   const street = isStreetTrip(scene.mode);
   const cues = { departure: .06, road: roadMidpoint(scene.mode), destination: street ? .92 : 1 };
   const caller = callingSlot(scene);
-  const art = streetArt(scene.residents, undefined, caller);
   const stops: { at: number; person: Sighting }[] = [];
   for (const slot of ['departure', 'road', 'destination'] as const) {
     const id = scene.residents[slot];
-    if (!id || !art[slot] || (slot === 'road' && !street)) continue;
+    if (!id || (slot === 'road' && !street)) continue;
     const { name, voice } = encounterLines(scene, id, slot);
     const call = caller === slot ? voice : undefined;
     stops.push({ at: cues[slot], person: { slot, id, name, call } });

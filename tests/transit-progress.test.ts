@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import { expect, it } from 'vitest';
 import { interactionJourney, newTransitJourneys } from '../src/frontend/interaction-controller';
+import { recordedRide } from '../src/frontend/travel-art/route';
 import TransitProgress from '../src/frontend/TransitProgress.vue';
 import { commitStoryTurn, createInitialState, getNovelTravelQuote, getNovelTramQuote, parseState, reduceState } from '../src/runtime/model';
 import type { GeneratedStory, TransitJourney } from '../src/frontend/types';
@@ -89,17 +90,20 @@ for (const kind of ['bus', 'tram'] as const) {
   ] as const)(`renders the ${kind} with the matching light at %i in %s`, (hour, weather, time, rain) => {
     const journey: TransitJourney = { kind, from: '南门交通站', to: '东池袋', departureHour: hour, weather };
     const target = document.createElement('div');
-    const app = createApp(TransitProgress, { journey, progress: 75 });
+    const scene = recordedRide('custom', journey).scene!;
+    const app = createApp(TransitProgress, { journey, scene, progress: 75, elapsed: 75 });
     try {
       app.mount(target);
-      const bar = target.querySelector<HTMLElement>('[role=progressbar]')!;
-      expect(bar.dataset.vehicle).toBe(kind);
-      expect(bar.dataset.time).toBe(time);
-      expect(bar.dataset.rain).toBe(rain);
-      expect(bar.getAttribute('aria-valuenow')).toBe('75');
-      expect(bar.style.getPropertyValue('--trip-position')).toBe('75%');
-      expect(bar.querySelector('.transit-car svg')).toBeTruthy();
-      expect(bar.textContent).toContain('南门交通站');
+      const stage = target.querySelector<HTMLElement>('.transit-progress')!;
+      expect(stage.dataset.vehicle).toBe(kind);
+      expect(stage.dataset.time).toBe(time);
+      expect(stage.dataset.rain).toBe(rain);
+      expect(stage.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('75');
+      expect(stage.querySelector<HTMLElement>('.transit-travelled')?.style.width).toBe('75%');
+      expect(stage.querySelector('[data-traveler="custom"] [data-role="vehicle"]')).toBeTruthy();
+      expect(stage.querySelector('[data-role="passenger"]')).toBeTruthy();
+      expect(stage.querySelector('.transit-platform, .travel-line')).toBeNull();
+      expect(stage.querySelector('.travel-stops')?.textContent).toContain('南门交通站');
     } finally { app.unmount(); }
   });
 }

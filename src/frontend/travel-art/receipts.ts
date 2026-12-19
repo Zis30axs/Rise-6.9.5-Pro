@@ -2,7 +2,7 @@ import { commitStoryTurn } from '../../runtime/model';
 import { activeProtagonist } from '../../runtime/protagonist-world';
 import { interactionJourney, newTransitJourneys } from '../interaction-controller';
 import type { GeneratedStory, JourneyReceipt, WorldState } from '../types';
-import { illustratedJourney, type TravelAction } from './route';
+import { illustratedJourney, recordedRide, type TravelAction } from './route';
 
 export interface TripViews {
   receipts: JourneyReceipt[];
@@ -11,8 +11,9 @@ export interface TripViews {
 
 export function movement(before: WorldState, after: WorldState, action: TravelAction, owner = activeProtagonist(before)) {
   const rides = newTransitJourneys(before, after);
+  const journey = illustratedJourney(owner, before, after, action, interactionJourney(rides));
   return {
-    journey: illustratedJourney(owner, before, after, action, interactionJourney(rides)),
+    journey: journey && recordedRide(owner, journey),
     covered: rides.map(ride => ride.id),
   };
 }
@@ -37,5 +38,7 @@ export function arrivalsAfterSave(
   before: WorldState, after: WorldState, alreadyShown: readonly string[], trips?: TripViews,
 ): JourneyReceipt[] {
   const covered = new Set([...alreadyShown, ...(trips?.covered ?? [])]);
-  return [...(trips?.receipts ?? []), ...newTransitJourneys(before, after).filter(ride => !covered.has(ride.id))];
+  const remaining = newTransitJourneys(before, after).filter(ride => !covered.has(ride.id));
+  return [...(trips?.receipts ?? []), ...remaining.map(({ id, journey }) =>
+    ({ id, journey: recordedRide(activeProtagonist(before), journey) }))];
 }

@@ -31,7 +31,6 @@ import { isStreetTrip, playTravel } from './travel-art/shots';
 import { diningMenu, teaRoomDishes } from '../runtime/dining';
 import { tableSeat } from './dining-order';
 import { consumableEffectForService, consumableEffectForRoomActivity, isMealInteraction, MEAL_PLAYBACK_MS } from './consumable-effect';
-import { travelSprite } from './travel-art/cast';
 import { planMeeting, sightingStops, SIGHTING_MS, type Sighting } from './travel-art/encounters';
 import type { Slot } from './travel-art/residents';
 import { arrivalsAfterSave, movement, storyWithTravel, type TripViews } from './travel-art/receipts';
@@ -502,7 +501,7 @@ export function mountShell(
         else void resolveInteraction(false);
       };
       if (tableSettlement) { finish(); return; }
-      const playback = journey?.indoor ?? (scene && travelSprite(scene.actor) && scene.mode);
+      const playback = journey?.indoor ?? scene?.mode;
       if (playback) {
         pending.stopPlayback = playTravel(hostWindow, playback, {
           read(delta) {

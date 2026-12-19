@@ -45,8 +45,9 @@ function place(id: string) {
 }
 
 export interface TravelScene {
-  actor: CastId;
+  actor: ProtagonistId;
   day?: number;
+  passage?: boolean;
   residents?: TravelResidents;
   campus?: ReturnType<typeof campusPath>;
   exit?: IndoorWalk;
@@ -74,6 +75,25 @@ function travelKind(before: WorldState, after: WorldState, action: TravelAction)
   return leg.mode === 'bus' || /巴士|公交|接驳车|市内交通/.test(leg.method) ? 'bus' : 'walk';
 }
 
+function light(hour: number, weather: TransitJourney['weather']): TravelScene['mood'] {
+  const phase = dayPhase(hour);
+  return weather === 'snow' ? 'snow' : weather === 'rain' || weather === 'storm' ? 'rain'
+    : phase === 'night' ? 'night' : phase === 'dusk' ? 'gold' : 'sun';
+}
+
+// Some saved rides carry stop labels rather than location IDs. Use only the
+// recorded endpoints, time and weather. Never re-plan the trip for a replay.
+export function recordedRide(actor: ProtagonistId, ride: TransitJourney): TransitJourney {
+  if (ride.scene || ride.indoor) return ride;
+  const stop = (label: string, x: number) => {
+    const pin = locations.find(item => item.name === label);
+    return (pin && place(pin.id)) ?? { id: label, name: label, region: 'tokyo', kind: 'station', x };
+  };
+  const from = stop(ride.from, 0), to = stop(ride.to, 1);
+  return { ...ride, scene: { actor, from, to, direction: from.x > to.x ? -1 : 1,
+    mood: light(ride.departureHour, ride.weather), mode: ride.kind === 'tram' ? 'train' : ride.kind } };
+}
+
 /** Only retain drawing data on the presentation. The save and the money/time transaction stay untouched. */
 export function illustratedJourney(
   actor: ProtagonistId, before: WorldState, after: WorldState, action: TravelAction, ride?: TransitJourney,
@@ -81,7 +101,21 @@ export function illustratedJourney(
   const origin = before.interior?.roomId, destination = after.interior?.roomId;
   const fromId = origin ?? hereResidentialDoor(before)?.id ?? before.locationId;
   const toId = action.type === 'novel_travel' ? action.locationId : action.type === 'enter_interior' ? action.roomId : after.locationId;
-  if (hotelForRoom(fromId) && hotelForRoom(fromId) === hotelForRoom(toId) && !sameHome(fromId, toId)) return ride;
+  // Buildings without a surveyed floor plan use a short doorway shot.
+  // Do not fabricate a street trip, room map, or outdoor encounters for them.
+  function passage(): TransitJourney | undefined {
+    if (ride) return ride;
+    if (origin === destination && before.locationId === after.locationId && fromId === toId) return;
+    const door = (id: string, x: number) => ({
+      id, x, name: homeRoom(id)?.room.name ?? getCampusInterior(id)?.label ?? place(id)?.name ?? '门口',
+      region: regionFor(id), kind: 'door',
+    });
+    const from = door(fromId, 0), to = door(toId, 1);
+    return { kind: 'walk', from: from.name, to: to.name, departureHour: before.clock.hour, weather: null,
+      scene: { actor, from, to, direction: action.type === 'leave_interior' ? -1 : 1, mode: 'walk',
+        mood: light(before.clock.hour, null), passage: true } };
+  }
+  if (hotelForRoom(fromId) && hotelForRoom(fromId) === hotelForRoom(toId) && !sameHome(fromId, toId)) return passage();
   const campus = !ride && action.type !== 'ride_transit' ? campusPath(fromId, toId, before.clock) : undefined;
   const courtyard = openAir(campus?.from) || openAir(campus?.to);
   // A street address can double as a living room. Check both actual interiors
@@ -89,7 +123,7 @@ export function illustratedJourney(
   if (!ride && action.type === 'novel_travel' && origin && destination &&
       destination === action.locationId && sameHome(origin, destination) && !courtyard) {
     const indoor = indoorWalk(origin, destination, actor, activeHotelStay(before, undefined, actor)?.hotelId, undefined, hostedHomeVisit(before));
-    if (!indoor) return;
+    if (!indoor) return passage();
     return { indoor: inCorridor(indoor, before), kind: 'walk', departureHour: before.clock.hour, weather: null,
       from: homeRoom(origin)!.room.name, to: homeRoom(destination)!.room.name };
   }
@@ -103,24 +137,23 @@ export function illustratedJourney(
     from: indoor.edge === 'entry' ? '门口' : homeRoom(indoor.rooms[0])!.room.name,
     to: indoor.edge === 'exit' ? '门口' : homeRoom(indoor.rooms.at(-1))!.room.name,
   });
-  if (action.type === 'enter_interior') return entry && insideOnly(entry);
-  if (action.type === 'leave_interior') return exit && insideOnly(exit);
-  if (!ride && sameBuildingPassage(streetOrigin(before), toId)) return exit && insideOnly(exit);
+  if (action.type === 'enter_interior') return entry ? insideOnly(entry) : passage();
+  if (action.type === 'leave_interior') return exit ? insideOnly(exit) : passage();
+  if (!ride && sameBuildingPassage(streetOrigin(before), toId)) return exit ? insideOnly(exit) : passage();
   if (exit && !ride && !destination && (getCampusInterior(origin)?.parentLocationId === toId ||
       hereResidentialDoor(after)?.id === homeRoom(origin)?.plan.address)) return insideOnly(exit);
   if (entry && !ride && campus?.from.kind === 'building' && campus.from.address === campus.to.address)
     return insideOnly(entry);
-  if (actor === 'custom') return ride ?? (entry || exit ? insideOnly((entry ?? exit)!) : undefined);
-  if (fromId === toId || (before.clock.day === after.clock.day && before.clock.hour === after.clock.hour &&
-    before.clock.minute === after.clock.minute && before.locationId === after.locationId)) return ride;
+  if (fromId === toId) return entry ? insideOnly(entry) : exit ? insideOnly(exit) : passage();
+  if (before.clock.day === after.clock.day && before.clock.hour === after.clock.hour &&
+      before.clock.minute === after.clock.minute && before.locationId === after.locationId && origin === destination &&
+      hereResidentialDoor(before)?.id === hereResidentialDoor(after)?.id) return ride;
   const from = place(fromId), to = place(toId);
-  if (!from || !to) return ride;
+  if (!from || !to) return passage();
   const kind = ride?.kind ?? travelKind(before, after, action);
   const departureHour = ride?.departureHour ?? travelLocalClock(before.locationId, before.clock).hour;
   const weather = ride ? ride.weather : isOverseasLocation(before.locationId) ? null : resolveWeather(before).id;
-  const phase = dayPhase(departureHour);
-  const mood = weather === 'snow' ? 'snow' : weather === 'rain' || weather === 'storm' ? 'rain'
-    : phase === 'night' ? 'night' : phase === 'dusk' ? 'gold' : 'sun';
+  const mood = light(departureHour, weather);
   const door = residentialDoor(toId);
   const scene: TravelScene = {
     actor, day: before.clock.day, from, to, mode: kind === 'tram' ? 'train' : kind, mood,

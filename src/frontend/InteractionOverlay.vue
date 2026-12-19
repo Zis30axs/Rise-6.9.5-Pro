@@ -7,8 +7,7 @@ import TravelControls from './TravelControls.vue';
 import { diningMenu } from '../runtime/dining';
 import { diningPicture } from './dining-art';
 import ConsumableEffect from './ConsumableEffect.vue';
-import { travelSprite } from './travel-art/cast';
-import { protagonistNames } from '../runtime/protagonist-world';
+import { protagonistName } from '../runtime/protagonist-world';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; inline?: boolean }>();
 const emit = defineEmits<{ met: [] }>();
@@ -16,10 +15,7 @@ const anchor = ref<HTMLElement>();
 const dialog = ref<HTMLElement>();
 const interaction = computed(() => props.model.interaction);
 const walking = computed(() => interaction.value?.phase === 'progress' ? interaction.value.journey?.indoor : undefined);
-const actor = computed(() => {
-  const scene = interaction.value?.journey?.scene;
-  return !props.inline && scene && travelSprite(scene.actor) ? scene.actor : undefined;
-});
+const actor = computed(() => props.inline ? undefined : interaction.value?.journey?.scene?.actor);
 const eating = computed(() => interaction.value?.phase === 'progress' && interaction.value.eating);
 const progress = computed(() => Math.round(Math.max(0, Math.min(100, interaction.value?.progress ?? 0))));
 let previousFocus: HTMLElement | null = null;
@@ -78,13 +74,13 @@ onBeforeUnmount(() => { previousFocus = null; });
       </template>
       <template v-else>
       <header :class="{ 'travel-controls': actor }">
-        <small v-if="!actor">{{ interaction.tableSettlement?'这桌账单':'此刻的行动' }}</small>
+        <small v-if="!actor">{{ interaction.tableSettlement ? '这桌账单' : interaction.journey ? '抵达' : '此刻的行动' }}</small>
         <TravelControls v-if="actor && interaction.phase === 'progress'" :speed="interaction.travelSpeed ?? 1"
           @speed="actions.setTravelSpeed?.($event)" @skip="actions.skipTravel?.()" />
         <button type="button" :aria-label="actor ? '取消本次行程' : interaction.tableSettlement ? '取消结算' : '取消本次交互'" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button>
       </header>
       <h2 id="uc-interaction-heading" :class="{ 'sr-only': actor }">{{ interaction.label }}</h2>
-      <TransitProgress v-if="interaction.journey && !interaction.journey.indoor" :journey="interaction.journey" :progress="progress"
+      <TransitProgress v-if="interaction.journey?.scene" :scene="interaction.journey.scene" :journey="interaction.journey" :progress="progress"
         :elapsed="interaction.travelProgress ?? (interaction.phase === 'progress' ? progress : 100)"
         :sightings="actor && interaction.phase === 'progress' ? interaction.travelSightings : undefined" :spotlight="interaction.spotlight" :meeting="interaction.meeting"
         @inspect="(id, slot) => actions.inspectTraveler?.(id, slot)" />
@@ -98,7 +94,7 @@ onBeforeUnmount(() => { previousFocus = null; });
       <div v-if="!actor || interaction.phase !== 'progress'" :class="{ 'travel-caption': actor }">
       <template v-if="interaction.meeting">
         <div class="travel-thought">
-          <div v-if="actor" class="travel-name">{{ protagonistNames[actor] }}</div>
+          <div v-if="actor" class="travel-name">{{ protagonistName(model.state, actor) }}</div>
           <p class="interaction-question" role="status" data-meeting-question>{{ interaction.meeting.question }}</p>
           <div class="travel-meeting-detail">{{ interaction.meeting.detail }}</div>
           <p v-if="interaction.error" class="interaction-error" role="alert">{{ interaction.error }}</p>
