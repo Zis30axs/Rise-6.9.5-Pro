@@ -300,6 +300,40 @@ it('plays story movements in order and suppresses the corresponding raw receipts
   expect(storyWithTravel(next, text, reply, ids).trips.receipts).toEqual([]);
 });
 
+it('connects the Chitose posts to the deck and the same quadratic arch throughout a trip', () => {
+  const before = atStop();
+  const base = illustratedJourney('soyo', before, reduceState(before, walk), walk)!.scene!;
+  const bridge = { ...base.to, id: 'chitose-bridge', name: '千登世桥' };
+  const park = { ...base.to, id: 'city-park', name: '神田川沿岸公园' };
+  const scenes = [
+    base,
+    { ...base, to: bridge, direction: -1 as const },
+    { ...base, from: bridge, mode: 'bike' as const },
+    { ...base, to: park },
+    { ...base, from: park, to: bridge, mode: 'train' as const },
+  ];
+  const view = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const scene of scenes) {
+    view.innerHTML = renderScenery(scene, travelSprite('soyo')!, 'chitose');
+    expect(view.querySelectorAll('[data-landmark="chitose-bridge"]')).toHaveLength(1);
+    expect(view.textContent?.match(/千登世桥/g)).toHaveLength(1);
+  }
+  const span = view.querySelector('[data-landmark="chitose-bridge"]')!;
+  const deck = span.querySelector('[data-bridge-part="deck"]')!;
+  const soffit = Number(deck.getAttribute('y')) + Number(deck.getAttribute('height'));
+  const coordinates = (p: Element) => p.getAttribute('d')!.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+  const [left, y0, , control, right, y1] = coordinates(span.querySelector('[data-bridge-part="arch"]')!);
+  const posts = span.querySelectorAll('[data-bridge-part="post"]');
+  expect(posts).toHaveLength(11);
+  for (const post of posts) {
+    const [x, top, footX, bottom] = coordinates(post);
+    const t = (x - left) / (right - left);
+    expect(footX).toBe(x);
+    expect(top).toBe(soffit);
+    expect(bottom).toBeCloseTo((1 - t) ** 2 * y0 + 2 * t * (1 - t) * control + t ** 2 * y1);
+  }
+});
+
 it('escapes labels inside the SVG', () => {
   const before = atStop();
   const scene = illustratedJourney('renako', before, reduceState(before, walk), walk)!.scene!;

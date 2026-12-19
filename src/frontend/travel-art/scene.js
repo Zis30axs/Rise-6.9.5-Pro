@@ -787,13 +787,34 @@ function platform(waiting){
     at(-256,-14,use('shrub',0,0,.72))+at(200,-14,use('shrub',0,0,.65));
  }
  function bridge(){
-   return path('M-440 -193H440V-139H348L327 0H281V-136Q0 -240 -281 -136V0H-327L-348 -139H-440Z',tint('#9c4847'))+
-    stroke('M-279 -32Q0 -284 279 -32',tint('#a43430'),19)+stroke('M-279 -32Q0 -284 279 -32','#e28a61',4)+
-    rr(-440,-207,880,13,ink)+rr(-440,-198,880,6,metal)+
-    all(19,i=>rr(-422+i*46,-235,4,29,ink))+ln(-440,-234,440,-234,ink,4)+
-    all(11,i=>rr(-252+i*50,-163,5,12+Math.pow((i-5)/5,2)*86,tint('#c4674b')))+
-    at(-196,-210,lamp(0,0,.35))+at(232,-210,lamp(0,0,.35))+
-    rr(-60,-199,120,31,navy,3)+text(0,-176,'千登世桥',20,white,700,'letter-spacing="4"');
+   // Span coordinates are shared by the arch, the verticals and the bearings.
+   // The arch is a symmetric quadratic: y = crown + rise * (x / halfSpan)^2.
+   const halfSpan=280, spring=-28, rise=124, crown=spring-rise, soffit=-174;
+   const arch=`M${-halfSpan} ${spring}Q0 ${spring-2*rise} ${halfSpan} ${spring}`;
+   const red=tint('#a43430'), shade=tint('#743335'), trim=tint('#e28a61'), stone=tint('#9c928b');
+   const wall='M309 -183H438Q503 -162 574 -58L623 0H309Z';
+   const bank=path(wall,stone)+path(wall,useColor('smalltiles'))+
+     path('M415 -176V-196Q491 -193 559 -80L603 -20H581Q518 -147 415 -176Z',leaf3)+
+     use('shrub',440,-176,.69,31)+use('shrub',496,-132,.68,42)+use('shrub',547,-70,.66,49)+use('shrub',554,1,.84)+
+     rr(315,-184,14,184,tone(stone,ink,.46))+rr(416,-193,28,193,tone(stone,ink,.26))+
+     rr(410,-207,39,37,stone,2)+rr(406,-210,47,6,metal,1)+rr(312,-14,139,14,ink);
+   const pier=rr(halfSpan-6,soffit-2,48,2-soffit,shade)+rr(halfSpan+2,soffit,33,-soffit,red)+
+     rr(halfSpan+3,soffit,3,-soffit,trim)+rr(halfSpan-14,-34,70,34,stone,2)+
+     rr(halfSpan-17,-37,76,6,metal,1)+rr(halfSpan-22,-8,86,8,ink);
+   const posts=all(11,i=>{
+     const x=(i-5)*50, foot=crown+rise*(x/halfSpan)**2;
+     return ln(x,soffit,x,foot,red,7,'data-bridge-part="post"')+ln(x-1,soffit,x-1,foot,trim,1.8);
+   });
+   const deck=rr(-418,-204,836,soffit+204,shade,0,'data-bridge-part="deck"')+rr(-417,-196,834,17,red)+
+     rr(-418,-198,836,4,trim)+rr(-418,-178,836,3,trim)+
+     all(23,i=>circ(-396+i*36,-187,2,trim))+
+     rr(-420,-207,840,10,ink)+rr(-420,-204,840,4,metal)+
+     all(21,i=>rr(-402+i*40,-235,4,31,ink))+ln(-416,-234,416,-234,ink,4)+
+     rr(-423,-240,14,35,stone,1)+rr(409,-240,14,35,stone,1)+
+     lamp(-196,-204,.35)+lamp(232,-204,.35)+
+     rr(-60,-201,120,31,navy,3)+text(0,-178,'千登世桥',20,white,700,'letter-spacing="4"');
+   return g(bank+flip(bank)+posts+stroke(arch,shade,22,'data-bridge-part="arch"')+stroke(arch,red,17)+stroke(arch,trim,3)+
+     pier+flip(pier)+deck,'data-landmark="chitose-bridge"');
  }
  function sunshine(){
   return rr(-240,-187,580,178,tint('#a8968e'))+rr(-191,-231,414,230,tint('#d5d7d5'))+
@@ -808,7 +829,7 @@ function platform(waiting){
  }
  function station(o,special){
    let name=abridge(o),big=name.length<9;
-   return (special==='bridge'?at(-30,-83,bridge(),.91):special==='tower'?sunshine():broadBlock(16,tint('#aec8ce')))+
+   return (special==='tower'?sunshine():broadBlock(16,tint('#aec8ce')))+
     at(0,0,rr(-251,-132,506,130,ink,5)+rr(-247,-120,498,113,useColor('pane'))+
     all(7,i=>rr(-239+77*i,-120,8,120,metal))+rr(-278,-148,560,19,white)+rr(-278,-138,560,6,near)+rr(-279,-151,560,4,tint('#408571'))+
     rr(-249,-129,10,128,navy)+rr(229,-129,10,128,navy)+rr(-263,-7,533,9,navy)+
@@ -1018,6 +1039,8 @@ function platform(waiting){
   const basket=rr(-22,-18,44,20,walnut,4)+all(13,i=>circ(-21+3.5*i,-18-i*73%27,7,[leaf1,leaf2,leaf3][i%3]))+all(7,i=>circ(-21+6.5*i,-18-i*73%22,3.7,i%2?'#ffa4aa':lit));
   return use('elm',243,2,1.13)+sill+awning+stand+at(223,1,basket)+at(-230,1,basket)+use('shrub',-274,4,.7);
  }
+ // A trip between the park and the bridge shows it at the actual bridge stop.
+ const bridgeSite=['chitose-bridge','city-park'].find(id=>id===A.id||id===B.id);
  function terminal(o){
   if(o.id==='minami-ikebukuro-park')return emmaPark();
   if(o.id==='bookshop')return bookfront();
@@ -1025,7 +1048,7 @@ function platform(waiting){
   if(b==='soyo-house'||b.startsWith('soyo-house-'))return homeTower();
   if(b==='fortune-kiosk')return tickets();
   if(b==='edogawa-music'||b==='ring-entrance') return musicFront(o);
-  if(b==='chitose-bridge')return station(o,'bridge');
+  if(b==='chitose-bridge')return at(0,0,bridge(),1.12);
   if(b==='observation-roof')return station(o,'tower');
   if(b==='london-big-ben')return bigBen();
   if(b==='london-tower-bridge')return towerBridge();
@@ -1037,7 +1060,7 @@ function platform(waiting){
   if(b==='moscow-st-basils')return basil();
   if(b==='moscow-bolshoi')return theatre();
   if(b==='gate')return gateScene(o);
-  if(b==='city-park')return parkScene(o,n)+at(90,-32,bridge(),.46);
+  if(b==='city-park')return (bridgeSite===b?at(90,0,bridge(),.46):'')+parkScene(o,n);
   if(o.kind==='airport'&&o.icon!=='train')return airport(o);
   if(o.kind==='station'||o.icon==='train')return station(o);
   if(o.kind==='park'||/公园|森林|观景台|山顶|山间|海德/.test(o.name))return parkScene(o,n);
@@ -1216,7 +1239,10 @@ function platform(waiting){
   let midNodes='';
   if(!air&& !boat){
    if(A.region==='tokyo'){
-    midNodes=(walk||bike?at(962,420,bridge(),.85):all(4,i=>at(1067+i*172,423,buildingBlock(i),.67)));
+    // A landmark fixed at an endpoint must not slide past a second copy in parallax.
+    if(walk||bike){
+      if(!bridgeSite)midNodes=at(962,420,bridge(),.85);
+    }else midNodes=all(4,i=>at(1067+i*172,423,buildingBlock(i),.67));
    }else if(A.region==='london'){
     midNodes=at(1350,417,londonWheel(),1.08)+all(6,i=>at(983+144*i,422,buildingBlock(i),.68));
    }else midNodes=all(7,i=>at(877+i*151,420,buildingBlock(i),.63));
@@ -1257,7 +1283,10 @@ function platform(waiting){
     const wall=hasRunway(A)?'':at(180,410,runwayMarker(abridge(A)));
     nodes+=wall+(hasRunway(B)?'':at(length+909,410,runwayMarker(abridge(B))));
   }
-  let rail=(walk||bike)?waterFence(570,431,length+320):train?rr(0,313,length+1400,4,navy)+all(7,i=>rr(i*673+55,177,11,248,ink)+rr(i*673+26,296,143,7,ink)+
+  // The arch and park are open at street level, unlike a solid facade.
+  const railStart=(reverse?B:A).id===bridgeSite?0:570;
+  const railEnd=length+((reverse?A:B).id===bridgeSite?1200:890);
+  let rail=(walk||bike)?waterFence(railStart,431,railEnd-railStart):train?rr(0,313,length+1400,4,navy)+all(7,i=>rr(i*673+55,177,11,248,ink)+rr(i*673+26,296,143,7,ink)+
     stroke(`M${i*673+55} 193q291 117 673 0L${(i+1)*673+55} 196`,ink,2)):'';
   let front='';
   if(!air&&!boat){
