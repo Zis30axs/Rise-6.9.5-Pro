@@ -7,7 +7,6 @@ import soyoSummerProfile from '../../assets/profile-portraits/soyo-summer.webp?i
 import { resolveProtagonistPhonePose } from './protagonist-phone-art';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import AcademicProgress from './AcademicProgress.vue';
-import AcademicCorrection from './AcademicCorrection.vue';
 import AcademicTimetable from './AcademicTimetable.vue';
 import ScheduleAgenda from './ScheduleAgenda.vue';
 import { agendaDateLabel, agendaDay, agendaTime, agendaView } from './agenda-view';
@@ -343,7 +342,6 @@ function courseTravelBlocked(locationId: string) {
               </div>
               <AcademicProgress :day="model.state.clock.day" :academics="model.state.academics" />
               <SocialSkills :state="model.state" @practice="emit('practice', $event)" />
-              <AcademicCorrection :model="model" :actions="actions" />
             </div>
           </details>
         </div>

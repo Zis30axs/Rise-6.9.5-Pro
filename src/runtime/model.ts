@@ -2094,31 +2094,6 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       note(next, `确认专业：${major.name}。本专业三门课程分别积累进度，周课表已生成；旧学习记录不补算。`);
       break;
     }
-    case 'correct_academics': {
-      const major = getAcademicMajor(action.majorId);
-      if (!major || !next.academics || typeof action.keepProgress !== 'boolean') throw new Error('请选择有效的专业修复选项。');
-      const previous = next.academics;
-      if (previous.majorId === major.id && action.keepProgress) return next;
-      // Retain only earned points. Zero-point courses from the old major must not
-      // survive as invalid cross-major rows, and lastGain may reference a
-      // classroom action that would be illegal for the newly chosen major.
-      if(previous.majorId!==major.id && next.talents)next.talents.unlocked=next.talents.unlocked.filter(k=>!k.includes('.'));
-      const retained = action.keepProgress ? previous.subjects.filter(item => item.points > 0) : [];
-      const subjects = major.subjects.map(subject => ({
-        subjectId: subject.id, points: retained.find(item => item.subjectId === subject.id)?.points ?? 0,
-      }));
-      for (const entry of retained) {
-        if (!subjects.some(subject => subject.subjectId === entry.subjectId)) subjects.push({ ...entry });
-      }
-      next.academics = { majorId: major.id, subjects, ...(previous.studyEfficiency ? { studyEfficiency: previous.studyEfficiency } : {}), ...(previous.coursework ? { coursework: previous.coursework } : {}), lastGain: null, correction: { previousMajorId: previous.majorId, keepProgress: action.keepProgress } };
-      // A previous confusion receipt refers to lastGain, intentionally removed above.
-      if (next.interior?.lastStudy) {
-        next.interior.lastStudy = null;
-        if (next.interior.activityId && isStudyInteraction(next.interior.activityId)) next.interior.activityId = null;
-      }
-      note(next, `更正本角色专业：${getAcademicMajor(previous.majorId)?.name ?? '原专业'} → ${major.name}。${action.keepProgress ? '保留已积累学习点' : '按确认清零原有学业进度'}；最近一次学习结果已清除。`);
-      break;
-    }
     case 'pack_item': // Legacy convenience-shelf purchases use the same price and inventory transaction as buy_item.
     case 'buy_item': {
       if (action.type === 'pack_item' && !getConvenienceShelfItem(action.itemId)) throw new Error('便利店货架没有这件商品。');

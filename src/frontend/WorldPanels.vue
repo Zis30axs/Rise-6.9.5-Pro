@@ -8,7 +8,6 @@ import DecisionsPanel from './DecisionsPanel.vue';
 import AcademicProgress from './AcademicProgress.vue';
 import SocialSkills from './SocialSkills.vue';
 import { invitationCards } from './invitation-book';
-import AcademicCorrection from './AcademicCorrection.vue';
 import AcademicTimetable from './AcademicTimetable.vue';
 import { formatGameNumber } from './format-game-number';
 import { runInteraction } from './interaction-action';
@@ -197,7 +196,6 @@ const lastActivity = computed(() => interior.value ? getInteriorActivity(interio
         <p v-if="lawProgress.active">正在办理：{{ lawCases.find(item => item.id === lawProgress.active?.caseId)?.title }}。</p>
         <p v-else-if="lawProgress.lastResult">最近结案：{{ lawProgress.lastResult.solvedBy === 'sherry' ? '雪莉协助完成证据论证' : '独立破案' }}。</p>
       </section>
-      <AcademicCorrection :model="model" :actions="actions" />
       <article v-if="interior" class="wp-air-traffic" aria-label="室内活动"><div class="wp-heading"><h2>室内活动</h2><span class="wp-badge">{{ interior.label }}</span></div><p>{{ lastActivity ? lastActivity.result : '已进入室内，可以走近物件进行观察、学习或休息。' }}</p><small>位置与活动按当前聊天保存，退出房间后回到原入口。</small></article>
       <article class="wp-air-traffic" aria-label="城市交通"><div class="wp-heading"><h2>城市交通</h2><span class="wp-badge">已乘坐 {{ model.state.transit.sequence }} 次</span></div><p v-if="model.state.transit.lastRide">{{ transitVehicles.find(vehicle => vehicle.id === model.state.transit.lastRide?.vehicleId)?.label }} · {{ transitStops.find(stop => stop.id === model.state.transit.lastRide?.fromStopId)?.label }} → {{ transitStops.find(stop => stop.id === model.state.transit.lastRide?.toStopId)?.label }}，{{ model.state.transit.lastRide.minutes }} 分钟，车费 ¥{{ model.state.transit.lastRide.fare }}。</p><p v-else>在高田接驳站搭乘都营巴士或东京Metro线路，前往池袋、杂司谷及目白等地。</p><button class="wp-text-button" @click="emit('transit')">查看城市交通 ↗</button></article>
       <article class="wp-journal"><div class="wp-heading"><h2>日常手记</h2><span class="wp-badge">{{ model.state.journal.length }} 条记录</span></div><div class="wp-journal-list"><article v-for="entry in [...model.state.journal].reverse()" :key="entry.id" class="wp-journal-entry"><time>{{ formatGameStamp(entry.at) }}</time><p>{{ entry.text }}</p></article><p v-if="!model.state.journal.length" class="wp-empty">新的足迹，会留在这里。</p></div></article>

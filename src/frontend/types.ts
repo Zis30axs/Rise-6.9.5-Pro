@@ -114,7 +114,7 @@ export interface AcademicState {
   studyEfficiency?: { day: number; minutes: number };
   coursework?: CourseRecord[];
   majorId: string;
-  /** Explicit legacy major correction; allows retained earned points without a fabricated last gain. */
+  /** Historical save metadata for retained points without a last study result. */
   correction?: { previousMajorId: string; keepProgress: boolean };
   /** Per-subject progress uses exact quarter points; unequipped study retains its original formula. */
   subjects: { subjectId: string; points: number }[];
@@ -259,7 +259,6 @@ export type WorldAction =
   | { type: 'society'; requestId: string; command: import('../runtime/society').SocietyCommand }
   | ({ type: 'save_contact' } & ContactProfileInput)
   | { type: 'choose_academics'; majorId: string }
-  | { type: 'correct_academics'; majorId: string; keepProgress: boolean }
   | { type: 'buy_item'; itemId: string; quantity: number }
   | { type: 'pack_item'; itemId: string; quantity: number }
   | { type: 'pack_service'; serviceId: string; quantity: number }

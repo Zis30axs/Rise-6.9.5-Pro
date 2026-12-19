@@ -67,11 +67,11 @@ describe('天赋树与个人存档', () => {
     expect(() => parseTalents({ ...profile(reset), unlocked: ['subtext'] })).toThrow();
     expect(() => parseTalents({ ...profile(reset), unlocked: ['mathematics.base'] }, 'music')).toThrow();
   });
-  it('专业更正只退回原专业，其他分支保留', () => {
+  it('拒绝重新选专业，不影响已经解锁的天赋', () => {
     const s = learn(learn(math(), 'mathematics.base'), 'listen');
-    const corrected = reduceState(s, { type: 'correct_academics', majorId: 'music', keepProgress: true });
-    expect(profile(corrected).unlocked).toEqual(['listen']);
-    expect(available(profile(corrected))).toBe(3);
+    expect(() => reduceState(s, { type: 'choose_academics', majorId: 'music' })).toThrow('专业已经确认');
+    expect(profile(s).unlocked).toEqual(['mathematics.base', 'listen']);
+    expect(available(profile(s))).toBe(2);
   });
   it('新档五人的点数彼此独立，过期的视角不能替他人加点', () => {
     const s = learn(createNewGameState(), 'listen');

@@ -40,5 +40,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await expect(page.locator('.uc-shell')).toHaveAttribute('data-current-protagonist', id);
       await expect(page.locator('[data-protagonist-switch], [data-parcel-opening], [data-academic-setup]')).toHaveCount(0);
     }
+    await page.locator('[data-nav-item="me"]').click();
+    const profile = page.locator('[data-window="me"]');
+    await profile.locator('[data-me-tab="body"]').click();
+    const skills = profile.locator('.me-skills-fold');
+    if (await skills.getAttribute('open') === null) await skills.locator('[data-me-skills]').click();
+    await expect(profile.locator('[data-academic-progress]')).toBeVisible();
+    await expect(profile.getByText('修正专业（旧存档）', { exact: true })).toHaveCount(0);
+    await expect(profile.locator('[data-academic-correction]')).toHaveCount(0);
   });
 }

@@ -198,7 +198,7 @@
 .me-editorial .uc-wardrobe-options { grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:14px; }
 .me-editorial .uc-wardrobe-item.is-worn { outline:0; border-color:var(--me-accent); }
 .me-editorial .academic-progress-grid { grid-template-columns:minmax(0,1fr); gap:0; }
-.me-editorial .academic-timetable,.me-editorial .academic-correction { background:none; border:0; border-bottom:1px solid var(--me-rule); border-radius:0; padding:6px 0 16px; }
+.me-editorial .academic-timetable { background:none; border:0; border-bottom:1px solid var(--me-rule); border-radius:0; padding:6px 0 16px; }
 .me-editorial .academic-overview { margin-bottom:0; }
 .me-editorial .academic-overview :is(.academic-goal,.academic-remaining,.academic-rule),.me-editorial :is(.academic-rule,.academic-timetable header p,.academic-lesson-time small,.academic-lesson-content>p) { color:var(--me-muted); font-size:12px; }
 .me-editorial [data-university-transcript] p { font-size:12px; color:var(--me-muted); line-height:1.75; padding:4px 0; }
@@ -226,7 +226,7 @@
 .me-editorial .invitation-book :is(.ib-check,.ib-timing) { color:var(--me-accent); }
 .me-editorial .invitation-book .ib-error { color:#ffb9a6; }
 .me-editorial .ib-compose label { color:var(--me-muted); }
-.me-editorial .invitation-book :is(input,select,textarea),.me-editorial .society-panel :is(input,select),.uc-shell .me-editorial .academic-correction select { color:var(--me-ink); background:var(--me-surface); border-color:var(--me-rule); min-height:44px; }
+.me-editorial .invitation-book :is(input,select,textarea),.me-editorial .society-panel :is(input,select) { color:var(--me-ink); background:var(--me-surface); border-color:var(--me-rule); min-height:44px; }
 .me-editorial .society-panel { --dim:var(--me-muted); }
 .me-editorial .soc-advisor-slot { border:0; background:var(--me-wash); border-radius:6px; }
 .me-editorial .me-note-seg,.me-editorial .soc-seg { padding:0; gap:0; background:none; border:0; border-bottom:1px solid var(--me-rule); border-radius:0; }

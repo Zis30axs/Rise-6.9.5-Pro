@@ -81,7 +81,7 @@ it('keeps the four live readings, the 15-minute action and both academic section
   expect(el('[data-me-skills]')?.textContent).toContain('学习效率 100%');
   expect(el('[data-academic-progress]')).not.toBeNull();
   expect(el('[data-abilities-panel]')).not.toBeNull();
-  expect(el('[data-academic-correction]')).not.toBeNull();
+  expect(el('[data-academic-correction]')).toBeNull();
   expect(dispatch).not.toHaveBeenCalled();
   await click('.me-rest-action');
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'wait', minutes: 15 });

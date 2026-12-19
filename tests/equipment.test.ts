@@ -134,13 +134,13 @@ describe('CRYCHIC photo equipment', () => {
     expect(skill(near).latest?.earned).toBe(0);
     expect(skill(near).xpRemainders?.expression).toBeUndefined();
   });
-  it('does not affect unassigned majors; correct_academics immediately selects the new profile', () => {
+  it('applies the right profile only after the initial major selection', () => {
     let s=worn(fresh('sakiko',null));
     expect(equipmentContext(s)[0]!.effects).toBeNull();
     s=reduceState(s,{type:'choose_academics',majorId:'music'});
     expect(equipmentQuote(s,'sakiko',CRYCHIC_PHOTO).profile?.social).toBe(.5);
-    s=reduceState(s,{type:'correct_academics',majorId:'law',keepProgress:true});
-    expect(equipmentQuote(s,'sakiko',CRYCHIC_PHOTO).profile?.social).toBe(1);
+    const law = reduceState(worn(fresh('sakiko', null)), { type: 'choose_academics', majorId: 'law' });
+    expect(equipmentQuote(law,'sakiko',CRYCHIC_PHOTO).profile?.social).toBe(1);
   });
   it('background personal views carry their actual owner, including quarter-point history', () => {
     const world=atBookshop(worn(fresh('sakiko','computer-science')));

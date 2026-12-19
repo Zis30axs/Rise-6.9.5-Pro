@@ -159,8 +159,10 @@ describe('livehouse booking and band creation music major restrictions', () => {
     expect(() => reduceState(state, { type: 'interior_interact', interactionId: 'livehouse-create-band' }))
       .toThrow(/除了祥子和素世以外.*必须选修音乐专业/);
 
-    // Renako corrects major to music
-    state = reduceState(state, { type: 'correct_academics', majorId: 'music', keepProgress: false });
+    // Check the alternate initial choice in a fresh world.
+    state = reduceState(world(), { type: 'switch_protagonist', target: 'renako' });
+    state = reduceState(state, { type: 'choose_academics', majorId: 'music' });
+    state = enterRoom(state, 'livehouse', 3.2, -1.2);
     expect(state.academics?.majorId).toBe('music');
     expect(canManageLivehouseAndBand(state, 'renako').allowed).toBe(true);
 
