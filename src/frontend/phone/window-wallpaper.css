@@ -1,0 +1,39 @@
+.hs-window[data-scene=soyo] {
+  --w-top:#452337; --w-mid:#b25354; --w-low:#ff9d67; --w-edge:#ffdf9f;
+  --w-bay:#ec9965; --w-base:#572d39; --w-shine:#ffdc75; --w-cloud:#ffe2ad;
+  --w-ridge:#d47060; --w-city:#974f52; --w-petal:#bc5452;
+}
+.hs-window[data-scene=sakiko] {
+  --w-top:#10132f; --w-mid:#303d83; --w-low:#6c82c0; --w-edge:#efb0cc;
+  --w-bay:#8b96cd; --w-base:#171833; --w-shine:#93cdff; --w-cloud:#a6bbef;
+  --w-ridge:#6b6296; --w-city:#43477d; --w-petal:#3c4385;
+}
+.hs-window {overflow:hidden;position:relative;background:var(--w-top);isolation:isolate;pointer-events:none}
+.hs-window>svg {display:block;overflow:visible}
+.hs-window::after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--w-base),transparent 8%)}
+.hs-window[data-weather=cloudy] .hw-glow {opacity:.56}
+.hs-window:is([data-weather=rain],[data-weather=storm],[data-weather=snow]) .hw-glow {opacity:.24}
+.hs-window:is([data-weather=rain],[data-weather=storm]) {--w-low:#757592;--w-mid:#494d70;--w-cloud:#9294ae}
+.hs-window[data-weather=storm] {--w-edge:#a3a0c3;--w-bay:#68698b;--w-shine:#c3ccec}
+.hs-window[data-weather=snow] {--w-low:#a9b4d7;--w-mid:#606387;--w-cloud:#e5ecff;--w-edge:#ebe2df}
+.hs-window[data-weather=hot] .hw-glow>circle {transform-box:fill-box;transform-origin:center;scale:1.13}
+.hw-wheel {animation:hw-turn 58s linear infinite}
+.hw-cloud {animation:hw-clouds 25s ease-in-out infinite alternate}
+.hw-tide {animation:hw-water 3.2s ease-in-out infinite alternate}
+.hw-weather {animation:hw-fall 1.7s linear -1.2s infinite}
+.hs-window[data-weather=snow] .hw-weather {animation-duration:7s}
+.hw-motes {animation:hw-rise 8s ease-in-out infinite alternate}
+.hw-flash {animation:hw-light 3.8s ease-in-out infinite alternate}
+.hw-steam {animation:hw-brew 4.6s ease-in-out -1.8s infinite}
+.hw-bloom {transform-box:fill-box;transform-origin:50% 100%;animation:hw-sway 5s ease-in-out infinite alternate}
+.hw-petals {animation:hw-petals 10s ease-in-out -4s infinite}
+@keyframes hw-turn {to{transform:rotate(360deg)}}
+@keyframes hw-clouds {from{transform:translateX(-19px)}to{transform:translateX(18px)}}
+@keyframes hw-water {from{transform:translateX(-3px);opacity:.55}to{transform:translateX(4px)}}
+@keyframes hw-fall {0%,100%{opacity:0}15%,80%{opacity:.8}to{transform:translate(-13px,66px)}}
+@keyframes hw-rise {from{opacity:.25;transform:translate(-7px,15px)}to{opacity:.92;transform:translate(4px,-16px)}}
+@keyframes hw-light {from{opacity:.21}to{opacity:1}}
+@keyframes hw-brew {0%,100%{opacity:0}0%{transform:translate(0,6px)}35%{opacity:.88;transform:translate(-4px,-3px)}70%{opacity:.6;transform:translate(3px,-12px)}100%{transform:translate(-4px,-22px)}}
+@keyframes hw-sway {from{transform:rotate(-1.5deg)}to{transform:rotate(1.6deg)}}
+@keyframes hw-petals {0%,100%{opacity:0}0%{transform:translate(7px,-74px)}32%{opacity:.94;transform:translate(-12px,-26px)}65%{opacity:.85;transform:translate(5px,12px)}100%{transform:translate(-14px,68px)}}
+@media(prefers-reduced-motion:reduce){.hs-window *{animation:none!important}}

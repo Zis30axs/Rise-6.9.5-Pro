@@ -33,6 +33,7 @@ import CampusRadio from './CampusRadio.vue';
 import SnapBook from './SnapBook.vue';
 import type {StoreTab} from './store-catalog';
 import {OPTIONAL_APPS, type OptionalApp, type SnapScene} from '../../runtime/handset-store';
+import WindowWallpaper from './WindowWallpaper.vue';
 import SkylineWallpaper from './SkylineWallpaper.vue';
 import LaunchTile from './LaunchTile.vue';
 import { appLibrary, dockApps, findHandsetApps, handsetApps, quickApps, type HandsetApp as App } from './launcher';
@@ -88,6 +89,8 @@ function manageApp(id: OptionalApp, operation: 'install' | 'uninstall') {
 function savePhoto(scene: SnapScene, note: string) {
   props.actions.dispatch({type:'handset_store',owner:owner.value,operation:'save_photo',scene,note});
 }
+const windowScene = computed(() => appearance.value.wallpaper === 'signature' &&
+  (owner.value === 'soyo' || owner.value === 'sakiko') ? owner.value : undefined);
 const hasLockPhoto=computed(()=>!!art.wallpapers[owner.value] && !art.wallpapers[owner.value].startsWith('data:image/gif;'));
 const wallpaper=computed(()=>{
   if(appearance.value.wallpaper==='plain') return 'none';
@@ -205,7 +208,8 @@ onBeforeUnmount(()=>release?.());
   <header v-if="lockedScreen || page!=='peek'" class="hs-status"><span v-if="!lockedScreen && page==='home' && !libraryOpen" class="hs-owner">{{ownerName}}</span><time v-else>{{clock.time}}</time><i class="hs-island" aria-hidden="true"></i><span class="hs-signals" aria-hidden="true"><Glyph name="signal"/><Glyph name="wifi"/><Glyph name="battery"/></span></header>
 
   <div v-if="lockedScreen" class="hs-lock" @touchstart.passive="touchY=$event.touches[0]?.clientY" @touchend.passive="swipeEnd">
-    <SkylineWallpaper v-if="appearance.wallpaper==='signature' && !hasLockPhoto" :weather="today.weatherId" />
+    <WindowWallpaper v-if="windowScene && !hasLockPhoto" :owner="windowScene" :weather="today.weatherId" />
+    <SkylineWallpaper v-else-if="appearance.wallpaper==='signature' && !hasLockPhoto" :weather="today.weatherId" />
     <div class="hs-lock-head"><Glyph name="lock"/><span>{{today.month}}月{{today.date}}日 {{today.weekday}} · {{today.weather}}</span><time>{{clock.time}}</time><small>{{ownerName}}的手机</small></div>
     <div v-if="model.phoneUnread" class="hs-notices"><p>{{model.phoneUnread}} 条未读消息</p>
       <article v-for="n in previews" :key="n.id" class="hs-notice"><Avatar :name="n.name" :src="n.avatar"/><div><b>{{n.name}}</b><span>{{n.text}}</span></div><time>{{n.when}}</time></article></div>
@@ -223,8 +227,9 @@ onBeforeUnmount(()=>release?.());
     </div>
     <div ref="launcherScroll" class="hs-launch-scroll" @touchstart.passive="startPull" @touchend.passive="finishPull" @touchcancel.passive="pull=undefined">
       <template v-if="!libraryOpen">
-        <div class="hs-horizon">
-          <SkylineWallpaper v-if="appearance.wallpaper==='signature'" :weather="today.weatherId" />
+        <div class="hs-horizon" :class="{ 'hs-has-window': windowScene }">
+          <WindowWallpaper v-if="windowScene" :owner="windowScene" :weather="today.weatherId" />
+          <SkylineWallpaper v-else-if="appearance.wallpaper==='signature'" :weather="today.weatherId" />
           <button type="button" class="hs-glance" @click="go('worldcalendar')">
             <time>{{clock.time}}</time>
             <span>{{today.month}}月{{today.date}}日　{{today.weekday}}<i/>{{today.weatherName}}</span>

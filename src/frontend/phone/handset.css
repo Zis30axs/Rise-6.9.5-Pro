@@ -1,3 +1,4 @@
+@import './window-wallpaper.css';
 /* Handset shell: theme tokens, status bar, lock screen, desktop and shared controls. */
 .handset{--o-light:79,122,96;--o-dark:143,200,166;--o-deep:34,58,46;--o-bg:#f3f2ec;--o-bg-dark:#0f1411;--o-card-dark:#1b231f;
   --hs-accent-rgb:var(--o-light);--hs-accent:rgb(var(--hs-accent-rgb));--hs-accent-ink:#fff;--hs-bg:var(--o-bg);--hs-card:#fff;--hs-fill:rgba(40,52,46,.075);--hs-fg:#1a221e;--hs-muted:#68716c;--hs-line:rgba(30,42,36,.11);
@@ -126,6 +127,17 @@
 .hs-horizon {container:hs-horizon / size;flex:0 1 var(--hs-sky-size);min-height:clamp(104px,24cqh,158px);position:relative;display:grid;place-items:start center;isolation:isolate}
 .hs-horizon>.hs-sky {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .hs-sky {display:block;width:100%;overflow:hidden;pointer-events:none}
+/* Keep status bar, horizon and app grid continuous around each illustrated window. */
+.handset[data-owner=soyo]:is([data-home=signature],[data-lock-art]) {
+  --hs-zenith:#452337;--hs-water:#572d39;--hs-deep:#261c2d;--hs-haze:#e59762;
+}
+.handset[data-owner=sakiko]:is([data-home=signature],[data-lock-art]) {
+  --hs-zenith:#10132f;--hs-water:#171833;--hs-deep:#0c0f25;--hs-haze:#8175db;
+}
+.handset[data-lock-art] .hs-lock>.hs-window {height:min(58%,calc(141px + 61cqw));min-height:min(100%,195px)}
+.hs-horizon.hs-has-window {flex:none;height:clamp(117px,min(63cqw,39cqh),290px)}
+.handset .hs-has-window .hs-glance {margin-top:clamp(1px,2cqh,9px);text-shadow:0 1px 8px #180c23ab}
+.hs-has-window .hs-glance>span {text-shadow:0 1px 4px #180c23}
 .hs-sky-stars {opacity:var(--hs-stars)}
 .hs-sky-train {transform:translateX(27px);animation:hs-rail-pass 23s linear -9.8s infinite}
 .phone-slot[data-phone-back-facing=true] .hs-sky * {animation-play-state:paused}
@@ -257,6 +269,15 @@
 }
 @container hs-horizon (min-aspect-ratio:3/1) {
   .hs-horizon .hs-sky .hs-sky-orb {transform:scaleX(.48)}
+}
+/* Short phones reserve room for the third app row and the dock. */
+@container hs-display (max-height:415px) {
+  .hs-horizon.hs-has-window {height:clamp(78px,26cqh,108px);min-height:78px}
+  .hs-has-window>.hs-window {mask-image:linear-gradient(90deg,transparent 23%,#000 42%)}
+  .hs-has-window>.hs-window>svg {width:70%;margin-left:30%}
+  .handset .hs-has-window .hs-glance {justify-self:start;align-self:center;flex-direction:column;
+    margin:0;gap:3px;padding:1px 0 3px 7px}
+  .handset .hs-has-window .hs-glance>span {gap:3px;font-size:10px;letter-spacing:0}
 }
 @container hs-display (max-width:244px) {
   .handset[data-home]>.hs-status {padding-inline:12px;gap:3px}

@@ -60,6 +60,8 @@ describe('handset launcher',()=>{
     model.phoneUnread=0;
     await nextTick();
     expect(host.querySelector('[data-handset-screen]')?.getAttribute('data-owner')).toBe('sakiko');
+    expect(host.querySelector('.hs-horizon [data-scene="sakiko"] .hw-petals')).not.toBeNull();
+    expect(host.querySelector('.hw-wheel')).toBeNull();
     expect(count('notifications')).toBe('1');
     expect(count('mail')).toBeUndefined();
     expect(count('worldmessages')).toBeUndefined();
@@ -134,6 +136,8 @@ describe('handset launcher',()=>{
     model.state.weather={id:'snow',day:model.state.clock.day};
     await nextTick();
     expect(host.querySelector('.hs-sky')?.getAttribute('data-weather')).toBe('snow');
+    expect(host.querySelector('.hs-horizon [data-scene="soyo"] .hw-wheel')).not.toBeNull();
+    expect(host.querySelector('.hw-petals')).toBeNull();
     expect(host.querySelector('.hs-glance time')?.textContent).toBe('17:20');
     expect(tile('worldcalendar')?.querySelector('strong')?.textContent).toBe('28');
     expect(host.querySelectorAll('.hs-glance-event')).toHaveLength(1);
