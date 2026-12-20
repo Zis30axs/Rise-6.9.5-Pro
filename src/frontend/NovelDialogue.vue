@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { speakerCover } from './novel-speaker-cover';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import { parseNovelDialogue, type NovelSegment, type NovelSpeakerDetails } from './novel-dialogue';
@@ -21,6 +22,7 @@ const props = defineProps<{
   rerolling?: boolean;
   rerollDisabled?: boolean;
   active: boolean;
+  autoBlocked?: boolean;
   protagonist: string;
   protagonistId?: ProtagonistId | string;
   memoryScope?: string;
@@ -79,6 +81,8 @@ const speakerAvatar = computed(() => {
   if (!row || !speaker || /^(旁白|叙述|narrator|你的行动)$/i.test(speaker) || isUnidentifiedNovelSpeaker(speaker)) return null;
   return props.speakerAvatar?.(speaker, row.viewpoint) ?? { name: speaker };
 });
+const cover = ref<ReturnType<typeof speakerCover>>();
+const cleanCover = ref(false);
 const speakerDialog = ref<HTMLDialogElement>();
 const speakerDetails = ref<NovelSpeakerDetails>({});
 
@@ -87,6 +91,9 @@ function openSpeakerDetails(event: MouseEvent) {
   const speaker = speakerAvatar.value;
   const dialog = speakerDialog.value;
   if (!row || !speaker || !props.active || !dialog || dialog.open) return;
+  cover.value = speakerCover(speaker);
+  cleanCover.value = false;
+  dialog.scrollTop = 0;
   speakerDetails.value = props.readSpeakerDetails?.(speaker, row.entryId, row.viewpoint, row.speaker.trim()) ?? {};
   (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
   dialog.showModal();
@@ -95,6 +102,7 @@ function openSpeakerDetails(event: MouseEvent) {
 function closeSpeakerDetails(): boolean {
   if (!speakerDialog.value?.open) return false;
   speakerDialog.value.close();
+  cover.value = undefined;
   speakerDetails.value = {};
   return true;
 }
@@ -138,7 +146,7 @@ function closeTurnSheet() {
   return true;
 }
 watch([() => current.value?.id, () => props.active, () => props.memoryScope, () => props.protagonist], closeTurnSheet);
-defineExpose({ closeSpeakerDetails, closeTurnSheet });
+defineExpose({ closeSpeakerDetails, closeTurnSheet, stopAuto });
 watch([current, () => props.active, () => props.memoryScope, () => props.protagonist], closeSpeakerDetails);
 
 // A text edit can reduce the number of dialogue segments without changing entry IDs.
@@ -151,6 +159,31 @@ const portraitFocus = computed(() => novelPortraitFocus(rows.value, cursor.value
 const invitationFocus = computed(() => props.invitationPair ? novelInvitationPortraitFocus(rows.value, cursor.value, props.invitationPair) : null);
 
 const currentProtagonistKey = computed(() => props.protagonistId || props.protagonist);
+
+// Only move the local reading cursor. Never submit an action or answer a choice.
+const auto = ref(false);
+const autoAvailable = computed(() => props.active && !props.busy && !props.autoBlocked
+  && canAdvance.value && !sideChoice.value);
+function stopAuto() { auto.value = false; }
+watch([rows, currentProtagonistKey, () => props.memoryScope, () => props.focusTarget], stopAuto);
+watch([auto, autoAvailable, current], ([playing, available, row], _, onCleanup) => {
+  if (!playing) return;
+  const box = speechBox.value;
+  const doc = box?.ownerDocument;
+  if (!available || !row || !box || !doc || doc.hidden) return stopAuto();
+  const delay = Math.max(2400, 1050 + Array.from(row.text).length * 155);
+  const timer = setTimeout(() => {
+    // Let the reader finish long, independently scrollable paragraphs at their own pace.
+    if (!auto.value || !autoAvailable.value || doc.hidden || row !== current.value
+      || box.scrollHeight > box.clientHeight + box.scrollTop + 2) return stopAuto();
+    advance();
+  }, delay);
+  doc.addEventListener('visibilitychange', stopAuto);
+  onCleanup(() => {
+    clearTimeout(timer);
+    doc.removeEventListener('visibilitychange', stopAuto);
+  });
+}, { flush: 'post' });
 
 let lastKnownLatestEntryId: string | null = null;
 let lastKnownProtagonistKey = currentProtagonistKey.value;
@@ -235,6 +268,7 @@ function retreat() {
 let lastWheelStepAt = 0;
 
 function onDialogueWheel(event: WheelEvent) {
+  stopAuto();
   const textBox = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('.novel-dialogue-text');
   if (textBox && textBox.scrollHeight > textBox.clientHeight + 2) {
     const canScrollUp = event.deltaY < 0 && textBox.scrollTop > 0;
@@ -262,21 +296,41 @@ function onDialogueWheel(event: WheelEvent) {
 <template>
   <div class="novel-dialogue" data-novel-dialogue :data-segment="cursor" :data-segment-count="rows.length"
     :data-speaker="current?.speaker ?? ''" :data-emotion="current?.emotion ?? ''" @wheel="onDialogueWheel">
+    <svg class="letter-seal" viewBox="0 0 220 128" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linejoin="round">
+      <g transform="rotate(-14 114 64)">
+        <path d="M3 33q24 12 45 3t38 1m-83 6q24 12 45 3t38 1M3 53q24 12 45 3t38 1M3 63q24 12 45 3t38 1"/>
+        <circle cx="139" cy="67" r="57" stroke-width="2.5"/><circle cx="139" cy="67" r="53"/><circle cx="139" cy="67" r="43" stroke-dasharray="2 3"/>
+        <path d="M117 85l6-44h16l6 44m-23-32h18l1 7h-20zm-1-16h22v5h-22zm4 0V27h14v10m-16-10 9-6 9 6zM131 21v-4m0 10v10m0 36v8M103 84q11-4 24 0t22 0 25 0M108 90q10-4 19 0t22 0 21 0m-55 6q7-3 15 0t17 0 15 0M143 66q8-6 15 0 4-7 12-7m-24-10q5-2 8 3 2-5 7-5"/>
+        <circle cx="162" cy="71" r="6"/><path d="M183 47q14 9 40 3m-40 7q14 9 40 3m-40 7q14 9 40 3m-40 7q14 9 40 3"/>
+      </g>
+    </svg>
     <div class="novel-reader-head">
       <div class="novel-speaker-line">
-        <button v-if="speakerAvatar" type="button" class="novel-speaker-avatar" :aria-label="`查看${current?.speaker}的人物详情`"
+        <button v-if="speakerAvatar" type="button" class="speaker-nameplate" :aria-label="`查看${current?.speaker}的人物详情`"
           aria-haspopup="dialog" @click.stop="openSpeakerDetails">
-          <MapCharacterAvatar v-bind="speakerAvatar" />
+          <span class="novel-speaker-avatar"><MapCharacterAvatar v-bind="speakerAvatar" /></span>
+          <span class="novel-speaker">{{ current?.speaker }}</span>
         </button>
-        <span class="novel-speaker">{{ current?.speaker || '旁白' }}</span>
+        <span v-else class="speaker-nameplate">
+          <svg class="paper-plane" viewBox="0 0 55 40" aria-hidden="true">
+            <path d="M3 10 51 3 20 22Z" fill="#fff9d4"/><path d="m20 22 3 14 28-33Z" fill="#e49c41"/>
+            <path d="M23 36 29 25 51 3Z" fill="#fff2b5"/><path d="m23 23 17 8L51 3Z" fill="#ffd475"/>
+            <path d="M.5 21 11 24M8 31l6 1" stroke="#fffde8" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="novel-speaker">{{ current?.speaker || '旁白' }}</span>
+        </span>
       </div>
       <div class="reading-actions">
         <slot />
         <button type="button" class="story-history" aria-label="全文回看" @click="emit('history')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M4 9a8.5 8.5 0 1 1 .2 7M12 7v5l3.5 2"/></svg>回看
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M4 9a8.5 8.5 0 1 1 .2 7M12 7v5l3.5 2"/></svg><span>回看</span>
+        </button>
+        <button type="button" class="story-auto" aria-label="自动阅读" :aria-pressed="auto" :disabled="!autoAvailable" @click="auto = !auto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="auto ? 'M8 5v14m8-14v14' : 'M6 4v16l13-8z'" /></svg>
+          <span>{{ auto ? '暂停' : '自动' }}</span>
         </button>
         <button v-if="current" type="button" class="story-turn-open" aria-label="本轮操作" aria-haspopup="dialog" @click="openTurnSheet">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l13-13-4-4L4 16v4Zm10-14 4 4M13 20h7"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="4"/></svg>
         </button>
       </div>
     </div>
@@ -311,11 +365,15 @@ function onDialogueWheel(event: WheelEvent) {
     <dialog ref="speakerDialog" class="novel-speaker-dialog" :aria-label="`${current?.speaker}的人物详情`"
       @cancel.prevent="closeSpeakerDetails" @click.self="closeSpeakerDetails" @wheel.stop>
       <section class="novel-speaker-card">
-        <header>
-          <MapCharacterAvatar v-if="speakerAvatar" v-bind="speakerAvatar" />
-          <h2>{{ current?.speaker }}<small v-if="speakerDetails.subtitle" data-speaker-subtitle>{{ speakerDetails.subtitle }}</small></h2>
-          <button type="button" autofocus aria-label="关闭人物详情" @click="closeSpeakerDetails">×</button>
+        <header class="speaker-cover" :class="{ 'clean-cover': cleanCover }">
+          <img v-if="cover" :src="cover.src" :data-speaker-cover="cover.key" alt="" decoding="async" />
+          <button type="button" class="speaker-close" autofocus aria-label="关闭人物详情" @click="closeSpeakerDetails">×</button>
+          <button type="button" class="speaker-view" aria-label="查看完整横图" :aria-pressed="cleanCover" @click="cleanCover = !cleanCover">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path v-if="cleanCover" d="m3 3 18 18"/></svg>
+          </button>
+          <h2>{{ speakerAvatar?.name || current?.speaker }}</h2>
         </header>
+        <p v-if="speakerDetails.subtitle" class="speaker-subtitle" data-speaker-subtitle>{{ speakerDetails.subtitle }}</p>
         <div v-if="speakerHasBody" class="novel-speaker-card-body">
           <p v-if="speakerDetails.affinity !== undefined || speakerDetails.presence" class="novel-speaker-status" data-speaker-status>
             <template v-if="speakerDetails.affinity !== undefined">

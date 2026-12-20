@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+import { counts, mountSwitchHost, noOverflow, switchState, viewports } from './switch-map-fixture';
+
+for (const viewport of [...viewports, { width: 568, height: 320 }]) {
+  test(`story letter and speaking character at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(viewport);
+    const state = switchState();
+    state.story = [{ id: 'opening', role: 'assistant', text: [
+      '丰川祥子|平静|已经放学了。',
+      '祐天寺若麦|开心|走吧。',
+      '夜色落在窗边。',
+    ].join('\n') }];
+    const { helper, errors } = await mountSwitchHost(page, { state });
+    const requestCount = (await counts(helper)).generations;
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const reader = page.locator('[data-novel-dialogue]');
+    const input = page.locator('#uc-action-input');
+    await expect(reader).toHaveAttribute('data-speaker', '丰川祥子');
+    await expect(page.locator('[data-speaker-cover]')).toHaveCount(0);
+    await input.fill('等我一下');
+    await button('隐藏界面').click();
+    await expect(reader).toBeHidden();
+    await button('恢复界面').click();
+    await expect(input).toHaveValue('等我一下');
+    await expect(reader).toHaveAttribute('data-segment', '0');
+    await noOverflow(page);
+    for (const [name, key] of [['丰川祥子', 'sakiko'], ['祐天寺若麦', 'nyamu']]) {
+      const trigger = button(`查看${name}的人物详情`);
+      await trigger.locator('.novel-speaker').click();
+      const cover = page.locator(`[data-speaker-cover="${key}"]`);
+      await expect(cover).toBeVisible();
+      await expect.poll(() => cover.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await button('关闭人物详情').click();
+      await expect(trigger).toBeFocused();
+      await expect(cover).toHaveCount(0);
+      if (key === 'sakiko') await button('下一句剧情').click();
+    }
+    const auto = button('自动阅读');
+    await auto.click();
+    await expect(auto).toHaveAttribute('aria-pressed', 'true');
+    await expect(reader).toHaveAttribute('data-segment', '2', { timeout: 8000 });
+    await expect(auto).toHaveAttribute('aria-pressed', 'false');
+    await expect(auto).toBeDisabled();
+    await expect(reader.locator('.novel-speaker-avatar')).toHaveCount(0);
+    await expect(input).toHaveValue('等我一下');
+    expect((await counts(helper)).generations).toBe(requestCount);
+    expect(errors).toEqual([]);
+  });
+}

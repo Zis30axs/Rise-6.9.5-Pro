@@ -599,10 +599,10 @@ function endDrawerDrag(e: PointerEvent) {
     return;
   }
   const h = drawerDragHeight.value ?? g.startH;
-  // Match the drawer stops in shell.css, including short-phone height limits.
+  // Match the stops in shell.css and letter-home.css, including short-phone limits.
   const vh = shell.value.clientHeight;
-  const peek = Math.min(340, Math.max(216, vh * .27));
-  const half = Math.min(480, Math.max(280, vh * .43));
+  const peek = letterHome.value ? Math.min(340, Math.max(228, vh * .27)) : Math.min(340, Math.max(216, vh * .27));
+  const half = letterHome.value ? Math.min(406, Math.max(267, vh * .37)) : Math.min(480, Math.max(280, vh * .43));
   const reader = (e.currentTarget as HTMLElement).closest<HTMLElement>('.reading-layer');
   const full = reader ? parseFloat(getComputedStyle(reader).maxHeight) || vh - 128 : vh - 128;
   mobileSnap.value = h < (peek + half) / 2 ? 'peek' : h > (half + full) / 2 ? 'full' : 'half';
@@ -1618,7 +1618,29 @@ function claimMysteryGift() {
       : '收到 Full Reset ×10、Pro 500 ×1。奖励已放入当前主角背包。';
   }
 }
+// Keep activity panels and full history in their native layouts.
+const letterHome = computed(() => !activeWindow.value && !soyoScene.value && !novelHistory.value);
+const cleanScene = ref(false);
+const hideControl = ref<HTMLButtonElement>();
+const restoreControl = ref<HTMLButtonElement>();
+const readingInterrupted = computed(() => !letterHome.value || readerBlocked.value || menuOpen.value
+  || weekOpen.value || !!mysteryDialog.value || !!phonePerspective.value || !!editingStoryId.value
+  || !!editingSummaryId.value || !!bedRestPicker.value || studyPickerOpen.value || cookOpen.value
+  || !!livehouseMode.value || !!props.model.externalPhoneOpen || layoutEditing.value);
+watch([readingInterrupted, currentProtagonist, storyPlace, () => props.model.memoryScope,
+  () => storyEntries.value.at(-1)?.id, () => props.model.busy], () => { cleanScene.value = false; });
+
+function showSceneOnly(hide: boolean) {
+  if (hide && readingInterrupted.value) return;
+  cleanScene.value = hide;
+  nextTick(() => (hide ? restoreControl : hideControl).value?.focus({ preventScroll: true }));
+}
+function interruptReading(event: Event) {
+  if (!(event.target as Element | null)?.closest?.('.story-auto')) novelDialogue.value?.stopAuto();
+}
+
 function dismissOverlay() {
+  if (cleanScene.value) { showSceneOnly(false); return true; }
   if (talentsOpen.value) { closeTalents(); return true; }
   if (weekOpen.value) { closeWeek(); return true; }
   if (soyoScene.value && soyoScene.value.phase !== 'playing' && !activeWindow.value) { closeBassPractice(); return true; }
@@ -1727,6 +1749,8 @@ onBeforeUnmount(() => {
 <template>
   <div ref="shell" class="uc-shell"
     :class="{
+      'letter-home': letterHome,
+      'scene-only': cleanScene,
       'is-drawer-dragging': drawerDragHeight !== null,
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
       'is-wide-panel': (activeWindow === 'location' && atAquarium) || activeWindow === 'leisure' || activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'instruments' || activeWindow === 'ring',
@@ -1739,7 +1763,9 @@ onBeforeUnmount(() => {
     :data-current-protagonist="currentProtagonist"
     :data-font-scale="fontScale"
     :data-mobile-snap="mobileSnap"
-    @wheel="onShellWheel">
+    @pointerdown.capture="interruptReading" @click.capture="interruptReading" @focusin="interruptReading" @wheel="onShellWheel">
+    <button v-if="cleanScene" ref="restoreControl" type="button" class="scene-restore" aria-label="恢复界面"
+      @click="showSceneOnly(false)" @keydown.esc.stop="showSceneOnly(false)"></button>
 
     <div v-if="pendingCourtSwitch" class="court-switch-mask" data-court-switch-warning role="alertdialog" aria-modal="true" aria-label="重大事件">
       <section class="court-switch-dialog">
@@ -1784,9 +1810,33 @@ onBeforeUnmount(() => {
         :model="model" :actions="actions" :place-label="storyPlace" surface="scene"
         :blocked="menuOpen || !!mysteryDialog || !!phonePerspective" />
 
-      <!-- Location and clock stay together, even at small widths. -->
+      <!-- Keep the calendar and map separately reachable on the reading surface. -->
       <header v-show="activeWindow !== 'map'" class="world-chrome">
-        <button type="button" class="tb-loc" aria-label="打开地图查看地点" @click="openWindow('map')">
+        <div v-if="letterHome" class="letter-place">
+          <button type="button" class="letter-clock" aria-label="查看今日日程" :title="civilDateLabel" @click="openWindow('schedule')">
+            <time>{{ time }}</time>
+            <span class="letter-weather">
+              <svg class="uc-ic" viewBox="0 0 24 24" aria-hidden="true">
+                <g v-if="weatherNow.id === 'sunny' || weatherNow.id === 'hot'">
+                  <circle cx="12" cy="12" r="5" fill="currentColor"/>
+                  <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>
+                </g>
+                <g v-else>
+                  <path d="M7 15a5 5 0 1 1 1-10 6 6 0 0 1 11 4 3 3 0 0 1 0 6Z"/>
+                  <path v-if="weatherNow.id === 'rain'" d="M8 18 7 21m6-3-1 3m6-3-1 3"/>
+                  <path v-if="weatherNow.id === 'storm'" d="m14 12-5 6h5l-3 5"/>
+                  <path v-if="weatherNow.id === 'snow'" d="M7 19h.1M12 21h.1M17 19h.1" stroke-width="3"/>
+                </g>
+              </svg>{{ weatherLabel }}
+            </span>
+            <small>{{ civilShortDateLabel }}</small>
+          </button>
+          <button type="button" class="letter-location tb-loc" aria-label="打开地图查看地点" :title="storyPlace" @click="openWindow('map')">
+            <svg class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+            <span class="tb-place">{{ storyPlace }}</span>
+          </button>
+        </div>
+        <button v-else type="button" class="tb-loc" aria-label="打开地图查看地点" @click="openWindow('map')">
           <span class="tb-place" :title="storyPlace">{{ storyPlace }}</span>
           <span class="tb-meta" :title="civilDateLabel"><time>{{ time }}</time><span>{{ civilShortDateLabel }}</span><span>{{ weatherLabel }}</span></span>
         </button>
@@ -1794,6 +1844,10 @@ onBeforeUnmount(() => {
         <button type="button" class="chip-energy" aria-label="查看精力与身心状态" @click="openMeTab('body')">
           <svg class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" stroke="none" /></svg>
           <span>{{ formatGameNumber(model.state.player.energy) }}</span>
+          <i v-if="letterHome" aria-hidden="true"><b :style="{ width: Math.max(0, Math.min(100, model.state.player.energy)) + '%' }" /></i>
+        </button>
+        <button v-if="letterHome" ref="hideControl" type="button" class="letter-eye" aria-label="隐藏界面" title="隐藏界面" :disabled="readingInterrupted" @click="showSceneOnly(true)">
+          <svg class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
         <button type="button" class="tb-who" aria-label="查看或切换当前主角" @click="menuOpen = !menuOpen">
           <span class="tb-who-av"><MapCharacterAvatar :name="nameOf(currentProtagonist)" :protagonist-id="currentProtagonist" :custom-avatar="avatarOf(currentProtagonist)" /></span>
@@ -1804,7 +1858,8 @@ onBeforeUnmount(() => {
           <option v-for="id in playableCast" :key="id" :value="id">{{ nameOf(id) }}</option>
         </select>
         <button type="button" class="tb-more" :class="{ on: menuOpen }" aria-label="更多选项" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-          <svg class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none" /></svg>
+          <svg v-if="letterHome" class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <svg v-else class="uc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none" /></svg>
         </button>
       </header>
 
@@ -1918,11 +1973,12 @@ onBeforeUnmount(() => {
 
     </div>
 
-      <!-- Right Book Column (Desktop) / Draggable 3-Snap Drawer (Mobile) -->
+      <!-- Keep the same reader mounted while switching between letter and history. -->
       <section v-show="activeWindow !== 'map'"
         :inert="readerBlocked || undefined" :aria-hidden="readerBlocked || undefined" class="reading-layer" data-reading-layer aria-label="小说正文"
         :class="{ 'reading-expanded': readingMode === 'expanded' }"
         :style="drawerDragHeight !== null ? { height: `${drawerDragHeight}px` } : undefined">
+        <div class="reading-paper">
         <button type="button" class="reading-resize-grip" aria-label="上下拖动调整正文高度" title="拖动或点击切换抽屉高度"
           @pointerdown="startDrawerDrag" @pointermove="moveDrawerDrag" @pointerup="endDrawerDrag" @pointercancel="endDrawerDrag">
           <span aria-hidden="true"></span>
@@ -1963,7 +2019,7 @@ onBeforeUnmount(() => {
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
-          :active="!soyoScene && !novelHistory" :entries="storyEntries"
+          :active="!soyoScene && !novelHistory" :entries="storyEntries" :auto-blocked="readingInterrupted || cleanScene"
           :busy="model.busy" :reroll-entry-id="model.rerollStoryId" :rerolling="model.rerollingStory"
           :reroll-disabled="!!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
           @reroll="id => actions.rerollStory?.(id)" @segment="novelSegment = $event"
@@ -2083,10 +2139,14 @@ onBeforeUnmount(() => {
           <form class="composer" @submit.prevent="submit">
             <label class="sr-only" for="uc-action-input">接下来，你想做什么？</label>
             <textarea id="uc-action-input" ref="composer" v-model="draft" aria-label="接下来，你想做什么？" rows="1" maxlength="2000" :placeholder="encounterPerson ? `对${personLabel(encounterPerson)}说…` : '写下行动或对白…'" @keydown.ctrl.enter.prevent="submit"></textarea>
-            <button type="submit" :disabled="model.busy || !draft.trim()">{{ model.busy ? '叙事中…' : '发送' }}</button>
+            <button type="submit" :disabled="model.busy || !draft.trim()" :aria-label="model.busy ? '叙事中…' : '发送'">
+              <svg v-if="letterHome && !model.busy" viewBox="0 0 24 24" class="uc-ic" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3"/></svg>
+              <span :class="{ 'sr-only': letterHome && !model.busy }">{{ model.busy ? '叙事中…' : '发送' }}</span>
+            </button>
           </form>
         </div>
         <p v-if="!soyoScene && composerError" class="composer-error" role="alert">{{ composerError }}</p>
+        </div>
       </section>
 
 
