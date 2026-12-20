@@ -5,28 +5,14 @@ import TalentTreeNative from '../src/frontend/TalentTreeNative.vue';
 import { talentTree } from '../src/runtime/talent-catalog';
 import { icons } from '../src/frontend/talent-icons';
 import type { ShellActions, ShellModel } from '../src/frontend/types';
-import { useNativeTalentTree } from '../src/frontend/talent-tree-host';
 import { createNewGameState, reduceState } from '../src/runtime/model';
 
-describe('天赋树 WebView 安全路径', () => {
-  const top = {};
-  const host = (userAgent: string, maxTouchPoints = 0, coarse = false) => ({
-    self: top, top, navigator: { userAgent, maxTouchPoints },
-    matchMedia: () => ({ matches: coarse }),
-  });
+describe('HTML 和酒馆共用天赋星图', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
-  it('即使套壳伪装成桌面浏览器，也不启动嵌套图表', () => {
-    expect(useNativeTalentTree({ ...host('Desktop Chrome'), self: {} })).toBe(true);
-    expect(useNativeTalentTree(host('Mozilla iPhone'))).toBe(true);
-    expect(useNativeTalentTree(host('Mozilla Macintosh', 5))).toBe(true);
-    expect(useNativeTalentTree(host('TauriTavern'))).toBe(true);
-    expect(useNativeTalentTree(host('Desktop Chrome', 2, true))).toBe(true);
-    expect(useNativeTalentTree(host('Desktop Chrome'))).toBe(false);
-  });
-  it('无画布路径用同一 reducer 存点，校验前置并允许退出和退点', async () => {
+  it.each(['demo', 'tavern'] as const)('%s 直接显示星图，校验前置并允许点亮、退点和退出', async mode => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     let state = reduceState(createNewGameState(), { type: 'choose_academics', majorId: 'mathematics' });
-    const model = reactive({ mode: 'tavern' as const, state, busy: false, notice: '' });
+    const model = reactive({ mode, state, busy: false, notice: '' });
     const close = vi.fn();
     const dispatch = vi.fn<ShellActions['dispatch']>(action => {
       state = reduceState(state, action);
@@ -37,7 +23,10 @@ describe('天赋树 WebView 安全路径', () => {
     const click = async (selector: string) => { el.querySelector<HTMLButtonElement>(selector)!.click(); await nextTick(); };
     app.mount(el);
     try {
-      expect(el.querySelector('[data-talent-native]')).toBeTruthy();
+      expect(el.querySelectorAll('[data-talent-native]')).toHaveLength(1);
+      expect(el.querySelector('.tn-sky')).toBeTruthy();
+      expect(el.querySelector('.tn-wallet b')?.textContent).toBe('4');
+      expect(document.activeElement).toBe(el.querySelector('[aria-label="关闭天赋树"]'));
       expect(el.querySelector('iframe,canvas')).toBeNull();
       await click('[data-talent-node="mathematics.project"]');
       expect(el.querySelector('[data-talent-learn]')).toBeNull();
@@ -48,6 +37,7 @@ describe('天赋树 WebView 安全路径', () => {
       expect(dispatch).not.toHaveBeenCalled();
       await click('[data-talent-learn]');
       expect(state.talents?.unlocked).toEqual(['mathematics.base']);
+      expect(el.querySelector('.tn-wallet b')?.textContent).toBe('3');
       await click('[data-talent-node="mathematics.project"]');
       expect(el.querySelector('.tn-path')?.textContent).toContain('还需 3 点');
       expect(el.querySelector('.tn-actions')?.textContent).toContain('数形结合');
@@ -55,6 +45,7 @@ describe('天赋树 WebView 安全路径', () => {
       await click('.tn-actions button');
       await click('.tn-confirm .tn-primary');
       expect(state.talents?.unlocked).toEqual([]);
+      expect(el.querySelector('.tn-wallet b')?.textContent).toBe('4');
       await click('button[aria-label="关闭天赋树"]');
       expect(close).toHaveBeenCalledOnce();
     } finally { app.unmount(); el.remove(); }
@@ -100,19 +91,25 @@ describe('天赋树 WebView 安全路径', () => {
       expect(vi.getTimerCount()).toBe(timers);
     } finally { app.unmount(); }
   });
-  it('桌面图表不回执时，自动转入可用界面', async () => {
+  it('桌面 HTML 直接挂载一次，不创建消息通道或定时切换界面', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const channel = vi.fn();
+    vi.stubGlobal('MessageChannel', channel);
     const state = reduceState(createNewGameState(), { type: 'choose_academics', majorId: 'mathematics' });
     const el = document.createElement('div');
-    const app = createApp(TalentTree, { model: { state, busy: false } as ShellModel, actions: {} as ShellActions });
+    const app = createApp(TalentTree, { model: { mode: 'demo', state, busy: false } as ShellModel, actions: {} as ShellActions });
+    const timers = vi.getTimerCount();
     app.mount(el);
     try {
-      expect(el.querySelector('iframe')?.srcdoc).toContain(icons.plane);
-      await vi.advanceTimersByTimeAsync(2600);
-      await nextTick();
-      expect(el.querySelector('[data-talent-native]')).toBeTruthy();
-      expect(el.querySelector('iframe')).toBeNull();
+      const sky = el.querySelector('.tn-sky');
+      expect(sky).toBeTruthy();
+      expect(el.querySelector('[data-talent-node="mathematics.project"] .tn-icon path')?.getAttribute('d')).toBe(icons.plane);
+      expect(vi.getTimerCount()).toBe(timers);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(el.querySelector('.tn-sky')).toBe(sky);
+      expect(el.querySelector('iframe,canvas')).toBeNull();
+      expect(channel).not.toHaveBeenCalled();
     } finally { app.unmount(); }
   });
 });
