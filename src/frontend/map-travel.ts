@@ -29,10 +29,11 @@ function tripEnergy(q:NovelTravelQuote){
  return q.energyCost<q.calculatedEnergyCost?`${text}；精力不足仍可前往，实际扣除 ${formatGameNumber(q.energyCost)}`:text;
 }
 export function mapTrip(m:ShellModel,id:string){
- if(!known.has(id))return {via:[] as string[],blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events'],airportWalk:false,mobility:undefined as NovelTravelQuote['mobility']};
+ if(!known.has(id))return {via:[] as string[],ride:undefined,alreadyThere:false,blocked:'此处仅供浏览。',minutes:0,fare:0,energy:0,costs:'',energyNote:'',events:[] as NovelTravelQuote['events'],airportWalk:false,mobility:undefined as NovelTravelQuote['mobility']};
  const q=getNovelTravelQuote(m.state,id),open=!q.alreadyThere&&!q.blockedReason;
  const via=q.rides.slice(0,-1).flatMap(ride=>transitStops.find(stop=>stop.id===ride.toStopId)?.label ?? []);
- return {via,blocked:q.alreadyThere?'当前地点':q.blockedReason||'',minutes:q.minutes,fare:q.fare,energy:q.energyCost,
+ const ride = q.rides.some(leg => leg.vehicleId === 'zbd04a') ? 'metro' : q.rides.length ? 'bus' : undefined;
+ return {via,ride,alreadyThere:q.alreadyThere,blocked:q.alreadyThere?'当前地点':q.blockedReason||'',minutes:q.minutes,fare:q.fare,energy:q.energyCost,
   costs:open?tripCosts(q):'',energyNote:open?tripEnergy(q):'',events:open?q.events:[],airportWalk:q.airportWalk===true,mobility:q.mobility};
 }
 /** Walking is offered only for trips inside Tokyo that would cost a fare; undefined hides the button. */

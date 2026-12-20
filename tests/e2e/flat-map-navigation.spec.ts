@@ -70,6 +70,24 @@ for (const width of [320, 390, 1440]) {
     await expect(map.locator('[data-atlas-layers]')).toHaveCount(0);
     await expect(map.locator('.fm-mark.is-chosen')).toHaveAttribute('data-pin', 'soyo-house');
     await expect(map.locator('.fm-detail h3')).toHaveText('长崎家高层公寓');
+    const panel = map.locator('.fm-side');
+    const modes = panel.getByRole('group', { name: '出行方式' });
+    await expect(modes.locator('[data-mode="direct"] .fm-go')).toHaveText('前往门口');
+    await expect(modes.locator('[data-walk-quote]')).toContainText('不花钱');
+    await expect(modes.locator('[data-tram-quote] [data-tram]')).toHaveText('搭轻轨');
+    await expect(panel).not.toContainText(/【演示路况】|undefined|NaN/);
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    for (const row of await modes.locator('.fm-option').all()) {
+      await expect(row.locator('.fm-estimate')).toContainText('分钟');
+      await expect(row.locator('.fm-go')).toBeInViewport({ ratio: 0.99 });
+    }
+    await panel.getByRole('button', { name: '看轻轨路线' }).click();
+    await expect(modes).toHaveClass(/is-rail/);
+    await panel.locator('[data-route-origin]').click();
+    await expect(panel.locator('[data-atlas-preview]')).toBeVisible();
+    await expect(panel.locator('.fm-go')).toHaveCount(0);
+    await panel.locator('[data-route-origin-reset]').click();
+    await expect(modes.locator('[data-tram]')).toBeVisible();
     await expect(page.locator('.tb-loc')).toHaveText(currentPlace, { useInnerText: true });
   });
 }

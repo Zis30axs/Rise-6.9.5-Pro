@@ -25,6 +25,9 @@ const signs=['school','music','tree','bag','coffee','house','city','rail'];
 const colors=['#4273cc','#9460d4','#269966','#dd5484','#e58031','#657b98','#2697aa','#2774be'];
 const custom:Record<string,string>={clinic:'medical',bookshop:'book','jinbocho-books':'book','otsuka-diner':'food',
   'chitose-bridge':'bridge','manten-planetarium':'star','observation-roof':'star'};
+export function tokyoPinSymbol(pin: { id: string; tone?: number }) {
+  return custom[pin.id] || signs[pin.tone ?? -1] || 'pin';
+}
 const textWidth=(s:string,font:number)=>[...s].reduce((width,c)=>width+(c.charCodeAt(0)>255?1.04:.67)*font,0);
 type Marker = {
   x:number; y:number; icon?:string; color:string; ink:string; pin:TokyoPin; symbol:string; art:number;
@@ -74,7 +77,7 @@ export function tokyoAnnotationLayout(view:RegionalView,timed:Set<string>,filter
     const font=art||important?compact?14:16:13;
     const half=textWidth(text,font)/2+4;
     const marker:Marker = {pin,x,y,art,color:isHere?'#2676da':selected?'#e94152':colors[pin.tone],ink:'var(--tokyo-'+pin.tone+')',
-      symbol:custom[pin.id] || signs[pin.tone], selected,here:isHere,origin:pin.id===origin,dot:false,box:[x-14,y-14,x+14,y+14]};
+      symbol:tokyoPinSymbol(pin), selected,here:isHere,origin:pin.id===origin,dot:false,box:[x-14,y-14,x+14,y+14]};
     if (art) marker.box=[x-art/2,y-art*.85,x+art/2,y+art*.14];
     if (!safe(marker.box,1)) {
       if (art && safe([x-14,y-14,x+14,y+14])) {

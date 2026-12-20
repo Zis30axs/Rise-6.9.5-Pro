@@ -8,6 +8,7 @@ import { mapTransfer, submitMapTransfer } from '../map-transfer';
 import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
+import RouteOption from './RouteOption.vue';
 import RegionalAnnotations from './RegionalAnnotations.vue';
 import { regionalIcon } from './regional-art';
 import type { ControlRect, RegionalView } from './regional-layout';
@@ -16,7 +17,8 @@ import { tokyoWalkRestriction } from '../../runtime/tokyo-mobility';
 import TokyoStreetLayers from './TokyoStreetLayers.vue';
 import TokyoAnnotations from './TokyoAnnotations.vue';
 import { tokyoAtlas, tokyoDrawingPath } from './tokyo-atlas';
-import { tokyoArt } from './tokyo-art';
+import { tokyoArt, pinPaths } from './tokyo-art';
+import { tokyoPinSymbol } from './tokyo-layout';
 import MapPersonSearch from '../MapPersonSearch.vue';
 import { campusRoomLabel, householdElsewhere, selectedPublicSchedule } from '../map-person-directory';
 import MapCharacterAvatar from '../MapCharacterAvatar.vue';
@@ -173,6 +175,19 @@ const departures = computed(() => !previewOnly.value && chosen.value?.kind === '
   ? mapDepartures(props.model.state.locationId).map(leg => ({ ...leg, name: positionOf(leg.to)?.pin.name ?? leg.to })) : []);
 const legToChosen = computed(() => !previewOnly.value && chosen.value?.kind === 'place'
   ? mapDepartures(props.model.state.locationId).find(leg => leg.to === chosen.value!.id) : undefined);
+const atDestination = computed(() => !previewOnly.value && (atChosenHome.value || quote.value?.alreadyThere));
+const directWay = computed(() => {
+  const q = quote.value;
+  if (legToChosen.value && !q?.airportWalk) return { icon: 'route', name: legToChosen.value.method } as const;
+  if (q?.blocked) return { icon: 'route', name: '暂时无法前往' } as const;
+  if (q?.ride === 'metro') return { icon: 'rail', name: '地铁' } as const;
+  if (q?.ride === 'bus') return { icon: 'bus', name: '公交' } as const;
+  return { icon: 'walk', name: '步行' } as const;
+});
+const sidePanel = ref<HTMLElement>();
+watch([() => chosen.value?.id, directory, routeFrom, sheetExpanded], () => {
+  if (sidePanel.value) sidePanel.value.scrollTop = 0;
+}, { flush: 'post' });
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
 const normalize = (s: string) => s.toLowerCase().replace(/[\s·／\u30fb-]/g, '');
 function hotelKeywords(id: string) {
@@ -712,7 +727,10 @@ const visibleChips = computed(() => {
         </div>
       </div>
 
-      <aside class="fm-side" :class="{ 'is-expanded': sheetExpanded || directory || !!query }">
+      <aside ref="sidePanel" class="fm-side" :class="{
+        'is-place': chosen && !directory, 'is-expanded': sheetExpanded || directory || !!query,
+        'has-options': !directory && !atDestination && quote && (tram || bike),
+      }">
         <button type="button" class="fm-sheet-grip" :aria-label="sheetExpanded ? '收起地点详情' : '展开地点详情'" @click="sheetExpanded = !sheetExpanded">
           <span aria-hidden="true"></span>
         </button>
@@ -755,84 +773,86 @@ const visibleChips = computed(() => {
           </div>
         </div>
 
-        <div v-else-if="chosen" class="fm-detail" :data-has-bike="bike || tram ? true : undefined">
-          <div class="fm-detail-head">
+        <div v-else-if="chosen" class="fm-detail fm-place" :data-has-bike="bike || tram ? true : undefined">
+          <header class="fm-place-head">
+            <img v-if="tokyo && chosen.icon" class="fm-place-art" :src="tokyoArt(chosen.icon)" alt="" />
+            <svg v-else-if="tokyo" class="fm-place-art" viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="19" :fill="atDestination ? '#2676da' : '#e94152'" opacity=".13" />
+              <circle cx="20" cy="20" r="15" :fill="atDestination ? '#2676da' : '#e94152'" stroke="var(--paper)" stroke-width="2" />
+              <path :d="pinPaths[tokyoPinSymbol(chosen)]" transform="translate(10 10) scale(.833)" stroke="white" fill="none"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <img v-else-if="regional" class="fm-place-art" :src="regionalIcon(chosen)" alt="" />
+            <svg v-else class="fm-place-art" viewBox="0 0 40 40" aria-hidden="true">
+              <ellipse cx="20" cy="35" rx="9" ry="2.6" fill="currentColor" opacity=".14" />
+              <path d="M20 35C16 30 7 22 7 15a13 13 0 0 1 26 0c0 7-9 15-13 20Z" :fill="pinColor(chosen)" />
+              <circle cx="20" cy="15" r="5" fill="white" />
+            </svg>
             <div class="fm-detail-titles">
-              <img v-if="tokyo && chosen.icon" class="fm-tokyo-thumb" :src="tokyoArt(chosen.icon)" alt="" />
-              <small>{{ [chosen.group, chosen.sub || (chosen.kind === 'sight' ? '观景点' : '地点')].filter(Boolean).join(' · ') }}</small>
+              <small>
+                <span v-if="atDestination" class="fm-current" role="status">当前地点</span>
+                {{ [chosen.group, chosen.sub || (chosen.kind === 'sight' ? '观景点' : '')].filter(Boolean).join(' · ') }}
+              </small>
               <h3>{{ homeDoor && chosen.id === homeDoor.id ? residentialDoorLabel(homeDoor) : chosen.name }}</h3>
               <p v-if="opening || localTime" class="fm-place-hours" data-place-hours
                 :data-closed="openingStatus && !openingStatus.isOpen ? 'true' : undefined">
-                {{ [opening, localTime].filter(Boolean).join(' · ') }}
-              </p>
-              <p v-if="previewOnly" data-atlas-preview class="fm-quote" role="status">
-                地图预览 · {{ routeFrom === chosen.id ? '请选择终点' : routeSvgPath ? '从' + (routeOrigin?.pin.short || routeOrigin?.pin.name) + '出发' : '暂无连通路线' }}
-              </p>
-              <p v-else-if="atChosenHome" class="fm-quote" role="status">当前地点</p>
-              <p v-else-if="transfer" class="fm-quote" role="status" data-transfer-quote>
-                {{ transfer.blocked || ('全程约 ' + transfer.minutes + ' 分钟 · 精力 −' + formatGameNumber(transfer.energy) + ' · ¥' + transfer.fare) }}
-              </p>
-              <p v-else-if="regional && legToChosen && quote && !quote.blocked" class="fm-quote" role="status">
-                <span data-trip-method>{{ legToChosen.method }}</span> · {{ quote.minutes }} 分钟 · ¥{{ quote.fare }} · 精力 −{{ formatGameNumber(quote.energy) }}
-              </p>
-              <p v-else-if="quote" class="fm-quote" role="status">
-                {{ quote.blocked || ('约 ' + quote.minutes + ' 分钟 · 精力 −' + formatGameNumber(quote.energy) + (quote.fare ? ' · ¥' + quote.fare : '')) }}
-              </p>
-              <p v-else class="fm-quote">观景地标 · 仅供浏览</p>
-              <p v-if="transfer || quote?.via.length" class="fm-desc fm-transfer-via" data-transfer-via>
-                经{{ (transfer?.via ?? quote?.via ?? []).join(' → ') }}
-              </p>
-              <p v-if="tram" class="fm-quote fm-tram-quote" data-tram-quote>
-                {{ tram.blocked || ('轻轨约 ' + tram.minutes + ' 分钟 · ¥' + tram.fare + ' · ' + (tram.walkingMinutes ? '步行 ' + tram.walkingMinutes + ' 分钟，精力 −' + formatGameNumber(tram.energy) : '不耗精力')) }}
-                <template v-if="tram.transfers"> · 换乘 {{ tram.transfers }} 次</template>
-              </p>
-              <p v-if="footOnly?.canWalk" class="fm-desc">{{ footOnly.message }}</p>
-              <p v-if="walk" class="fm-quote fm-walk-quote" data-walk-quote>
-                {{ walk.blocked === '精力不足' ? '步行需精力 ' + formatGameNumber(walk.energy) + ' · 精力不足' : walk.blocked || ('步行约 ' + walk.minutes + ' 分钟 · 精力 −' + formatGameNumber(walk.energy) + ' · 不花钱') }}<template v-if="walk.regularTraining"> · 规律训练</template>
-              </p>
-              <p v-if="bike" class="fm-quote fm-bike-quote" data-bike-quote>
-                {{ bike.blocked === '精力不足' ? '骑行需精力 ' + formatGameNumber(bike.energy) + ' · 精力不足' : bike.blocked || ('骑行约 ' + bike.minutes + ' 分钟 · 精力 −' + formatGameNumber(bike.energy) + ' · 不花钱') }}<template v-if="bike.regularTraining"> · 规律训练</template>
+                <span v-if="opening">{{ opening }}</span>{{ opening && localTime ? ' · ' : '' }}{{ localTime }}
               </p>
             </div>
-            <div class="fm-detail-cta">
-              <button v-if="previewOnly" type="button" class="fm-route-preview" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
-              <button v-else-if="atChosenHome" class="fm-go" type="button" disabled>当前在此</button>
-              <button v-else-if="transfer" class="fm-go" type="button" data-quick-transfer :disabled="!!transfer.blocked || model.busy || sending" @click="depart('transfer')">
-                快捷转程 <span>→</span>
-              </button>
-              <button v-else-if="quote" class="fm-go" type="button" :disabled="!!quote.blocked || model.busy || sending" @click="depart()">
-                {{ chosen.id === here ? '当前在此' : quote.via.length ? '快捷转程' : chosenHome ? '前往门口' : (footOnly?.canWalk || quote.airportWalk) ? '步行前往' : '前往此地' }} <span>→</span>
-              </button>
-              <button v-else-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
-              <span v-if="walk" class="fm-walk-wrap" :title="walk.blocked || undefined">
-                <button class="fm-go fm-walk" type="button" data-walk :disabled="!!walk.blocked || model.busy || sending" @click="depart('walk')">
-                  步行前往 <span>→</span>
-                </button>
-              </span>
-              <button v-if="bike" class="fm-go fm-bike" type="button" data-bike :title="bike.blocked || undefined"
-                :disabled="!!bike.blocked || model.busy || sending" @click="depart('bike')">骑车前往 <span>→</span></button>
-              <button v-if="tram" class="fm-go fm-tram" type="button" data-tram
-                      :disabled="!!tram.blocked || model.busy || sending" @click="depart('tram')">搭轻轨 <span>→</span></button>
-              <button v-if="tram && !tram.blocked" class="fm-route-preview" type="button"
-                      :aria-pressed="previewTram" @click="previewTram = !previewTram">看轻轨路线</button>
-              <button v-if="footOnly && !footOnly.canWalk" type="button" class="fm-route-preview"
-                      @click="locatePlace(footOnly.entrance)">查看{{ footOnly.label }}</button>
-              <button type="button" class="fm-expand-btn" @click="sheetExpanded = !sheetExpanded">
-                {{ sheetExpanded ? '收起' : '详情' }}
-              </button>
-            </div>
+            <button type="button" class="fm-expand-btn" :aria-expanded="sheetExpanded" @click="sheetExpanded = !sheetExpanded">
+              {{ sheetExpanded ? '收起' : '详情' }}
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 5-5 5 5" /></svg>
+            </button>
+          </header>
+
+          <div v-if="previewOnly" class="fm-place-notice">
+            <span data-atlas-preview role="status">地图预览 · {{ routeFrom === chosen.id ? '请选择终点' : routeSvgPath ? '从' + (routeOrigin?.pin.short || routeOrigin?.pin.name) + '出发' : '暂无连通路线' }}</span>
+            <button type="button" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
+          </div>
+          <div v-else-if="!quote" class="fm-place-notice">
+            <span>观景地标 · 仅供浏览</span>
+            <button v-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
+          </div>
+          <div v-else-if="!atDestination" class="fm-detail-cta" :class="{ 'is-rail': previewTram && tram && !tram.blocked }" role="group" aria-label="出行方式">
+            <RouteOption v-if="transfer" mode="transfer" icon="transfer" :method="transfer.blocked ? '暂时无法转程' : '全程约'" label="快捷转程"
+              :trip="transfer" :via="transfer.via" :busy="model.busy || sending" data-transfer-quote @go="depart('transfer')" />
+            <RouteOption v-else :icon="directWay.icon" :method="directWay.name" :scheduled="!!legToChosen && !quote.airportWalk"
+              :label="quote.via.length ? '快捷转程' : chosenHome ? '前往门口' : footOnly?.canWalk || quote.airportWalk ? '步行前往' : '前往此地'"
+              :trip="quote" :via="quote.via" :busy="model.busy || sending" @go="depart()" />
+            <RouteOption v-if="walk" mode="walk" icon="walk" method="步行" label="步行前往"
+              :trip="walk" :busy="model.busy || sending" data-walk-quote @go="depart('walk')" />
+            <RouteOption v-if="bike" mode="bike" icon="bike" method="骑行" label="骑车前往"
+              :trip="bike" :busy="model.busy || sending" data-bike-quote @go="depart('bike')" />
+            <RouteOption v-if="tram" mode="tram" icon="rail" method="轻轨" label="搭轻轨"
+              :trip="tram" :busy="model.busy || sending" data-tram-quote @go="depart('tram')">
+              <span v-if="tram.walkingMinutes">步行 {{ tram.walkingMinutes }} 分钟</span>
+              <span v-if="tram.transfers">换乘 {{ tram.transfers }} 次</span>
+            </RouteOption>
+          </div>
+          <p v-if="footOnly?.canWalk" class="fm-desc">{{ footOnly.message }}</p>
+
+          <div class="fm-atlas-plan">
+            <button v-if="tram && !tram.blocked && !atDestination" class="fm-route-preview" type="button"
+              :aria-pressed="previewTram" @click="previewTram = !previewTram">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="pinPaths.rail" /></svg>
+              看轻轨路线
+            </button>
+            <button v-if="footOnly && !footOnly.canWalk" type="button" @click="locatePlace(footOnly.entrance)">查看{{ footOnly.label }}</button>
+            <button v-if="atlas && routeFrom !== chosen.id && canSetOrigin" type="button" data-route-origin @click="previewTram = false; routeFrom = chosen.id">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0" /></svg>
+              设为起点
+            </button>
+            <button v-if="atlas && routeSvgPath" type="button" data-atlas-fit @click="fitRoute">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+              查看全程
+            </button>
+            <button v-if="previewOnly && routeFrom === chosen.id" type="button" @click="directory = 'places'">选择终点</button>
           </div>
 
           <div v-if="chosenHotel" class="fm-siblings fm-hotel" :data-hotel-at="chosenHotel.id">
             <span>{{ chosenHotel.name }} · {{ roomKey ? roomKey.roomNumber + ' 号房' : chosenHotel.id === 'hotel-lune' ? '¥3,800 起' : '¥' + formatGameNumber(chosenHotel.price) + ' / 晚' }}</span>
             <button v-if="!previewOnly && !model.state.interior && chosen.id === here" type="button" :data-hotel-entry="chosenHotel.id"
               :disabled="model.busy || sending" @click="emit('hotel')">{{ roomKey ? '返回旅馆' : '去前台' }} ↗</button>
-          </div>
-
-          <div v-if="atlas && (canSetOrigin || routeSvgPath)" class="fm-siblings fm-atlas-plan">
-            <button v-if="routeFrom !== chosen.id && canSetOrigin" type="button" data-route-origin @click="previewTram = false; routeFrom = chosen.id">设为起点</button>
-            <button v-if="routeSvgPath" type="button" data-atlas-fit @click="fitRoute">查看全程</button>
-            <button v-if="previewOnly && routeFrom === chosen.id" type="button" @click="directory = 'places'">选择终点</button>
           </div>
 
           <section v-if="quote" class="fm-here-people" data-here-people aria-label="此处人物">
@@ -873,9 +893,8 @@ const visibleChips = computed(() => {
             <p v-if="chosen.desc" class="fm-desc">{{ chosen.desc }}</p>
             <p v-if="regionalActivities.length" class="fm-desc" data-place-activities>可做：{{ regionalActivities.join('、') }}</p>
 
-            <p v-if="legToChosen && !regional" class="fm-desc" data-trip-method>{{ legToChosen.method }}</p>
             <p v-if="quote?.costs" class="fm-desc" data-trip-costs>{{ quote.costs }}</p>
-            <p v-for="event in quote?.events" :key="event.title" class="fm-desc" data-trip-event>路况 · {{ event.title }}：{{ event.description }}</p>
+            <p v-for="event in quote?.events" :key="event.title" class="fm-desc" data-trip-event>路况 · {{ event.title }}：{{ event.description.replace(/^【演示路况】/, '') }}</p>
             <details v-if="quote?.energyNote" class="fm-energy">
               <summary>精力消耗</summary>
               <p class="fm-desc">{{ quote.energyNote }}</p>
