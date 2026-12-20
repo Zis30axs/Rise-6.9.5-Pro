@@ -92,7 +92,7 @@ function keys(event: KeyboardEvent) {
     else act('close');
     return;
   }
-  if (event.key !== 'Tab') return;
+  if (!pending.value || event.key !== 'Tab') return;
   const buttons = [...(panel.value?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea:not(:disabled), summary') ?? [])]
     .filter(el => !el.closest('[inert]') && el.getClientRects().length);
   // In the parent ShadowRoot, document.activeElement is the host or even the helper iframe.
@@ -103,7 +103,7 @@ defineExpose({ focusClose: () => close.value?.focus({ preventScroll: true }) });
 </script>
 
 <template>
-  <section ref="panel" class="tn" role="dialog" aria-modal="true" aria-label="天赋树" data-talent-native @keydown="keys">
+  <section ref="panel" class="tn" role="region" aria-label="天赋树" data-talent-native @keydown="keys">
     <header class="tn-head">
       <svg class="tn-crest" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M24 44Q15 36 3 36V15L8 16M24 44Q33 36 45 36V15L40 16M24 39Q16 32 8 32V11L15 14M24 39Q32 32 40 32V11L33 14M24 26V39"/>

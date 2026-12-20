@@ -41,6 +41,15 @@ for (const viewport of viewports) {
         const points = tree.locator('.tn-wallet b');
         const root = tree.locator('[data-talent-node="computer-science.base"]');
         await expect(tree).toBeVisible();
+        const dock = page.getByRole('navigation', { name: '世界导航' });
+        const story = dock.locator('[data-nav-item="story"]');
+        await expect(dock.locator('[data-nav-item]')).toHaveCount(6);
+        await expect(dock.locator('[data-nav-item="talents"]')).toHaveAttribute('aria-pressed', 'true');
+        const bar = await dock.boundingBox();
+        const panel = await tree.boundingBox();
+        expect(panel!.y + panel!.height).toBeLessThanOrEqual(bar!.y + 1);
+        expect(bar!.y + bar!.height).toBeCloseTo(viewport.height, 0);
+        await story.click({ trial: true });
         await expect(page.locator('iframe[title="天赋树"]')).toHaveCount(0);
         await expect(tree.locator('iframe, canvas')).toHaveCount(0);
         await expect(tree.locator('.tn-sky')).toBeVisible();
@@ -66,6 +75,10 @@ for (const viewport of viewports) {
         await tree.getByRole('button', { name: '确认退回' }).click();
         await expect(points).toHaveText('4');
         await expect(root).toHaveAttribute('data-status', 'ready');
+        await story.click();
+        await expect(tree).toHaveCount(0);
+        await expect(story).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('[data-reading-layer]')).toBeVisible();
         expect(errors).toEqual([]);
         return;
       }

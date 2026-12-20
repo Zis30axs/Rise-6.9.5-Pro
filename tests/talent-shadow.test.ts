@@ -72,7 +72,8 @@ it('opens via the dock and profile; saves through the helper and restores the or
   const { root, click, onExit, generate, saved } = mountInTavern();
   const nav = '[data-nav-item="talents"]';
   await click(nav);
-  expect(root.querySelector(nav)?.closest('[inert]')).not.toBeNull();
+  expect(root.querySelector(nav)?.closest('[inert], [aria-hidden="true"]')).toBeNull();
+  expect(root.querySelector(nav)?.getAttribute('aria-pressed')).toBe('true');
   expect(root.querySelector('[data-reading-layer]')?.hasAttribute('inert')).toBe(true);
   expect(root.querySelectorAll('.tn-branches button')).toHaveLength(5);
   expect(root.activeElement).toBe(root.querySelector('.tn-close'));
@@ -93,5 +94,36 @@ it('opens via the dock and profile; saves through the helper and restores the or
   await click('.tn-close');
   expect(root.activeElement).toBe(root.querySelector('[data-me-talents]'));
   expect(onExit).not.toHaveBeenCalled();
+  expect(generate).not.toHaveBeenCalled();
+});
+
+it('keeps the same dock while switching from talents to story and back to an open profile', async () => {
+  const { root, click, generate } = mountInTavern();
+  const story = '[data-nav-item="story"]';
+  const talents = '[data-nav-item="talents"]';
+  const me = '[data-nav-item="me"]';
+  const dock = root.querySelector('.tool-dock');
+  const reader = root.querySelector('[data-reading-layer]');
+  await click(talents);
+  expect(root.querySelectorAll('.tool-dock')).toHaveLength(1);
+  expect(root.querySelector('.tool-dock')).toBe(dock);
+  expect(dock?.querySelectorAll('[data-nav-item]')).toHaveLength(6);
+  expect(reader?.hasAttribute('inert')).toBe(true);
+  await click(story);
+  expect(root.querySelector('[data-talent-native]')).toBeNull();
+  expect(root.querySelector('[data-reading-layer]')).toBe(reader);
+  expect(reader?.hasAttribute('inert')).toBe(false);
+  expect(root.querySelector(story)?.getAttribute('aria-pressed')).toBe('true');
+  await click(talents);
+  await click(me);
+  expect(root.querySelector('[data-talent-native]')).toBeNull();
+  await click('[data-me-talents]');
+  await click(me);
+  expect(root.querySelector(me)?.getAttribute('aria-pressed')).toBe('true');
+  expect(root.querySelector('[data-talent-native]')).toBeNull();
+  await click(talents);
+  await click(talents);
+  expect(root.querySelector(me)?.getAttribute('aria-pressed')).toBe('true');
+  expect(root.querySelector('[data-talent-native]')).toBeNull();
   expect(generate).not.toHaveBeenCalled();
 });

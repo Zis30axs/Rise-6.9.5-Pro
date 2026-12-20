@@ -5,9 +5,9 @@
   --tn-muted:#aebfd4;
   --tn-line:#93b5da38;
   --tn-serif:"Songti SC","Source Han Serif SC","Noto Serif CJK SC",serif;
-  --tn-height:var(--uc-viewport-height,100vh);
+  --tn-height:calc(var(--uc-viewport-height,100vh) - var(--letter-bottom,0px));
   --tn-width:var(--uc-viewport-width,100vw);
-  position:absolute; inset:0; z-index:12000; display:flex; flex-direction:column;
+  position:absolute; inset:0 0 var(--letter-bottom,0px); z-index:12000; display:flex; flex-direction:column;
   isolation:isolate; overflow:hidden; pointer-events:auto;
   background:#071122; color:#edf4ff; font:inherit; line-height:1.55;
 }
@@ -112,7 +112,7 @@
   clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
 }
 .tn-legend {
-  position:absolute; inset:auto 0 max(14px,env(safe-area-inset-bottom)); display:flex; gap:24px;
+  position:absolute; inset:auto 0 14px; display:flex; gap:24px;
   font-size:12px; justify-content:center; color:#c6d8eb; pointer-events:none;
 }
 .tn-legend span::before { content:''; display:inline-block; width:7px; height:7px; transform:rotate(45deg); background:#ffcf75; margin:0 8px 1px 0; }
@@ -121,7 +121,7 @@
 .tn-inspector {
   min-width:0; border-left:1px solid #d4bc8854; padding:clamp(14px,2vw,30px); overflow:auto;
   overscroll-behavior:contain; background:linear-gradient(160deg,#162742,#091427 63%);
-  padding-bottom:max(24px,env(safe-area-inset-bottom));
+  padding-bottom:24px;
 }
 .tn-card,.tn-log,.tn-confirm {
   position:relative; border:1px solid #c7b08070; border-radius:9px;
@@ -198,7 +198,7 @@
   .tn-label { top:calc(120% + 3px); font-size:12px; letter-spacing:0; padding:2px 10px; }
   .tn-legend { bottom:6px; font-size:11px; gap:16px; }
   .tn-legend span::before { width:6px; height:6px; }
-  .tn-inspector { padding:10px 12px max(20px,env(safe-area-inset-bottom)); border:0; overflow:visible; }
+  .tn-inspector { padding:10px 12px 20px; border:0; overflow:visible; }
   .tn-card { padding:15px 16px; }
   .tn-meta { font-size:12px; position:absolute; top:15px; right:16px; text-align:right; display:block; letter-spacing:0; }
   .tn-meta strong { display:block; }

@@ -367,9 +367,10 @@ let pendingSceneActivity = false;
 const enrollmentDesk = computed(() => switchingLease.value || props.model.switchingProtagonist
   ? null : activeEnrollmentDesk(props.model.state));
 const parcelOpening = computed(() => !!enrollmentDesk.value);
-const shellBlocked = computed(() => talentsOpen.value || parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
-const sceneBlocked = computed(() => shellBlocked.value || !!props.model.interaction);
-const readerBlocked = computed(() => shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
+const shellBlocked = computed(() => parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
+const navigationBlocked = computed(() => shellBlocked.value || !!props.model.interaction || weekOpen.value);
+const sceneBlocked = computed(() => navigationBlocked.value || talentsOpen.value);
+const readerBlocked = computed(() => talentsOpen.value || shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
 const bedRestPicker = ref<string | null>(null);
 const cookOpen = ref(false);
 const livehouseMode = ref<'register' | 'book' | null>(null);
@@ -529,7 +530,7 @@ function toggleDecisionLock() {
 }
 
 function openTalents() {
-  if (shellBlocked.value || props.model.busy || props.model.interaction || props.model.switchingProtagonist) return;
+  if (sceneBlocked.value || props.model.busy || props.model.switchingProtagonist) return;
   menuOpen.value = false;
   talentsOpen.value = true;
 }
@@ -1078,8 +1079,18 @@ function openWindow(rawPanel: WindowPanel) {
   releasePhone(); phoneExpanded.value = panel === 'phone'; notebookExpanded.value = false; if (panel !== 'me') meNotebookDocked.value = false; activeWindow.value = panel;
 }
 function selectNav(id: NavId) {
+  if (navigationBlocked.value) return;
   menuOpen.value = false;
-  if (id === 'talents') { openTalents(); return; }
+  if (id === 'talents') {
+    if (talentsOpen.value) closeTalents();
+    else openTalents();
+    return;
+  }
+  if (talentsOpen.value) {
+    talentsOpen.value = false;
+    // Reveal the requested panel if it was already open behind the talent tree.
+    if (id !== 'story' && activeNavId.value === id) return;
+  }
   if (id === 'story') {
     closeWindow(false);
     return;
@@ -1750,6 +1761,7 @@ onBeforeUnmount(() => {
   <div ref="shell" class="uc-shell"
     :class="{
       'letter-home': letterHome,
+      'talents-open': talentsOpen,
       'scene-only': cleanScene,
       'is-drawer-dragging': drawerDragHeight !== null,
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
@@ -1784,7 +1796,7 @@ onBeforeUnmount(() => {
         @close="closeWeek" @retry="openWeek" @apply="applyWeek" />
     </div>
     <!-- Omit false inert attributes on hosts without the reflected HTMLElement.inert property. -->
-    <div :inert="sceneBlocked || weekOpen || undefined" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
+    <div :inert="sceneBlocked || undefined" :aria-hidden="sceneBlocked || undefined" style="display: contents">
       <NovelBackdrop v-if="!parcelOpening && !atKiosk" :location-id="model.state.locationId" :hour="travelLocalClock(model.state.locationId, model.state.clock).hour" :scene="model.state.scene" :residential-door-id="homeDoor?.id" />
       <FortuneKioskScene v-if="atKiosk && !parcelOpening" :hour="model.state.clock.hour" :open="fortuneKioskOpen(model.state.clock)"
         :blocked="!!activeWindow || menuOpen || model.busy || !!model.switchingProtagonist" @object="openFortuneObject" />
@@ -1806,7 +1818,7 @@ onBeforeUnmount(() => {
       </NovelLive2DPortrait>
       <ProtagonistPhonePose v-if="activeWindow === 'phone'" :protagonist="currentProtagonist" :location-id="model.state.locationId" />
       <div class="world-vignette" aria-hidden="true"></div>
-      <PickupStation v-if="!activeWindow && !sceneBlocked && !weekOpen && !soyoScene && !model.transitArrivals?.length"
+      <PickupStation v-if="!activeWindow && !sceneBlocked && !soyoScene && !model.transitArrivals?.length"
         :model="model" :actions="actions" :place-label="storyPlace" surface="scene"
         :blocked="menuOpen || !!mysteryDialog || !!phonePerspective" />
 
@@ -1966,11 +1978,12 @@ onBeforeUnmount(() => {
           <button class="bed-rest-cancel" @click="closeStudyPicker">取消</button>
         </section>
       </div>
+    </div>
 
-      <!-- Persistent Navigation Rail (Desktop) / Bottom Bar (Mobile) -->
+    <!-- Keep the one shared dock interactive while the talent tree pauses the scene. -->
+    <div :inert="navigationBlocked || undefined" :aria-hidden="navigationBlocked || undefined" style="display: contents">
       <ToolDock ref="toolDock" :items="navItems" :active="activeNavId" :unread="unread" :editing="layoutEditing" @select="selectNav" />
       <span class="sr-only" role="status" aria-live="polite">{{ unread ? `手机有 ${unread} 条未读消息` : '手机没有未读消息' }}</span>
-
     </div>
 
       <!-- Keep the same reader mounted while switching between letter and history. -->
@@ -2150,7 +2163,7 @@ onBeforeUnmount(() => {
       </section>
 
 
-    <div :inert="sceneBlocked || weekOpen || undefined" :aria-hidden="sceneBlocked || weekOpen || undefined" style="display: contents">
+    <div :inert="sceneBlocked || undefined" :aria-hidden="sceneBlocked || undefined" style="display: contents">
       <!-- Active Panel Host (Map / Phone / Route / Me / Workbenches) -->
       <section v-if="activeWindow" :key="activeWindow" class="floating-window"
         :class="{
@@ -2184,7 +2197,7 @@ onBeforeUnmount(() => {
           :activities="floorActivities" :can-cook="!!kitchenAvailable" @activity="quickRoomActivity" @cook="openCooking"
           :protagonist="currentProtagonist" @street="showStreetMap = true" @move="moveOnFloorPlan" @exit="exitFloorPlan" @close="closeWindow()" >
           <PickupStation v-if="!model.transitArrivals?.length"
-            :model="model" :actions="actions" :place-label="storyPlace" surface="inline" :blocked="sceneBlocked || weekOpen" />
+            :model="model" :actions="actions" :place-label="storyPlace" surface="inline" :blocked="sceneBlocked" />
           <div v-if="leisureTitle" class="floor-activities">
             <button type="button" data-room-service :disabled="model.busy" @click="openWindow('leisure')">{{ leisureTitle }} ↗</button>
           </div>
@@ -2277,7 +2290,7 @@ onBeforeUnmount(() => {
               :receipt="activityReceiptVisible ? localActivityReceipt : null" @dismiss="dismissActivityReceipt"
               @service="quickLocationService" @activity="quickRoomActivity" @counter="openCounter" @map="openWindow('map')" @travel="travelAdjacent" />
             <PickupStation v-if="!model.transitArrivals?.length"
-              :model="model" :actions="actions" :place-label="storyPlace" surface="inline" :blocked="sceneBlocked || weekOpen" />
+              :model="model" :actions="actions" :place-label="storyPlace" surface="inline" :blocked="sceneBlocked" />
             <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
             <PlaceActions @leisure="openWindow('leisure')" v-if="!atAquarium" :model="model" catalog @hotel="openHotel" @home-door="useHomeDoor" @enter="enterInterior" @law="openWindow('law')" @travel="travelAdjacent" @service="quickLocationService" @package="quickPackageService" @activity="quickRoomActivity" @store="openStore" @counter="openCounter" @stationery="openStationery" @books="openBookReading" @map="openWindow('map')" @cook="openCooking" />
             <section class="nearby-people" data-nearby-people>
