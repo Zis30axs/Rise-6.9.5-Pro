@@ -9,6 +9,8 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
     state.story = [{ id: 'opening', role: 'assistant', text: [
       '丰川祥子|平静|已经放学了。',
       '祐天寺若麦|开心|走吧。',
+      '花园多惠|平静|今天也来试琴吗？',
+      '纯田真奈|开心|排练辛苦了！',
       '夜色落在窗边。',
     ].join('\n') }];
     const { helper, errors } = await mountSwitchHost(page, { state });
@@ -25,7 +27,9 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
     await expect(input).toHaveValue('等我一下');
     await expect(reader).toHaveAttribute('data-segment', '0');
     await noOverflow(page);
-    for (const [name, key] of [['丰川祥子', 'sakiko'], ['祐天寺若麦', 'nyamu']]) {
+    for (const [name, key] of [
+      ['丰川祥子', 'sakiko'], ['祐天寺若麦', 'nyamu'], ['花园多惠', 'poppin-tae'], ['纯田真奈', 'sumimi-mana'],
+    ]) {
       const trigger = button(`查看${name}的人物详情`);
       await trigger.locator('.novel-speaker').click();
       const cover = page.locator(`[data-speaker-cover="${key}"]`);
@@ -34,12 +38,12 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
       await button('关闭人物详情').click();
       await expect(trigger).toBeFocused();
       await expect(cover).toHaveCount(0);
-      if (key === 'sakiko') await button('下一句剧情').click();
+      if (key !== 'sumimi-mana') await button('下一句剧情').click();
     }
     const auto = button('自动阅读');
     await auto.click();
     await expect(auto).toHaveAttribute('aria-pressed', 'true');
-    await expect(reader).toHaveAttribute('data-segment', '2', { timeout: 8000 });
+    await expect(reader).toHaveAttribute('data-segment', '4', { timeout: 8000 });
     await expect(auto).toHaveAttribute('aria-pressed', 'false');
     await expect(auto).toBeDisabled();
     await expect(reader.locator('.novel-speaker-avatar')).toHaveCount(0);
