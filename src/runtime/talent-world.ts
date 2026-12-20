@@ -165,7 +165,7 @@ export interface Offer {
   subject?: string;
   bonus?: number;
 }
-export function talentOffers(s: WorldState): Offer[] {
+export function talentOffers(s: WorldState, { includeCompany = true } = {}): Offer[] {
   const offers: Offer[] = [],
     p = s.talents;
   if (!p) return offers;
@@ -203,7 +203,7 @@ export function talentOffers(s: WorldState): Offer[] {
             : '',
     });
   }
-  if (has(s, 'company'))
+  if (includeCompany && has(s, 'company'))
     offer({
       use: 'company',
       key: 'company',
