@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Panel extends string">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type CSSProperties } from 'vue';
 
-const PRIMARY_IDS = new Set(['story', 'map', 'phone', 'talents', 'inventory', 'me', 'notebook', 'stock']);
+const PRIMARY_IDS = new Set(['story', 'saves', 'map', 'phone', 'talents', 'inventory', 'me', 'notebook', 'stock']);
 
 const props = defineProps<{
   items: readonly { id: Panel; title: string; path: string; badge?: number }[];

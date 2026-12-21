@@ -25,7 +25,8 @@ import { weeklyMemoryContext } from './weekly-memory';
 import { memoryBootstrap, memoryCommitted, memoryPromptContext, reportMemoryOutboxWarning } from './long-term-memory';
 import { collectCommittedSources } from './long-term-memory/source';
 import { notebookPeople, writeNotebook, type NotebookPage } from './notebook';
-import { STORY_STEP_KEY, STORY_NOTEBOOK_QUEUE_KEY, storyCheckpoint } from './story-reroll';
+import { STORY_STEP_KEY, STORY_NOTEBOOK_QUEUE_KEY } from './story-reroll';
+import { ucShelf, ucLine, ucScope, ucCheckpoint, ucFreeze, ucPair } from './save-slots.js';
 import { COMPACT_SCRAPBOOK_LEGEND, defaultBookProfileForPerson, scrapbookCatalogPromptLegend } from './notebook-scrapbook';
 import { acknowledgeSavedMemoryOutbox, appendSavedMemoryOutbox, readSavedMemoryOutbox, outboxOverflowCount } from './long-term-memory/outbox';
 import { loadMemorySettings } from './long-term-memory/settings';
@@ -413,7 +414,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
     context = () => host.SillyTavern!.getContext();
   } catch { return null; }
 
-  const currentSession = (): string | null => {
+  const nativeSession = (): string | null => {
     try {
       const current = context();
       if (current.groupId != null || current.characterId == null) return null;
@@ -424,8 +425,11 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       return JSON.stringify([avatar, chatId]);
     } catch { return null; }
   };
-  const ownerSession = currentSession();
-  if (!ownerSession) return null;
+  const root = nativeSession();
+  if (!root) return null;
+  const line = ucLine(api.getVariables({type:'chat'}));
+  const ownerSession = ucScope(root, line);
+  const currentSession = () => nativeSession() === root ? ownerSession : null;
 
   let disposed = false;
   let retired = false;
@@ -518,8 +522,15 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       !!row && typeof row === 'object' && typeof row.id === 'string') : [];
   };
 
+  const shelf = ucShelf(root, ownerSession, line, api, assertOwner, () => {
+    if (!committedSnapshot) throw Error('请先进入当前聊天。');
+    return structuredClone(committedSnapshot);
+  }, () => notebookDrain ?? Promise.resolve(), vars => {
+    assertOwner();
+    api.replaceVariables(vars, { type: 'chat' });
+  });
   return {
-    kind: 'tavern', label: 'SillyTavern · 聊天独立存档',
+    shelf, kind: 'tavern', label: 'SillyTavern · 聊天独立存档',
     session: () => disposed ? null : currentSession(),
     readPersona() {
       assertOwner();
@@ -555,7 +566,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       reportMemoryOutboxWarning(ownerSession, outbox.overflowCount);
       // The latest provisional turn has not been indexed yet. On reload,
       // rehydrate only its pre-turn history so a reroll cannot remember itself.
-      const checkpoint = storyCheckpoint(variables[STORY_STEP_KEY], state);
+      const checkpoint = ucCheckpoint(variables[STORY_STEP_KEY], state);
       memoryBootstrap(ownerSession, checkpoint?.before ?? state, outbox.sources, acknowledgeMemory);
       return state;
     },
@@ -568,7 +579,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
     loadStoryCheckpoint() {
       assertOwner();
       const variables = table(api.getVariables({ type: 'chat' }));
-      return variables.unread_city ? storyCheckpoint(variables[STORY_STEP_KEY], parseState(variables.unread_city)) : null;
+      return variables.unread_city ? ucCheckpoint(variables[STORY_STEP_KEY], parseState(variables.unread_city)) : null;
     },
     drainStoryNotebooks() {
       if (notebookDrain) return notebookDrain;
@@ -598,11 +609,12 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       if ((options?.parcelOpening || options?.fortuneKiosk || options?.talents || options?.orderPickup || options?.dining) && (!before || (hasCommittedSave
         ? !live || JSON.stringify(live) !== JSON.stringify(before) : !!live)))
         throw Error('这里的进度已经改变，请重新进入后再试。');
-      const previous = live ? storyCheckpoint(variables[STORY_STEP_KEY], live) : null;
+      if (ucLine(variables).scope !== line.scope) throw Error('分支已切换，请重新进入。');
+      const previous = live ? ucCheckpoint(variables[STORY_STEP_KEY], live) ?? ucCheckpoint(options?.ucRecovered, live) : null;
       const replacement = options?.replaceStoryId;
-      const draft = options?.storyTurn ? storyCheckpoint(options.storyTurn, snapshot) : null;
+      const draft = options?.storyTurn ? ucCheckpoint(options.storyTurn, snapshot) : null;
       if (options?.storyTurn && !draft) throw Error('本轮剧情与存档不一致，未保存。');
-      if (options?.weekCheckpoint || options?.storyTurn || options?.finalizeStory || replacement) {
+      if (options?.weekCheckpoint || options?.storyTurn || options?.ucTextRewrite || options?.finalizeStory || replacement) {
         if (!before || (live ? JSON.stringify(live) !== JSON.stringify(before)
           : !!(options?.weekCheckpoint || options?.finalizeStory || replacement)))
           throw Error('这里的进度已经改变，请重新进入后再试。');
@@ -610,11 +622,14 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       if (draft && !replacement && JSON.stringify(draft.before) !== JSON.stringify(before))
         throw Error('本轮开始时的进度已经改变，未保存。');
       if (replacement && (!previous || previous.assistantId !== replacement || !draft
-        || previous.input !== draft.input || previous.userId !== draft.userId
+        || (ucPair(live!, replacement)?.user?.text || previous.input) !== draft.input || previous.userId !== draft.userId
         || JSON.stringify(previous.before) !== JSON.stringify(draft.before)))
         throw Error('这段剧情已经不能重写，已保留原进度。');
-      const unchanged = !!previous && !draft && !options?.finalizeStory
-        && JSON.stringify(live) === JSON.stringify(snapshot);
+      const unchanged = previous && live && !draft && !options?.finalizeStory
+        ? ucFreeze(previous, live, snapshot) : null;
+      if (replacement && previous?.settled && live && !draft?.settled
+        && JSON.stringify(previous.settled) !== JSON.stringify(live))
+        throw Error('不能重写并覆盖本轮之后的操作。');
       const finalize = previous && !replacement && !unchanged ? previous : null;
       // Until a turn is final, defer external projections. The notebook and
       // memory outboxes are stored with the authoritative state in one write.
@@ -629,11 +644,13 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       const queue = readNotebookQueue(variables).concat(finalize?.pages ?? []);
       const nextVariables = appendSavedMemoryOutbox(variables, ownerSession, sources);
       assertOwner();
-      api.replaceVariables({ ...nextVariables, unread_city: snapshot,
+      const savedVariables = { ...nextVariables, unread_city: snapshot,
         ...(options?.weekCheckpoint ? { unread_city_before_week_skip: parseState(options.weekCheckpoint) } : {}),
-        [STORY_STEP_KEY]: draft ?? (unchanged ? previous : null),
+        [STORY_STEP_KEY]: draft ?? unchanged,
         ...(queue.length ? { [STORY_NOTEBOOK_QUEUE_KEY]: queue } : {}),
-      }, { type: 'chat' });
+      };
+      api.replaceVariables(savedVariables, { type: 'chat' });
+      if (draft) shelf.remember(savedVariables, draft);
       reportMemoryOutboxWarning(ownerSession, outboxOverflowCount(nextVariables, ownerSession));
       hasCommittedSave = true;
       committedSnapshot = structuredClone(snapshot);
@@ -660,7 +677,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         throw new RejectedReplyError(errorMessage(error), '', checkPhoneText);
       } finally {if(pending?.id===id)pending=null;}
     },
-    async generate(input: string, state: WorldState, options?: StoryGenerationOptions): Promise<GeneratedStory> {
+    async generate(input: string, state: WorldState, options?: StoryGenerationOptions, historical = false): Promise<GeneratedStory> {
       assertOwner();
       if (typeof input !== 'string' || (options?.kind !== 'autonomous_sms' && !input.trim()) || input.length > STATE_LIMITS.inputText) throw new Error(`请输入 1–${STATE_LIMITS.inputText} 字的行动。`);
       const snapshot = parseState(state);
@@ -686,7 +703,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
       // until the matching story turn has passed validation and persisted.
       const chronicle = !options ? pendingWorldChronicle(snapshot) : null;
       const memorySettings = loadMemorySettings();
-      const memoryNarrative = memorySettings.enabled && !options;
+      const memoryNarrative = memorySettings.enabled && !options && !historical;
       let retrievedMemory = '';
       if (memoryNarrative) {
         // An optional IndexedDB read must not become a hard prerequisite for storytelling.
@@ -738,7 +755,7 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ? { allowed: false, firstMeetingInRange: false, offers: [] }
         : npcGiftOpportunity(snapshot);
       const wardrobeTurn = !options || options.kind === 'interaction_event';
-      const wardrobeBootstrap = wardrobeTurn ? confirmedWardrobeBootstrap(ownerSession, snapshot) : undefined;
+      const wardrobeBootstrap = wardrobeTurn && !historical ? confirmedWardrobeBootstrap(ownerSession, snapshot) : undefined;
       const scene = worldSceneContext(snapshot);
       const presence = socialPresence(snapshot, input, scene);
       const sceneGifts = !options?.kind || options.kind === 'interaction_event' ? sceneGiftOffers(snapshot, scene) : [];

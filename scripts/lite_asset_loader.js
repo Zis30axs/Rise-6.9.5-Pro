@@ -16,6 +16,17 @@ function __UC_LITE_ASSET__(sha, mime) {
 function __UC_TOKYO_SANDBOX_ASSET__(sha, mime) {
   return __UC_LITE_ASSET__(sha, mime);
 }
+// Always hand the host the exact byte range in an ArrayBuffer from its own realm.
+function __ucLocalBuffer(value) {
+  if (value instanceof ArrayBuffer) return value;
+  const view = ArrayBuffer.isView(value)
+    ? new Uint8Array(value.buffer,value.byteOffset,value.byteLength) : new Uint8Array(value);
+  if (view.buffer instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === view.buffer.byteLength)
+    return view.buffer;
+  const copy = new Uint8Array(view.byteLength);
+  copy.set(view);
+  return copy.buffer;
+}
 function __ucLiteRequest(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -67,10 +78,10 @@ function __ucLiteZipDirectory(file, view) {
 }
 async function __ucLiteZipEntries(file, expectedAssets, limits = {}) {
   if (file.size < 22 || file.size > (limits.maxZipBytes || 250 * 1024 * 1024)) throw Error('素材 ZIP 大小异常');
-  const tail = new DataView(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer());
+  const tail = new DataView(__ucLocalBuffer(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer()));
   const {count, size, offset} = __ucLiteZipDirectory(file, tail);
   if (count > (limits.maxEntries || 1024) || size > 2 * 1024 * 1024) throw Error('素材 ZIP 目录超出限制');
-  const bytes = new Uint8Array(await file.slice(offset, offset + size).arrayBuffer());
+  const bytes = new Uint8Array(__ucLocalBuffer(await file.slice(offset, offset + size).arrayBuffer()));
   const view = new DataView(bytes.buffer);
   const decode = new TextDecoder('utf-8', {fatal: true});
   const entries = new Map();
@@ -85,7 +96,7 @@ async function __ucLiteZipEntries(file, expectedAssets, limits = {}) {
     if (next > size || flags & 1 || !(method === 0 || (limits.deflate && method === 8)) || (method === 0 && packed !== unpacked) || local === 0xffffffff || (limits.maxEntryBytes && unpacked > limits.maxEntryBytes)) {
       throw Error('素材包加密、压缩方式不支持或大小异常');
     }
-    const name = decode.decode(bytes.subarray(at + 46, at + 46 + nameLength));
+    const name = decode.decode(__ucLocalBuffer(bytes.subarray(at + 46, at + 46 + nameLength)));
     const allowed = limits.allowedNames ? limits.allowedNames.includes(name) : /^(manifest\.json|assets\/[0-9a-f]{64})$/.test(name);
     if (!allowed || entries.has(name)) throw Error('素材 ZIP 路径或文件重复');
     entries.set(name, {local, length: packed, unpacked, method, name, directory: offset});
@@ -96,44 +107,93 @@ async function __ucLiteZipEntries(file, expectedAssets, limits = {}) {
 }
 async function __ucLiteZipSlice(file, entry) {
   if (entry.local + 30 > file.size) throw Error('ZIP 数据偏移错误');
-  const header = new DataView(await file.slice(entry.local, entry.local + 30).arrayBuffer());
+  const header = new DataView(__ucLocalBuffer(await file.slice(entry.local, entry.local + 30).arrayBuffer()));
   if (header.getUint32(0, true) !== 0x04034b50 || header.getUint16(8, true) !== (entry.method || 0) || header.getUint16(6, true) & 1) throw Error('ZIP 数据头错误');
   const start = entry.local + 30 + header.getUint16(26, true) + header.getUint16(28, true);
   if (start + entry.length > (entry.directory || file.size)) throw Error('ZIP 素材数据越界');
   if (entry.name) {
-    const name = new TextDecoder('utf-8', {fatal: true}).decode(await file.slice(entry.local + 30, entry.local + 30 + header.getUint16(26, true)).arrayBuffer());
+    const name = new TextDecoder('utf-8', {fatal: true}).decode(__ucLocalBuffer(await file.slice(entry.local + 30, entry.local + 30 + header.getUint16(26, true)).arrayBuffer()));
     if (name !== entry.name) throw Error('ZIP 文件名不一致');
   }
   return file.slice(start, start + entry.length);
 }
+/* __UC_INSERT_OFFLINE_CODECS__ */
 async function __ucLiteZipRead(file, entry) {
   const blob = await __ucLiteZipSlice(file, entry);
-  if (entry.method !== 8) return new Uint8Array(await blob.arrayBuffer());
-  const reader = blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-  const result = new Uint8Array(entry.unpacked);
-  let total = 0;
-  try {
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) break;
-      if (total + value.byteLength > result.length) throw Error('ZIP 解压大小异常');
-      result.set(value, total);
-      total += value.byteLength;
-    }
-    if (total !== entry.unpacked) throw Error('ZIP 解压数据不完整');
-  } finally { await reader.cancel(); reader.releaseLock(); }
-  return result;
+  const raw = new Uint8Array(__ucLocalBuffer(await blob.arrayBuffer()));
+  if (raw.length !== entry.length) throw Error('读取不完整，请先把 ZIP 保存到“我的 iPhone”');
+  if (entry.method !== 8) return raw;
+  // Keep the expected output bounded. Do not depend on WebKit's raw stream implementation.
+  const bytes = new Uint8Array(entry.unpacked);
+  const stream = new __ucOfflineCodecs.Inflate({raw:true,chunkSize:32768});
+  let offset = 0;
+  stream.onData = chunk => {
+    if (offset + chunk.length > bytes.length) throw Error('解压长度超出清单');
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  };
+  if (!stream.push(raw, true) || stream.err || offset !== bytes.length) throw Error('文件解压失败，请确认下载完整');
+  return bytes;
 }
-async function __ucLiteSha256(bytes) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return [...hash].map(v => v.toString(16).padStart(2, '0')).join('');
+async function __ucLiteSha256(value) {
+  const buffer = __ucLocalBuffer(value);
+  const bytes = new Uint8Array(buffer);
+  if (globalThis.crypto?.subtle?.digest) {
+    try {
+      const hash = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', buffer));
+      return [...hash].map(v => v.toString(16).padStart(2, '0')).join('');
+    } catch (error) {
+      if (!['NotSupportedError','SecurityError','TypeError'].includes(error?.name)
+          && !/should be ArrayBuffer/i.test(error?.message || '')) throw error;
+    }
+  }
+  const digest = new __ucOfflineCodecs.SHA256();
+  for (let p = 0; p < bytes.length; p += 32768) digest.update(bytes.subarray(p, p + 32768));
+  return digest.digest('hex');
+}
+function __ucInstallDetail(error) {
+  const name = error?.name || '';
+  const detail = String(error?.message || error || '未知错误').slice(0,180);
+  const hint = ({
+    QuotaExceededError:'本地存储空间不足，请释放设备空间后重试。',
+    SecurityError:'当前页面无法访问本地存储。',
+    NotReadableError:'文件无法读取，请先把 ZIP 保存到“我的 iPhone”。',
+    NotFoundError:'文件不可用，请重新选择下载完成的 ZIP。',
+    InvalidStateError:'素材库当前不可用，请关掉重复打开的聊天后重试。',
+    VersionError:'本地素材库版本与当前客户端不符。'
+  })[name] || '';
+  return hint + (name && name!=='Error' ? '（'+name+'）' : '') + detail;
+}
+let __ucBinaryStore = false;
+async function __ucHostSave(db,row,data) {
+  const buffer = __ucLocalBuffer(data);
+  if (!__ucBinaryStore) {
+    try { await __ucLitePut(db,'assets',row.sha256,new Blob([buffer],{type:row.mime})); return; }
+    catch (error) {
+      if (!['DataCloneError','UnknownError','DataError','NotSupportedError'].includes(error?.name)
+          && !/should be ArrayBuffer/i.test(error?.message || '')) throw error;
+      __ucBinaryStore = true;
+    }
+  }
+  await __ucLitePut(db,'assets',row.sha256,buffer);
+}
+async function __ucHostLoad(db,row,label) {
+  const value = await __ucLiteRead(db,'assets',row.sha256);
+  const isBlob = value && typeof value.arrayBuffer==='function';
+  if (!value || (isBlob ? value.size : value.byteLength) !== row.bytes) throw Error(label+'素材缺失或损坏');
+  const data = __ucLocalBuffer(isBlob ? await value.arrayBuffer() : value);
+  if (data.byteLength!==row.bytes || await __ucLiteSha256(data)!==row.sha256) throw Error(label+'素材缺失或损坏');
+  return value instanceof Blob && value.type===row.mime ? value : new Blob([data],{type:row.mime});
 }
 async function __ucPackImport(file, pack, report) {
+  if (/(?:extras|live2d|sandbox)\s*(?:\(\d+\))?\.zip$/i.test(file.name || '')) throw Error('选到了附属素材。请选择本版本的核心素材 ZIP。');
+  report('正在读取 ZIP 目录');
   const entries = await __ucLiteZipEntries(file, pack.entries.length, {
     deflate: true, maxEntryBytes: Math.max(2_000_000, ...pack.entries.map(row => row.bytes)),
   });
   const manifest = entries.get('manifest.json');
   if (!manifest || manifest.unpacked > 2_000_000) throw Error('缺少有效的核心素材清单');
+  report('正在校验核心清单');
   const manifestBytes = await __ucLiteZipRead(file, manifest);
   if (await __ucLiteSha256(manifestBytes) !== pack.sha) {
     // A UI-only release changes sourceSha256. Accept the old pack only if every expected asset agrees.
@@ -144,17 +204,29 @@ async function __ucPackImport(file, pack, report) {
       throw Error('资源包与 Lite 角色卡版本不匹配');
     }
   }
+  report('正在打开本地素材库');
   const db = await __ucLiteDb(pack.db);
+  let storeBytes = false;
   try {
     await __ucLitePut(db, 'meta', 'ready', 'installing');
     for (let index = 0; index < pack.entries.length; index++) {
       const row = pack.entries[index];
       if (!/^[0-9a-f]{64}$/.test(row.sha256) || !/^[-a-zA-Z0-9.+]+\/[-a-zA-Z0-9.+]+$/.test(row.mime)) throw Error('无效的资源清单');
+      report('校验素材 ' + (index + 1) + '/' + pack.entries.length);
       const bytes = await __ucLiteCoreBytes(file, entries, row);
       if (await __ucLiteSha256(bytes) !== row.sha256) throw Error('素材校验失败：' + row.sha256.slice(0, 8));
-      await __ucLitePut(db, 'assets', row.sha256, new Blob([bytes], {type: row.mime}));
+      report('保存素材 ' + (index + 1) + '/' + pack.entries.length);
+      if (!storeBytes) {
+        try { await __ucLitePut(db, 'assets', row.sha256, new Blob([__ucLocalBuffer(bytes)], {type: row.mime})); }
+        catch (error) {
+          if (!['DataCloneError','UnknownError','DataError','NotSupportedError'].includes(error?.name) && !/should be ArrayBuffer/i.test(error?.message || '')) throw error;
+          storeBytes = true;
+        }
+      }
+      if (storeBytes) await __ucLitePut(db, 'assets', row.sha256, {data:bytes.buffer, type:row.mime});
       if (index % 8 === 0 || index === pack.entries.length - 1) report((index + 1) + '/' + pack.entries.length + ' 张素材已校验');
     }
+    report('正在完成安装');
     await __ucLitePut(db, 'meta', 'ready', pack.sha);
   } finally { db.close(); }
 }
@@ -204,7 +276,9 @@ async function __ucPackHydrate(pack) {
       for (const row of pack.entries) {
         const request = store.get(row.sha256);
         request.onsuccess = () => {
-          const blob = request.result;
+          const saved = request.result;
+          const blob = saved?.data instanceof ArrayBuffer && saved.type === row.mime && saved.data.byteLength === row.bytes
+             ? new Blob([saved.data], {type:row.mime}) : saved;
           if (blob instanceof Blob && blob.size === row.bytes && blob.type === row.mime) {
             pack.urls.set(row.sha256, URL.createObjectURL(blob));
           }
@@ -226,7 +300,7 @@ function __ucPackButton(pack, installed) {
   if (installed) return;
   const root = host.createElement('div');
   root.id = pack.buttonId + '-options';
-  root.style.cssText = 'position:fixed;right:12px;top:' + pack.top + ';z-index:2147483646;display:grid;gap:5px;justify-items:stretch;max-width:calc(100vw - 24px);';
+  root.style.cssText = 'position:fixed;right:12px;top:' + pack.top + ';z-index:2147483646;display:grid;gap:5px;justify-items:stretch;max-width:calc(100vw - 24px);max-height:80vh;overflow:auto;';
   const control = node => {
     node.style.cssText = 'background:#173b50;color:white;border:1px solid #abd3e3;border-radius:10px;padding:9px 11px;font:13px system-ui;text-align:center;';
     root.append(node);
@@ -273,6 +347,8 @@ function __ucPackButton(pack, installed) {
     link.textContent = '用浏览器下载 ZIP';
   }
   control(message);
+  message.style.cssText += ';white-space:normal;overflow-wrap:anywhere;max-width:min(280px,75vw);line-height:1.45;';
+  let stage = '准备导入';
   async function install(getFile, fromRemote = false) {
     if (working) return;
     working = true;
@@ -280,20 +356,23 @@ function __ucPackButton(pack, installed) {
     if (downloadButton) downloadButton.disabled = true;
     try {
       const file = await getFile();
+      message.hidden = true;
+      stage = '读取文件';
       button.textContent = '正在校验 ZIP...';
-      await __ucPackImport(file, pack, progress => { button.textContent = progress; });
+      await __ucPackImport(file, pack, progress => { stage = progress; button.textContent = progress; });
       button.textContent = '✅ 已安装，请刷新页面';
       button.title = '素材安装成功。刷新酒馆页面并重新进入角色，即可加载完整资源。';
       message.hidden = true;
       if (downloadButton) downloadButton.hidden = true;
     } catch (error) {
-      const detail = error instanceof Error ? error.message : '未知错误';
+      const detail = stage + ' · ' + __ucInstallDetail(error);
       if (fromRemote) {
         button.textContent = pack.label;
         show(detail);
       } else {
         console.error('[UnreadCity Lite] ZIP import failed', error);
-        button.textContent = '❌ 素材包不匹配·重试';
+        button.textContent = '安装未完成 · 重新选择';
+        show(detail);
         button.title = detail;
       }
     } finally {

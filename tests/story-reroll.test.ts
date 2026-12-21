@@ -68,20 +68,24 @@ describe('正文重写事务', () => {
     h.bridge.dispose();
   });
 
-  it('后续操作封存本轮，不能覆盖后续进度；本轮手账也只在封存时入队', () => {
+  it('后续等待保留重写，完整的旧状态不能覆盖等待进度；下一轮才归档手账', () => {
     const h = helper(), old = first(h.before);
     const page = { id: 'story-1:0', sourceId: 'story-1', kind: 'character' as const, personId: 'soyo', title: '日记', text: '此后只归档一份', turn: 1, at: 0 };
     h.bridge.save(old, { storyTurn: makeStoryCheckpoint(h.before, old, input, ids, [page])! });
     expect(h.saved()[STORY_NOTEBOOK_QUEUE_KEY]).toBeUndefined();
     const later = reduceState(old, { type: 'wait', minutes: 15 });
     h.bridge.save(later);
-    expect(h.bridge.loadStoryCheckpoint!()).toBeNull();
-    expect(h.saved()[STORY_NOTEBOOK_QUEUE_KEY]).toEqual([page]);
+    expect(h.bridge.loadStoryCheckpoint!()?.assistantId).toBe(ids.assistantId);
+    expect(h.saved()[STORY_NOTEBOOK_QUEUE_KEY]).toBeUndefined();
     const newIds = { ...ids, assistantId: 'story-2' };
     const next = commitStoryTurn(h.before, input, safeReply('收拾了衣柜', 5, -20), newIds);
     expect(() => h.bridge.save(next, { replaceStoryId: ids.assistantId,
       storyTurn: makeStoryCheckpoint(h.before, next, input, newIds, [])! })).toThrow('不能重写');
     expect(parseState(h.saved().unread_city)).toEqual(parseState(later));
+    const followIds = {userId:'act-3', assistantId:'story-3'};
+    const follow = commitStoryTurn(later, input, safeReply('清点书本', 5, -10), followIds);
+    h.bridge.save(follow, {storyTurn: makeStoryCheckpoint(later, follow, input, followIds, [])!});
+    expect(h.saved()[STORY_NOTEBOOK_QUEUE_KEY]).toEqual([page]);
     h.bridge.dispose();
   });
 });

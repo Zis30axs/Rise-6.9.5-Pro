@@ -289,7 +289,7 @@ watch(currentProtagonist, protagonist => {
   novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' };
 });
 type WindowPanel = 'ring' | 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'notebook' | 'stock' | 'instruments' | 'leisure' | 'fortune';
-type NavId = 'story' | 'map' | 'phone' | 'talents' | 'inventory' | 'me';
+type NavId = 'story' | 'saves' | 'map' | 'phone' | 'talents' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
 const atEstate = computed(() => props.model.state.locationId.startsWith('tsurumaki-'));
 const activeWindow = ref<WindowPanel | null>(null);
@@ -561,6 +561,7 @@ function closeTalents() {
 
 const navItems = computed((): readonly { id: NavId; title: string; path: string; badge?: number }[] => [
   { id: 'story', title: '故事', path: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Zm0 14A2.5 2.5 0 0 1 6.5 17H19' },
+  ...(props.model.mode === 'tavern' ? [{ id: 'saves' as const, title: '存档', path: 'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v6h9V3M7 21v-8h10v8' }] : []),
   { id: 'map', title: '地图', path: 'm3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Zm6-2v14m6-12v14' },
   { id: 'phone', title: '手机', path: 'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm4 17h2' },
   { id: 'talents', title: '天赋', path: 'M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2ZM19 2v4m-2-2h4', badge: talentPoints(props.model.state.talents ?? freshTalents()) },
@@ -1101,6 +1102,7 @@ function openWindow(rawPanel: WindowPanel) {
 }
 function selectNav(id: NavId) {
   if (navigationBlocked.value) return;
+  if (id === 'saves') { menuOpen.value = false; props.actions.openShelf?.(); return; }
   menuOpen.value = false;
   if (id === 'talents') {
     if (talentsOpen.value) closeTalents();
@@ -2058,7 +2060,7 @@ onBeforeUnmount(() => {
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
           :active="!soyoScene && !novelHistory" :entries="storyEntries" :auto-blocked="readingInterrupted || cleanScene"
-          :busy="model.busy" :reroll-entry-id="model.rerollStoryId" :rerolling="model.rerollingStory"
+          :busy="model.busy" :reroll-entry-id="model.rerollStoryId" :story-branches="model.mode === 'tavern'" @fork="id => actions.openShelf?.(id)" :rerolling="model.rerollingStory"
           :reroll-disabled="!!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
           @reroll="id => actions.rerollStory?.(id)" @segment="novelSegment = $event"
           @history="readEarlier" @edit="beginStoryEditById" @summary="beginSummaryEditById" @switch-side="switchToOtherSide">
@@ -2075,9 +2077,11 @@ onBeforeUnmount(() => {
             <div class="story-entry-toolbar">
               <span>{{ entry.role === 'user' ? '你的行动' : '剧情回复' }}</span>
               <button type="button" class="story-edit-button" :disabled="model.busy || !!model.interaction || !!switchingLease" :aria-label="`编辑${entry.role === 'user' ? '行动' : '剧情'}消息`" @click="beginStoryEdit(entry)">编辑</button>
-              <button v-if="entry.id === model.rerollStoryId" type="button" class="story-edit-button" data-story-reroll
+              <button v-if="entry.role === 'assistant' && (model.mode === 'tavern' || entry.id === model.rerollStoryId)" type="button" class="story-edit-button" data-story-reroll
                 :disabled="model.busy || !!model.interaction || !!switchingLease || !!model.externalPhoneOpen"
                 aria-label="重写本轮剧情并重新结算" @click="actions.rerollStory?.(entry.id)">{{ model.rerollingStory ? '重写中…' : '重写本轮' }}</button>
+              <button v-if="entry.role === 'assistant' && model.mode === 'tavern'" type="button" class="story-edit-button" data-story-fork
+                :disabled="model.busy" @click="actions.openShelf?.(entry.id)">开分支</button>
             </div>
             <StoryEntryContent :text="entry.text" :role="entry.role" :protagonist="nameOf(currentProtagonist)"
               :other-side-beats="entry.otherSideBeats" :return-story="entry.returnStory"

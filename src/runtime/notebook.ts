@@ -646,6 +646,7 @@ function normalizeSavedScrapbook(raw: unknown, scope: string, fallbackPersonId: 
   };
 }
 
+export { openDb as openNotebookDb, idbReq, txComplete };
 function openDb(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') return Promise.reject(new Error('当前环境不支持本地手账持久化存储'));
   return new Promise((resolve, reject) => {

@@ -7,7 +7,7 @@ globalThis.__UC_INSTALL_EXTRAS__ = async function(file, report) {
   const sandbox = {name: '立体沙盘', path: 'unread-city-sandbox.zip', api: globalThis.__UC_SANDBOX__};
   const packs = [live, sandbox];
   async function layout(source) {
-    const tail = new DataView(await source.slice(-65557).arrayBuffer());
+    const tail = new DataView(__ucLocalBuffer(await source.slice(-65557).arrayBuffer()));
     return __ucLiteZipDirectory(source, tail);
   }
   async function manifestSha(source, count) {

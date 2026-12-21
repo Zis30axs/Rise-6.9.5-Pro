@@ -58,18 +58,20 @@ jobs:
         run: |
           python scripts/validate_card.py
           node --check scripts/lite_asset_loader.js
+          node --check scripts/lite_offline_codecs.js
+          node --check scripts/live2d_asset_loader.js
           node --check scripts/sandbox_asset_loader.js
           python scripts/check_downtown_art_status.py
           node --test tests/*.node.mjs
       - name: Build existing phone, artwork, frontend and Lite card
         env:
-          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.5.0]') && 'lite-v3.5.0') || '' }}
+          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc1]') && 'lite-v3.6.0-rc1') || '' }}
           UNREAD_CITY_ASSET_RELEASE_REPO: ${{ github.repository }}
           UNREAD_CITY_ASSET_MIRROR_ROOT: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAD_CITY_ASSET_MIRROR_ROOT || '' }}
         run: |
           npm run build
           npm run check:no-ja
-          npx vitest run tests/novel-portrait-size.test.ts tests/shell-viewport.test.ts tests/flat-map.test.ts tests/talent-tree-host.test.ts tests/talent-shadow.test.ts tests/talents.test.ts tests/island.test.ts tests/island-art.test.ts tests/poppinparty-live2d-identity.test.ts tests/novel-speaker-cover.test.ts
+          npx vitest run tests/novel-portrait-size.test.ts tests/shell-viewport.test.ts tests/flat-map.test.ts tests/talent-tree-host.test.ts tests/talent-shadow.test.ts tests/talents.test.ts tests/island.test.ts tests/island-art.test.ts tests/poppinparty-live2d-identity.test.ts tests/novel-speaker-cover.test.ts tests/story-reroll.test.ts tests/dialogue-paper.test.ts tests/credentials.test.ts tests/dining-flow.test.ts tests/meal-receipt.test.ts tests/table-meal.test.ts
       - name: Construct and audit Tauri Lite card and offline ZIP
         run: |
           node --check dist/immersive-shell-lite.js
@@ -86,6 +88,10 @@ jobs:
           assert r['approvedNewArtExternalized'] == len(manifest['assets'])
           assert r['sandboxInCoreZip'] is False and r['sandboxArchive'] == 'unread-city-sandbox.zip'
           assert r['sandboxPackBytes'] == rep['sandboxPackBytes']
+          built = Path('dist/immersive-shell-lite.js').read_text(encoding='utf-8')
+          for required in ('unread-city-saves-r3', 'data-story-fork', '存档与分支', '__ucLocalBuffer', '__ucOfflineCodecs', 'ios-3.6'):
+              assert required in built, required
+          assert '__UC_INSERT_OFFLINE_CODECS__' not in built
           print('PASS', r['liteCardBytes'], 'PNG bytes;', r['zipBytes'], 'ZIP bytes;', r['externalAssets'], 'resources;', r['approvedNewArtExternalized'], 'downtown art')
           PY
       - name: Preserve built PNG, ZIP and audit as CI artifacts
@@ -105,11 +111,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish a new immutable Lite release
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.5.0]')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc1]')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.5.0]') && 'lite-v3.5.0') || '' }}
+          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc1]') && 'lite-v3.6.0-rc1') || '' }}
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^lite-v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
@@ -197,7 +203,7 @@ jobs:
               f'1. {tauri_dst.name} ({tauri_dst.stat().st_size} B)',
               '   TauriTavern / 移动端压缩角色卡（25 MB 限制内，无损 zlib zTXt 元数据）',
               f'2. {canon_dst.name} ({canon_dst.stat().st_size} B)',
-              '   SillyTavern 规范 tEXt 角色卡',
+              '   标准 Lite 角色卡（桌面和移动端）',
               f'3. {zip_dst.name} ({zip_dst.stat().st_size} B)',
               f'   核心离线素材包（必装，共 {lite_ver["externalAssets"]} 项资源，含 36 张市区立绘、离线二维底图与贴纸）',
               f'4. {extras_dst.name} ({extras_dst.stat().st_size} B)',
@@ -205,7 +211,7 @@ jobs:
               '5. 也可分别下载 unread-city-live2d.zip 或 unread-city-sandbox.zip，挑一个安装。',
               '',
               '安装步骤:',
-              '1. 按客户端选择导入 -tauri.png（TauriTavern / 手机端）或规范 .png（桌面酒馆）。',
+              '1. 导入标准 Lite 角色卡，受单卡大小限制时选择 -tauri.png。',
               f'2. 打开聊天后，点击页面上的「安装 Lite 素材 ZIP」按钮，选择 {zip_dst.name} 并刷新页面。建议新建聊天。',
               '3. 选择「更多选项 → 叙事与界面设置 → 附属素材」，导入 unread-city-extras.zip。',
               '注意: .zip 是离线素材包，不是角色卡，请勿用“导入角色卡”功能打开。',
@@ -226,7 +232,7 @@ jobs:
           | 文件 | 大小 | 用途 |
           | --- | --- | --- |
           | `{tauri_dst.name}` | {tauri_dst.stat().st_size:,} B | TauriTavern / 移动端压缩角色卡（<25 MB，无损 zlib zTXt 元数据） |
-          | `{canon_dst.name}` | {canon_dst.stat().st_size:,} B | 桌面 SillyTavern 规范 `tEXt` 角色卡 |
+          | `{canon_dst.name}` | {canon_dst.stat().st_size:,} B | 标准 Lite 桌面和移动端 `tEXt` 角色卡 |
           | `{zip_dst.name}` | {zip_dst.stat().st_size:,} B | **必装** 核心离线素材包（{lite_ver['externalAssets']} 项资产） |
           | `{extras_dst.name}` | {extras_dst.stat().st_size:,} B | **选装** 乐队角色的 {costume_count} 套 Live2D 服装{bonus} |
           | `{live_dst.name}` | {live_dst.stat().st_size:,} B | **选装** 仅 Live2D |
@@ -236,7 +242,7 @@ jobs:
           | `README.txt` | - | 离线安装说明 |
 
           **安装步骤：**
-          1. 按客户端导入对应角色卡 PNG（TauriTavern / 手机端用 `-tauri.png`，桌面 SillyTavern 用规范 `.png`）。
+          1. 导入标准 Lite 角色卡 PNG，受单卡大小限制时选择 `-tauri.png`。
           2. 打开聊天后，点击页面中的「安装 Lite 素材 ZIP」按钮，选择 `{zip_dst.name}`，导入完成后刷新页面。建议新建聊天。
           3. 进入 **更多选项 → 叙事与界面设置 → 附属素材**，选择 `unread-city-extras.zip`。
           4. `.zip` 文件是离线素材包，不是角色卡，请勿用“导入角色卡”功能导入。
@@ -251,7 +257,7 @@ jobs:
           notes_dst.write_text(notes_clean, encoding='utf-8')
           PY
           flags=()
-          if [[ "$RELEASE_TAG" == *-rc* ]]; then flags+=(--prerelease); fi
+          if [[ "$RELEASE_TAG" == *-rc* ]]; then flags+=(--prerelease --latest=false); fi
           gh release create "$RELEASE_TAG" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-tauri.png" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}.png" \
@@ -265,3 +271,8 @@ jobs:
             --target "$GITHUB_SHA" "${flags[@]}" \
             --title "未读之城 Lite v${RELEASE_TAG#lite-v}" \
             --notes-file dist/release-bundle/RELEASE_NOTES.md
+          gh release view "$RELEASE_TAG" --json tagName,isDraft,isPrerelease,assets,url --jq '{tagName,isDraft,isPrerelease,files:[.assets[].name],url}'
+          if [[ "$RELEASE_TAG" == *-rc* ]]; then
+            test "$(gh release view "$RELEASE_TAG" --json isPrerelease --jq '.isPrerelease')" = true
+          fi
+          test "$(gh release view "$RELEASE_TAG" --json assets --jq '.assets | length')" = 9

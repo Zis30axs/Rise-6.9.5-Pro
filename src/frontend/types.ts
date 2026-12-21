@@ -466,18 +466,20 @@ export interface InteractionPresentation {
 }
 
 export interface Bridge {
+  shelf?: import('../runtime/save-slots.js').SaveShelf;
+  reopen?(): void;
   kind: 'demo' | 'tavern';
   label: string;
   session(): string | null;
   /** Read the active SillyTavern persona only when explicitly requested by the player. */
   readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
   load(): WorldState;
-  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; finalizeStory?: boolean; parcelOpening?: boolean; fortuneKiosk?: boolean; talents?: boolean; orderPickup?: boolean; dining?: boolean }): void;
+  save(state: WorldState, options?: { weekCheckpoint?: WorldState; storyTurn?: import('../runtime/story-reroll').StoryTurnCheckpoint; replaceStoryId?: string; ucTextRewrite?: boolean; ucRecovered?: import('../runtime/story-reroll').StoryTurnCheckpoint | null; finalizeStory?: boolean; parcelOpening?: boolean; fortuneKiosk?: boolean; talents?: boolean; orderPickup?: boolean; dining?: boolean }): void;
   loadWeekCheckpoint?(): WorldState | null;
   loadStoryCheckpoint?(): import('../runtime/story-reroll').StoryTurnCheckpoint | null;
   drainStoryNotebooks?(): Promise<boolean>;
   onSessionChange(callback: () => void): () => void;
-  generate(text: string, state: WorldState, options?: StoryGenerationOptions): Promise<GeneratedStory>;
+  generate(text: string, state: WorldState, options?: StoryGenerationOptions, historical?: boolean): Promise<GeneratedStory>;
   /** Isolated phone task. No story preset, private history or lore injection. */
   generatePhoneText?(system: string, input: string): Promise<string>;
   cancel(): void;
@@ -549,6 +551,7 @@ export interface ShellActions {
   readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
   addCustomProtagonist?(profile: import('../runtime/custom-protagonist-profile').CustomProtagonistProfile): boolean;
   readPersona?(): import('../runtime/custom-protagonist-profile').CustomProtagonistProfile | null;
+  openShelf?(entry?: string): void;
   rerollStory?(entryId: string): Promise<void>;
   prepareStoryNotebook?(): Promise<void>;
   previewWeek?(): Promise<import('../runtime/week-skip').WeekSkipPreview>;

@@ -29,7 +29,7 @@ globalThis.__UC_FONT_PACK__ = (() => {
       if (!entry || entry.unpacked !== row.bytes) throw Error('请选择与本卡配套的附属素材 ZIP');
       const bytes = await __ucLiteZipRead(file, entry);
       if (await __ucLiteSha256(bytes) !== row.sha256) throw Error('字体包与本卡版本不符');
-      blobs[row.key] = new Blob([bytes], {type: 'font/woff2'});
+      blobs[row.key] = new Blob([__ucLocalBuffer(bytes)], {type: 'font/woff2'});
     }
     const db = await __ucLiteDb(database);
     try { await __ucLitePut(db, 'assets', storageKey, blobs); } finally { db.close(); }

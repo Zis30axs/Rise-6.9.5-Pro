@@ -9,6 +9,8 @@ export interface StoryTurnCheckpoint {
   version: 1;
   before: WorldState;
   after: string;
+  /** Frozen on the first independent change, so later actions stay outside the rewrite. */
+  settled?: WorldState;
   userId: string;
   assistantId: string;
   input: string;

@@ -1,3 +1,7 @@
+import { ucPair, ucSame, ucReplay, ucCheckpoint, ucTextReply, ucLabel, ucLegacyContext, type Snapshot } from '../runtime/save-slots.js';
+import { STORY_STEP_KEY } from '../runtime/story-reroll';
+import { ucShowShelf } from './save-panel.js';
+import shelfCss from './save-panel.css?inline';
 import { activeEnrollmentDesk, reduceParcelOpening } from '../runtime/parcel-opening';
 import { isVerifiedIssuer } from '../runtime/network-identities';
 import { readWeekDraft, WEEK_SKIP_SYSTEM, weekContext, weekWindow, type WeekSkipPreview } from '../runtime/week-skip';
@@ -74,7 +78,7 @@ export function mountShell(
   host.style.cssText = 'position:fixed;inset:0;height:100dvh;z-index:2147483000;isolation:isolate;';
   const shadow = host.attachShadow({ mode: 'open' });
   const style = doc.createElement('style');
-  style.textContent = css;
+  style.textContent = css + shelfCss;
   const mount = doc.createElement('div');
   mount.id = 'unread-city-app';
   shadow.append(style, mount);
@@ -251,7 +255,7 @@ export function mountShell(
   async function tickAutonomousSms() {
     // Defer starting an automatic request while away. A request already in flight
     // belongs to its chat and ticket even if the player switches tabs.
-    if (smsWorking || dead || doc.hidden || activeEnrollmentDesk(model.state) || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
+    if (smsWorking || dead || doc.hidden || shadow.querySelector('[data-uc-shelf]') || activeEnrollmentDesk(model.state) || model.busy || model.switchingProtagonist || pendingInteraction || bridge.session() !== session) return;
     // No queued SMS: the idle timer must not parse/copy four protagonists and their history.
     if (!model.state.autonomousSms?.pending) { smsResult = undefined; return; }
     const initial = snapshot();
@@ -888,55 +892,126 @@ export function mountShell(
         return true;
       } catch (error) { model.notice = message(error); return false; }
     },
-    async rerollStory(entryId) {
-      if (dead || model.busy || model.switchingProtagonist || model.externalPhoneOpen
-        || pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) {
-        model.notice = '先完成正在进行的操作，再重写剧情。';
+    openShelf(entry) {
+      if (!bridge.shelf || dead || model.switchingProtagonist)
+        return;
+      if (model.busy || pendingInteraction || activePhoneReply || rejected || smsWorking) {
+        model.notice = '请等当前操作结束。';
         return;
       }
-      const previous = loadStoryCheckpoint();
-      if (!previous || previous.assistantId !== entryId) {
-        model.rerollStoryId = previous?.assistantId;
-        model.notice = '这段剧情之后已有新进度，无法重写。';
+      if (shadow.querySelector('[data-uc-shelf]'))
         return;
+      const locked = () => !!(dead || model.busy || model.switchingProtagonist || pendingInteraction || activePhoneReply || rejected || smsWorking || model.externalPhoneOpen || bridge.session() !== session);
+      ucShowShelf(doc, shadow, bridge.shelf, entry, snapshot(), locked, () => { dispose(''); bridge.reopen?.(); });
+    },
+    async rerollStory(id) {
+      if (dead || model.busy || model.switchingProtagonist || model.externalPhoneOpen || pendingInteraction || activePhoneReply || rejected || bridge.session() !== session)
+        return;
+      // An SMS job uses the shared model adapter. Invalidate it before taking the adapter.
+      if (smsWorking) {
+        epoch++;
+        bridge.cancel();
+        smsResult = void 0;
       }
-      const request = ++epoch;
-      model.busy = true; model.rerollingStory = true; model.notice = '';
-      const live = () => stillCurrent(request) && loadStoryCheckpoint()?.assistantId === entryId;
+      const req = ++epoch, valid = () => stillCurrent(req);
+      model.busy = true;
+      model.rerollingStory = true;
+      model.notice = '';
       try {
-        await settleReply('重写剧情', STORY_TEMPLATE, live,
-          () => bridge.generate(previous.input, previous.before),
-          reply => {
-            if (!live()) throw new StaleReply();
-            const ids = { userId: previous.userId, assistantId: storyId() };
-            const turn = storyWithTravel(previous.before, previous.input, reply, ids);
-            const next = parseState(stageAutonomousSms(previous.before, turn.next));
-            const pages = (reply.notebookPages ?? []).map((draft, i) => notebookPageFromDraft(draft, next, ids.assistantId, i));
-            const checkpoint = makeStoryCheckpoint(previous.before, next, previous.input, ids, pages);
-            if (!checkpoint) throw Error('这次未能生成可保存的剧情，已保留原进度。');
-            const originalRides = new Set(newTransitJourneys(previous.before, snapshot()).map(ride => ride.id));
-            bridge.save(next, { storyTurn: checkpoint, replaceStoryId: previous.assistantId });
-            if (model.transitArrivals?.length) model.transitArrivals =
-              model.transitArrivals.filter(ride => !originalRides.has(ride.id) && !ride.id.startsWith(previous.assistantId + ':trip:'));
-            publishSavedState(previous.before, next, [], turn.trips);
-            try { worldPhone.notify(); } catch (error) { model.notice = message(error); }
-          });
-      } catch (error) {
-        if (stillCurrent(request)) model.notice = error instanceof StaleReply
-          ? '进度已经改变，未替换原剧情。' : message(error);
-      } finally {
+        const live = snapshot(), current = loadStoryCheckpoint();
+        let selected = current?.assistantId === id ? current : null;
+        let archive: Snapshot | null = null;
+        if (!selected && bridge.shelf) {
+          try {
+            archive = await bridge.shelf.turn(id);
+          }
+          catch { }
+          const data = archive?.data.vars;
+          if (data)
+            selected = ucCheckpoint(data[STORY_STEP_KEY], parseState(data.unread_city));
+          if (selected?.assistantId !== id)
+            selected = null;
+        }
+        if (!valid())
+          return;
+        const cp = selected, record = archive;
+        const pair = ucPair(live, id);
+        if (!pair)
+          throw Error('未找到当前剧情。');
+        const recovered = cp && archive && !current && pair.i === pair.list.length - 1;
+        const past = !!cp && !!archive && !recovered && id !== current?.assistantId;
+        const src = cp || ucLegacyContext(live, id);
+        const original = cp?.settled ?? (archive ? parseState(archive.data.vars.unread_city) : live);
+        const input = pair.user?.text || src.input;
+        const guard = () => valid() && ucSame(snapshot(), live);
+        await settleReply('重写剧情', STORY_TEMPLATE, guard, () => bridge.generate(input, src.before, undefined, past), async (reply) => {
+          if (!guard())
+            throw new StaleReply;
+          const onlyText = (message: string) => {
+            const state = ucTextReply(live, id, reply);
+            bridge.save(state, { ucTextRewrite: true });
+            model.state = state;
+            model.notice = message;
+          };
+          if (!cp) {
+            onlyText('这一轮没有旧结算记录，已重写正文，保留当前世界数据。');
+            return;
+          }
+          const ids = { userId: cp.userId, assistantId: storyId() }, result = storyWithTravel(cp.before, input, reply, ids);
+          const pure = parseState(stageAutonomousSms(cp.before, result.next));
+          const pages = (reply.notebookPages ?? []).map((page, i) => notebookPageFromDraft(page, pure, ids.assistantId, i));
+          const newCp = makeStoryCheckpoint(cp.before, pure, input, ids, pages);
+          if (!newCp)
+            throw Error('新剧情未能通过校验，原进度不变。');
+          if (past && record && bridge.shelf) {
+            const vars = { ...record.data.vars, unread_city: pure, [STORY_STEP_KEY]: newCp };
+            const fork = { ...record, data: { ...record.data, vars } };
+            if (!guard())
+              throw new StaleReply;
+            await bridge.shelf.switchTo(fork, 'fork', '重写 · ' + ucLabel(pure), live);
+            dispose('');
+            bridge.reopen?.();
+            return;
+          }
+          let next: WorldState;
+          try {
+            next = ucSame(original, live) ? pure : ucReplay(original, pure, live, cp, ids.assistantId);
+          }
+          catch (err) {
+            console.warn('[UnreadCity] 保留后续操作', err);
+            onlyText('新结算与后续操作冲突，已只重写正文，保留现有进度。');
+            return;
+          }
+          if (cp.settled || !ucSame(next, pure))
+            newCp.settled = pure;
+          if (!guard())
+            throw new StaleReply;
+          bridge.save(next, { storyTurn: newCp, replaceStoryId: id, ucRecovered: recovered ? { ...cp, settled: original } : null });
+          if (model.transitArrivals?.length)
+            model.transitArrivals = model.transitArrivals.filter(t => !t.id.startsWith(id + ':trip:'));
+          publishSavedState(live, next, [], ucSame(live, original) ? result.trips : void 0);
+          try {
+            worldPhone.notify();
+          }
+          catch (err) {
+            model.notice = message(err);
+          }
+        });
+      }
+      catch (err) {
+        if (valid())
+          model.notice = err instanceof StaleReply ? '进度已经改变，未替换原剧情。' : message(err);
+      }
+      finally {
         model.rerollingStory = false;
-        if (stillCurrent(request)) model.busy = false;
+        if (valid())
+          model.busy = false;
       }
     },
     async prepareStoryNotebook() {
-      const draft = loadStoryCheckpoint();
-      if (draft?.pages.length && !model.busy && bridge.session() === session) {
-        const current = snapshot();
-        bridge.save(current, { finalizeStory: true });
-        model.rerollStoryId = undefined;
-      }
       await bridge.drainStoryNotebooks?.();
+      if (loadStoryCheckpoint()?.pages?.length)
+        model.notice = '本轮手账将在下一轮剧情提交时归档，可先重写本轮。';
     },
     editStoryEntry(entryId, expectedText, revisedText) {
       if (dead || model.busy || model.switchingProtagonist ||

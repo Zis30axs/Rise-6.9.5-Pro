@@ -70,6 +70,7 @@ function bootstrap() {
     try {
       bridge = demo ? demo.createBridge() : createTavernBridge(owner);
       if (!bridge) { feedback('未检测到兼容的 Tavern-Helper 或单人聊天。请先安装助手并打开角色聊天；原生界面保持可用。'); return; }
+      Object.assign(bridge, { reopen: open });
       let exitedDuringMount = false;
       mounted = mountShell(host, owner, bridge, reason => {
         exitedDuringMount = true;

@@ -21,6 +21,7 @@ const props = defineProps<{
   entries: WorldState['story'];
   busy: boolean;
   rerollEntryId?: string;
+  storyBranches?: boolean;
   rerolling?: boolean;
   rerollDisabled?: boolean;
   active: boolean;
@@ -43,6 +44,7 @@ const emit = defineEmits<{
   edit: [entryId: string];
   summary: [entryId: string];
   reroll: [entryId: string];
+  fork: [entryId: string];
   switchSide: [target: ProtagonistId];
   message: [contactId: string];
   profile: [personId: string];
@@ -202,6 +204,9 @@ let lastKnownLatestEntryId: string | null = null;
 let lastKnownProtagonistKey = currentProtagonistKey.value;
 let lastKnownScope = props.memoryScope;
 
+watch(() => rows.value.length, count => {
+  if (cursor.value >= count) { cursor.value = Math.max(0, count - 1); persistCurrentProgress(); }
+});
 function persistCurrentProgress() {
   const row = current.value;
   if (!row) return;
@@ -372,8 +377,10 @@ function onDialogueWheel(event: WheelEvent) {
         <div class="story-turn-actions">
           <button v-if="current" type="button" :disabled="busy" aria-label="编辑本条剧情消息" @click="closeTurnSheet(); emit('edit', current.entryId)">编辑本条</button>
           <button v-if="current && currentIsReply" type="button" data-summary-open :disabled="busy" aria-label="查看或修改本轮总结" @click="closeTurnSheet(); emit('summary', current.entryId)">本轮总结</button>
-          <button v-if="current && current.entryId === rerollEntryId" type="button" data-story-reroll :disabled="busy || rerollDisabled"
+          <button v-if="current && currentIsReply && (storyBranches || current.entryId === rerollEntryId)" type="button" data-story-reroll :disabled="busy || rerollDisabled"
             aria-label="重写本轮剧情并重新结算" @click="closeTurnSheet(); emit('reroll', current.entryId)">{{ rerolling ? '重写中…' : '重写本轮' }}</button>
+          <button v-if="storyBranches && current && currentIsReply" type="button" data-story-fork :disabled="busy"
+            @click="closeTurnSheet(); emit('fork', current.entryId)">从本轮开分支</button>
         </div>
       </section>
     </dialog>

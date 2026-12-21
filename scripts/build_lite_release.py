@@ -137,22 +137,25 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         raise ValueError('核心素材条目超过安装器上限')
     if bootstrap.count('__UC_LITE_ASSET_LIST__') != 1 or bootstrap.count('__UC_LITE_PACK_DIGEST__') != 1:
         raise ValueError('Asset loader template has changed')
+    codecs = (ROOT / 'scripts/lite_offline_codecs.js').read_text(encoding='utf-8')
+    bootstrap = bootstrap.replace('/* __UC_INSERT_OFFLINE_CODECS__ */', codecs)
     loader = bootstrap.replace('__UC_LITE_ASSET_LIST__', json.dumps(entries, separators=(',', ':')))
     loader = loader.replace('__UC_LITE_PACK_DIGEST__', json.dumps(manifest_sha))
     # Keep pending imports and pack data available across Tavern script iframe changes.
     # Execute only our own trusted bootstraps in the parent document's realm;
     # pack files never supply code. Reuse the exact shared data helper source.
-    shared = loader[loader.index('function __ucLiteRequest'):loader.index('async function __ucPackImport')]
+    shared = loader[loader.index('function __ucLocalBuffer'):loader.index('async function __ucPackImport')]
+    loader += '\nconst __ucHostIO = ' + json.dumps(shared) + ';\n'
 
     def host_bootstrap(source_name: str, placeholder: str, name: str, descriptor: dict, before: str = '') -> str:
         source = (ROOT / 'scripts' / source_name).read_text(encoding='utf-8')
         if source.count(placeholder) != 1:
             raise ValueError('素材包加载模板已改变：' + source_name)
         source = source.replace(placeholder, json.dumps(descriptor, separators=(',', ':')))
-        host_script = '(function(){\n' + shared + source + '\n})();'
+        source += f'\nObject.defineProperty(globalThis.{name},"__ucImportRev",{{value:"ios-3.6"}});\n}})();'
         return ('\n(function(){let host=window;try{if(window.parent.document.body)host=window.parent;}catch{}\n' + before
-                + f'if(host.{name}?.status().pack!==' + json.dumps(descriptor['sha']) + f'||typeof host.{name}?.restore!=="function"){{\n'
-                + 'const script=host.document.createElement("script");script.textContent=' + json.dumps(host_script) + ';\n'
+                + f'if(host.{name}?.__ucImportRev!=="ios-3.6"||host.{name}?.status().pack!==' + json.dumps(descriptor['sha']) + f'||typeof host.{name}?.restore!=="function"){{\n'
+                + 'const script=host.document.createElement("script");script.textContent="(function(){\\n"+__ucHostIO+' + json.dumps(source) + ';\n'
                 + '(host.document.head||host.document.body).append(script);script.remove();}\n'
                 + f'globalThis.{name}=host.{name};}})();\n')
 
