@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import StoryText from './StoryText';
 import { parseNovelDialogue, type NovelSegment } from './novel-dialogue';
 import { storyDisplayText } from './story-text';
 import { protagonistNames } from '../runtime/protagonist-world';
@@ -37,15 +38,15 @@ function opened(event: Event, segments: NovelSegment[]) {
   <template v-for="(block, index) in blocks" :key="index">
     <details v-if="block.dialogue" class="story-dialogue-fold" data-story-dialogue @toggle="opened($event, block.segments)">
       <summary>{{ role === 'user' ? '展开你的行动' : `展开对白 · ${block.segments.length} 句` }}</summary>
-      <p v-for="(segment, offset) in block.segments" :key="offset" @click="emit('segment', segment)"><span class="story-speaker">{{ segment.speaker }}</span><br>{{ segment.text }}</p>
+      <p v-for="(segment, offset) in block.segments" :key="offset" @click="emit('segment', segment)"><span class="story-speaker">{{ segment.speaker }}</span><br><StoryText :text="segment.text" :speaker="segment.speaker" :viewpoint="protagonist" /></p>
     </details>
-    <p v-else v-for="(segment, offset) in block.segments" :key="offset" data-story-event>{{ segment.text }}</p>
+    <p v-else v-for="(segment, offset) in block.segments" :key="offset" data-story-event><StoryText :text="segment.text" /></p>
   </template>
   <section v-if="scenes.length" class="other-side-inline" data-other-side-inline>
     <div v-for="(scene, i) in scenes" :key="i" class="other-side-scene">
       <h4>与此同时 · {{ scene.title }}</h4>
       <p v-for="(segment, j) in scene.segments" :key="j" data-story-event @click="emit('segment', segment)">
-        <strong v-if="segment.speaker">{{ segment.speaker }}：</strong>{{ segment.text }}
+        <strong v-if="segment.speaker">{{ segment.speaker }}：</strong><StoryText :text="segment.text" :speaker="segment.speaker" :viewpoint="protagonistNames[scene.protagonists[0]!]" />
       </p>
     </div>
     <div class="other-side-choices" aria-label="旁线视角选择">
@@ -57,7 +58,7 @@ function opened(event: Event, segments: NovelSegment[]) {
     <div v-if="returned" data-side-return class="other-side-return">
       <h4>回到现在 · {{ protagonist }}</h4>
       <p v-for="(segment, index) in currentReturn" :key="index" @click="emit('segment', segment)">
-        <strong v-if="segment.speaker">{{ segment.speaker }}：</strong>{{ segment.text }}
+        <strong v-if="segment.speaker">{{ segment.speaker }}：</strong><StoryText :text="segment.text" :speaker="segment.speaker" :viewpoint="protagonist" />
       </p>
     </div>
   </section>

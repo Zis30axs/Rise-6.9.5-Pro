@@ -37,8 +37,10 @@ export default defineConfig({
     vue(), {
     name: 'unread-city-portable-bundle',
     generateBundle(_options, bundle) {
+      // The offline shell is distributed as one script, including its parser notice.
+      const markedNotice = readFileSync('node_modules/marked/LICENSE.md', 'utf8');
       for (const item of Object.values(bundle)) {
-        if (item.type === 'chunk') item.code = '/* UNREAD_CITY_IMMERSIVE_BUNDLE v0.2.0 */\n' + item.code;
+        if (item.type === 'chunk') item.code = '/* UNREAD_CITY_IMMERSIVE_BUNDLE v0.2.0 */\n' + item.code + '\n/*!\n' + markedNotice + '\n*/\n';
       }
     },
   }],

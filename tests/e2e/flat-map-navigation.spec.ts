@@ -81,6 +81,23 @@ for (const width of [320, 390, 1440]) {
       await expect(row.locator('.fm-estimate')).toContainText('分钟');
       await expect(row.locator('.fm-go')).toBeInViewport({ ratio: 0.99 });
     }
+    if (width <= 390) {
+      const grip = panel.locator('.fm-sheet-grip');
+      const before = (await grip.boundingBox())!;
+      const x = before.x + before.width / 2, y = before.y + before.height / 2;
+      const start = (await panel.boundingBox())!.height;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 96, { steps: 5 });
+      await page.mouse.up();
+      // Neither the synthetic click after pointerup nor another render may undo the drag.
+      await expect(grip).toHaveAttribute('aria-expanded', 'false');
+      await map.getByRole('button', { name: '切换日夜主题' }).click();
+      expect(Math.abs((await panel.boundingBox())!.height - (start - 96))).toBeLessThan(2);
+      await grip.click();
+      await expect(grip).toHaveAttribute('aria-expanded', 'true');
+      expect((await panel.boundingBox())!.height).toBeGreaterThan(start - 96);
+    }
     await panel.getByRole('button', { name: '看轻轨路线' }).click();
     await expect(modes).toHaveClass(/is-rail/);
     await panel.locator('[data-route-origin]').click();

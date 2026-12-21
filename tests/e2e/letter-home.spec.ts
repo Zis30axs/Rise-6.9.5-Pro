@@ -7,7 +7,7 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
     await page.setViewportSize(viewport);
     const state = switchState();
     state.story = [{ id: 'opening', role: 'assistant', text: [
-      '丰川祥子|平静|已经放学了。',
+      '丰川祥子|平静|已经**放学**了。',
       '祐天寺若麦|开心|走吧。',
       '花园多惠|平静|今天也来试琴吗？',
       '纯田真奈|开心|排练辛苦了！',
@@ -20,6 +20,24 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
     const input = page.locator('#uc-action-input');
     await expect(reader).toHaveAttribute('data-speaker', '丰川祥子');
     await expect(page.locator('[data-speaker-cover]')).toHaveCount(0);
+    const settings = page.getByRole('dialog', { name: '阅读设置' });
+    const words = reader.locator('.novel-speech .story-words');
+    await expect(words.locator('strong')).toHaveText('放学');
+    await button('阅读设置').click();
+    await expect(settings).not.toContainText(/undefined|NaN|调试|测试用|祐天寺若麦/);
+    await settings.getByRole('switch').click();
+    await settings.getByRole('slider').press('ArrowRight');
+    await expect(settings.locator('output')).toHaveText('3%');
+    await settings.getByRole('combobox').selectOption({ label: '丰川祥子' });
+    await button('青松').click();
+    await button('完成').click();
+    await expect(words).toHaveText('已经**放学**了。');
+    await expect(words).toHaveCSS('color', 'rgb(8, 112, 95)');
+    await expect(reader).toHaveAttribute('data-segment', '0');
+    await button('阅读设置').click();
+    await button('恢复默认').click();
+    await button('完成').click();
+    await expect(words.locator('strong')).toHaveText('放学');
     await input.fill('等我一下');
     await button('隐藏界面').click();
     await expect(reader).toBeHidden();

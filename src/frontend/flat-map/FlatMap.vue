@@ -9,6 +9,7 @@ import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from
 import type { ShellActions, ShellModel } from '../types';
 import MapLayers from './MapLayers.vue';
 import RouteOption from './RouteOption.vue';
+import { usePlaceSheet } from './place-sheet';
 import RegionalAnnotations from './RegionalAnnotations.vue';
 import { regionalIcon } from './regional-art';
 import type { ControlRect, RegionalView } from './regional-layout';
@@ -64,7 +65,8 @@ const controlRects = ref<ControlRect[]>([]);
 const selected = ref(''), query = ref(''), group = ref(''), cat = ref(''), sending = ref(false);
 const directory = ref<'places' | 'people' | null>(null);
 const personSearchButton = ref<HTMLButtonElement>();
-const sheetExpanded = ref(false);
+const sidePanel = ref<HTMLElement>();
+const { sheetExpanded, sheetHeight, resetSheetSize, toggleSheet, sheetDrag } = usePlaceSheet(sidePanel);
 const theme = ref<'dark' | 'day'>(tokyo.value ? 'day' : 'dark');
 const tokyoRail = ref(false), tokyoNames = ref(true);
 let themeChosen = false;
@@ -184,8 +186,8 @@ const directWay = computed(() => {
   if (q?.ride === 'bus') return { icon: 'bus', name: '公交' } as const;
   return { icon: 'walk', name: '步行' } as const;
 });
-const sidePanel = ref<HTMLElement>();
-watch([() => chosen.value?.id, directory, routeFrom, sheetExpanded], () => {
+watch([() => chosen.value?.id, directory], () => {
+  resetSheetSize();
   if (sidePanel.value) sidePanel.value.scrollTop = 0;
 }, { flush: 'post' });
 const groups = computed(() => [...new Set(sheet.value.pins.map(p => p.group).filter(Boolean))]);
@@ -424,6 +426,7 @@ function locatePlace(locationId: string, personId = '') {
 }
 function locateHome() {
   catOpen.value = false;
+  resetSheetSize();
   sheetExpanded.value = false;
   locatePlace(homeAddress.value);
 }
@@ -727,11 +730,13 @@ const visibleChips = computed(() => {
         </div>
       </div>
 
-      <aside ref="sidePanel" class="fm-side" :class="{
+      <aside ref="sidePanel" class="fm-side" :style="sheetHeight === undefined ? undefined : { '--fm-sheet-height': sheetHeight + 'px' }" :class="{
+        'is-resized': sheetHeight !== undefined,
         'is-place': chosen && !directory, 'is-expanded': sheetExpanded || directory || !!query,
         'has-options': !directory && !atDestination && quote && (tram || bike),
       }">
-        <button type="button" class="fm-sheet-grip" :aria-label="sheetExpanded ? '收起地点详情' : '展开地点详情'" @click="sheetExpanded = !sheetExpanded">
+        <button type="button" class="fm-sheet-grip" v-on="sheetDrag" title="上下拖动调整高度"
+          :aria-label="sheetExpanded ? '收起地点详情' : '展开地点详情'" :aria-expanded="sheetExpanded" @click="toggleSheet">
           <span aria-hidden="true"></span>
         </button>
 
@@ -774,7 +779,7 @@ const visibleChips = computed(() => {
         </div>
 
         <div v-else-if="chosen" class="fm-detail fm-place" :data-has-bike="bike || tram ? true : undefined">
-          <header class="fm-place-head">
+          <header class="fm-place-head" v-on="sheetDrag">
             <img v-if="tokyo && chosen.icon" class="fm-place-art" :src="tokyoArt(chosen.icon)" alt="" />
             <svg v-else-if="tokyo" class="fm-place-art" viewBox="0 0 40 40" aria-hidden="true">
               <circle cx="20" cy="20" r="19" :fill="atDestination ? '#2676da' : '#e94152'" opacity=".13" />
@@ -799,7 +804,7 @@ const visibleChips = computed(() => {
                 <span v-if="opening">{{ opening }}</span>{{ opening && localTime ? ' · ' : '' }}{{ localTime }}
               </p>
             </div>
-            <button type="button" class="fm-expand-btn" :aria-expanded="sheetExpanded" @click="sheetExpanded = !sheetExpanded">
+            <button type="button" class="fm-expand-btn" :aria-expanded="sheetExpanded" @click="resetSheetSize(); sheetExpanded = !sheetExpanded">
               {{ sheetExpanded ? '收起' : '详情' }}
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 5-5 5 5" /></svg>
             </button>

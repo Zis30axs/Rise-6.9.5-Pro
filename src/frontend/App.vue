@@ -36,6 +36,8 @@ import { WARDROBE_DETAIL_LABELS, wardrobeCategoryLabel, wardrobeIdentity, type W
 import { createSandboxCache, sandboxCacheKey } from './sandbox-cache';
 import NovelBackdrop from './NovelBackdrop.vue';
 import NovelDialogue from './NovelDialogue.vue';
+import ReadingSettings from './ReadingSettings.vue';
+import { readingKey, useReadingPreferences } from './reading-preferences';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import StoryEntryContent from './StoryEntryContent.vue';
 import Handset from './phone/Handset.vue';
@@ -351,6 +353,14 @@ watch(graphicsRevision, () => live2dCache.clear());
 const novelSegment = ref<NovelSegment>({ speaker: '', emotion: '平静', text: '' });
 const segmentSpeaker = computed(() => standingSpeaker(novelSegment.value.speaker, nameOf(currentProtagonist.value)));
 const novelDialogue = ref<InstanceType<typeof NovelDialogue>>();
+const { preferences: readingPrefs, sessionOnly } = useReadingPreferences();
+provide(readingKey, readingPrefs);
+const readingSettings = ref<InstanceType<typeof ReadingSettings>>();
+function showReadingSettings() {
+  novelDialogue.value?.stopAuto();
+  readingSettings.value?.show(novelDialogue.value?.readSpeakers() ?? []);
+}
+watch([activeWindow, currentProtagonist, () => props.model.memoryScope], () => readingSettings.value?.close());
 const heldPortrait = ref<{ speaker: string; emotion: string; dimmed: boolean } | null>(null);
 const shell = ref<HTMLElement>();
 const storyList = ref<HTMLElement>();
@@ -1651,6 +1661,7 @@ function interruptReading(event: Event) {
 }
 
 function dismissOverlay() {
+  if (readingSettings.value?.close()) return true;
   if (cleanScene.value) { showSceneOnly(false); return true; }
   if (talentsOpen.value) { closeTalents(); return true; }
   if (weekOpen.value) { closeWeek(); return true; }
@@ -1767,6 +1778,8 @@ onBeforeUnmount(() => {
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
       'is-wide-panel': (activeWindow === 'location' && atAquarium) || activeWindow === 'leisure' || activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'instruments' || activeWindow === 'ring',
     }"
+    :style="{ '--paper-alpha': (100 - readingPrefs.transparency) / 100 }"
+    :data-clear-paper="readingPrefs.transparency >= 45 || undefined"
     :data-reading-mode="readingMode"
     :data-active-window="activeWindow ?? ''"
     :data-phone-expanded="phoneExpanded"
@@ -2009,6 +2022,7 @@ onBeforeUnmount(() => {
             <span class="reading-caption">{{ novelHistory ? '往期记录' : model.busy ? '故事正在继续…' : '此刻的故事' }}</span>
           </div>
           <div v-if="novelHistory || soyoScene" class="reading-actions">
+            <button v-if="novelHistory" type="button" aria-haspopup="dialog" @click="showReadingSettings">阅读设置</button>
             <button v-if="novelHistory" type="button" @click="setReadingMode('compact')">逐句阅读</button>
             <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
           </div>
@@ -2038,6 +2052,11 @@ onBeforeUnmount(() => {
           @reroll="id => actions.rerollStory?.(id)" @segment="novelSegment = $event"
           @history="readEarlier" @edit="beginStoryEditById" @summary="beginSummaryEditById" @switch-side="switchToOtherSide">
           <button type="button" class="reading-expand-desktop" :aria-label="readingMode === 'expanded' ? '恢复标准栏宽' : '加宽阅读'" @click="setReadingMode(readingMode === 'expanded' ? 'compact' : 'expanded')">{{ readingMode === 'expanded' ? '标准栏宽' : '加宽阅读' }}</button>
+          <button type="button" class="story-appearance" aria-label="阅读设置" aria-haspopup="dialog" title="阅读设置" @click="showReadingSettings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+            </svg><span>设置</span>
+          </button>
         </NovelDialogue>
 
         <div v-show="!soyoScene && novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
@@ -2256,6 +2275,10 @@ onBeforeUnmount(() => {
             <ExtrasPackSettings v-if="installExtras" :locked="live2dPackBusy || sandboxPackBusy" />
             <Live2dPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
             <SandboxPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
+            <div class="me-kv">
+              <span class="k">信纸与对白</span>
+              <button type="button" class="fp-btn-line" aria-haspopup="dialog" @click="showReadingSettings">阅读设置</button>
+            </div>
             <TravelArtSettings />
             <StoryEngineSettings :memory-scope="model.memoryScope || ''" />
             <div class="me-card" style="margin-top:14px">
@@ -2376,6 +2399,7 @@ onBeforeUnmount(() => {
     <RejectedReplyEditor :model="model" :actions="actions" />
     <ParcelOpening v-if="enrollmentDesk" :key="enrollmentDesk.kind === 'parcel' ? 'parcel' : currentProtagonist"
       :desk="enrollmentDesk" :model="model" :actions="actions" />
+    <ReadingSettings ref="readingSettings" :session-only="sessionOnly" />
     <TalentTree v-if="talentsOpen && !enrollmentDesk" :key="currentProtagonist" :model="model" :actions="actions"
       @close="closeTalents" @compose="text => { talentsOpen = false; void prepareAction(text); }" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />

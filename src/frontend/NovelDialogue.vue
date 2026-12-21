@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import StoryText from './StoryText';
+import { speakerKey } from './reading-preferences';
 import { speakerCover } from './novel-speaker-cover';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import type { MapAvatarIdentity } from './map-character-avatar';
@@ -146,7 +148,18 @@ function closeTurnSheet() {
   return true;
 }
 watch([() => current.value?.id, () => props.active, () => props.memoryScope, () => props.protagonist], closeTurnSheet);
-defineExpose({ closeSpeakerDetails, closeTurnSheet, stopAuto });
+// Do not reveal characters in unread lines via the colour picker.
+function readSpeakers() {
+  const seen = new Set<string>();
+  for (let i = cursor.value; i >= 0; i--) {
+    const row = rows.value[i];
+    if (!row || !row.speaker) continue;
+    const key = speakerKey(row.speaker, row.viewpoint);
+    if (key) seen.add(key);
+  }
+  return Array.from(seen);
+}
+defineExpose({ closeSpeakerDetails, closeTurnSheet, stopAuto, readSpeakers });
 watch([current, () => props.active, () => props.memoryScope, () => props.protagonist], closeSpeakerDetails);
 
 // A text edit can reduce the number of dialogue segments without changing entry IDs.
@@ -335,7 +348,9 @@ function onDialogueWheel(event: WheelEvent) {
       </div>
     </div>
     <button ref="speechBox" type="button" class="novel-dialogue-text" aria-label="点击推进剧情" :disabled="!canAdvance || !!sideChoice" @click="advance">
-      <span class="novel-speech" aria-live="polite">{{ current?.text || '故事即将开始。' }}</span>
+      <span class="novel-speech" aria-live="polite">
+        <StoryText :text="current?.text || '故事即将开始。'" :speaker="current?.speaker" :viewpoint="current?.viewpoint" />
+      </span>
     </button>
     <div v-if="sideChoice" class="other-side-choices" data-other-side-choices aria-label="旁线视角选择">
       <button type="button" data-side-continue @click="advance">继续{{ protagonist }}的视角</button>
