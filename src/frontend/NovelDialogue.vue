@@ -404,7 +404,7 @@ function onDialogueWheel(event: WheelEvent) {
           </section>
           <section v-if="speakerDetails.innerThought">
             <h3>内心戏</h3>
-            <p class="novel-speaker-thought">{{ speakerDetails.innerThought }}</p>
+            <p class="novel-speaker-thought dialogue-paper"><StoryText :text="speakerDetails.innerThought" :speaker="current?.speaker" :viewpoint="current?.viewpoint" /></p>
           </section>
           <section v-if="speakerDetails.items?.length" data-speaker-items>
             <h3>随身物品</h3>

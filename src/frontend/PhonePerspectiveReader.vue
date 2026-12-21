@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import StoryText from './StoryText';
 import { parseNovelDialogue } from './novel-dialogue';
 import { storyDisplayText } from './story-text';
 
@@ -12,7 +13,7 @@ onMounted(() => closeButton.value?.focus({ preventScroll: true }));
 
 <template>
   <div class="phone-perspective-mask" data-phone-perspective @click.self="emit('close')">
-    <section class="phone-perspective-panel" role="dialog" aria-modal="true"
+    <section class="phone-perspective-panel dialogue-paper" role="dialog" aria-modal="true"
       aria-labelledby="uc-phone-perspective-title" @keydown.esc.stop.prevent="emit('close')">
       <header class="phone-perspective-header">
         <div><small>另一边的故事</small><h2 id="uc-phone-perspective-title">与此同时 · {{ viewpoint }}</h2></div>
@@ -21,9 +22,9 @@ onMounted(() => closeButton.value?.focus({ preventScroll: true }));
       <div class="phone-perspective-reader" role="document">
         <template v-for="(segment, index) in segments" :key="index">
           <article v-if="segment.speaker" class="phone-perspective-dialogue">
-            <strong>{{ segment.speaker }}</strong><p>{{ segment.text }}</p>
+            <strong>{{ segment.speaker }}</strong><p><StoryText :text="segment.text" :speaker="segment.speaker" :viewpoint="viewpoint" /></p>
           </article>
-          <p v-else class="phone-perspective-narration">{{ segment.text }}</p>
+          <p v-else class="phone-perspective-narration"><StoryText :text="segment.text" /></p>
         </template>
       </div>
     </section>

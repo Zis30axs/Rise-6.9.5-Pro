@@ -67,10 +67,10 @@ const accessIllustrations: Record<string, string> = {
           <dt>姓名</dt><dd>{{ credential.holderName }}</dd>
         </div>
         <div class="sc-field-number">
-          <dt>学号</dt><dd :class="{ 'sc-mono': credential.studentNo }">{{ credential.studentNo ?? '报到后发放' }}</dd>
+          <dt>学号</dt><dd :class="{ 'sc-mono': credential.studentNo, 'sc-long-number': (credential.studentNo?.length ?? 0) > 12 }">{{ credential.studentNo ?? (enrolled ? '未登记' : '报到后发放') }}</dd>
         </div>
         <div class="sc-field-grade">
-          <dt>年级</dt><dd>{{ credential.grade }}<small>{{ credential.cohort }}</small></dd>
+          <dt>年级</dt><dd>{{ credential.grade ?? '未登记' }}<small v-if="credential.cohort">{{ credential.cohort }}</small></dd>
         </div>
         <div class="sc-field-faculty">
           <dt>学部</dt>
@@ -78,8 +78,8 @@ const accessIllustrations: Record<string, string> = {
         </div>
       </dl>
       <div class="sc-paper-foot">
-        <span v-if="enrolled">有效期至 <b class="sc-mono">{{ credential.validUntil }}</b></span>
-        <span v-else>报到后启用</span>
+        <span v-if="enrolled && credential.validUntil">有效期至 <b class="sc-mono">{{ credential.validUntil }}</b></span>
+        <span v-else-if="!enrolled">报到后启用</span>
         <svg v-if="bars.length" class="cred-barcode sc-barcode" :viewBox="'0 0 ' + barsWidth + ' 26'" preserveAspectRatio="none" aria-hidden="true">
           <rect v-for="{ x, w } in bars" :key="x" :x="x" y="0" :width="w" height="26" />
         </svg>
@@ -112,7 +112,7 @@ const accessIllustrations: Record<string, string> = {
       </div>
       <div class="sc-back-footer">
         <span>星见丘大学 学生课</span>
-        <span v-if="enrolled" class="sc-mono">发证 {{ credential.issueDate }}</span>
+        <span v-if="enrolled && credential.issueDate" class="sc-mono">发证 {{ credential.issueDate }}</span>
       </div>
     </template>
   </article>

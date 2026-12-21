@@ -46,3 +46,11 @@ export function dishPhoto(id: string): DishPhoto | undefined {
 export const dishPhotoLabels = Object.fromEntries([...menu].map(([id, dish]) => [
   dishPhoto(id)!, `餐桌随拍 · ${dish.name}`,
 ])) as Record<DishPhoto, string>;
+
+const threePieceDishes = new Set(['market-takoyaki','market-karaage','market-yakitori','market-dango','market-fruit-candy']);
+export const pairedTea = new Set(['takao-teahouse','teahouse-snack','london-covent-cream-tea','matcha-warabi']);
+export const braised = new Set(['eat-noodles','beijing-qianmen-noodles','moscow-pelmeni','monterey-clam-chowder','market-oden']);
+export const mainCourse = new Set(['uni-set-meal','eat-meal','diner-hamburg']);
+export function servingPortions(id:string): number {
+  return threePieceDishes.has(id) ? 3 : mainCourse.has(id) || braised.has(id) || pairedTea.has(id) || id==='matcha-parfait' ? 5 : 4;
+}

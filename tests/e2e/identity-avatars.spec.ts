@@ -1,19 +1,64 @@
 import { expect, test } from '@playwright/test';
 
 for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]) {
+  test(`unrestricted credential directory at ${width}x${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/tests/e2e/identity-avatars.html');
+    const trigger = page.getByRole('button', { name: /^选人/ });
+    const search = page.getByRole('searchbox', { name: '搜索人物' });
+    async function select(name: string) {
+      await trigger.click();
+      await expect(search).toBeFocused();
+      await search.fill(name);
+      await page.getByRole('navigation', { name: '切换人物' }).getByRole('button', { name, exact: true }).click();
+      await expect(trigger).toBeFocused();
+    }
+    await trigger.click();
+    await expect(page.locator('[data-credential-person]')).toHaveCount(8);
+    await search.fill('没有这个名字');
+    await expect(page.locator('[data-credential-person]')).toHaveCount(0);
+    await search.press('Escape');
+    await expect(trigger).toBeFocused();
+    await select('户山香澄');
+    await expect(page.locator('.sc-field-grade dd')).toHaveText('大三');
+    await page.locator('[data-cred-tab="pass"]').click();
+    await expect(page.locator('[data-livehouse-pass]')).toContainText('Poppin');
+    await select('户山明日香');
+    await expect(page.locator('[data-livehouse-pass]')).toContainText('没有出演通行证');
+    await page.locator('[data-cred-tab="student"]').click();
+    await expect(page.locator('.sc-field-grade dd')).toHaveText('大二');
+    await select('甘织遥奈');
+    await expect(page.locator('[data-student-card]')).toContainText('月之森女子学园 · 高一');
+    await select('花园多惠');
+    await trigger.click();
+    await search.fill('户山');
+    await expect(page.locator('[data-credential-person]')).toHaveCount(2);
+    const panel = page.locator('.cred-directory');
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: info.outputPath('credential-directory.png') });
+    await search.press('Escape');
+    await page.locator('[data-cred-tab="civil"]').click();
+    await expect(page.locator('.jp-birth-text')).toHaveText('2007年5月27日生（平成19年）');
+    expect(errors).toEqual([]);
+  });
+
   test(`mother birth date at ${width}x${height}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/tests/e2e/identity-avatars.html');
     const roster = page.getByRole('navigation', { name: '切换人物' });
-    await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
     await page.locator('[data-cred-tab="civil"]').click();
+    await page.getByRole('button', { name: '切换视角', exact: true }).click();
+    await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
     const birthLabel = page.locator('.jp-birth-text');
     await expect(birthLabel).toHaveText('1982年9月15日生（昭和57年）');
     await birthLabel.scrollIntoViewIfNeeded();
     await expect(birthLabel).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('mother-birth-date.png'), fullPage: true });
+    await page.getByRole('button', { name: '切换视角', exact: true }).click();
     await roster.getByRole('button', { name: '长崎素世 当前视角', exact: true }).click();
     await expect(birthLabel).toHaveText('2007年5月27日生（平成19年）');
     await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
@@ -99,7 +144,7 @@ for (const width of [390, 1440]) {
     await page.goto('/tests/e2e/identity-avatars.html');
     const photos = new Set<string>();
     for (const name of ['长崎素世', '丰川祥子', '樱羽艾玛', '甘织玲奈子']) {
-      await page.getByRole('button', { name: '切换视角', exact: true }).click();
+      await page.getByRole('button', { name: /^选人/ }).click();
       await page.getByRole('navigation', { name: '切换人物' }).getByRole('button', { name }).click();
       const photo = page.locator('[data-student-card] .cred-photo .idcard-avatar img');
       await expect(photo).toBeVisible();
@@ -131,5 +176,47 @@ for (const width of [390, 1440]) {
     await atlas.getByRole('button', { name: /查看人物档案/ }).click();
     await expect(page.locator('details.rel-profile')).toHaveJSProperty('open', true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+for (const [width, height] of [[320, 568], [390, 844], [1280, 800]]) {
+  test(`dossier portraits stay inside their frames at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
+    const atlas = page.getByRole('region', { name: '蓝晒星谱' });
+    await atlas.getByRole('button', { name: 'CRYCHIC', exact: true }).click();
+    await atlas.getByRole('button', { name: '若叶睦', exact: true }).click();
+    const frame = atlas.locator('.atlas-person .atlas-avatar');
+    await expect(frame).toHaveAttribute('data-map-avatar-kind', 'headshot');
+    const assertFits = async (selector: string, size: number) => {
+      const slot = page.locator(selector);
+      const dimensions = await slot.evaluate(async el => {
+        const media = el.querySelector('img, svg')!;
+        if (media instanceof HTMLImageElement) await media.decode();
+        const f = el.getBoundingClientRect(), m = media.getBoundingClientRect();
+        return {
+          w: f.width, h: f.height,
+          fits: m.width > 0 && m.height > 0 && m.left >= f.left - 1 && m.top >= f.top - 1
+            && m.right <= f.right + 1 && m.bottom <= f.bottom + 1,
+        };
+      });
+      expect(dimensions).toEqual({ w: size, h: size, fits: true });
+    };
+    await assertFits('.atlas-person .atlas-avatar', 40);
+    await atlas.getByRole('button', { name: /查看人物档案/ }).click();
+    const dossier = page.locator('.rel-profile');
+    await expect(dossier).toHaveJSProperty('open', true);
+    await expect(dossier.locator('summary')).toContainText('若叶睦');
+    await assertFits('.rel-profile .person-profile-photo', 84);
+    await frame.locator('img').dispatchEvent('error');
+    await expect(frame).toHaveAttribute('data-map-avatar-kind', 'sprite');
+    await assertFits('.atlas-person .atlas-avatar', 40);
+    await frame.locator('img').dispatchEvent('error');
+    await expect(frame.locator('.cms-avatar-initials')).toHaveText('叶睦');
+    expect(await frame.evaluate(el => {
+      const box = el.getBoundingClientRect(), name = el.nextElementSibling!.getBoundingClientRect();
+      return box.left >= 0 && box.right <= Math.min(name.left, innerWidth);
+    })).toBe(true);
   });
 }

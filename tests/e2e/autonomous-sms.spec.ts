@@ -98,6 +98,16 @@ test('SMS perspective stays optional and opens above the phone in the same shell
   }
   await view.click();
   await expect(reader).toContainText('她读完短信，把手机轻轻搁在桌上。');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await expect(reader.locator('.rs-dialogue strong')).toHaveText('排练');
+    await expect(reader.locator('.rs-dialogue')).toHaveCSS('font-family', /UC-screen/);
+    await expect(reader.locator('.rs-narration')).toHaveCSS('font-family', /UC-serif/);
+    await expect(reader.locator('.dialogue-paper')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(reader.getByRole('button', { name: '返回短信' })).toBeInViewport();
+    expect(await reader.locator('.phone-perspective-panel').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(phone.locator('.dialogue-paper')).toHaveCount(0);
+  }
   expect(await reader.evaluate(el => ({
     inShell: el.getRootNode() instanceof ShadowRoot,
     fixed: getComputedStyle(el).position,

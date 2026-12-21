@@ -1770,11 +1770,21 @@ function originalIdentityBonds(id: string, world?: WorldState['npcWorld']): Iden
   return [...bonds.values()];
 }
 
+/** Authored registration only. A contact's editable label, name or summary is not proof of enrollment. */
+export function registeredIdentityEducation(personId: string) {
+  const row = BUILTIN_CARDS[personId] ?? musicProfiles.get(personId) ?? KNOWN_RESIDENT_PROFILES[personId];
+  return row && { affiliation: row.schoolOrAffiliation, title: row.gradeOrTitle,
+    hasMusicDirectoryNumber: musicProfiles.has(personId) };
+}
+
 export function buildContactIdentityCard(
   contact: Partial<CharacterContact> & { id: string; name: string },
   world?: WorldState['npcWorld'],
+  stableIdOnly = false,
 ): ResidentIdentityCard {
-  const builtin = BUILTIN_CARDS[contact.id] ?? BUILTIN_CARDS[contact.name];
+  const lookupName = stableIdOnly ? '' : contact.name;
+  const builtin = stableIdOnly ? BUILTIN_CARDS[contact.sourcePersonId ?? contact.id]
+    : BUILTIN_CARDS[contact.id] ?? BUILTIN_CARDS[lookupName];
   if (builtin) {
     return { ...builtin };
   }
@@ -1786,11 +1796,11 @@ export function buildContactIdentityCard(
   const serial = formatDeterministicCardSerial(`${contact.id}:${contact.name}`);
   const cleanCode = contact.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 10) || 'RESIDENT';
 
-  const musician = musicProfiles.get(originalId) ?? musicProfiles.get(contact.name);
+  const musician = musicProfiles.get(originalId) ?? musicProfiles.get(lookupName);
   const preset = musician ??
     KNOWN_RESIDENT_PROFILES[contact.id] ??
     KNOWN_RESIDENT_PROFILES[contact.sourcePersonId ?? ''] ??
-    KNOWN_RESIDENT_PROFILES[contact.name];
+    KNOWN_RESIDENT_PROFILES[lookupName];
 
   let birthDate = '2007.05.15';
   let zodiac = '金牛座';

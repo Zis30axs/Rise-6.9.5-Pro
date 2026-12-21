@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StoryText from './StoryText';
 import { PROTAGONISTS, type ProtagonistId } from '../runtime/dual-protagonists';
 import { protagonistNames } from '../runtime/protagonist-world';
 import { weekMinuteLabel, type WeekSkipPreview } from '../runtime/week-skip';
@@ -20,17 +21,17 @@ const weekNames = (present: ProtagonistId[]) => present.map(id => protagonistNam
         </p>
         <p v-else-if="preview.window.scheduledStop">停在已有安排：{{ preview.window.scheduledStop.reason }}</p>
         <div class="uc-week-scroll" tabindex="0" aria-label="这几天的进展">
-          <section v-for="event in preview.draft.events" :key="event.title" class="uc-week-event">
+          <section v-for="event in preview.draft.events" :key="event.title" class="uc-week-event dialogue-paper">
             <h3>{{ event.title }}</h3>
-            <p>{{ event.summary }}</p>
+            <p><StoryText :text="event.summary" /></p>
             <p class="uc-week-people">{{ weekNames(event.present) }}</p>
-            <p v-for="(line,i) in event.dialogue" :key="i">{{ protagonistNames[line.speaker] }}：{{ line.text }}</p>
+            <p v-for="(line,i) in event.dialogue" :key="i"><span>{{ protagonistNames[line.speaker] }}：</span><StoryText :speaker="protagonistNames[line.speaker]" :text="line.text" /></p>
           </section>
-          <section v-for="(entry, id) in preview.draft.viewpoints" :key="id" class="uc-week-person">
+          <section v-for="(entry, id) in preview.draft.viewpoints" :key="id" class="uc-week-person dialogue-paper">
             <h3>{{ protagonistNames[id] }}</h3>
-            <p v-if="preview.draft.viewpoints[id].update">{{ preview.draft.viewpoints[id].update }}</p>
-            <p v-if="preview.draft.viewpoints[id].next">接下来：{{ preview.draft.viewpoints[id].next }}</p>
-            <p v-if="!preview.draft.viewpoints[id].update && !preview.draft.viewpoints[id].next &&
+            <p v-if="entry.update"><StoryText :text="entry.update" /></p>
+            <p v-if="entry.next">接下来：<StoryText :text="entry.next" /></p>
+            <p v-if="!entry.update && !entry.next &&
                 !preview.draft.events.some(event => event.present.includes(id))">这几天照常度过。</p>
           </section>
         </div>

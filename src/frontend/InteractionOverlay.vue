@@ -77,7 +77,7 @@ onBeforeUnmount(() => { previousFocus = null; });
         <small v-if="!actor">{{ interaction.tableSettlement ? '这桌账单' : interaction.journey ? '抵达' : '此刻的行动' }}</small>
         <TravelControls v-if="actor && interaction.phase === 'progress'" :speed="interaction.travelSpeed ?? 1"
           @speed="actions.setTravelSpeed?.($event)" @skip="actions.skipTravel?.()" />
-        <button type="button" :aria-label="actor ? '取消本次行程' : interaction.tableSettlement ? '取消结算' : '取消本次交互'" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button>
+        <button type="button" :aria-label="actor ? '取消本次行程' : interaction.tableSettlement ? '暂缓结账' : '取消本次交互'" data-interaction-cancel @click="actions.cancelInteraction?.()">×</button>
       </header>
       <h2 id="uc-interaction-heading" :class="{ 'sr-only': actor }">{{ interaction.label }}</h2>
       <TransitProgress v-if="interaction.journey?.scene" :scene="interaction.journey.scene" :journey="interaction.journey" :progress="progress"
@@ -115,7 +115,7 @@ onBeforeUnmount(() => { previousFocus = null; });
       <template v-else-if="interaction.phase === 'error'">
         <p class="interaction-error" role="alert">{{ interaction.error || '本次交互尚未保存，请重试。' }}</p>
         <div class="interaction-choices"><button type="button" class="interaction-secondary" data-interaction-reject @click="actions.resolveInteraction?.(false)">{{ interaction.tableSettlement?'重试结算':'正常完成原交互' }}</button><button v-if="!interaction.tableSettlement || interaction.tableEvent" type="button" class="interaction-primary" data-interaction-retry @click="actions.resolveInteraction?.(true)">重试突发事件</button></div>
-        <small>也可取消，本次行动不会结算。</small>
+        <small>{{ interaction.tableSettlement ? '也可稍后再结，账单会保留。' : '也可取消，本次行动不会结算。' }}</small>
       </template>
       <p v-else class="interaction-status" role="status">{{ interaction.phase === 'generating' ? '故事正在发生，稍候片刻……' : eating ? (diningMenu.get(interaction.diningId ?? '')?.course === '饮品' ? '正在喝……' : '正在用餐……') : '正在进行……' }}</p>
       </div>

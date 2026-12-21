@@ -73,7 +73,7 @@
   padding: 13px var(--coda-inset) 13px 0;
   color: var(--coda-text);
 }
-.soyo-coda-voice strong {
+.soyo-coda-voice > strong {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -82,7 +82,7 @@
   font-weight: 600;
   letter-spacing: .1em;
 }
-.soyo-coda-voice strong::before { content: ''; width: 19px; height: 1px; background: currentColor; opacity: .7; }
+.soyo-coda-voice > strong::before { content: ''; width: 19px; height: 1px; background: currentColor; opacity: .7; }
 .soyo-coda-voice p {
   margin: 7px 0 0;
   font: normal clamp(15px, var(--story-fs, 17px), 21px)/1.6 "Noto Serif SC", "Songti SC", SimSun, serif;

@@ -1,5 +1,5 @@
-/* The letter belongs to the foreground story only. History, practice and tools
-   keep their own column sizes, content and navigation. */
+/* Fullscreen composition belongs to the foreground reader. Secondary reading
+   surfaces reuse the paper below without inheriting its dimensions or controls. */
 .reading-paper { display: contents; }
 .speaker-nameplate { display: inline-flex; align-items: center; min-width: 0; gap: 6px; }
 .letter-seal, .paper-plane, .story-auto { display: none; }
@@ -388,13 +388,75 @@
 .uc-shell .story-md-rule {display:block;border-top:1px solid currentColor;opacity:.35}
 .uc-shell .story-md-link {text-decoration:underline dotted;text-underline-offset:3px}
 .uc-shell .reading-actions .story-appearance {display:inline-flex;align-items:center;justify-content:center;gap:5px}
-.uc-shell :is(.novel-speech,.rs-note) .story-words.ink-light{
+.uc-shell :is(.novel-speech,.rs-note,.dialogue-paper) .story-words.ink-light{
   background:#122c4c;border-radius:5px;padding:2px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none
 }
-.uc-shell .story-entry .story-words[style]:not(.ink-light){
-  color:#c3dbff;
-  color:color-mix(in srgb,var(--voice-ink) 44%,white);
+/* Only narrative content gets paper; the phone, receipts, tool windows and
+   decision buttons keep their own layout and behavior. */
+.uc-shell .dialogue-paper {
+  --reading: #123354; --gold: #245787; --gold2: #194c82; --muted: #415e7a;
+  --dim: #45627d; --line2: #adcadf; --story-hairline: #b6cddd;
+  color: var(--reading); color-scheme: light; background: var(--reading-paper-bg);
+  border: 1px solid rgb(188 213 234 / var(--paper-alpha,.98)); border-radius: 14px;
 }
+.uc-shell :is(.story-entry,.uc-week-scroll section).dialogue-paper {
+  margin-block: 8px 14px; padding: 12px clamp(12px,3vw,22px);
+}
+.uc-shell .dialogue-paper.story-user { border-inline-start: 3px solid #6c9abc; }
+.uc-shell .dialogue-paper .story-dialogue-fold { color: var(--reading); border-color: var(--line2); }
+.uc-shell .dialogue-paper .story-dialogue-fold summary,
+.uc-shell .dialogue-paper .uc-week-people { color: var(--gold2); }
+.uc-shell .dialogue-paper :is(.story-edit-button,.story-summary,.other-side-choices button) {
+  background: #e9f3fb; border-color: var(--line2); color: var(--gold2);
+}
+.uc-shell .dialogue-paper :is(.story-edit-button,.story-summary,.other-side-choices button):enabled:hover {
+  background: #d7e8f8;
+}
+.uc-shell :is(.uc-week-scroll .dialogue-paper,.phone-perspective-panel.dialogue-paper) p { color: var(--reading); }
+.uc-shell .dialogue-paper .phone-perspective-header { border-color: var(--line2); }
+.uc-shell .dialogue-paper .phone-perspective-header :is(small,h2),
+.uc-shell .dialogue-paper .phone-perspective-dialogue > strong { color: var(--gold2); }
+.uc-shell .dialogue-paper .phone-perspective-header button {
+  background: #e4effa; border-color: var(--line2); color: var(--gold2);
+}
+.uc-shell :is(.phone-perspective-dialogue p,.phone-perspective-narration,.uc-week-scroll .dialogue-paper p,.novel-speaker-thought) {
+  line-height: var(--rs-leading);
+}
+.uc-shell :is(.soyo-bass-dialogue,.soyo-coda-voice,.mystery-visitor-copy) p.dialogue-paper {
+  padding: 8px 11px; line-height: var(--rs-leading); color: var(--reading);
+}
+.uc-shell .novel-speaker-card-body .novel-speaker-thought.dialogue-paper { background: var(--reading-paper-bg); }
+.uc-shell .reading-layer .novel-dialogue.dialogue-paper {
+  margin: 6px; --story-accent: #195da3; --story-soft: #426580;
+}
+.uc-shell .novel-dialogue.dialogue-paper .novel-speech { color: var(--reading); }
+/* Alternate presentation of the same reader: keep its scroll column and drawer
+   mechanics, but carry the letter through the header, margins and composer. */
+.uc-shell .reading-layer.letter-history {
+  --story-soft: #395f83; --story-accent: #195da3; --story-hairline: #b6cfdf;
+  background: var(--reading-paper-bg); color: #173b5f;
+}
+.uc-shell .letter-history .reading-heading { background: #e3effbd9; border-color: #bfd3e7; }
+.uc-shell .letter-history .reading-caption { color: #1a5689; }
+.uc-shell .letter-history .reading-resize-grip span { background: #799cbd; }
+.uc-shell .letter-history .reading-heading .reading-actions button { color: #245987; }
+.uc-shell .letter-history .reading-heading .reading-actions button:hover { background: #ccdeef; }
+.uc-shell .letter-history .story-entry { border-color: #b6cede; }
+.uc-shell .letter-history .empty-story { color: inherit; }
+.uc-shell .letter-history .story-here-open,
+.uc-shell .letter-history .story-compose-row .composer { color: #245987; background: #e5f0facf; border-color: #a8c3db; }
+.uc-shell .letter-history .story-compose-row .composer textarea { color: #153a60; }
+.uc-shell .letter-history .story-compose-row .composer textarea::placeholder { color: #4d6c87; }
+.uc-shell .letter-history .story-compose-row .composer button { color: white; background: #1e5f9e; }
+.uc-shell .letter-history .story-compose-row .composer button:disabled { color: #507089; background: #d2e2ef; opacity: 1; }
+.uc-shell .letter-history .encounter-caption-inline strong { color: #184777; }
+.uc-shell .letter-history .encounter-caption-inline small { color: #4a6f90; }
+/* A fully transparent sheet must still work over artwork or the dark handset. */
+.uc-shell[data-clear-paper] .dialogue-paper,
+.uc-shell[data-clear-paper] .dialogue-paper .story-words:not(.ink-light) {
+  text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 8px #fff;
+}
+.uc-shell[data-clear-paper] .dialogue-paper .story-words.ink-light { text-shadow:none; }
 
 .uc-shell .reader-settings{
   width:min(408px,calc(100% - 24px));margin:auto;max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));

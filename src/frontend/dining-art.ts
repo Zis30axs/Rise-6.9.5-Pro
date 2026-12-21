@@ -1,4 +1,5 @@
-import { diningMenu } from '../runtime/dining';
+export { servingPortions } from '../runtime/dining';
+import { diningMenu, pairedTea, braised, mainCourse, servingPortions } from '../runtime/dining';
 
 /** Shared scene plate and Xitter photograph. Local vectors, no camera permission, canvas or external art.
  * Unit space: centre (0,0) on a glazed 286px plate. Nothing here is interpolated from text or save input. */
@@ -143,13 +144,6 @@ export function diningPicture(id:string):string {
  * components disappear or the liquid level falls. No time advances in these frames.
  */
 export type TableGesture = 'chopsticks' | 'spoon' | 'fingers' | 'sip';
-const threePieceDishes = new Set(['market-takoyaki','market-karaage','market-yakitori','market-dango','market-fruit-candy']);
-const pairedTea = new Set(['takao-teahouse','teahouse-snack','london-covent-cream-tea','matcha-warabi']);
-const braised = new Set(['eat-noodles','beijing-qianmen-noodles','moscow-pelmeni','monterey-clam-chowder','market-oden']);
-const mainCourse = new Set(['uni-set-meal','eat-meal','diner-hamburg']);
-export function servingPortions(id:string): number {
-  return threePieceDishes.has(id) ? 3 : mainCourse.has(id) || braised.has(id) || pairedTea.has(id) || id==='matcha-parfait' ? 5 : 4;
-}
 export function servingGesture(id:string, portion:number): TableGesture {
   if (id==='aquarium-soda') return portion>2?'sip':'spoon';
   if (id==='beijing-qianmen-douzhi') return portion>2?'sip':'fingers';

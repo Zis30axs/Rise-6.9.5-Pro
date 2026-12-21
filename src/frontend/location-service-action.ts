@@ -17,11 +17,11 @@ export function serviceEffects(quote: Quote) {
 const absoluteMinutes = (clock: WorldState['clock']) => clock.day * 1440 + clock.hour * 60 + clock.minute;
 
 /** Both service surfaces show success only after the same authoritative save has completed. */
-export async function completeLocationService(model: ShellModel, actions: ShellActions, serviceId: string, playedAtTable = false): Promise<ActivityReceipt | null> {
+export async function completeLocationService(model: ShellModel, actions: ShellActions, serviceId: string, tableStarted?: number): Promise<ActivityReceipt | null> {
   const before = model.state;
   const quote = getLocationServiceQuote(before, serviceId);
   if (model.busy || quote.blockedReason || !quote.service) return null;
-  if (!await runInteraction(model, actions, { type: 'location_service', serviceId }, playedAtTable ? { presentation: 'table-settlement' } : undefined)) return null;
+  if (!await runInteraction(model, actions, { type: 'location_service', serviceId }, tableStarted!==undefined ? { presentation: 'table-settlement', tableStarted } : undefined)) return null;
   const saved = model.state;
   const localClock = travelLocalClock(before.locationId, saved.clock);
   const time = `${String(localClock.hour).padStart(2, '0')}:${String(localClock.minute).padStart(2, '0')}`;
@@ -39,7 +39,7 @@ export async function completeLocationService(model: ShellModel, actions: ShellA
     stats: playerStatDeltas(before.player, saved.player),
     details: [`结束于第 ${localClock.day} 天 ${time}`],
   });
-  if (playedAtTable) return receipt;
+  if (tableStarted!==undefined) return receipt;
   const consumableEffect = consumableEffectForService(serviceId);
   return consumableEffect && consumableEffect !== 'meal' ? { ...receipt, consumableEffect } : receipt;
 }

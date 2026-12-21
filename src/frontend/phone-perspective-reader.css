@@ -6,5 +6,5 @@
 .phone-perspective-header button{min-height:44px;flex:none;padding:8px 13px;border:1px solid #e1cfb26b;border-radius:13px;background:#eedcc516;color:#fff3df;cursor:pointer}
 .phone-perspective-header button:focus-visible{outline:2px solid #e5c68f;outline-offset:3px}
 .phone-perspective-reader{min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px clamp(17px,5vw,45px) 34px;font:clamp(15px,2.2vw,18px)/1.9 "Songti SC","SimSun",serif;white-space:pre-wrap;overflow-wrap:anywhere}
-.phone-perspective-narration{margin:0 0 18px}.phone-perspective-dialogue{margin:16px 0 22px}.phone-perspective-dialogue strong{display:block;margin-bottom:3px;font:600 13px/1.6 system-ui,sans-serif;color:#edd2a1}.phone-perspective-dialogue p{margin:0}
+.phone-perspective-narration{margin:0 0 18px}.phone-perspective-dialogue{margin:16px 0 22px}.phone-perspective-dialogue > strong{display:block;margin-bottom:3px;font:600 13px/1.6 system-ui,sans-serif;color:#edd2a1}.phone-perspective-dialogue p{margin:0}
 @media(max-width:600px){.phone-perspective-panel{max-height:calc(100dvh - 25px)}.phone-perspective-header{padding:13px 14px}.phone-perspective-header h2{font-size:18px}.phone-perspective-header button{padding:7px 10px;font-size:12px}.phone-perspective-reader{padding:18px 16px 28px;font-size:16px}}

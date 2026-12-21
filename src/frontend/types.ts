@@ -205,6 +205,8 @@ export interface WorldState {
   hygiene?: import('../runtime/hygiene').HygieneState;
   /** Shared kiosk receipts and one daily fortune per protagonist. */
   fortuneKiosk?: import('../runtime/fortune-kiosk').FortuneKioskState;
+  /** Started dine-in plates; one per owner, shared by the windows of this save. */
+  tableMeals?: import('../runtime/table-meal').TableMeal[];
   /** Per-protagonist cooking sessions. Absent until someone starts a dish. */
   cooking?: import('../runtime/cooking').CookingState;
   /** Each protagonist keeps one hotel receipt; expiry uses the shared world clock. */
@@ -440,6 +442,7 @@ export type StoryGenerationOptions = {
 export interface InteractionOptions {
   /** The player already animated the last bite locally. Canonical action is still the normal service. */
   presentation?: 'table-settlement';
+  tableStarted?: number;
 }
 
 export interface InteractionPresentation {
@@ -532,6 +535,7 @@ export interface ShellActions {
   commitParcelOpening?(action: import('../runtime/parcel-opening').EnrollmentAction): void;
   beginProtagonistSwitch?(target: import('../runtime/dual-protagonists').ProtagonistId): import('./protagonist-switch').ProtagonistSwitchLease | null;
   dispatch(action: WorldAction): void;
+  saveTableBite?(order: import('./dining-order').TableOrder): boolean;
   interact?(action: WorldAction, options?: InteractionOptions): Promise<boolean>;
   resolveInteraction?(accept: boolean): Promise<void>;
   setTravelSpeed?(speed: import('./travel-art/shots').TravelSpeed): void;

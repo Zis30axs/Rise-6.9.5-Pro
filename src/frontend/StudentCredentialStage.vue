@@ -126,7 +126,7 @@ function backdrop(event: MouseEvent) {
       <MapCharacterAvatar v-if="personaAvatar" class="sc-persona-thumb" v-bind="avatar" />
       <img v-else :src="studentBadgeArt.crest" alt="" draggable="false">
       <strong>没有星见丘大学的学生证</strong>
-      <p>{{ credential.holderName }}没有星见丘大学的学籍记录。</p>
+      <p>{{ credential.holderName }} · {{ credential.statusNote }}</p>
     </div>
     <template v-else>
       <div class="sc-display">

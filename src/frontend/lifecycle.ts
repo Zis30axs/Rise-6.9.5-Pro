@@ -30,7 +30,8 @@ import { errorMessage as message } from './error-message';
 import { validateContactProfileDraft } from '../runtime/characters';
 import { isStreetTrip, playTravel } from './travel-art/shots';
 import { diningMenu, teaRoomDishes } from '../runtime/dining';
-import { tableSeat } from './dining-order';
+import { afterTableBite, tableSeat } from './dining-order';
+import { retireFinishedMeal } from '../runtime/table-meal';
 import { consumableEffectForService, consumableEffectForRoomActivity, isMealInteraction, MEAL_PLAYBACK_MS } from './consumable-effect';
 import { planMeeting, sightingStops, SIGHTING_MS, type Sighting } from './travel-art/encounters';
 import type { Slot } from './travel-art/residents';
@@ -458,8 +459,11 @@ export function mountShell(
       original = snapshot();
       // All duration and study rolls happen once, before any visible progress.
       // Prepare both steps against a copy, so cancelling an indoor tea order also cancels the approach.
+      const mealBase = options?.presentation==='table-settlement'
+        ? retireFinishedMeal(original,action.type==='location_service'?action.serviceId:action.type==='interior_interact'?action.interactionId:'', options.tableStarted)
+        : original;
       const seated = action.type === 'interior_interact' && teaRoomDishes(action.interactionId)
-        ? reduceState(original, {type:'novel_approach',interactionId:action.interactionId}) : original;
+        ? reduceState(mealBase, {type:'novel_approach',interactionId:action.interactionId}) : mealBase;
       arrival = reduceState(seated, action);
       prepared = arrival;
       if (action.type !== 'leisure' && !(action.type === 'interior_rest' && 'minutes' in action) && !hotelAction(original, action) && canCheckInteractionEvent(prepared, action)) {
@@ -780,6 +784,15 @@ export function mountShell(
     inspectTraveler,
     answerTraveler,
     cancelInteraction,
+    saveTableBite(order) {
+      if (dead || model.busy || model.switchingProtagonist || bridge.session()!==session) return false;
+      try {
+        const next=afterTableBite({...model,state:snapshot()},order);
+        bridge.save(next,{dining:true});
+        model.state=next; model.notice='';
+        return true;
+      } catch(error) { model.notice=message(error); return false; }
+    },
     dispatch(action) {
       if (dead || bridge.session() !== session || model.switchingProtagonist) return;
       if (action.type === 'switch_protagonist') {

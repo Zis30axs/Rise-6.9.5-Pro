@@ -39,6 +39,7 @@ import NovelDialogue from './NovelDialogue.vue';
 import ReadingSettings from './ReadingSettings.vue';
 import { readingKey, readingStyle, useReadingPreferences } from './reading-preferences';
 import type { MapAvatarIdentity } from './map-character-avatar';
+import StoryText from './StoryText';
 import StoryEntryContent from './StoryEntryContent.vue';
 import Handset from './phone/Handset.vue';
 import PhonePerspectiveReader from './PhonePerspectiveReader.vue';
@@ -92,6 +93,7 @@ import { invitationCards } from './invitation-book';
 import TransitPanel from './TransitPanel.vue';
 import ConvenienceStore from './ConvenienceStore.vue';
 import FoodCounter from './FoodCounter.vue';
+import { atMealTable,currentTableMeal } from '../runtime/table-meal';
 import { hasDiningCounter, recheckOrder, tableSeat, type TableOrder } from './dining-order';
 import { opensDiningMenu, teaRoomDishes } from '../runtime/dining';
 import StationeryStore from './StationeryStore.vue';
@@ -381,6 +383,9 @@ const parcelOpening = computed(() => !!enrollmentDesk.value);
 const shellBlocked = computed(() => parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
 const navigationBlocked = computed(() => shellBlocked.value || !!props.model.interaction || weekOpen.value);
 const sceneBlocked = computed(() => navigationBlocked.value || talentsOpen.value);
+// Table settlement lives inside the counter. Keep navigation inert, but its own choices interactive.
+const panelBlocked = computed(() => activeWindow.value==='counter' && props.model.interaction?.tableSettlement
+  ? shellBlocked.value || weekOpen.value || talentsOpen.value : sceneBlocked.value);
 const readerBlocked = computed(() => talentsOpen.value || shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
 const bedRestPicker = ref<string | null>(null);
 const cookOpen = ref(false);
@@ -403,6 +408,7 @@ function showLocalActivityReceipt(receipt: ReceiptContent | null, surface: 'coun
 }
 const mysteryDialog = ref<null | 'original' | 'second'>(null);
 const mysteryGiftReceipt = ref('');
+const mysterySpeaker = computed(() => mysteryDialog.value === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME);
 const mysteryGiftClaimed = computed(() => !!(mysteryDialog.value === 'second'
   ? props.model.state.anthropicVisitor : props.model.state.mysteryVisitor)?.claimedBy[currentProtagonist.value]);
 // Keep the complete saved population available when reading an earlier scene indoors.
@@ -673,8 +679,12 @@ const hereLocationStatus = computed(() => getLocationStatus(props.model.state.lo
 const quickServices = computed(() => quickLocationServices(props.model.state));
 const hereServices = computed(() => quickServices.value.map(service => ({ service, quote: getLocationServiceQuote(props.model.state, service.id) })));
 const hereTakeaways = computed(() => quickServices.value.map(service => ({ service, quote: getTakeawayQuote(props.model.state, service.id) })).filter(item => item.quote.item));
+const counterLabel = computed(()=>{
+  const held=currentTableMeal(props.model.state);
+  return !held?'点单':atMealTable(props.model.state,held)?'回到餐桌':'查看未结餐单';
+});
 const counterAvailable = computed(() => hasDiningCounter(props.model.state));
-// Leave the plate only for the explicit in-game photo detour, never in the saved world.
+// This transient detour also supports unforked, as-yet untasted Xitter photos. Started plates restore from WorldState.
 const heldTable = shallowRef<TableOrder>();
 watch(() => tableSeat(props.model), () => { heldTable.value = undefined; }, {flush:'sync'});
 watch(activeWindow, panel => { if (panel !== 'phone' && panel !== 'counter') heldTable.value = undefined; });
@@ -2003,7 +2013,7 @@ onBeforeUnmount(() => {
       <!-- Keep the same reader mounted while switching between letter and history. -->
       <section v-show="activeWindow !== 'map'"
         :inert="readerBlocked || undefined" :aria-hidden="readerBlocked || undefined" class="reading-layer" data-reading-layer aria-label="小说正文"
-        :class="{ 'reading-expanded': readingMode === 'expanded' }"
+        :class="{ 'reading-expanded': readingMode === 'expanded', 'letter-history': novelHistory && !soyoScene }"
         :style="drawerDragHeight !== null ? { height: `${drawerDragHeight}px` } : undefined">
         <div class="reading-paper">
         <button type="button" class="reading-resize-grip" aria-label="上下拖动调整正文高度" title="拖动或点击切换抽屉高度"
@@ -2043,7 +2053,7 @@ onBeforeUnmount(() => {
         <SoyoBassPractice v-if="soyoScene" :entry="soyoScene" @confirm="finishBassPractice" @close="closeBassPractice">
           <InteractionOverlay inline :model="model" :actions="actions" @met="focusComposer" />
         </SoyoBassPractice>
-        <NovelDialogue ref="novelDialogue" v-show="!soyoScene && !novelHistory" :protagonist="nameOf(currentProtagonist)" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
+        <NovelDialogue ref="novelDialogue" :class="{ 'dialogue-paper': !letterHome }" v-show="!soyoScene && !novelHistory" :protagonist="nameOf(currentProtagonist)" :protagonist-id="currentProtagonist" :memory-scope="model.memoryScope"
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
@@ -2061,7 +2071,7 @@ onBeforeUnmount(() => {
         </NovelDialogue>
 
         <div v-show="!soyoScene && novelHistory" ref="storyList" class="story-list" role="log" :aria-live="followsLatest ? 'polite' : 'off'" aria-label="故事记录" :aria-busy="model.busy" @scroll="onStoryScroll">
-          <article v-for="entry in storyEntries" :key="entry.id" class="story-entry" :class="{ 'story-user': entry.role === 'user' }" :data-story-id="entry.id">
+          <article v-for="entry in storyEntries" :key="entry.id" class="story-entry dialogue-paper" :class="{ 'story-user': entry.role === 'user' }" :data-story-id="entry.id">
             <div class="story-entry-toolbar">
               <span>{{ entry.role === 'user' ? '你的行动' : '剧情回复' }}</span>
               <button type="button" class="story-edit-button" :disabled="model.busy || !!model.interaction || !!switchingLease" :aria-label="`编辑${entry.role === 'user' ? '行动' : '剧情'}消息`" @click="beginStoryEdit(entry)">编辑</button>
@@ -2105,7 +2115,7 @@ onBeforeUnmount(() => {
                 </button>
                 <button v-if="hereHotel" type="button" class="hchip hchip-shop" :data-hotel-entry="hereHotel.hotel.id"
                   :title="hereHotel.hotel.name + hereHotel.walk" :disabled="model.busy || !!model.interaction" @click="openHotel">{{ hereHotel.label }}<small>{{ hereHotel.detail }}</small></button>
-                <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>点单<small>{{ counterVenue }}</small></button>
+                <button v-if="counterAvailable" type="button" class="hchip hchip-shop" data-place-counter data-counter-entry :disabled="model.busy" @click="openCounter"><span class="hchip-icon" aria-hidden="true">☕︎</span>{{ counterLabel }}<small>{{ counterVenue }}</small></button>
                 <button v-if="leisureTitle" type="button" class="hchip hchip-shop" data-leisure-entry @click="openWindow('leisure')">{{ leisureTitle }}</button>
                 <button v-if="currentRoom?.id === EDOGAWA" type="button" class="hchip hchip-shop" @click="openWindow('instruments')">乐器保养与改装</button>
                 <button v-if="hereStore.shop" type="button" class="hchip hchip-shop" data-place-store data-store-entry :disabled="model.busy || !storeAvailable" :title="hereStore.blockedReason ?? undefined" @click="openStore"><span class="hchip-icon" aria-hidden="true">▤</span>{{ hereStore.shop.entry }}<small>{{ storeAvailable ? '货架' : '已打烊' }}</small></button>
@@ -2184,7 +2194,7 @@ onBeforeUnmount(() => {
       </section>
 
 
-    <div :inert="sceneBlocked || undefined" :aria-hidden="sceneBlocked || undefined" style="display: contents">
+    <div :inert="panelBlocked || undefined" :aria-hidden="panelBlocked || undefined" style="display: contents">
       <!-- Active Panel Host (Map / Phone / Route / Me / Workbenches) -->
       <section v-if="activeWindow" :key="activeWindow" class="floating-window"
         :class="{
@@ -2225,7 +2235,7 @@ onBeforeUnmount(() => {
           <HotelDesk v-if="hereHotel?.inside" :model="model" :actions="actions" :hotel="hereHotel.hotel" @move="moveOnFloorPlan" />
           <CampusLife :state="model.state" @write="prepareAction" @schedule="openWindow('schedule')" />
           <div v-if="counterAvailable" class="floor-activities">
-            <button type="button" data-floor-counter :disabled="model.busy" @click="openCounter">点单 · {{ counterVenue }}</button>
+            <button type="button" data-floor-counter :disabled="model.busy" @click="openCounter">{{ counterLabel }} · {{ counterVenue }}</button>
           </div>
         </HomeFloorPlan>
 
@@ -2304,7 +2314,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-else-if="activeWindow === 'instruments'" class="window-content"><InstrumentBench :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'store'" class="window-content"><ConvenienceStore :model="model" :actions="actions" @encounter="sceneEncounter" @instruments="openWindow('instruments')" /></div>
-          <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :resume="heldTable" @resumed="heldTable = undefined" @share="shareTable" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
+          <div v-else-if="activeWindow === 'counter'" class="window-content"><FoodCounter :model="model" :actions="actions" :resume="heldTable" @resumed="heldTable = undefined" @minimize="closeWindow()" @share="shareTable" :receipt="activityReceiptVisible ? localActivityReceipt : null" @receipt="showCounterReceipt" @dismiss="dismissActivityReceipt" /></div>
           <div v-else-if="activeWindow === 'stationery'" class="window-content"><StationeryStore :model="model" :actions="actions" /></div>
           <div v-else-if="activeWindow === 'idcard'" class="window-content"><IdentityCardPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId" /></div>
           <div v-else-if="activeWindow === 'relations'" class="window-content"><PersonRelationsPanel :model="model" :actions="actions" :initial-person-id="activeIdentityPersonId || undefined" @fill-composer="text => { closeWindow(false); void prepareAction(text); }" @close-panel="closeWindow()" @open-social-panel="openWindow('location')" /></div>
@@ -2342,15 +2352,14 @@ onBeforeUnmount(() => {
       </section>
     </div>
     <ProtagonistSwitchOverlay v-if="switchingLease" ref="switchOverlay" :lease="switchingLease" :hour="model.state.clock.hour" @finished="switchingLease = null; nextTick(() => shell?.querySelector<HTMLElement>('[data-protagonist-select]')?.focus({ preventScroll: true }))" @exit="actions.exit()" />
-    <div v-if="mysteryDialog" class="mystery-visitor-mask" data-mystery-visitor-dialog role="dialog" aria-modal="true" :aria-label="mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME">
+    <div v-if="mysteryDialog" class="mystery-visitor-mask" data-mystery-visitor-dialog role="dialog" aria-modal="true" :aria-label="mysterySpeaker">
       <section class="mystery-visitor-panel">
-        <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" :alt="mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME" draggable="false" />
+        <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" :alt="mysterySpeaker" draggable="false" />
         <div class="mystery-visitor-copy">
           <small>偶遇</small>
-          <h2>{{ mysteryDialog === 'second' ? SECOND_MYSTERY_VISITOR_NAME : MYSTERY_VISITOR_NAME }}</h2>
-          <p v-if="mysteryGiftClaimed && !mysteryGiftReceipt">“又见面了。最近过得怎么样？”</p>
-          <p v-else-if="mysteryDialog === 'second'">“Max 20x、KYC、Last Decision。今天它们是你的了。”</p>
-          <p v-else>“我这里有一些特别的东西。你愿意收下吗？”</p>
+          <h2>{{ mysterySpeaker }}</h2>
+          <p class="dialogue-paper"><StoryText :speaker="mysterySpeaker" :text="mysteryGiftClaimed && !mysteryGiftReceipt ? '“又见面了。最近过得怎么样？”'
+            : mysteryDialog === 'second' ? '“Max 20x、KYC、Last Decision。今天它们是你的了。”' : '“我这里有一些特别的东西。你愿意收下吗？”'" /></p>
           <p v-if="mysteryGiftReceipt" data-mystery-gift-receipt role="status">{{ mysteryGiftReceipt }}</p>
           <div class="mystery-visitor-actions">
             <button v-if="!mysteryGiftReceipt && !mysteryGiftClaimed" type="button" data-claim-mystery-gift :disabled="model.busy" @click="claimMysteryGift">收下礼物</button>

@@ -43,7 +43,7 @@ window.generate = async config => {
   record.manualCalls++;persist();
   const sms = '<phone_reply>'+JSON.stringify({text:'好呀，等你忙完再说。'})+'</phone_reply>';
   if (source.text.includes('坏侧写')) return sms + '<story>她看了一眼。<think>不应显示</think></story>';
-  if (source.text.includes('好侧写')) return sms + '<story>她读完短信，把手机轻轻搁在桌上。</story>';
+  if (source.text.includes('好侧写')) return sms + '<story>她读完短信，把手机轻轻搁在桌上。\n我|平静|明天去**排练**吧。</story>';
   return sms;
 };
 const bridge = createTavernBridge(window);

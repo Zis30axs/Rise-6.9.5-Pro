@@ -86,6 +86,7 @@ export function nextBassPracticeLine(previous: string): string {
 </script>
 
 <script setup lang="ts">
+import StoryText from './StoryText';
 import { computed, onMounted, ref, watch } from 'vue';
 import ConsumableEffect from './ConsumableEffect.vue';
 import illustration from '../../assets/story-cg/soyo-bass-practice.webp?inline';
@@ -119,7 +120,7 @@ watch(() => props.entry.phase, phase => {
           <img v-else :src="illustration" alt="穿着月之森校服的素世坐在窗边，手指搭在贝斯琴弦上。" />
           <div class="soyo-coda-voice">
             <strong>{{ entry.phase === 'piano' ? '丰川祥子' : '长崎素世' }}</strong>
-            <p>“{{ entry.line }}”</p>
+            <p class="dialogue-paper"><StoryText :text="'“' + entry.line + '”'" :speaker="entry.phase === 'piano' ? '丰川祥子' : '长崎素世'" /></p>
           </div>
         </div>
         <section class="soyo-coda-record" :data-bass-receipt="homeActivity || entry.phase === 'piano' ? undefined : ''" :data-piano-receipt="entry.phase === 'piano' ? '' : undefined"
@@ -148,7 +149,7 @@ watch(() => props.entry.phase, phase => {
         <img class="soyo-bass-art" :src="illustration" alt="素世穿着月之森校服，在公寓的音乐角弹贝斯。" />
         <div class="soyo-bass-dialogue">
           <strong class="novel-speaker">长崎素世</strong>
-          <p class="novel-speech">“{{ entry.line }}”</p>
+          <p class="novel-speech dialogue-paper"><StoryText :text="'“' + entry.line + '”'" speaker="长崎素世" /></p>
         </div>
         <slot v-if="entry.phase === 'playing'" />
       </template>

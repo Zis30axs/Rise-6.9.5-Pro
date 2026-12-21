@@ -3,15 +3,17 @@ import { computed, nextTick, ref, useId, watch } from 'vue';
 import CivilCredentialStage from './CivilCredentialStage.vue';
 import { civilArt } from './civil-credential-art';
 import IdentityRosterPicker from './IdentityRosterPicker.vue';
+import CredentialPersonPicker from './CredentialPersonPicker.vue';
+import credentialPickerCss from './credential-person-picker.css?inline';
 import StudentCredentialStage from './StudentCredentialStage.vue';
 import { parcelPersonaAccent } from '../runtime/parcel-opening-state';
 import { studentBadgeArt } from './student-credential-art';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import { isProtagonistId, type ProtagonistId } from '../runtime/dual-protagonists';
 import { activeProtagonist as readActiveProtagonist } from '../runtime/protagonist-world';
+import { credentialDirectory } from './credential-directory';
 import {
   getIdentityCardCatalog,
-  resolveIdentityCardById,
   type IdentityCardMode,
   type ResidentIdentityCard
 } from './identity-card';
@@ -33,9 +35,9 @@ const props = defineProps<{
 }>();
 
 const activeProtagonist = computed<ProtagonistId>(() => readActiveProtagonist(props.model.state));
-const cardCatalog = computed<ResidentIdentityCard[]>(() =>
-  getIdentityCardCatalog(props.model.state, activeProtagonist.value)
-);
+const civilCatalog = computed(() => getIdentityCardCatalog(props.model.state, activeProtagonist.value));
+const directory = computed(() => credentialDirectory(props.model.state, activeProtagonist.value));
+const cardCatalog = computed<ResidentIdentityCard[]>(() => cardMode.value === 'civil' ? civilCatalog.value : directory.value.people);
 
 const selectedCardId = ref<string>(props.initialPersonId || activeProtagonist.value);
 const cardMode = ref<IdentityCardMode>('student');
@@ -51,16 +53,22 @@ watch(
   }
 );
 
-const activeCard = computed<ResidentIdentityCard>(() =>
-  resolveIdentityCardById(selectedCardId.value, props.model.state, activeProtagonist.value)
-);
+const activeCard = computed<ResidentIdentityCard>(() => {
+  const id = selectedCardId.value;
+  const found = cardMode.value === 'civil'
+    ? civilCatalog.value.find(row => row.id === id || row.personId === id || row.name === id)
+    : directory.value.resolve(id);
+  return found ?? cardCatalog.value[0]!;
+});
 
 function selectCard(cardId: string) {
   selectedCardId.value = cardId;
-  if (studentRosterOpen.value) {
-    studentRosterOpen.value = false;
-    void nextTick(() => studentRosterButton.value?.focus({ preventScroll: true }));
-  }
+  if (studentRosterOpen.value) closeRoster();
+}
+
+function closeRoster() {
+  studentRosterOpen.value = false;
+  void nextTick(() => studentRosterButton.value?.focus({ preventScroll: true }));
 }
 
 function setCardMode(mode: IdentityCardMode) {
@@ -97,27 +105,29 @@ const passView = computed(() => livehousePasses(activeCard.value, props.model.st
     </div>
     <div v-if="cardMode === 'student'" class="sc-grain" aria-hidden="true"></div>
     <header class="idcard-header">
-      <div v-if="cardMode !== 'pass'" class="sc-mast">
-        <div class="sc-mast-title">
+      <component :is="'style'" v-if="cardMode !== 'civil'">{{ credentialPickerCss }}</component>
+      <div :class="[cardMode === 'pass' ? 'idcard-header-top' : 'sc-mast', { 'cred-directory-bar': cardMode !== 'civil' }]">
+        <div v-if="cardMode !== 'pass'" class="sc-mast-title">
           <img :src="cardMode === 'student' ? studentBadgeArt.crest : civilArt().emblem" alt="" draggable="false">
           <span class="sc-brand">未读之城</span>
           <h4>{{ cardMode === 'student' ? '学生证' : '身份证' }}</h4>
         </div>
-        <button ref="studentRosterButton" type="button" class="sc-switch"
+        <div v-else class="idcard-title-group">
+          <span class="idcard-eyebrow">LIVE HOUSE · 出演通行证</span>
+          <h4 class="idcard-main-title">{{ activeCard.name }}</h4>
+        </div>
+        <button v-if="cardMode === 'civil'" ref="studentRosterButton" type="button" class="sc-switch"
                 :aria-expanded="studentRosterOpen" :aria-controls="studentRosterId"
                 @click="studentRosterOpen = !studentRosterOpen">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="16" rx="2.5"/><path d="M8 2h10q3 0 3 3v12M7 17q3-4 6 0"/><circle cx="10" cy="11" r="2.25"/></svg>
           切换视角
         </button>
-      </div>
-      <div v-else class="idcard-header-top">
-        <div class="idcard-title-group">
-          <span class="idcard-eyebrow">LIVE HOUSE · 出演通行证</span>
-          <h4 class="idcard-main-title">{{ activeCard.name }}</h4>
-        </div>
-        <button ref="studentRosterButton" type="button" class="lh-roster-button"
-                :aria-expanded="studentRosterOpen" :aria-controls="studentRosterId"
-                @click="studentRosterOpen = !studentRosterOpen">切换视角</button>
+        <button v-else ref="studentRosterButton" type="button" class="cred-person-trigger"
+                :aria-label="'选人，当前：' + activeCard.name" :aria-controls="studentRosterId" :aria-expanded="studentRosterOpen"
+                @click="studentRosterOpen = !studentRosterOpen">
+          <small>选人</small><strong>{{ activeCard.name }}</strong>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </button>
       </div>
 
       <nav class="cred-seg" role="tablist" aria-label="证件种类">
@@ -128,14 +138,13 @@ const passView = computed(() => livehousePasses(activeCard.value, props.model.st
         <button type="button" role="tab" data-cred-tab="civil" :aria-selected="cardMode === 'civil'" :class="{ on: cardMode === 'civil' }" @click="setCardMode('civil')">身份证</button>
       </nav>
 
-      <div v-show="studentRosterOpen" :id="studentRosterId"
-           :class="{ 'sc-student-roster': cardMode !== 'pass', 'lh-roster': cardMode === 'pass' }">
-        <IdentityRosterPicker
-          :card-catalog="cardCatalog"
-          :active-id="activeCard.id"
-          :active-protagonist="activeProtagonist"
+      <div v-show="studentRosterOpen" :id="studentRosterId" :class="{ 'sc-student-roster': cardMode === 'civil' }">
+        <IdentityRosterPicker v-if="cardMode === 'civil'"
+          :card-catalog="cardCatalog" :active-id="activeCard.id" :active-protagonist="activeProtagonist"
           @select="selectCard"
         />
+        <CredentialPersonPicker v-else-if="studentRosterOpen" :card-catalog="cardCatalog" :active-id="activeCard.id"
+                                @select="selectCard" @close="closeRoster" />
       </div>
     </header>
 

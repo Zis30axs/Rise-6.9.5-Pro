@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { getCampusInterior } from '../runtime/campus-interiors';
-import { dishPhoto } from '../runtime/dining';
+import { atMealTable, currentTableMeal } from '../runtime/table-meal';
+import { diningMenu, dishPhoto } from '../runtime/dining';
 import { travelLocalClock } from '../runtime/california';
 import { getLocationStatus } from '../runtime/location-services';
 import { locations } from '../runtime/model';
@@ -10,7 +11,7 @@ import { activeProtagonist } from '../runtime/protagonist-world';
 import { diningPicture, servingGesture, servingPortions, tableServing } from './dining-art';
 import DiningFolio from './DiningFolio.vue';
 import InteractionOverlay from './InteractionOverlay.vue';
-import { makeOrder, recheckOrder, settleTableOrder, tableRows, tableSeat, type TableRow, type OrderMethod, type TableOrder } from './dining-order';
+import { makeOrder, restoreTableOrder, recheckOrder, settleTableOrder, tableRows, tableSeat, type TableRow, type OrderMethod, type TableOrder } from './dining-order';
 import { formatGameNumber } from './format-game-number';
 import { signedServiceEffect } from './location-service-action';
 import { errorMessage } from './error-message';
@@ -22,12 +23,17 @@ import type { ShellActions, ShellModel } from './types';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions; receipt: ReceiptContent | null; resume?: TableOrder }>();
 const emit = defineEmits<{
-  receipt: [receipt: ReceiptContent | null]; dismiss: []; share: [order: TableOrder, text: string]; resumed: [];
+  receipt: [receipt: ReceiptContent | null]; dismiss: []; minimize: []; share: [order: TableOrder, text: string]; resumed: [];
 }>();
 const table = ref<HTMLElement>();
-const returningToTable = !!props.resume;
+const returningToTable = !!props.resume || !!restoreTableOrder(props.model);
+const outstanding=computed(()=>currentTableMeal(props.model.state));
+const away=computed(()=>outstanding.value && !atMealTable(props.model.state,outstanding.value) ? outstanding.value : undefined);
+const originalVenue=computed(()=>away.value && (getCampusInterior(away.value.roomId ?? undefined)?.label ??
+  locations.find(l=>l.id===away.value!.locationId)?.name ?? '原来的店'));
 const state = computed(() => props.model.state);
 const seat = computed(() => tableSeat(props.model));
+const mountedScope=props.model.memoryScope;
 const room = computed(() => getCampusInterior(state.value.interior?.roomId));
 const status = computed(() => getLocationStatus(state.value.locationId, state.value.clock));
 const market = computed(() => state.value.locationId === marketStreet.id);
@@ -83,6 +89,7 @@ function clearServing() {
 }
 function showMenu() {
   if (pending.value) return;
+  if (outstanding.value) {emit('minimize'); return;}
   clearServing(); stage.value='menu';
 }
 function select(row:TableRow) {
@@ -117,7 +124,10 @@ function share() {
 function bite() {
   const ticket=order.value;
   if (!ticket || ticket.method!=='dine' || stage.value!=='served' || unavailable.value || tasting.value || !current.value || eaten.value>=portions.value) return;
-  const served={...ticket,eaten:eaten.value+1};
+  if (!props.actions.saveTableBite?.(ticket)) {
+    message.value=props.model.notice || '这口还没记下，请再试一次。'; return;
+  }
+  const served={...ticket,eaten:(ticket.eaten ?? 0)+1};
   order.value=served; taste.value++; message.value='';
   const last=served.eaten===portions.value;
   tasting.value=true; // Guard rapid pointer/keyboard repeats before Vue has painted.
@@ -127,7 +137,7 @@ function bite() {
     stopTaste();
     if(order.value!==served || !alive || !last) return;
     if(!current.value || unavailable.value){
-      order.value={...served,eaten:served.eaten-1}; taste.value=0;
+      message.value='这桌账单还在，稍后可以继续结账。';
       return;
     }
     void settle();
@@ -150,8 +160,7 @@ async function settle() {
       clearServing(); stage.value='cover'; return;
     }
     if (!result) {
-      if (ticket.method==='dine') { order.value={...ticket,eaten:servingPortions(ticket.id)-1}; taste.value=0; }
-      message.value=props.model.notice || '这单还没结，最后一口可重试。';
+      message.value=props.model.notice || '这桌还没结账，可以再试一次。';
       return;
     }
     // Successful commits consume the local ticket before controls can become active again.
@@ -159,17 +168,20 @@ async function settle() {
     settled.value=result; emit('receipt',result);
   } catch(error) {
     if (!alive || placeKey.value!==place || ticket!==order.value) return;
-    if (ticket.method==='dine') { order.value={...ticket,eaten:servingPortions(ticket.id)-1}; taste.value=0; }
     message.value=errorMessage(error);
   }
   finally { pending.value=false; }
 }
+function restoreMeal() {
+  const held=restoreTableOrder(props.model);
+  if (!held) return false;
+  selected.value=held.id; order.value=held; stage.value='served'; return true;
+}
 onMounted(()=>{
-  if (!props.resume) return;
-  if (props.resume.method==='dine' && recheckOrder(props.model,props.resume)) {
-    selected.value = props.resume.id; order.value = props.resume; stage.value='served';
+  if (!restoreMeal() && props.resume?.method==='dine' && recheckOrder(props.model,props.resume)) {
+    selected.value=props.resume.id; order.value=props.resume; stage.value='served';
   }
-  emit('resumed');
+  if (props.resume) emit('resumed');
 });
 onBeforeUnmount(()=>{
   alive=false; stopTaste();
@@ -178,6 +190,7 @@ onBeforeUnmount(()=>{
 watch(seat, () => {
   if (pending.value) return; // The successful meal itself advances the clock.
   clearServing(); tab.value='全部'; stage.value='cover'; settled.value=null;
+  if (props.model.memoryScope===mountedScope) restoreMeal();
 }, {flush:'sync'});
 watch(stage, () => { void nextTick(()=>{
   table.value?.querySelector<HTMLElement>('[data-table-scroll]')?.scrollTo?.(0,0);
@@ -194,7 +207,11 @@ watch(() => tableAction.value?.phase, phase => {
       <span class="fc-open"><i :class="{ closed:status && !status.isOpen }"></i>{{ time }} · {{ status?.statusLabel || '店内' }}</span>
       <span>余额 <b data-counter-balance>¥{{ state.player.balance.toFixed(2) }}</b></span>
     </header>
-    <DiningFolio v-if="stage==='cover'" :key="seat" :venue="venue" :hours="status?.hoursLabel" :title="folioTitle"
+    <div v-if="away" class="fc-table" data-table-away>
+      <p>「{{ diningMenu.get(away.id)?.name }}」还在{{ originalVenue }}，回到原桌可以继续。</p>
+      <button type="button" class="fc-outline" @click="emit('minimize')">收起</button>
+    </div>
+    <DiningFolio v-else-if="stage==='cover'" :key="seat" :venue="venue" :hours="status?.hoursLabel" :title="folioTitle"
       :edition="folioEdition" :tone="folioTone" :night="localClock.hour>=18 || localClock.hour<6"
       :image="feature ? diningPicture(feature.id) : ''" :feature="feature?.name" :disabled="unavailable" @opened="showMenu" />
 
@@ -289,12 +306,13 @@ watch(() => tableAction.value?.phase, phase => {
           <InteractionOverlay inline :model="model" :actions="actions" />
         </div>
         <p v-if="message" role="alert" class="fc-warning">{{ message }}</p>
-        <p v-else-if="!unavailable && !current" role="alert" class="fc-warning">这份订单已失效，请重新点单。</p>
+        <p v-else-if="!unavailable && !current" role="alert" class="fc-warning">{{ outstanding ? (choice.blockedReason || '这桌账单仍在，稍后可以继续。') : '这份订单已失效，请重新点单。' }}</p>
       </div>
       <footer class="fc-foot fc-actions" :class="{ 'fc-foot-served':stage==='served' }">
-        <button type="button" :disabled="unavailable" class="fc-outline" data-table-cancel @click="showMenu">{{ stage==='served'?'离席':'返回菜单' }}</button>
+        <button type="button" :disabled="unavailable" class="fc-outline" data-table-cancel @click="showMenu">{{ eaten?'暂时收起':stage==='served'?'离席':'返回菜单' }}</button>
         <button v-if="stage==='check'" type="button" class="fc-primary" data-table-confirm :disabled="unavailable || !current" @click="confirm">{{ order.method==='dine'?'确认点单':'确认付款' }} · {{ price(order.price) }}</button>
-        <span v-else>{{ pending?'正在结算这份订单':'没吃完离席不结算' }}</span>
+        <button v-else-if="eaten===portions && !pending && !tasting" type="button" class="fc-primary" data-table-pay :disabled="unavailable || !current" @click="settle">结账 · {{ price(order.price) }}</button>
+        <span v-else>{{ pending?'正在结算这份订单':eaten?'这桌会为你留着':'未动筷可离席' }}</span>
       </footer>
     </template>
   </section>

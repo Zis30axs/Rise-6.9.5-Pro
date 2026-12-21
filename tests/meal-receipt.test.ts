@@ -5,6 +5,9 @@ import LocationServices from '../src/frontend/LocationServices.vue';
 import type { ShellActions, ShellModel, WorldAction } from '../src/frontend/types';
 import { createInitialState, reduceState } from '../src/runtime/model';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
+import { afterTableBite, type TableOrder } from '../src/frontend/dining-order';
+import { retireFinishedMeal } from '../src/runtime/table-meal';
+import type { InteractionOptions } from '../src/frontend/types';
 import { servingPortions } from '../src/frontend/dining-art';
 import { cookingDishId } from '../src/runtime/cooking-catalog';
 
@@ -45,7 +48,19 @@ it('连续吃同一道菜以及街边用餐后，手动和定时收起提示都�
   const student = reduceState(enableProtagonists(start), { type: 'choose_academics', majorId: 'music' });
   const state = reduceState(student, { type: 'novel_travel', locationId: 'commercial' });
   const model = reactive({ state, busy: false, notice: '', mode: 'demo', phoneContactUnread: [] } as unknown as ShellModel);
-  const actions = { dispatch(action: WorldAction) { model.state = reduceState(toRaw(model.state), action); } } as ShellActions;
+  const actions = {
+    dispatch(action:WorldAction) { model.state=reduceState(toRaw(model.state),action); },
+    saveTableBite(order:TableOrder) {
+      model.state=afterTableBite({...model,state:toRaw(model.state)},order);
+      return true;
+    },
+    async interact(action:WorldAction,options?:InteractionOptions) {
+      const original=toRaw(model.state);
+      const seated=options?.presentation==='table-settlement' && action.type==='location_service'
+        ? retireFinishedMeal(original,action.serviceId,options.tableStarted) : original;
+      model.state=reduceState(seated,action);return true;
+    },
+  } as ShellActions;
   const root = document.createElement('div'); document.body.append(root);
   app = createApp(App, { model, actions }); app.mount(root);
   const button = async (selector: string) => {
