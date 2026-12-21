@@ -63,13 +63,13 @@ jobs:
           node --test tests/*.node.mjs
       - name: Build existing phone, artwork, frontend and Lite card
         env:
-          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.0.2]') && 'lite-v3.0.2') || '' }}
+          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.5.0]') && 'lite-v3.5.0') || '' }}
           UNREAD_CITY_ASSET_RELEASE_REPO: ${{ github.repository }}
           UNREAD_CITY_ASSET_MIRROR_ROOT: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAD_CITY_ASSET_MIRROR_ROOT || '' }}
         run: |
           npm run build
           npm run check:no-ja
-          npx vitest run tests/novel-portrait-size.test.ts tests/shell-viewport.test.ts tests/flat-map.test.ts tests/talent-tree-host.test.ts tests/talent-shadow.test.ts tests/talents.test.ts
+          npx vitest run tests/novel-portrait-size.test.ts tests/shell-viewport.test.ts tests/flat-map.test.ts tests/talent-tree-host.test.ts tests/talent-shadow.test.ts tests/talents.test.ts tests/island.test.ts tests/island-art.test.ts tests/poppinparty-live2d-identity.test.ts
       - name: Construct and audit Tauri Lite card and offline ZIP
         run: |
           node --check dist/immersive-shell-lite.js
@@ -105,11 +105,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish a new immutable Lite release
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.0.2]')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.5.0]')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.0.2]') && 'lite-v3.0.2') || '' }}
+          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.5.0]') && 'lite-v3.5.0') || '' }}
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^lite-v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
@@ -181,11 +181,13 @@ jobs:
                   'archive': extras_dst.name,
                   'bytes': extras_dst.stat().st_size,
                   'sha256': sha256_of(extras_dst),
-                  'includes': ['live2d-ensemble', 'sandbox'],
+                  'includes': ['live2d-ensemble', 'sandbox'] + (['reading-fonts'] if assets_rep.get('fontExtras') else []),
               },
           }
           ver_dst.write_text(json.dumps(verification, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
+          costume_count = sum(json.loads(Path('assets/live2d-ensemble/pack.json').read_text('utf-8'))['counts'].values())
+          bonus = '、立体沙盘和补充字库' if assets_rep.get('fontExtras') else '和立体沙盘'
           readme_lines = [
               f'未读之城 Lite {ver_num}',
               f'角色卡版本: {char_ver}（扩展版本 {ver_num}）',
@@ -199,7 +201,7 @@ jobs:
               f'3. {zip_dst.name} ({zip_dst.stat().st_size} B)',
               f'   核心离线素材包（必装，共 {lite_ver["externalAssets"]} 项资源，含 36 张市区立绘、离线二维底图与贴纸）',
               f'4. {extras_dst.name} ({extras_dst.stat().st_size} B)',
-              '   可选附属整合包，含 94 套乐队角色 Live2D 服装及立体沙盘。',
+              f'   可选附属整合包，含 {costume_count} 套乐队角色 Live2D 服装{bonus}。',
               '5. 也可分别下载 unread-city-live2d.zip 或 unread-city-sandbox.zip，挑一个安装。',
               '',
               '安装步骤:',
@@ -215,18 +217,18 @@ jobs:
           sum_files = [tauri_dst, canon_dst, zip_dst, extras_dst, live_dst, sandbox_dst, ver_dst, readme_dst]
           sums_dst.write_text(''.join(f'{sha256_of(p)}  {p.name}\n' for p in sum_files), encoding='utf-8')
 
+          changes = Path(f'RELEASE-v{ver_num}.md')
+          highlights = changes.read_text(encoding='utf-8').strip() + '\n\n' if changes.is_file() else ''
           notes = f"""# 未读之城 Lite v{ver_num}
 
-          角色卡仓库中的 Live2D 悬浮安装按钮已移到《未读之城》卡内。安装过程中可以收起设置，稍后再打开查看进度。
-
-          ## 附件清单与安装说明
+          {highlights}## 附件清单与安装说明
 
           | 文件 | 大小 | 用途 |
           | --- | --- | --- |
           | `{tauri_dst.name}` | {tauri_dst.stat().st_size:,} B | TauriTavern / 移动端压缩角色卡（<25 MB，无损 zlib zTXt 元数据） |
           | `{canon_dst.name}` | {canon_dst.stat().st_size:,} B | 桌面 SillyTavern 规范 `tEXt` 角色卡 |
           | `{zip_dst.name}` | {zip_dst.stat().st_size:,} B | **必装** 核心离线素材包（{lite_ver['externalAssets']} 项资产） |
-          | `{extras_dst.name}` | {extras_dst.stat().st_size:,} B | **选装** 乐队角色的 94 套 Live2D 服装和立体沙盘 |
+          | `{extras_dst.name}` | {extras_dst.stat().st_size:,} B | **选装** 乐队角色的 {costume_count} 套 Live2D 服装{bonus} |
           | `{live_dst.name}` | {live_dst.stat().st_size:,} B | **选装** 仅 Live2D |
           | `{sandbox_dst.name}` | {sandbox_dst.stat().st_size:,} B | **选装** 仅立体沙盘 |
           | `{ver_dst.name}` | - | 构建与资源核验报告 |
@@ -250,10 +252,6 @@ jobs:
           PY
           flags=()
           if [[ "$RELEASE_TAG" == *-rc* ]]; then flags+=(--prerelease); fi
-          if [[ "$RELEASE_TAG" == lite-v3.0.2 ]]; then
-            cat RELEASE-v3.0.2.md dist/release-bundle/RELEASE_NOTES.md > dist/release-bundle/v3-notes.md
-            mv dist/release-bundle/v3-notes.md dist/release-bundle/RELEASE_NOTES.md
-          fi
           gh release create "$RELEASE_TAG" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}-tauri.png" \
             "dist/release-bundle/unread-city-${RELEASE_TAG}.png" \

@@ -10,11 +10,11 @@ from card_codec import encode_card
 def build(lite_script: Path, output: Path) -> None:
     card = assemble_card(frontend_path=lite_script)
     data = card['data']
-    data['creator_notes'] += ('\n\n【Lite 外挂素材测试版】完整世界书、玩法与内嵌手机代码保留；'
+    data['creator_notes'] += ('\n\n【Lite 离线素材版】完整世界书、玩法与内嵌手机代码保留；'
                               '大体积图像等素材由配套离线 ZIP 安装。'
                               '第一次进入请点击右上角“安装 Lite 素材 ZIP”，安装完成后刷新酒馆页面。'
-                              'MyGO + Ave Mujica 的 Live2D 衣橱与立体沙盘收在同一个可选附属素材 ZIP。进入“更多选项 → 叙事与界面设置 → 附属素材”即可一起安装。'
-                              '没有素材时使用缺省图像/可能无法显示模型；不联网；未经 iPhone 真机验收。')
+                              '乐队角色的 Live2D 衣橱、立体沙盘和补充字库收在同一个可选附属素材 ZIP。进入“更多选项 → 叙事与界面设置 → 附属素材”即可一起安装。'
+                              '也可在阅读设置中单独补全字库。支持手动离线安装，尚未进行 iPhone 真机验收。')
     data['extensions']['unread_city']['immersive'].update({
         'bundle': 'lite-offline-zip-v1', 'requires_external_assets': True,
         'resources': 'verified ZIP + IndexedDB; remote download when configured', 'real_import_verified': False,
