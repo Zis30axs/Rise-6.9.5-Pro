@@ -1,3 +1,4 @@
+import { speakerLabel } from './speaker-label';
 import { isAnonSpeaker } from '../frontend/anon-art-policy';
 import { isMutsumiSpeaker } from '../frontend/mutsumi-art-policy';
 import { isRaanaSpeaker } from '../frontend/raana-art-policy';
@@ -21,11 +22,7 @@ const aliases: Partial<Record<Live2dPerson,readonly string[]>> = {
 };
 /** No substring matches; narration/empty names never identify a person. */
 export function live2dIdentity(value: string): Live2dPerson | null {
-  // Normalize imported speaker labels only. Keep display names and wardrobe IDs canonical.
-  const text = value.trim().toLowerCase()
-    .replace(/^(?:花園)?\u305f\u3048$/, '花园多惠')
-    .replace(/^(?:牛込)?\u308a\u307f$/, '牛込里美')
-    .replace(/^市\u30f6谷有咲$/, '市谷有咲');
+  const text = speakerLabel(value).toLowerCase();
   if (!text || text === '旁白') return null;
   for (const [person, names] of Object.entries(aliases)) if (names.includes(text)) return person as Live2dPerson;
   const policies = {anon:isAnonSpeaker,mutsumi:isMutsumiSpeaker,raana:isRaanaSpeaker,taki:isTakiSpeaker,tomori:isTomoriSpeaker,sakiko:isSakikoSpeaker};

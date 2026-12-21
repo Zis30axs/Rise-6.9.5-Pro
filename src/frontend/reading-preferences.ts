@@ -1,3 +1,4 @@
+import { speakerLabel } from '../runtime/speaker-label';
 import { ref, watch, type InjectionKey, type Ref } from 'vue';
 import { live2dIdentity, live2dNames } from '../runtime/live2d-identity';
 import { allResidentCast } from '../runtime/npc-cast';
@@ -49,12 +50,11 @@ export function readingDefaults(): ReadingPreferences {
 
 // Use exact, known speaker names. Some worldbook triggers refer to places or groups.
 const aliases = new Map<string, string>([
-  ['小祥', '丰川祥子'], ['小睦', '若叶睦'], ['長崎そよ', '长崎素世'],
+  ['小祥', '丰川祥子'], ['小睦', '若叶睦'],
   ['emma', '樱羽艾玛'], ['protagonist-emma', '樱羽艾玛'],
   ['renako', '甘织玲奈子'], ['protagonist-renako', '甘织玲奈子'],
   ['清告', '丰川清告'], ['toyokawa-kiyoaki', '丰川清告'], ['祥子爸爸', '丰川清告'],
-  ['祥子的父亲', '丰川清告'], ['弦巻こころ', '弦卷心'], ['kokoro', '弦卷心'],
-  ['純田まな', '纯田真奈'], ['戸山明日香', '户山明日香'], ['月島まりな', '月岛麻里奈'],
+  ['祥子的父亲', '丰川清告'], ['kokoro', '弦卷心'],
 ]);
 const nonNames = new Set(['江户川乐器店', '丰川集团', '丰川财阀', '丰川本家']);
 for (const person of allResidentCast) {
@@ -64,7 +64,7 @@ for (const person of allResidentCast) {
 }
 
 export function speakerKey(label: string, viewpoint = '') {
-  const name = label.trim() === '我' ? viewpoint.trim() : label.trim();
+  const name = speakerLabel(label.trim() === '我' ? viewpoint : label);
   if (!name || /^(?:旁白|叙述|narrator|你的行动)$/i.test(name)) return '';
   const id = live2dIdentity(name);
   return id ? live2dNames[id] : aliases.get(name.toLowerCase()) ?? name;

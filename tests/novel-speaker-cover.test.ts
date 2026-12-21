@@ -1,3 +1,4 @@
+import { speakerKey } from '../src/frontend/reading-preferences';
 import { describe, expect, it } from 'vitest';
 import { speakerCover, speakerCoverKey } from '../src/frontend/novel-speaker-cover';
 
@@ -21,15 +22,28 @@ describe('speaking character cover', () => {
     expect(sources.size).toBe(names.size);
   });
 
+  it('uses the same imported name for dialogue ink and character details', () => {
+    expect(speakerKey('長崎\u305d\u3088')).toBe('长崎素世');
+    expect(speakerKey('弦巻\u3053\u3053\u308d')).toBe('弦卷心');
+    expect(speakerKey('純田\u307e\u306a')).toBe('纯田真奈');
+    expect(speakerKey('纯田\u307e\u306a')).toBe('纯田真奈');
+    expect(speakerKey('月島\u307e\u308a\u306a')).toBe('月岛麻里奈');
+    expect(speakerKey('花園\u305f\u3048')).toBe('花园多惠');
+    expect(speakerKey('\u305f\u3048')).toBe('花园多惠');
+    expect(speakerKey('牛込\u308a\u307f')).toBe('牛込里美');
+    expect(speakerKey('\u308a\u307f')).toBe('牛込里美');
+    expect(speakerKey('市\u30f6谷有咲')).toBe('市谷有咲');
+  });
+
   it('resolves aliases, retaining stable identities over renamed contacts', () => {
     expect(speakerCoverKey({ name: '喵梦' })).toBe('nyamu');
     expect(speakerCoverKey({ name: '素世', personId: 'bang-rana' })).toBe('rana');
     expect(speakerCoverKey({ name: '素世', protagonistId: 'sakiko' })).toBe('sakiko');
     expect(speakerCoverKey({ name: '素世', protagonistId: 'custom' })).toBe('default');
     expect(speakerCoverKey({ name: '长崎素世的母亲' })).toBe('default');
-    expect(speakerCoverKey({ name: '月島まりな' })).toBe('marina');
-    expect(speakerCoverKey({ name: '純田まな' })).toBe('sumimi-mana');
-    expect(speakerCoverKey({ name: '花園たえ' })).toBe('poppin-tae');
+    expect(speakerCoverKey({ name: '月島\u307e\u308a\u306a' })).toBe('marina');
+    expect(speakerCoverKey({ name: '純田\u307e\u306a' })).toBe('sumimi-mana');
+    expect(speakerCoverKey({ name: '花園\u305f\u3048' })).toBe('poppin-tae');
     expect(speakerCoverKey({ name: '戸山明日香' })).toBe('toyama-asuka');
     expect(speakerCoverKey({ name: '三角初华', personId: 'sumimi-mana' })).toBe('sumimi-mana');
     expect(speakerCoverKey({ name: '花园多惠', personId: 'another-person' })).toBe('default');

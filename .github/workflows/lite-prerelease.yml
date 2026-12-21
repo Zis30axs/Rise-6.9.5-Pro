@@ -69,7 +69,7 @@ jobs:
         run: |
           npm run build
           npm run check:no-ja
-          npx vitest run tests/novel-portrait-size.test.ts tests/shell-viewport.test.ts tests/flat-map.test.ts tests/talent-tree-host.test.ts tests/talent-shadow.test.ts tests/talents.test.ts tests/island.test.ts tests/island-art.test.ts tests/poppinparty-live2d-identity.test.ts
+          npx vitest run tests/novel-portrait-size.test.ts tests/shell-viewport.test.ts tests/flat-map.test.ts tests/talent-tree-host.test.ts tests/talent-shadow.test.ts tests/talents.test.ts tests/island.test.ts tests/island-art.test.ts tests/poppinparty-live2d-identity.test.ts tests/novel-speaker-cover.test.ts
       - name: Construct and audit Tauri Lite card and offline ZIP
         run: |
           node --check dist/immersive-shell-lite.js
