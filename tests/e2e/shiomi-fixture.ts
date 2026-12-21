@@ -1,0 +1,11 @@
+import { createDemoHost } from '../../src/frontend/demo';
+import { mountShell } from '../../src/frontend/lifecycle';
+import { createInitialState,reduceState } from '../../src/runtime/model';
+import { enableProtagonists } from '../../src/runtime/protagonist-world';
+const bridge=createDemoHost().createBridge();
+const start=createInitialState();start.clock={day:4,hour:9,minute:0};
+Object.assign(start.player,{balance:5000,energy:80,stress:65,morale:35});
+const student=reduceState(enableProtagonists(start),{type:'choose_academics',majorId:'music'});
+const world=new URLSearchParams(location.search).has('start')?student:reduceState(student,{type:'novel_travel',locationId:'shiomi-beach'});
+bridge.save(world);mountShell(window,window,bridge,()=>{});
+Object.assign(window,{readShiomi:()=>bridge.load()});

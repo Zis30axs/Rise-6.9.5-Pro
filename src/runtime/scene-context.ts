@@ -13,6 +13,7 @@ import { characterForPerson, TSUKINOMORI_GATE_ID, TSUKINOMORI_STUDENT_TYPE, TSUK
 export type { ScenePresence } from '../frontend/types';
 import { sceneAreas, sceneBounds, sceneLandmarks } from '../frontend/scene-layout';
 import { getCampusInterior, getInteriorActivity } from './campus-interiors';
+import { shiomi } from './shiomi-beach';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
 import { fortuneKiosk } from './fortune-kiosk-data';
@@ -62,6 +63,7 @@ export const sceneEnvironments: Readonly<Record<string, string>> = {
   'asukayama-park': '王子站一侧的飞鸟山公园入口。沿树荫下的步道向前，石阶下方是喷泉广场，路灯沿着石板路排列。',
   'takao-mountain': '高尾山风景区的室外山麓山道与接驳广场；可见参天杉木、登山步道起点、观光缆车站、极乐汤温泉入口与远处重叠的苍翠山峰。',
   circle: 'CiRCLE 现场屋门前的步行广场；可见一楼咖啡厅的落地窗、侧翼练团室入口，以及通往新宿大型商业区的人行道。店员月岛麻里奈在咖啡厅里接待，尚未进入店内。',
+  [shiomi.id]: shiomi.description,
   [budokan.id]: budokan.description,
   [marketStreet.id]: marketStreet.description,
   [fortuneKiosk.id]: fortuneKiosk.description,

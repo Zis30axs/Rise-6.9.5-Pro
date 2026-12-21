@@ -4,6 +4,7 @@ import { highSchoolAt, schoolRoomById } from './high-schools';
 import { EDOGAWA, shopHours, shopDescription } from './edogawa';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 import { isJapanesePublicHoliday } from './japan-calendar-events';
+import { shiomi, beachActivities } from './shiomi-beach';
 import { asukayamaPark } from './asukayama';
 import { marketStreet } from './market-street';
 import { fortuneKiosk } from './fortune-kiosk-data';
@@ -75,6 +76,7 @@ interface Venue extends RegionalVenueHours {
 
 /** Authored prototype hours describe services at an existing outdoor location. */
 export const venues: readonly Venue[] = [
+  { locationId: shiomi.id, label: shiomi.name, hoursLabel: '06:00–20:00', opens: 360, closes: 1200, outdoor: true, description: shiomi.description },
   ...leisureVenues.map(place => ({ ...place, opens: null, closes: null, outdoor: false })),
   ...HOTELS.map(h => ({ locationId: h.lobbyId, label: h.name + '前台', hoursLabel: '全天营业',
     opens: null, closes: null, outdoor: false, description: '可在前台办理入住、退房。' })),
@@ -236,6 +238,7 @@ const effects = (changes: Partial<LocationServiceEffects>): Readonly<LocationSer
 
 /** One action pays, spends time, and consumes the service; no inventory is created. */
 const authoredLocationServices: readonly LocationService[] = Object.freeze([
+  ...beachActivities.map(a => ({ id: a.id, locationIds: [shiomi.id], label: a.label, description: a.description, completionDescription: a.completionDescription, minutes: a.minutes, price: a.price, effects: effects(a.effects) })),
   ...beijingServices, ...parisServices, ...californiaServices, ...londonServices, ...moscowServices,
   { id: 'uni-set-meal', locationIds: ['uni-dining','uni-dining-desk','uni-dining-studio'], label: '吃今日定食', description: '端一份当天的主菜、米饭和汤，到长桌边坐下。', minutes: 25, price: 380, effects: effects({ energy: 12, morale: 3, satiety: 42, foodEnergy: 580 }) },
   ...marketSnacks.map(dish => ({

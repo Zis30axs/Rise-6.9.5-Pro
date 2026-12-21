@@ -1,6 +1,7 @@
 import { schoolGates, highSchoolStops } from '../runtime/high-schools';
 import { universityPlazas } from '../runtime/university-campus';
 import { highland, highlandStop } from '../runtime/highland';
+import { shiomi } from '../runtime/shiomi-beach';
 import { asukayamaPark } from '../runtime/asukayama';
 import { budokan } from '../runtime/budokan';
 import { marketStreet } from '../runtime/market-street';
@@ -15,6 +16,7 @@ export interface ScenePath { x: number; z: number; width: number; depth: number;
 
 // First match wins: named destinations precede the wider campus and street areas.
 export const sceneAreas: SceneArea[] = [
+  { ...shiomi, label: shiomi.name },
   ...schoolGates.map(g => ({ id:g.id, label:g.label, minX:g.x-5, maxX:g.x+5, minZ:g.z-3, maxZ:g.z+3 })),
   ...highSchoolStops.map(g=>({id:g.id,label:g.name,minX:g.x-2,maxX:g.x+2,minZ:g.z-2,maxZ:g.z+2})),
   ...universityPlazas.map(b => ({ id: b.parent, label: b.name + '门前', minX: b.x - 3, maxX: b.x + 3, minZ: b.y - 3, maxZ: b.y + 3 })),
@@ -63,6 +65,7 @@ export function previousUniversityArea(x: number, z: number, current: string): s
 
 // These are reachable outdoor arrival points, never building centers or teleport destinations.
 export const sceneLandmarks: SceneLandmark[] = [
+  { ...shiomi, label: shiomi.name },
   ...schoolGates,
   ...highSchoolStops.map(s=>({...s,label:s.name})),
   ...universityPlazas.map(b => ({ id: b.parent, label: b.name + '门前', x: b.x, z: b.y })),

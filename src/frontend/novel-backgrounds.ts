@@ -6,6 +6,10 @@ import { housingForInterior, type MajoHousingType } from '../runtime/majo-housin
 import { dayPhase as novelBackgroundPhase } from '../runtime/day-phase';
 import { budokan, budokanHall } from '../runtime/budokan';
 import { marketStreet } from '../runtime/market-street';
+import { shiomi } from '../runtime/shiomi-beach';
+import shiomiDay from '../../assets/backgrounds/shiomi-beach-day.webp?inline';
+import shiomiDusk from '../../assets/backgrounds/shiomi-beach-dusk.webp?inline';
+import shiomiNight from '../../assets/backgrounds/shiomi-beach-night.webp?inline';
 import { fortuneKiosk } from '../runtime/fortune-kiosk-data';
 import snackStreetNight from '../../assets/backgrounds/snack-street-night.webp?inline';
 import budokanSources from '../../assets/backgrounds/budokan-source.json';
@@ -346,6 +350,10 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
     const photoCredit = budokanSources.images.find(image => image.locationId === locationId);
     return { id: inside ? 'budokan-hall' : 'budokan-exterior-day', src: inside ? budokanHallBg : budokanExteriorBg,
       phase: novelBackgroundPhase(hour), imagePhase: inside ? 'night' : 'day', source: 'city-art', photoCredit };
+  }
+  if (locationId === shiomi.id) {
+    const phase = novelBackgroundPhase(hour);
+    return { id: shiomi.id + '-' + phase, src: { day: shiomiDay, dusk: shiomiDusk, night: shiomiNight }[phase], phase, imagePhase: phase, source: 'city-art' };
   }
   if (locationId === marketStreet.id || locationId === fortuneKiosk.id) {
     return { id: 'snack-street-night', src: snackStreetNight,

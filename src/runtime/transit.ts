@@ -1,3 +1,4 @@
+import { shiomi } from './shiomi-beach';
 import { fortuneKioskPin } from './fortune-kiosk-data';
 import { cityVenuePins } from './city-venue-pins';
 import { highSchoolAt, highSchoolPins, highSchoolStopPins, highSchoolStops, highSchoolStreetId } from './high-schools';
@@ -17,7 +18,7 @@ export const TRANSIT_STOP_RANGE = 6;
 export const TRANSIT_SEQUENCE_LIMIT = 1_000_000_000;
 
 export interface TransitStop {
-  id: 'campus' | 'home' | 'commercial' | 'city-park' | 'downtown' | 'grand-commercial' | 'takao-mountain' | 'asukayama-park' | 'highland' | 'hanasakigawa-stop' | 'haneoka-stop';
+  id: typeof shiomi.id | 'campus' | 'home' | 'commercial' | 'city-park' | 'downtown' | 'grand-commercial' | 'takao-mountain' | 'asukayama-park' | 'highland' | 'hanasakigawa-stop' | 'haneoka-stop';
   label: string;
   locationId: string;
   x: number;
@@ -33,6 +34,7 @@ export const transitStops: readonly TransitStop[] = [
   { id: 'downtown', label: '目白／目白台站', locationId: 'downtown', x: -20, z: 185, yaw: 0 },
   { id: 'city-park', label: '神田川绿道站', locationId: 'city-park', x: 180, z: -150, yaw: 0 },
   { id: 'grand-commercial', label: '新宿／大型商业区站', locationId: 'grand-commercial', x: -180, z: -150, yaw: 0 },
+  { id: shiomi.id, label: '潮见湾栈道口站', locationId: shiomi.id, x: shiomi.x, z: shiomi.z, yaw: 0 },
   { id: highland.id, label: '高原住宅区坡脚站', locationId: highland.id, ...highlandStop, yaw: 0 },
   { id: asukayamaPark.id, label: '王子站·飞鸟山公园口', locationId: asukayamaPark.id, x: asukayamaPark.x, z: asukayamaPark.z, yaw: 0 },
   ...highSchoolStops.map(s=>({id:s.id,label:s.name,locationId:s.id,x:s.x,z:s.z,yaw:0})),
@@ -51,6 +53,7 @@ const cityRoutes = [
   { stopId: 'city-park', minutes: 16, fare: 180 },
   { stopId: 'downtown', minutes: 12, fare: 240 },
   { stopId: 'grand-commercial', minutes: 20, fare: 220 },
+  { stopId: shiomi.id, minutes: 54, fare: 390 },
   { stopId: highland.id, minutes: 24, fare: 220 },
   { stopId: asukayamaPark.id, minutes: 28, fare: 220 },
   { stopId:'hanasakigawa-stop',minutes:8,fare:170 },
@@ -112,7 +115,7 @@ export function nearbyTokyoBusStop(locationId: string): TransitStop | undefined 
   const school = highSchoolAt(locationId);
   if (school) return transitStops.find(stop=>stop.locationId===school.bus);
   if (tokyoBusPins.get(universityStreetId(locationId))?.group === '校园与南门') return transitStops[0];
-  return transitStops.filter(stop => stop.id !== 'takao-mountain' && !highSchoolStops.some(s=>s.id===stop.id) && busMapDistance(locationId, stop.locationId) <= 90)
+  return transitStops.filter(stop => stop.id !== 'takao-mountain' && stop.id !== shiomi.id && !highSchoolStops.some(s=>s.id===stop.id) && busMapDistance(locationId, stop.locationId) <= 90)
     .sort((a,b) => busMapDistance(locationId,a.locationId) - busMapDistance(locationId,b.locationId))[0];
 }
 
