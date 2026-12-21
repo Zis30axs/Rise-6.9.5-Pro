@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue';
 import type {ShellActions,ShellModel} from '../types';
-import {allNetworkAccounts,matchesNetworkAccount,networkOwnerId} from '../../runtime/network-identities';
+import {allNetworkAccounts,campaignIssuers,isVerifiedIssuer,matchesNetworkAccount,networkOwnerId,type CampaignId} from '../../runtime/network-identities';
 import {networkPhotoLabels,sceneryPhotoLabels,type NetworkPhotoId} from '../../runtime/network-media';
 import type {NetworkPost} from '../../runtime/network-posts';
 import {gameMinute} from '../../runtime/protagonist-world';
+import {offerRows} from '../../runtime/phone-offers';
 import {art} from './art';
 import Avatar from './Avatar.vue';
 import {handsetImage} from './handset-media';
@@ -13,21 +14,48 @@ import {campusTopics,matchesPost} from './network-discovery';
 import {useHandset} from './session';
 import XitterIcon from './XitterIcon.vue';
 import XitterPost from './XitterPost.vue';
+import XitterPromotion from './XitterPromotion.vue';
+import XitterVerified from './XitterVerified.vue';
+import {pickCampusOffer,type XitterOffer} from './xitter-promotions';
 
-const props=defineProps<{model:ShellModel;actions:ShellActions}>(),emit=defineEmits<{desktop:[]}>();
+const props=defineProps<{model:ShellModel;actions:ShellActions;initialTarget?:string}>(),emit=defineEmits<{desktop:[];open:[page:'worldshop'|'worlddelivery'|'appie',key:string,returnKey:string]}>();
 const {owner,binding,state,act,working,run,error}=useHandset(props);
 const me=networkOwnerId(owner),net=computed(()=>state.value.protagonists?.internet),now=computed(()=>gameMinute(state.value));
 const accounts=computed(()=>allNetworkAccounts(net.value)),byId=computed(()=>new Map(accounts.value.map(a=>[a.id,a])));
 const posts=computed(()=>net.value?.posts??[]),roots=computed(()=>posts.value.filter(p=>!p.parent).reverse());
 const comments=computed(()=>{const groups=new Map<string,NetworkPost[]>();for(const p of posts.value)if(p.parent){const rows=groups.get(p.parent)??[];rows.push(p);groups.set(p.parent,rows);}return groups;});
 const edges=computed(()=>net.value?.follows??[]),following=computed(()=>new Set(edges.value.filter(([a])=>a===me).map(([,b])=>b)));
-const busy=computed(()=>working.value||props.model.busy);
-type Screen={kind:'home'|'search'|'activity'}|{kind:'profile'|'thread';id:string}|{kind:'connections';id:string;list:'关注'|'粉丝'};
+const busy=computed(()=>working.value||props.model.busy||!!props.model.switchingProtagonist);
+// Only a mounted personal handset can see its own offer book. The public feed and
+// private-device viewer do not carry these statuses.
+const discounts=computed<readonly XitterOffer[]>(()=>{
+  const world = props.model.state;
+  if (!world.protagonists || world.protagonists.accounts.active !== owner) return [];
+  return offerRows(world.protagonists.devices[owner].offers,now.value);
+});
+const pinnedOffer=ref<{id:CampaignId;week:number}>();
+const campusPromo=computed(()=>{
+  const pin = pinnedOffer.value;
+  return (pin && discounts.value.find(offer=>offer.id===pin.id&&offer.week===pin.week&&offer.status==='claimed'))
+    || pickCampusOffer(discounts.value,state.value.clock.day,state.value.clock.hour);
+});
+async function claimOffer(id: CampaignId) {
+  const choice = discounts.value.find(offer=>offer.id===id&&offer.status==='available');
+  if(busy.value || !choice)return;
+  if(screen.value.kind==='home') pinnedOffer.value={id,week:choice.week};
+  if(!await run(()=>act({type:'claim_offer',offer:id}))&&pinnedOffer.value?.id===id)pinnedOffer.value=undefined;
+}
+function useOffer(offer:XitterOffer) {
+  if(busy.value || !discounts.value.some(row=>row.id===offer.id&&row.status==='claimed'))return;
+  emit('open',offer.kind==='shop'?'worldshop':'worlddelivery','',screen.value.kind==='offers'?'offers':'');
+}
+type Screen={kind:'home'|'search'|'activity'|'offers'}|{kind:'profile'|'thread';id:string}|{kind:'connections';id:string;list:'关注'|'粉丝'};
 type Visit={page:Screen;offset:number;tab:typeof profileTabs[number];term:string};
-const screen=ref<Screen>({kind:'home'}),trail:Visit[]=[],scroll=ref<HTMLElement>(),editor=ref<HTMLTextAreaElement>(),feather=ref<HTMLButtonElement>();
+const screen=ref<Screen>({kind:props.initialTarget==='offers'?'offers':'home'}),trail:Visit[]=[],scroll=ref<HTMLElement>(),editor=ref<HTMLTextAreaElement>(),feather=ref<HTMLButtonElement>();
 const scope=ref<'campus'|'following'>('campus'),profileTab=ref<'动态'|'媒体'|'喜欢'>('动态');
 const profileTabs=['动态','媒体','喜欢'] as const;
 const profile=computed(()=>screen.value.kind==='profile'?byId.value.get(screen.value.id):undefined);
+const profilePromos=computed(()=>discounts.value.filter(offer=>campaignIssuers[offer.id]===profile.value?.id));
 const thread=computed(()=>{const s=screen.value;return s.kind==='thread'?roots.value.find(p=>p.id===s.id):undefined;});
 const threadReplies=computed(()=>thread.value?comments.value.get(thread.value.id)??[]:[]);
 const search=ref(''),query=computed(()=>search.value.trim().toLowerCase()),recent=ref<string[]>([]),showAll=ref(false);
@@ -42,7 +70,7 @@ const visiblePosts=computed(()=>{
   const list=roots.value;
   if(screen.value.kind==='home')return scope.value==='campus'?list:list.filter(p=>following.value.has(p.author));
   if(screen.value.kind==='thread')return thread.value?[thread.value]:[];
-  if(screen.value.kind==='activity'||screen.value.kind==='connections')return [];
+  if(screen.value.kind==='activity'||screen.value.kind==='connections'||screen.value.kind==='offers')return [];
   if(screen.value.kind==='profile'){const id=screen.value.id;return list.filter(p=>profileTab.value==='喜欢'?p.likes.includes(id):p.author===id&&(profileTab.value!=='媒体'||p.photo||p.image_search));}
   if(query.value)return list.filter(p=>matchesPost(p.text,query.value));
   return list.filter(p=>p.likes.length).sort((a,b)=>b.likes.length-a.likes.length).slice(0,5);
@@ -75,6 +103,7 @@ const visibleTitle = computed(() => {
   if(s.kind==='connections') return (byId.value.get(s.id)?.nickname??'')+'的'+s.list;
   if(s.kind==='thread') return '动态';
   if(s.kind==='activity') return '互动';
+  if(s.kind==='offers') return '优惠';
   return '探索';
 });
 const preview = shallowRef<{src:string;caption:string;trigger:HTMLElement}>();
@@ -222,12 +251,24 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
           <button type="button" :aria-pressed="scope==='campus'" @click="chooseScope('campus')">校园</button>
           <button type="button" :aria-pressed="scope==='following'" @click="chooseScope('following')">关注</button>
         </nav>
+        <section v-if="screen.kind==='offers'" class="xt-offers" aria-label="本周优惠">
+          <div class="xt-offers-head"><small>XITTER · 街区</small><h2>本周优惠</h2><p>从街角商店到放课后的餐桌。</p></div>
+          <XitterPromotion v-for="offer in discounts" :key="offer.id" :offer="offer" :busy="busy"
+            @issuer="openProfile" @claim="claimOffer" @use="useOffer"/>
+          <button v-if="discounts.length" class="xt-offers-link xt-wallet-link" type="button" :disabled="busy" @click="emit('open','appie','offers','offers')">
+            <span><b>查看券包</b><small>Appie Pay</small></span><XitterIcon name="forward"/>
+          </button>
+          <p v-else class="xt-empty">暂时没有优惠。</p>
+        </section>
         <template v-if="screen.kind==='search'||screen.kind==='connections'">
           <form v-if="screen.kind==='search'" class="xt-pad xt-search" role="search" @submit.prevent="remember">
             <label class="xt-searchbox"><XitterIcon name="search"/><input v-model="search" type="search" maxlength="80" aria-label="搜索用户、动态或话题" placeholder="搜索用户、动态或话题"></label>
           </form>
           <div class="xt-results">
             <template v-if="screen.kind==='search'">
+              <button v-if="discounts.length && (!query || '街区优惠 商家推广 购物 外卖 优惠券 领券'.includes(query))" class="xt-offers-link" type="button" @click="go({kind:'offers'})">
+                <span><b>街区优惠</b><small>购物与外卖的本周券</small></span><XitterIcon name="forward"/>
+              </button>
               <section v-if="!query&&recent.length">
                 <div class="xt-tools"><h2>最近搜索</h2><button @click="recent=[]">清除</button></div>
                 <div class="xt-chips"><button v-for="word in recent" :key="word" @click="find(word)">{{word}}</button></div>
@@ -243,7 +284,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
               <div v-if="accountsShown.length||!query" class="xt-tools"><h2>找人</h2><button v-if="!query" @click="showAll=!showAll">{{showAll?'收起名单':'全部账号'}}</button></div>
             </template>
             <div v-for="a in accountsShown" :key="a.id" class="xt-account">
-              <button class="xt-account-link" @click="openProfile(a.id)"><Avatar class="xt-avatar" :src="art.avatars[a.avatarId]" :name="a.nickname"/><span><b>{{a.nickname}}</b><small>@{{a.username}}</small></span></button>
+              <button class="xt-account-link" @click="openProfile(a.id)"><Avatar class="xt-avatar" :src="art.avatars[a.avatarId]" :name="a.nickname"/><span><b>{{a.nickname}} <XitterVerified v-if="isVerifiedIssuer(a.id)"/></b><small>@{{a.username}}</small></span></button>
               <button v-if="a.id!==me" class="xt-follow" :disabled="busy" :aria-pressed="following.has(a.id)" @click="follow(a.id)">{{following.has(a.id)?'已关注':'关注'}}</button>
             </div>
             <p v-if="!accountsShown.length&&screen.kind==='connections'" class="xt-empty">这里还没有人。</p>
@@ -256,7 +297,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
             <div class="xt-tools"><Avatar class="xt-avatar" :src="art.avatars[profile.avatarId]" :name="profile.nickname"/>
               <button v-if="profile.id!==me" class="xt-follow" :aria-pressed="following.has(profile.id)" :disabled="busy" @click="follow(profile.id)">{{following.has(profile.id)?'已关注':'关注'}}</button>
             </div>
-            <h2>{{profile.nickname}}</h2><p class="xt-meta">@{{profile.username}}</p><p class="xt-bio">{{profile.bio}}</p><p class="xt-meta">{{profile.email}}</p>
+            <h2>{{profile.nickname}} <XitterVerified v-if="isVerifiedIssuer(profile.id)"/></h2><p class="xt-meta">@{{profile.username}}</p><p class="xt-bio">{{profile.bio}}</p><p class="xt-meta">{{profile.email}}</p>
             <div class="xt-connections">
               <button v-for="kind in (['关注','粉丝'] as const)" :key="kind" type="button" @click="go({kind:'connections',id:profile.id,list:kind})">
                 <b>{{connectionIds(profile.id,kind).length}}</b> {{kind}}
@@ -286,10 +327,20 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
             :replies="0" :busy="busy" is-reply :thread-continues="index<threadReplies.length-1" @profile="openProfile" @like="like" @topic="find" @zoom="zoom"/>
           <p v-if="!threadReplies.length" class="xt-empty">还没有评论。</p>
         </section>
-        <template v-else-if="screen.kind!=='connections'">
-          <XitterPost v-for="p in visiblePosts" :key="p.id" :post="p" :author="byId.get(p.author)!" :me="me" :now="now" :replies="comments.get(p.id)?.length??0" :busy="busy"
-            @profile="openProfile" @thread="openThread" @like="like" @topic="find" @zoom="zoom"/>
-          <p v-if="!visiblePosts.length&&(screen.kind!=='search'||query)" class="xt-empty">{{screen.kind==='home'&&scope==='following'?'关注的账号还没有动态。':screen.kind==='profile'&&profileTab==='媒体'?'还没有配图动态。':screen.kind==='profile'&&profileTab==='喜欢'?'还没有喜欢的动态。':screen.kind==='search'?'没有找到相关动态。':'这里还没有动态。'}}</p>
+        <template v-else-if="screen.kind!=='connections'&&screen.kind!=='offers'">
+          <template v-for="(p,index) in visiblePosts" :key="p.id">
+            <XitterPost :post="p" :author="byId.get(p.author)!" :me="me" :now="now" :replies="comments.get(p.id)?.length??0" :busy="busy"
+              @profile="openProfile" @thread="openThread" @like="like" @topic="find" @zoom="zoom"/>
+            <XitterPromotion v-if="index===1&&screen.kind==='home'&&scope==='campus'&&campusPromo" :offer="campusPromo" :busy="busy"
+              @issuer="openProfile" @claim="claimOffer" @use="useOffer"/>
+          </template>
+          <XitterPromotion v-if="visiblePosts.length<2&&screen.kind==='home'&&scope==='campus'&&campusPromo" :offer="campusPromo" :busy="busy"
+            @issuer="openProfile" @claim="claimOffer" @use="useOffer"/>
+          <template v-if="screen.kind==='profile'&&profileTab==='动态'">
+            <XitterPromotion v-for="offer in profilePromos" :key="offer.id" :offer="offer" :busy="busy"
+              @issuer="openProfile" @claim="claimOffer" @use="useOffer"/>
+          </template>
+          <p v-if="!visiblePosts.length&&(screen.kind!=='search'||query)&&!(screen.kind==='home'&&scope==='campus'&&campusPromo)&&!(screen.kind==='profile'&&profileTab==='动态'&&profilePromos.length)" class="xt-empty">{{screen.kind==='home'&&scope==='following'?'关注的账号还没有动态。':screen.kind==='profile'&&profileTab==='媒体'?'还没有配图动态。':screen.kind==='profile'&&profileTab==='喜欢'?'还没有喜欢的动态。':screen.kind==='search'?'没有找到相关动态。':'这里还没有动态。'}}</p>
         </template>
       </template>
     </main>

@@ -182,6 +182,7 @@ function receiptId(invitationId:string,suffix:string):string {
   for(const ch of invitationId)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
   return invitationId.slice(0,60)+':ag:'+ (hash>>>0).toString(16)+':'+suffix;
 }
+export const socialDueNoticeId = (invitationId: string) => 'social:'+receiptId(invitationId,'due');
 function event(plan:SocialAgenda,invitationId:string,at:number,kind:AgendaEvent['kind'],detail:string){
   const id=receiptId(invitationId,plan.revision+':'+kind+':'+at);
   if(!plan.events.some(e=>e.id===id)) plan.events.push({id,at,kind,detail:detail.slice(0,240),narrated:false});
@@ -282,7 +283,7 @@ export function applySocialAgendaActions(state:WorldState,actions:readonly Story
 }
 function notify(state:WorldState,owner:ProtagonistId,invitation:SocialInvitation,at:number){
   const list=state.protagonists!.devices[owner].notifications;
-  const id='social:'+receiptId(invitation.id,'due');
+  const id=socialDueNoticeId(invitation.id);
   if(list.some(item=>item.id===id))return;
   if(list.length>=200){
     const firstRead=list.findIndex(item=>item.read);

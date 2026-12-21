@@ -1,3 +1,7 @@
+import { eventVenueLocation, eventBoard, phoneEventCalendar } from '../runtime/phone-events';
+import type {CalendarEvent} from '../runtime/protagonist-world';
+import { offerRows } from '../runtime/phone-offers';
+import { financeView } from '../runtime/phone-finance';
 import { historyFromChat, type ChatGptCommand } from '../runtime/chatgpt-client';
 import { livehousePhoneView } from '../runtime/livehouse';
 import { npcPeekPeople, npcPhoneView } from '../runtime/npc-phone';
@@ -93,10 +97,12 @@ export function createWorldPhoneApi(options: {
       deviceId: p.accounts.people[owner].deviceId, appearance: d.appearance ?? defaultPhoneAppearance(owner),
       locationId: person.locationId, theme: p.accounts.people[owner].theme,
       cards: p.accounts.people[owner].cards,
+      offers: owner===active?offerRows(d.offers,now):[], finance: financeView(owner===active?p.finance:undefined,owner),
       ledger: p.accounts.ledger.filter(e => e.actor === owner).slice(-60).map(e => ({ ...e, note: walletNote(e) })),
       chatGpt: chatArchive?.threads.find(t => t.id === chatArchive.activeId)?.turns ?? [],
       chatGptArchive: includeChatArchive ? chatArchive : undefined,
-      calendar: d.calendar, dailyPlans: person.schedule, notifications: d.notifications,
+      cityEvents: owner===active?eventBoard(p.phoneEvents,owner,now,eventVenueLocation(enabled)):[],
+      calendar: [...d.calendar,...phoneEventCalendar(p.phoneEvents,owner,now).map(e=>({...e,reminded:now>=e.start} as CalendarEvent))], dailyPlans: person.schedule, notifications: d.notifications,
       locked: d.locked, share: d.share,
       music: livehousePhoneView(enabled, owner),
       npcPhone: { ...social, messages: social.messages.map(m => ({ ...m,

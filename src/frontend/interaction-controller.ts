@@ -13,6 +13,7 @@ export function newTransitJourneys(before: WorldState, after: WorldState): Journ
   for (const entry of after.journal) {
     if (known.has(entry.id)) continue;
     if (entry.bus) result.push({ id: entry.id, journey: { ...entry.bus, kind: 'bus' } });
+    if (entry.taxi) result.push({ id: entry.id, journey: { ...entry.taxi, kind: 'taxi' } });
     if (entry.tram) result.push({ id: entry.id, journey: { ...entry.tram, kind: 'tram' } });
   }
   return result;
@@ -51,7 +52,7 @@ export function interactionLabel(action: WorldAction, owner?: Pick<WorldState, '
     case 'gift_item': return `赠送${getStoreItem(action.itemId, owner)?.name ?? '物品'}`;
     case 'novel_travel': {
       const door = residentialDoor(action.locationId);
-      return `${action.mode === 'bike' ? '骑车' : action.mode === 'tram' ? '搭轻轨' : action.mode === 'walk' ? '步行' : ''}前往${door ? residentialDoorLabel(door) : locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
+      return `${action.mode === 'bike' ? '骑车' : action.mode === 'taxi' ? '乘出租车' : action.mode === 'tram' ? '搭轻轨' : action.mode === 'walk' ? '步行' : ''}前往${door ? residentialDoorLabel(door) : locations.find(item => item.id === action.locationId)?.name ?? '目的地'}`;
     }
     case 'enter_interior': return `进入${campusInteriors.find(room => room.id === action.roomId)?.label ?? '室内'}`;
     case 'leave_interior': return '离开房间';

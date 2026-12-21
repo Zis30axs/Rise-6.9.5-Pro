@@ -28,6 +28,9 @@ defineProps<{ app: HandsetApp; date: number; weekday: string }>();
         <path d="M7.5 26h11c4.8 0 3.1 5.3 9.5 5.3s4.7-5.3 9.5-5.3h11v13.5a6.5 6.5 0 0 1-6.5 6.5H14a6.5 6.5 0 0 1-6.5-6.5Z" fill="#e7f1ff"/>
         <path d="M22 37h12" stroke="#45526a" stroke-width="2.2"/>
       </g>
+      <g v-else-if="app === 'cityevents'">
+        <rect x="5" y="10" width="46" height="37" rx="9" fill="#f3aa50"/><path d="M12 20h32v6a4 4 0 0 0 0 8v6H12v-6a4 4 0 0 0 0-8z" fill="#fff4d8"/><path d="M31 22v16M17 26h9m-9 6h7" stroke="#ad442c" stroke-width="2" fill="none"/>
+      </g>
       <g v-else-if="app === 'mail'">
         <rect x="7.5" y="13" width="41" height="30" rx="5"/>
         <path d="m8.5 16.5 16.2 13a5 5 0 0 0 6.6 0l16.2-13M9.5 41l12.2-11.4m24.8 11.4L34.3 29.6" fill="none" stroke="#2487ea" stroke-width="2.1"/>
@@ -51,6 +54,12 @@ defineProps<{ app: HandsetApp; date: number; weekday: string }>();
       </g>
       <g v-else-if="app === 'music'">
         <path d="M20 15.6a3.4 3.4 0 0 1 2.6-3.4l17.9-3.7c1.9-.4 3.1.5 3.1 2.4v25c0 5.1-3.8 7.6-8.9 7.6-7 0-7.1-9.5-.3-10.6l5.4-1.3V18.4l-16 3.3v18c0 4.8-4 7.4-8.5 7.4-7.4 0-7.6-9.4-.8-10.8l5.5-1.2Z"/>
+      </g>
+      <g v-else-if="app === 'worldtaxi'">
+        <path d="M15 25l3.2-10.2c.5-1.6 2-2.7 3.7-2.7h12.2c1.7 0 3.2 1.1 3.7 2.7L41 25l3 4v11a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3v-1H20v1a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3V29Z" fill="#101d2e"/>
+        <path d="M20.7 16h14.6l2.6 9H18.1Z" fill="#acdfd3"/>
+        <path d="M24 10h8" fill="none" stroke="#fff4ca" stroke-width="4"/>
+        <path d="M17 31h5m12 0h5" fill="none" stroke="#ffc057" stroke-width="3.5"/>
       </g>
       <g v-else-if="app === 'worldstock'" fill="none">
         <path d="M15 11v34m13-34v34m13-34v34" stroke="#fff" opacity=".18" stroke-width=".8"/>

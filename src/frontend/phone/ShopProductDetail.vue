@@ -20,6 +20,7 @@ const props = defineProps<{
   photo?: string;
   icon?: string;
   symbol?: string;
+  checkoutTotal?:number;
   working: boolean;
 }>();
 const emit = defineEmits<{ 'update:card': [card: FictionalCardId]; order: [] }>();
@@ -74,6 +75,7 @@ const price = computed(() => '¥' + yen.format(props.product.price));
         </label>
       </div>
 
+      <slot name="options"/>
       <section class="shop-detail-gameplay" aria-label="使用效果">
         <h3 ref="effectsHeading" tabindex="-1">使用效果</h3>
         <p>{{ product.gameplay.usage }}</p>
@@ -86,7 +88,7 @@ const price = computed(() => '¥' + yen.format(props.product.price));
       </section>
     </div>
     <footer class="shop-detail-checkout">
-      <div class="shop-detail-total"><span>合计</span><strong>{{ price }}</strong></div>
+      <div class="shop-detail-total"><span>合计</span><strong>{{ checkoutTotal===undefined?price:'¥'+yen.format(checkoutTotal) }}</strong></div>
       <button type="button" :disabled="working" @click="emit('order')">立即下单</button>
     </footer>
   </article>

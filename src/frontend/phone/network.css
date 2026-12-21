@@ -156,3 +156,34 @@
 @keyframes xt-spinner{to{transform:rotate(360deg)}}
 @keyframes xt-pulse{45%{transform:scale(1.23)}}
 @keyframes xt-sheet{from{transform:translateY(15px);opacity:.35}}
+
+/* Local campaigns are clearly labeled and use a different layout from posts. */
+.xt-verified{display:inline-block;vertical-align:-2px;width:16px;height:16px;flex:none;color:#168ae3}
+.xt-promo{--promo-ink:#225595;--promo-wash:#edf5ff;--promo-line:#c9def7;margin:12px var(--xt-edge);padding:10px 11px 7px;border:1px solid var(--app-line);border-radius:15px;background:var(--app-paper);color:var(--app-ink)}
+.xt-promo[data-xt-promo=supper]{--promo-ink:#894714;--promo-wash:#fff1e2;--promo-line:#f4d4af}
+.xt-promo header,.xt-promo footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.handset .xt-app .xt-promo-issuer{display:flex;align-items:center;gap:7px;min-width:0;text-align:left}
+.xt-promo-issuer span{min-width:0}
+.xt-promo-issuer strong,.xt-promo-issuer small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xt-promo-issuer strong{font-size:13px}
+.xt-promo-issuer small,.xt-promo-marker,.xt-promo footer small{color:var(--app-muted);font-size:11px}
+.xt-promo-marker{flex:none;padding:2px 5px;border:1px solid var(--app-line);border-radius:4px}
+.xt-promo-icon{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:9px;font-style:normal;font-size:14px;font-weight:750;background:var(--promo-wash);color:var(--promo-ink)}
+.xt-promo-ticket{display:flex;align-items:center;justify-content:space-between;margin:8px 0;padding:7px 0 7px 10px;min-height:57px;border:1px solid var(--promo-line);border-radius:10px;background:var(--promo-wash);color:var(--promo-ink)}
+.xt-promo-ticket div{min-width:0}
+.xt-app .xt-promo-ticket h2{font-size:12px;letter-spacing:0;font-weight:650}
+.xt-promo-ticket strong{display:block;font-size:17px;font-variant-numeric:tabular-nums;line-height:1.25}
+.xt-promo-ticket svg{width:58px;height:52px;flex:none}
+.xt-app .xt-promo-summary{margin:4px 0 3px;font-size:12px;color:var(--app-muted)}
+.handset .xt-app .xt-promo-cta{display:flex;align-items:center;justify-content:center;gap:3px;min-height:42px;min-width:69px;padding:0 9px;border-radius:10px;white-space:nowrap;color:var(--xt-link);font-size:13px;font-weight:720}
+.xt-promo-cta .xt-icon{width:16px;height:16px}
+.xt-offers-head{padding:15px var(--xt-edge) 1px}
+.xt-offers-head small{font-size:10px;letter-spacing:.17em;color:var(--xt-link);font-weight:740}
+.xt-offers-head p{font-size:13px;color:var(--app-muted)}
+.handset .xt-app .xt-offers-link{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:5px 10px;margin:4px 0;background:var(--app-pale);text-align:left}
+.xt-offers-link b,.xt-offers-link small{display:block}
+.xt-offers-link small{font-size:11px;color:var(--app-muted)}
+.xt-offers-link .xt-icon{width:18px;height:18px;color:var(--xt-link)}
+@media(max-width:360px){.xt-promo-ticket svg{width:45px}.xt-promo-ticket strong{font-size:15px}}
+
+.handset .xt-app .xt-wallet-link{width:calc(100% - 2 * var(--xt-edge));margin-inline:var(--xt-edge)}

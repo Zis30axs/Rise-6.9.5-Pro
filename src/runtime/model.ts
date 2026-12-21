@@ -17,7 +17,9 @@ import { hereResidentialDoor, residentialDoorLabel, sameBuildingPassage, streetO
 import { isSnapScene, OPTIONAL_APPS, PHOTO_LIMIT, isTikTokClip, TIKTOK_MINUTES, TIKTOK_STRESS_RELIEF } from './handset-store';
 import { campusActivityEffects, universityRoomIndex } from './university-campus';
 import { courseAction, campusPracticeSubject, independentStudySubject, isCampusStudyActivity, readCoursework } from './university-coursework';
-import { TOKYO_TRAM_WAIT_MINUTES, planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
+import { PHONE_EVENT_LISTINGS } from './phone-events';
+import { hasTokyoTaxiCurb, TOKYO_TRAM_WAIT_MINUTES, planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
+import { quoteTokyoTaxi } from './tokyo-taxi';
 import { budokan } from './budokan';
 import { marketStreet } from './market-street';
 import { fortuneKiosk } from './fortune-kiosk-data';
@@ -651,6 +653,70 @@ export function getNovelBikeQuote(state: WorldState, locationId: string): NovelT
 
 export function getNovelTramQuote(state: WorldState, locationId: string): NovelTravelQuote {
   return planTokyoLocal(legacyView(state), locationId, 'tram', state).quote;
+}
+
+/** Doorstep and outdoor positions share the canonical novel/map scene. */
+function taxiStop(locationId: string) {
+  if (!hasTokyoTaxiCurb(locationId) || isHiddenHomeRoom(locationId)) return null;
+  const place = locations.find(row => row.id === locationId);
+  if (!place) return null;
+  const room = getCampusInterior(locationId);
+  const area = room?.parentLocationId ?? locationId;
+  const stop = transitStops.find(row => row.locationId === area);
+  const point = room?.entrance ?? stop ?? sceneLandmarks.find(row => sceneLocationId(row.id) === area);
+  if (!point) return null;
+  const scene = sceneCoordinates(point.x, point.z, room?.entrance.yaw ?? stop?.yaw ?? 0);
+  if (sceneLocationId(scene.areaId) !== area) return null;
+  const name = room ? (room.privateHome ? residentialDoorLabel(room) : room.outdoors ? room.label : room.label + '门口') : place.name;
+  return { id: locationId, name, area, scene };
+}
+
+let taxiDestinations: { id: string; name: string }[] | undefined;
+export function tokyoTaxiDestinations() {
+  return taxiDestinations ??= novelDestinations.flatMap(({ id }) => {
+    const stop = taxiStop(id);
+    return stop ? [{ id, name: stop.name }] : [];
+  });
+}
+
+export function tokyoTaxiPickup(state: WorldState) {
+  const id = streetOrigin(state);
+  if (tokyoWalkRestriction('gate', id)) return null;
+  const room = getCampusInterior(id);
+  // A nearby interior and its road-facing building can share one curb.
+  return taxiStop(id) ?? (room && !highSchoolAt(id) && !universityRoomIndex.has(id) ? taxiStop(room.parentLocationId) : null);
+}
+
+export function getNovelTaxiQuote(state: WorldState, destinationId: string, owner = activeProtagonistId(state)) {
+  const from = tokyoTaxiPickup(state), to = taxiStop(destinationId);
+  const trip = from && to ? quoteTokyoTaxi(state, from.id, to.id) : null;
+  const quoteId = trip && JSON.stringify([owner, from!.id, to!.id, state.scene?.x, state.scene?.z, gameMinute(state), trip.fare, trip.minutes]);
+  const blockedReason = isCourtInSession(state) ? '庭审尚未结束，暂时不能叫车。'
+    : !from ? '此处不能上车，请先走到东京市内可停车的道路。'
+    : !to ? '出租车无法在此下客，请选择可停车的道路或入口。'
+    : !trip ? '没有可用车程；附近地点可步行前往。'
+    : state.player.balance < trip.fare ? 'Appie Pay 余额不足。' : null;
+  return { from, to, trip, quoteId, blockedReason };
+}
+
+function settleNovelTaxi(state: WorldState, id: string, quoteId: string | undefined, authority: WorldState | undefined, owner: ProtagonistId) {
+  const quote = getNovelTaxiQuote(state, id, owner);
+  // The reducer can be called directly by both the handset and the story engine.
+  if (authority && isCourtInSession(authority)) throw new Error('庭审尚未结束，暂时不能叫车。');
+  if (quote.blockedReason || !quote.trip || !quote.to || !quote.from) throw new Error(quote.blockedReason ?? '暂时无法叫车。');
+  if (quoteId !== undefined && quoteId !== quote.quoteId) throw new Error('出发地点或报价已变化，请重新确认车费。');
+  const next = parseStateCore(state, true);
+  const { to, trip } = quote;
+  const departureHour = state.clock.hour, weather = resolveWeather(state).id;
+  next.interior = null;
+  advance(next, trip.minutes);
+  next.player.balance -= trip.fare;
+  next.scene = { ...to.scene, seed: next.scene?.seed ?? 'novel-world-v1', encounterId: null };
+  next.locationId = to.area;
+  note(next, `从${quote.from.name}搭乘出租车抵达${to.name}。候车 ${trip.pickupMinutes} 分钟，行驶 ${trip.rideMinutes} 分钟；Appie Pay 已付 ¥${trip.fare}。`, undefined, {
+    taxi: { from: quote.from.name, to: to.name, departureHour, weather, minutes: trip.minutes, fare: trip.fare },
+  });
+  return next;
 }
 
 export interface RouteOutlook {
@@ -1331,16 +1397,17 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     }),
     journal: list(state.journal, 'journal', STATE_LIMITS.journal, (value, path) => {
       const keys = value && typeof value === 'object' ? Object.keys(value) : [];
-      const mode = keys.includes('tram') ? 'tram' : keys.includes('bus') ? 'bus' : null;
+      const mode = keys.includes('tram') ? 'tram' : keys.includes('bus') ? 'bus' : keys.includes('taxi') ? 'taxi' : null;
       const item = object(value, mode ? ['id', 'text', 'at', mode] : ['id', 'text', 'at'], path);
       const entry = { id: id(item.id, path + '.id'), text: text(item.text, path + '.text', 1000), at: text(item.at, path + '.at', 40) };
       if (!mode) return entry;
       const key = path + '.' + mode;
-      const ride = object(item[mode], ['from', 'to', 'departureHour', 'weather'], key);
+      const ride = object(item[mode], ['from', 'to', 'departureHour', 'weather', ...(mode === 'taxi' ? ['minutes', 'fare'] : [])], key);
       const weather = ride.weather;
       if (!(mode === 'bus' && weather === null) && !(typeof weather === 'string' && isWeatherId(weather))) return invalid(key + '.weather');
       return { ...entry, [mode]: { from: text(ride.from, key + '.from', 80), to: text(ride.to, key + '.to', 80),
-        departureHour: number(ride.departureHour, key + '.departureHour', 0, 23), weather } };
+        departureHour: number(ride.departureHour, key + '.departureHour', 0, 23), weather,
+        ...(mode === 'taxi' ? { minutes: number(ride.minutes, key + '.minutes', 1, 1440), fare: number(ride.fare, key + '.fare', 1, 100_000) } : {}) } };
     }),
     story: retainStoryHistory(list(state.story, 'story', STATE_LIMITS.story, (value, path) => {
       const hasParticipants = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'participantIds');
@@ -1955,7 +2022,7 @@ function advance(state: WorldState, minutes: number) {
   if (state.clock.day > startDay) state.player = applyWeatherForElapsedDays(state.player, startDay, state.clock.day);
   clearIndoorEncounter(state);
 }
-function note(state: WorldState, message: string, stableId?: string, journey?: Pick<WorldState['journal'][number], 'bus' | 'tram'>) {
+function note(state: WorldState, message: string, stableId?: string, journey?: Pick<WorldState['journal'][number], 'bus' | 'tram' | 'taxi'>) {
   const prefix = `entry-${state.clock.day}-${state.clock.hour}-${state.clock.minute}-`;
   const occupied = new Set(state.journal.map(entry => entry.id));
   let sequence = 1;
@@ -2339,6 +2406,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
       break;
     }
     case 'novel_travel': {
+      if (action.mode === 'taxi') return settleNovelTaxi(next, action.locationId, action.taxiQuoteId, worldAuthority, equipmentOwner);
       const vehicleId = travelVehicle(next.locationId, action.locationId, action.vehicleId);
       const planned = action.mode === 'tram' ? planTokyoLocal(next, action.locationId, 'tram', worldAuthority, equipmentOwner)
         : action.mode === 'walk' || action.mode === 'bike'
@@ -3146,6 +3214,14 @@ function reduceWorldAction(state: WorldState, action: WorldAction, ownerOverride
     const next = action.type === 'switch_protagonist'
       ? deliverCourtRecap(reduceProtagonistAction(abandonTrialOnSwitch(before), action))
       : reduceProtagonistAction(before, action);
+    if(action.type==='phone_app'&&action.command.type==='event_check_in'){
+      const c=action.command,previous=before.protagonists?.phoneEvents?.bookings.find(b=>b.owner===action.owner&&b.eventId===c.eventId&&b.start===c.start);
+      if(previous?.status==='reserved' && next.protagonists?.phoneEvents?.bookings.some(b=>b.owner===action.owner&&b.eventId===c.eventId&&b.start===c.start&&b.status==='attended')){
+        const listing=PHONE_EVENT_LISTINGS[c.eventId], duration=c.start+listing.duration-gameMinute(next);
+        const after=structuredClone(legacyView(next));advance(after,duration);note(after,'参加「'+listing.title+'」 · '+listing.venue+'，在现场度过 '+duration+' 分钟。');
+        return parseState(clearDepartedProtagonistEncounters(finishPersonalChange(next,after,listing.title)));
+      }
+    }
     captureNewJournalEvidence(before, next);
     settleWeeklyMemory(next);
     return parseState(clearDepartedProtagonistEncounters(next));
@@ -3154,6 +3230,7 @@ function reduceWorldAction(state: WorldState, action: WorldAction, ownerOverride
   if(gameMinute(next)>gameMinute(before))morningRefund(next,before.player.energy,gameMinute(before));
   const candidate = clearDepartedProtagonistEncounters(finishPersonalChange(before, next, action.type === 'leisure'
     ? (action.kind === 'watch' ? '星映电影院' : action.kind === 'room' ? '月隐 · 客房服务' : '东池袋电竞漫画网吧')
+    : action.type === 'novel_travel' && action.mode === 'taxi' ? '出租车车费'
     : `世界行动：${action.type}`, undefined, ownerOverride));
   if (action.type === 'leisure' && action.kind === 'reflect') {
     return parseState(applySocialSkillTurn(candidate, [action], 'cinema:' + activeProtagonist(before) + ':' + action.at, before), ownerOverride);

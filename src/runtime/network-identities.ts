@@ -22,6 +22,15 @@ export interface NetworkAccount {
   avatarId: string;
   dormant: boolean;
 }
+/** Only the game's authored campaign issuers carry the platform's issuer badge. */
+export const campaignIssuers = Object.freeze({
+  market: 'institution:star-market',
+  supper: 'institution:after-school-bento',
+} as const);
+export type CampaignId = keyof typeof campaignIssuers;
+export function isVerifiedIssuer(accountId: string): boolean {
+  return accountId === campaignIssuers.market || accountId === campaignIssuers.supper;
+}
 export interface InternetState { follows: [string, string][]; guests: {nickname: string}[]; customName?: string; posts?: NetworkPost[] }
 
 // These are authored game identities, not claims about real accounts or addresses.
@@ -83,6 +92,8 @@ export const networkAccounts: readonly NetworkAccount[] = Object.freeze([
   account('institution:weather', 'institution', '气象厅', 'weather_jp', '天气消息与出行提醒。'),
   account('institution:tokyo', 'institution', '东京公共通知', 'tokyo_notice', '城市公告与公共生活资讯。'),
   account('institution:transit', 'institution', '东京交通', 'tokyo_transit', '公开交通消息与出行资讯。'),
+  account(campaignIssuers.market, 'institution', '星空商店街', 'star_market', '购物券、生活用品和街区商店的消息。'),
+  account(campaignIssuers.supper, 'institution', '放课后便当社', 'after_school_bento', '在放课后给晚归的人留一份热饭。'),
   account('chatter:midnight', 'chatter', '凌晨还没睡', 'midnight_notes', '深夜碎碎念，天亮就去睡。'),
   account('chatter:campus', 'chatter', '窗边观察员', 'campus_window', '校园公共生活的零碎见闻。'),
   account('chatter:kabuto', 'chatter', '兜町茶水间', 'kabuto_tea', '普通东证散户日常看盘随感，只聊市场行情不涉及剧中个人生活。'),

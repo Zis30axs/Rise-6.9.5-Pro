@@ -59,3 +59,6 @@
   .mail-row-from time {font-size:11px}
   .mail-row-from svg {display:none}
 }
+
+.handset .mail-route{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;margin:12px 0 3px;padding:5px 12px;border:1px solid var(--app-line);border-radius:11px;background:var(--app-pale);color:var(--app-ink);font-weight:700;text-align:left}
+.mail-route svg{width:17px;height:17px}

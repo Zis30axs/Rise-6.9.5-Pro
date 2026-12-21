@@ -1,3 +1,5 @@
+import { phoneEventCalendar } from '../runtime/phone-events';
+import type { CalendarEvent } from '../runtime/protagonist-world';
 import { getAcademicTimetable } from '../runtime/academics';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { gameCalendar, GAME_DAY_LIMIT, gameMinute } from '../runtime/game-calendar';
@@ -50,7 +52,7 @@ export function agendaWeek(day: number) {
 /** One active viewpoint, one civil clock. No projection of another actor's private plans. */
 export function agendaView(state: WorldState) {
   const owner = activeProtagonist(state), today = state.clock.day, now = gameMinute(state);
-  const calendar = state.protagonists?.devices[owner]?.calendar ?? [];
+  const calendar:CalendarEvent[] = [...(state.protagonists?.devices[owner]?.calendar??[]),...phoneEventCalendar(state.protagonists?.phoneEvents,owner,now).map(e=>({...e,reminded:now>=e.start}))];
   const lessons = getAcademicTimetable(state.academics);
   const items: AgendaEntry[] = [
     // Untagged plans belong only to the current schedule page, not arbitrary dates.

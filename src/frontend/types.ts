@@ -48,6 +48,11 @@ export interface JourneyDetails {
   weather: import('../runtime/weather').WeatherId | null;
 }
 
+export interface TaxiJourney extends JourneyDetails {
+  minutes: number;
+  fare: number;
+}
+
 export interface TransitJourney extends JourneyDetails {
   kind: keyof typeof import('./travel-art/route').vehicleLabels;
   scene?: import('./travel-art/route').TravelScene;
@@ -229,7 +234,7 @@ export interface WorldState {
   phone: { id: string; npcId: string; text: string; read: boolean; at: string }[];
   contacts: CharacterContact[];
   schedule: { id: string; title: string; locationId: string; time: string; done: boolean }[];
-  journal: { id: string; text: string; at: string; tram?: JourneyDetails; bus?: JourneyDetails }[];
+  journal: { id: string; text: string; at: string; tram?: JourneyDetails; bus?: JourneyDetails; taxi?: TaxiJourney }[];
   story: { id: string; role: 'user' | 'assistant'; text: string; participantIds?: string[];
     /** Dedicated viewing beats; never mistaken for dialogue the current hero witnessed. */
     otherSideBeats?: { protagonists: import('../runtime/dual-protagonists').ProtagonistId[]; text: string }[];
@@ -272,7 +277,7 @@ export type WorldAction =
   | { type: 'location_service'; serviceId: string; minutes?: number; knowledgeGain?: number }
   | { type: 'law_case'; phase: 'accept' | 'investigate' | 'present' | 'sherry'; caseId?: string; evidenceId?: string }
   | { type: 'courtroom'; phase: 'filter' | 'accept-preset' | 'confirm-filing' | 'migrate-legacy' | 'sherry' | 'enroll-law' | 'accept-settlement' | 'reject-settlement' | 'withdraw' | 'pay-term' | 'collect-term' | 'fulfill-term' | 'return-office'; offerId?: string; termId?: string; categories?: import('../runtime/courtroom').CourtCategory[] }
-  | { type: 'novel_travel'; locationId: string; vehicleId?: string; mode?: 'walk' | 'bike' | 'tram' }
+  | { type: 'novel_travel'; locationId: string; vehicleId?: string; mode?: 'walk' | 'bike' | 'tram' | 'taxi'; taxiQuoteId?: string }
   | { type: 'novel_approach'; interactionId: string }
   | { type: 'enter_interior'; roomId: string }
   | { type: 'leave_interior' }
@@ -328,7 +333,7 @@ export type StoryAction =
       agenda?: import('../runtime/social-agenda').SocialAgendaDraft }
   | { type: 'social_agenda'; invitationId: string; decision: 'plan' | 'revise' | 'cancel' | 'no_show';
       triggerId: string; reason: string; agenda?: import('../runtime/social-agenda').SocialAgendaDraft }
-  | { type: 'travel'; locationId: string; mode?: 'walk' | 'bike' | 'tram' }
+  | { type: 'travel'; locationId: string; mode?: 'walk' | 'bike' | 'tram' | 'taxi' }
   | { type: 'rest'; minutes: number; kind: 'sleep' | 'rest' | 'wait' }
   // Court observation can use any integer duration; the narrator chooses its knowledge grant.
   | import('../runtime/edogawa').WorkshopOrder

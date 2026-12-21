@@ -5,6 +5,9 @@ import { universityTeachingDay } from './university-term';
 import { agendaTargetProtagonist, agreedMinute } from './social-agenda';
 import { parseParcelOpening, type ParcelOpeningState } from './parcel-opening-state';
 import { freshTalents } from './talent-state';
+import { eventVenueLocation, createPhoneEvents, parsePhoneEventCommand, parsePhoneEvents, applyPhoneEvent, settlePhoneEvents, phoneEventCalendar, PHONE_EVENT_LISTINGS, type PhoneEventState, type PhoneEventCommand } from './phone-events';
+import { parseOfferBook, offerId, discountFor, spendOffer, claimOffer, type OfferBook, type OfferId } from './phone-offers';
+import { createPhoneFinance, validatePhoneFinanceLedger, financeSavingsPrincipalCents, financeTransferableGeminiCents, parsePhoneFinance, parseFinanceCommand, applyFinanceCommand, openShopInstallment, refundShopInstallment, settlePhoneFinance, type FinanceCommand, type PhoneFinanceState, type FinanceResult } from './phone-finance';
 import { CONTACT_PROFILE_LIMITS } from './characters';
 import { HOTELS } from './hotels';
 import { hotelCheckoutLabel, isPrivateHotelRoom } from './lodging';
@@ -68,7 +71,7 @@ export function parsePhoneAppearance(raw: unknown): PhoneAppearance {
   if(!['signature','plain'].includes(a.wallpaper as string)||!['light','dark','system'].includes(a.theme as string)||!['daily','focus'].includes(a.layout as string))return invalid('手机外观无效');
   return {wallpaper:a.wallpaper as PhoneAppearance['wallpaper'],theme:a.theme as PhoneAppearance['theme'],layout:a.layout as PhoneAppearance['layout'],...(hasLock?{lockOnOpen:boolean(a.lockOnOpen)}:{})};
 }
-export interface DeviceState { radio?: true; snapbook?: {photos: AlbumPhoto[]}; chatGpt?: ChatGptHistory; tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
+export interface DeviceState { offers?: OfferBook; radio?: true; snapbook?: {photos: AlbumPhoto[]}; chatGpt?: ChatGptHistory; tiktok?: TikTokInstall; appearance?: PhoneAppearance; stockWatchlist?: string[]; locked: boolean; share: 'none' | 'read' | 'write'; calendar: CalendarEvent[]; notifications: PhoneNotification[] }
 export interface ProtagonistTextMessage {
   id: string;
   from: ProtagonistId;
@@ -79,7 +82,7 @@ export interface ProtagonistTextMessage {
   /** Only player-originated messages require a model response. */
   expectsReply: boolean;
 }
-export interface PhoneOrder { id: string; owner: ProtagonistId; actor: ProtagonistId; kind: 'shop' | 'delivery'; storeId: string; itemId: string; quantity: number; card: FictionalCardId; totalCents: number; address: string; due: number; status: 'paid' | 'delivered' | 'received' | 'cancelled' }
+export interface PhoneOrder { id: string; owner: ProtagonistId; actor: ProtagonistId; kind: 'shop' | 'delivery'; storeId: string; itemId: string; quantity: number; card: FictionalCardId; totalCents: number; offer?: OfferId; payInThree?: true; address: string; due: number; status: 'paid' | 'delivered' | 'received' | 'cancelled' }
 export interface ProtagonistWorld {
   /** The once-only courier and enrollment journey, shared across this save. */
   parcelOpening?: ParcelOpeningState;
@@ -121,8 +124,10 @@ export interface ProtagonistWorld {
   /** Shared public graph; stable identities live in the authored network registry. */
   internet?: InternetState;
   stockAccounts?: StockAccounts;
+  finance?: PhoneFinanceState;
+  phoneEvents?: PhoneEventState;
 }
-export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
+export type PhoneCommand = PhoneEventCommand | FinanceCommand | {type:'claim_offer';offer:OfferId} | NpcPhoneCommand | BandInviteCommand | StockCommand
   | (ChatGptCommand & { baseRevision?: number })
   | { type: 'stock_watch'; code: string; following: boolean }
   | { type: 'network_follow'; accountId: string; following: boolean }
@@ -135,7 +140,7 @@ export type PhoneCommand = NpcPhoneCommand | BandInviteCommand | StockCommand
   | { type: 'device'; locked: boolean; share: DeviceState['share'] }
   | { type: 'transfer'; from: FictionalCardId; to: FictionalCardId; cents: number }
   | { type: 'send_transfer'; to: string; from: FictionalCardId; cents: number }
-  | { type: 'order'; kind: PhoneOrder['kind']; storeId: string; itemId: string; quantity: number; card: FictionalCardId; address: string }
+  | { type: 'order'; kind: PhoneOrder['kind']; storeId: string; itemId: string; quantity: number; card: FictionalCardId; address: string; offer?:OfferId; payInThree?:true }
   | { type: 'cancel_order'; id: string }
   | { type: 'receive_order'; id: string }
   | { type: 'calendar_save'; id: string; title: string; locationId: string; start: number; duration: number; stockCode?: string; repeat?: 'daily' | 'weekly' }
@@ -204,10 +209,15 @@ const distinct = <T extends {id: string}>(rows: T[]): T[] => new Set(rows.map(x 
 const share = (x: unknown): DeviceState['share'] => x === 'none' || x === 'read' || x === 'write' ? x : invalid('共享范围无效');
 const money = (x: number) => { const result = Math.round(x * 100); if (Math.abs(result / 100 - x) > 1e-7) fail('金额最多两位小数'); return integer(result); };
 
-function orderPackSize(item: StoreItem, order: Pick<PhoneOrder, 'quantity' | 'kind' | 'totalCents'>, legacyMoney = false): number {
+function orderPackSize(item: StoreItem, order: Pick<PhoneOrder, 'quantity' | 'kind' | 'totalCents' | 'offer'>, legacyMoney = false): number {
   const fee = order.kind === 'delivery' ? TOKYO_DELIVERY_FEE : 0;
   const divisor = legacyMoney ? TOKYO_MONEY_FACTOR : 1;
   const totalAt = (price: number) => money((price * order.quantity + fee) / divisor);
+  if (order.offer) {
+    const discount = discountFor(order.offer,order.kind,money(item.price*order.quantity));
+    if (order.totalCents !== totalAt(item.price)-discount) return invalid('优惠订单金额无效');
+    return item.packSize;
+  }
   if (order.totalCents === totalAt(item.price)) return item.packSize;
   const legacyPrice = legacyCookingIngredientPrices.get(item.id);
   if (legacyPrice !== undefined && order.totalCents === totalAt(legacyPrice)) return 1;
@@ -353,7 +363,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const hasFourth = !!source && typeof source === 'object' && !Array.isArray(source) && Object.hasOwn(source, 'fourth');
   const optional = (key: string) => source && typeof source === 'object' && Object.hasOwn(source, key) ? [key] : [];
   const p = exact(value, ['revision','inactive',...(hasThird?['third']:[]),...(hasFourth?['fourth']:[]),'accounts','devices','orders','operations',
-    ...optional('npcWallets'),...optional('npcPhone'),...optional('backgroundLife'),...optional('weeklyMemory'),...optional('conversations'),
+    ...optional('phoneEvents'),...optional('finance'),...optional('npcWallets'),...optional('npcPhone'),...optional('backgroundLife'),...optional('weeklyMemory'),...optional('conversations'),
     ...optional('parcelOpening'),...optional('narrativeTurn'),...optional('otherSideHistory'),...optional('otherSideNpc'),...optional('socialSkills'),...optional('socialInvitations'),...optional('strategy'),...optional('society'),...optional('internet'),...optional('stockAccounts'),...optional('customProfile'),...optional('fifth')]);
   const profile = Object.hasOwn(p, 'customProfile') ? normalizeCustomProtagonistProfile(p.customProfile) : null;
   if (!!profile !== Object.hasOwn(p, 'fifth') || (Object.hasOwn(p, 'customProfile') && !profile)
@@ -422,7 +432,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const deviceKeys = ['soyo','sakiko',...(hasThird?['emma']:[]),...(hasFourth?['renako']:[]),...(profile?['custom']:[])];
   const rawDevices = exact(p.devices, deviceKeys);
   const parseDevice = (x: unknown): DeviceState => {
-    const optional = ['appearance', 'stockWatchlist', 'chatGpt', 'tiktok', 'radio', 'snapbook'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
+    const optional = ['offers','appearance', 'stockWatchlist', 'chatGpt', 'tiktok', 'radio', 'snapbook'].filter(key => x && typeof x === 'object' && Object.hasOwn(x,key));
     const d = exact(x, ['locked','share','calendar','notifications',...optional]);
     const hasFeed = d.tiktok && typeof d.tiktok === 'object' && Object.hasOwn(d.tiktok, 'feed');
     const tiktok = Object.hasOwn(d,'tiktok') ? exact(d.tiktok,hasFeed ? ['liked','feed'] : ['liked']) : null;
@@ -453,7 +463,7 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
       }) };
     }
     const chatGpt = Object.hasOwn(d, 'chatGpt') ? parseChatHistory(d.chatGpt) : undefined;
-    return { ...extras, ...(chatGpt ? {chatGpt} : {}),
+    return { ...extras, ...(Object.hasOwn(d,'offers')?{offers:parseOfferBook(d.offers,gameMinute(base))}:{}), ...(chatGpt ? {chatGpt} : {}),
       ...(Object.hasOwn(d,'stockWatchlist') ? { stockWatchlist: parseStockWatchlist(d.stockWatchlist) } : {}),
       ...(Object.hasOwn(d,'appearance')?{appearance:parsePhoneAppearance(d.appearance)}:{}), locked: boolean(d.locked), share: share(d.share), calendar: distinct(array(d.calendar,100,raw => {
       const isStock = !!raw && typeof raw === 'object' && Object.hasOwn(raw,'stockCode');
@@ -475,13 +485,16 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   const devices = { soyo: defaultDevice(), sakiko: defaultDevice(), emma: defaultDevice(), renako: defaultDevice() } as ProtagonistWorld['devices'];
   for (const owner of deviceKeys as ProtagonistId[]) devices[owner] = parseDevice(rawDevices[owner]);
   const orders = distinct(array(p.orders,500,raw => {
-    const o = exact(raw,['id','owner','actor','kind','storeId','itemId','quantity','card','totalCents','address','due','status']);
+    const opt = (k:string) => raw && typeof raw==='object' && Object.hasOwn(raw,k) ? [k] : [];
+    const o = exact(raw,['id','owner','actor','kind','storeId','itemId','quantity','card','totalCents','address','due','status',...opt('offer'),...opt('payInThree')]);
     const item = (o.kind === 'shop' || o.kind === 'delivery') ? phoneOrderItem(o.kind, string(o.itemId,80), string(o.storeId,80)) : null;
     if (!item || !['paid','delivered','received','cancelled'].includes(String(o.status))) return invalid('订单无效');
     const quantity = integer(o.quantity,20,1), totalCents = integer(o.totalCents);
     const kind = o.kind as PhoneOrder['kind'];
-    orderPackSize(item, { kind, quantity, totalCents }, legacyMoney);
-    return {id:identifier(o.id),owner:actorInSave(o.owner),actor:actorInSave(o.actor),kind,storeId:identifier(o.storeId),itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
+    const details = {...(Object.hasOwn(o,'offer')?{offer:offerId(o.offer)}:{}), ...(Object.hasOwn(o,'payInThree')?{payInThree:true as const}:{})};
+    if(details.payInThree&&(o.payInThree!==true||kind!=='shop'||o.card!=='gemini'))return invalid('分期订单无效');
+    orderPackSize(item, { kind, quantity, totalCents,...details }, legacyMoney);
+    return {...details,id:identifier(o.id),owner:actorInSave(o.owner),actor:actorInSave(o.actor),kind,storeId:identifier(o.storeId),itemId:item.id,quantity,card:card(o.card),totalCents,address:savedOutingLocation(string(o.address,80)),due:integer(o.due,525600000),status:o.status as PhoneOrder['status']};
   }));
   const operations = distinct(array(p.operations,2000,raw => {
     const r=exact(raw,['id','actor','owner','command']); return {id:identifier(r.id),actor:actorInSave(r.actor),owner:actorInSave(r.owner),command:string(r.command,typeof r.command==='string' && r.command.startsWith('{"type":"network_update",') ? NETWORK_UPDATE_LIMIT : 2000)};
@@ -526,6 +539,11 @@ export function parseProtagonists(value: unknown, base: WorldState, parseLegacy:
   }
   const result: ProtagonistWorld = {revision:integer(p.revision,Number.MAX_SAFE_INTEGER),inactive,third,fourth,accounts,devices,orders,operations,conversations,
     narrativeTurn, otherSideHistory, otherSideNpc, ...(profile && fifth ? { customProfile: profile, fifth } : {})};
+  if (Object.hasOwn(p,'phoneEvents'))result.phoneEvents=parsePhoneEvents(p.phoneEvents,cast,now);
+  if (Object.hasOwn(p,'finance')) result.finance = parsePhoneFinance(p.finance,cast,now);
+  if(result.finance)validatePhoneFinanceLedger(result.finance,accounts.ledger);
+  const plans=result.finance?.installments??[], financed=orders.filter(o=>o.payInThree);
+  if(financed.length!==plans.length||plans.some(plan=>!financed.some(order=>order.id===plan.id&&order.owner===plan.owner&&order.totalCents===plan.totalCents&&(order.status==='cancelled')===(plan.cancelledAt!==null))))invalid('购物订单与分期记录不一致');
   if (Object.hasOwn(p, 'parcelOpening')) {
     result.parcelOpening = parseParcelOpening(p.parcelOpening);
     if (result.parcelOpening.recipient === 'custom' && !profile) invalid('新生包裹缺少收件人');
@@ -585,7 +603,9 @@ function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
     for (const owner of enabledProtagonists(next)) {
       const allowanceId = `allowance:${day}:${owner}`, interestId = `interest:${day}:${owner}`;
       const lines: string[] = [], alerts: string[] = [];
-      const interestYen = weeklySavingsInterestYen(p.accounts.people[owner].cards.gpt);
+      settleOwnerFinance(next,owner,at);
+      const gpt=p.accounts.people[owner].cards.gpt;
+      const interestYen = weeklySavingsInterestYen(p.finance?financeSavingsPrincipalCents(p.finance,owner,gpt):gpt);
       if (interestYen > 0 && !p.accounts.ledger.some(row => row.id === interestId)
         && appiePayBalance(p.accounts, owner) + interestYen * 100 <= 2000000000) {
         p.accounts = applyCardTransaction(p.accounts, { id: interestId, actor: owner, card: 'gpt', deltaCents: interestYen * 100, note: '储蓄卡本周利息' });
@@ -598,6 +618,7 @@ function settleWeeklyAllowance(minuteBefore: number, next: WorldState): void {
         lines.unshift(`本周生活费 ${yenText(WEEKLY_ALLOWANCE_YEN)} 日元已到账 Appie Pay。`);
         alerts.unshift(`本周生活费到账 +${yenText(WEEKLY_ALLOWANCE_YEN)} 日元`);
       }
+      settleOwnerFinance(next,owner,at);
       if (!lines.length) continue;
       const id = alerts[0]!.startsWith('本周生活费') ? allowanceId : interestId;
       const person = personState(next, owner);
@@ -719,7 +740,9 @@ export function applyPartyTransfer(s: WorldState, transferId: string, from: Tran
   if (!Number.isSafeInteger(cents) || cents < 1) fail('请输入有效的转账金额');
   if (from.kind === 'protagonist' && from.id === to.id) fail('不能转给自己');
   if (from.kind === 'protagonist') {
-    const available = fromCard ? p.accounts.people[from.id].cards[fromCard] : appiePayBalance(p.accounts, from.id);
+    const cards=p.accounts.people[from.id].cards;
+    const freeGemini=financeTransferableGeminiCents(p.finance,from.id,cards.gemini);
+    const available=fromCard ? fromCard==='gemini'?freeGemini:cards[fromCard] : cards.gpt+cards.claude+freeGemini;
     if (available < cents) fail(`余额不足，这笔转账需要 ${(cents / 100).toFixed(2)} 日元`);
   } else if (walletOf(p, from.id) < cents) {
     fail(`${from.name}的余额不足，无法完成这笔转账`);
@@ -735,7 +758,8 @@ export function applyPartyTransfer(s: WorldState, transferId: string, from: Tran
     } else {
       let remaining = cents;
       for (const card of FICTIONAL_CARDS) {
-        const debit = Math.min(remaining, p.accounts.people[from.id].cards[card]);
+        const balance=p.accounts.people[from.id].cards[card];
+        const debit=Math.min(remaining,card==='gemini'?financeTransferableGeminiCents(p.finance,from.id,balance):balance);
         if (!debit) continue;
         p.accounts = applyCardTransaction(p.accounts, { id: `${transferId}:out:${card}`, actor: from.id, card, deltaCents: -debit, note: outNote });
         remaining -= debit;
@@ -835,8 +859,32 @@ function flushBookReadingCompletions(state: WorldState, owner: ProtagonistId): v
     }
   }
 }
+function financeInputs(s:WorldState,owner:ProtagonistId,now:number,requestId:string){return {owner,now,requestId,cards:s.protagonists!.accounts.people[owner].cards,postingLimit:10000-s.protagonists!.accounts.ledger.length};}
+const financeLabels={deposit_opened:'七日存单已开立',deposit_paid:'七日存单本息到账',loan_opened:'周转金已到账',loan_paid:'周转金已还清',loan_overdue:'周转金到期，余额不足',installment_opened:'三期账单已开立',installment_paid:'分期扣款成功',installment_overdue:'分期到期，余额不足',installment_refunded:'分期订单已退回已付款'} as const;
+function applyFinanceResult(s:WorldState,owner:ProtagonistId,r:FinanceResult){
+  const p=s.protagonists!;p.finance=r.state;
+  for(const x of r.postings)p.accounts=applyCardTransaction(p.accounts,{id:x.id,actor:x.owner,card:x.card,deltaCents:x.deltaCents,note:x.note});
+  personState(s,owner).player.balance=appiePayBalance(p.accounts,owner)/100;
+  const inbox=p.devices[owner].notifications;
+  for(const e of r.events)if(inbox.length<200||inbox.some(n=>n.read))
+    notify(s,owner,'finance:'+e.id,financeLabels[e.kind]+' · '+(e.cents/100).toFixed(2)+' 日元。',e.at);
+}
+function settleOwnerFinance(s:WorldState,owner:ProtagonistId,at:number){
+  const p=s.protagonists!;
+  const f=p.finance;
+  if(!f)return;
+  const due=f.deposits.some(d=>d.owner===owner&&d.paidAt===null&&d.dueAt<=at)
+    ||f.loans.some(d=>d.owner===owner&&d.paidAt===null&&d.dueAt<=at)
+    ||f.installments.some(d=>d.owner===owner&&d.cancelledAt===null&&d.parts.some(i=>i.paidAt===null&&i.dueAt<=at));
+  if(due)applyFinanceResult(s,owner,settlePhoneFinance(f,financeInputs(s,owner,at,'automatic')));
+}
 export function settlePhoneTime(s: WorldState) {
   const p=s.protagonists!;
+  if(p.phoneEvents){
+    const r=settlePhoneEvents(p.phoneEvents,gameMinute(s));p.phoneEvents=r.state;
+    for(const n of r.notices){const box=p.devices[n.owner].notifications;if(box.length<200||box.some(x=>x.read))notify(s,n.owner,n.id,n.text,n.at);}
+  }
+  for(const owner of enabledProtagonists(s))settleOwnerFinance(s,owner,gameMinute(s));
   for(const o of p.orders) if(o.status==='paid'&&o.due<=gameMinute(s)){o.status='delivered';notify(s,o.owner,`order:${o.id}:arrived`,o.kind==='delivery'?'外卖已送达，请到收货地点领取。':'购物包裹已送到住处，回家后可以领取。',o.due);}
   for(const owner of enabledProtagonists(s)) for(const e of p.devices[owner].calendar) if(!e.reminded && e.start<=gameMinute(s)) {e.reminded=true;notify(s,owner,`calendar:${e.id}:${e.start}`,`日程提醒：${e.title}`,e.start);}
 }
@@ -862,6 +910,9 @@ export function phoneAccess(s: WorldState, owner: ProtagonistId) {
 }
 function parseCommand(raw: unknown): PhoneCommand {
   const type=(raw as PhoneCommand)?.type;
+  if(type==='event_reserve'||type==='event_check_in'||type==='event_cancel')return parsePhoneEventCommand(raw)!;
+  if(type==='finance_deposit'||type==='finance_loan'||type==='finance_repay')return parseFinanceCommand(raw)!;
+  if(type==='claim_offer'){const c=exact(raw,['type','offer']);return {type,offer:offerId(c.offer)};}
   if (type === 'stock_watch') {
     const c = exact(raw, ['type', 'code', 'following']);
     return { type, code: knownStockCode(c.code), following: boolean(c.following) };
@@ -935,7 +986,7 @@ function parseCommand(raw: unknown): PhoneCommand {
     return { type, ...(withId ? { id: string(c.id, 128) } : {}),
       ...(inbox === 'mail' || inbox === 'notifications' ? { inbox } : {}) };
   }
-  const fields: Record<Exclude<PhoneCommand['type'], ChatGptCommand['type'] | NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like' | 'read_notifications'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id']};
+  const fields: Record<Exclude<PhoneCommand['type'], PhoneEventCommand['type'] | FinanceCommand['type'] | 'claim_offer' | ChatGptCommand['type'] | NpcPhoneCommand['type'] | StockCommand['type'] | 'calendar_save' | 'send_message' | 'peek_chat_append' | 'band_invite' | 'stock_watch' | 'network_follow' | 'network_register' | 'network_publish' | 'network_update' | 'network_like' | 'read_notifications'>,string[]>={appearance:['appearance'],inspect:['section'],device:['locked','share'],transfer:['from','to','cents'],send_transfer:['to','from','cents'],order:['kind','storeId','itemId','quantity','card','address'],cancel_order:['id'],receive_order:['id'],calendar_delete:['id']};
   if(type==='peek_chat_append'){
     const c=exact(raw,['type','npcId','lines']);
     const lines=array(c.lines,6,item=>{
@@ -956,14 +1007,15 @@ function parseCommand(raw: unknown): PhoneCommand {
     return invalid('短信字段无效');
   }
   if(!Object.hasOwn(fields,type)) return invalid('手机操作无效');
-  const c=exact(raw,['type',...fields[type]]);
+  const hasOffer=type==='order'&&Object.hasOwn(raw as object,'offer'), hasPlan=type==='order'&&Object.hasOwn(raw as object,'payInThree');
+  const c=exact(raw,['type',...fields[type],...(hasOffer?['offer']:[]),...(hasPlan?['payInThree']:[])]);
   switch(type){
     case 'inspect': if(!['messages','calendar','orders','wallet','chatgpt'].includes(String(c.section))) return invalid('读取范围无效');return {type,section:c.section as 'messages'};
     case 'appearance': return {type,appearance:parsePhoneAppearance(c.appearance)};
     case 'device': return {type,locked:boolean(c.locked),share:share(c.share)};
     case 'transfer': return {type,from:card(c.from),to:card(c.to),cents:integer(c.cents,2000000000,1)};
     case 'send_transfer': return {type,to:string(c.to,120),from:card(c.from),cents:integer(c.cents,2000000000,1)};
-    case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return invalid('订单类型无效');return {type,kind:c.kind,storeId:identifier(c.storeId),itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address)};
+    case 'order': if(c.kind!=='shop'&&c.kind!=='delivery') return invalid('订单类型无效');return {type,kind:c.kind,storeId:identifier(c.storeId),itemId:identifier(c.itemId),quantity:integer(c.quantity,20,1),card:card(c.card),address:identifier(c.address), ...(hasOffer?{offer:offerId(c.offer)}:{}),...(hasPlan?{payInThree:c.payInThree===true?true as const:invalid('请选择有效付款方式')}:{})};
     default:return {type,id:identifier(c.id)};
   }
 }
@@ -1029,6 +1081,11 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     if (expendable < 0) fail('手机操作记录已满');
     p.operations.splice(expendable, 1);
   }
+  if (owner!==who && (command.type.startsWith('event_') || command.type.startsWith('finance_') || command.type==='claim_offer' || command.type==='order' && (command.offer||command.payInThree) || command.type==='cancel_order'&&p.orders.some(o=>o.owner===owner&&o.id===command.id&&o.payInThree))) fail('请使用当前主角自己的手机');
+  if(p.finance){
+    const restricted = (command.type==='transfer'||command.type==='send_transfer')&&command.from==='gemini' ? command.cents : command.type==='stock_funds'&&command.card==='gemini'&&command.direction==='deposit' ? command.yen*100 : 0;
+    if(restricted>financeTransferableGeminiCents(p.finance,owner,p.accounts.people[owner].cards.gemini))fail('周转金可用于消费，不能转出或转入证券账户。');
+  }
   if (owner!==who && (command.type==='stock_review' || command.type==='stock_watch' || command.type==='calendar_save' && command.stockCode)) fail('请使用当前主角自己的手机');
   if((command.type==='device'||command.type==='appearance')&&owner!==who) fail('只有本人能设置这台手机');
   if (['chatgpt_ask','chatgpt_select','chatgpt_delete','chatgpt_clear','send_npc_message','send_group_message','group_manage','resolve_contact_request','send_transfer','band_invite','peek_chat_append','peek_pages_save','network_follow','network_register','network_publish','network_update','network_like'].includes(command.type) && owner !== who) fail('请使用当前主角自己的手机');
@@ -1039,6 +1096,23 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     const short=-(p.accounts.people[owner].cards[cardId]+delta);if(delta<0&&short>0) fail(`这张卡余额不足，还差 ¥${(short/100).toFixed(2)}`);
     p.accounts=applyCardTransaction(p.accounts,{id:`app:${requestId}:${suffix}`,actor:owner,card:cardId,deltaCents:delta,note});};
   switch(command.type){
+    case 'event_reserve': case 'event_cancel': case 'event_check_in': {
+      const info=PHONE_EVENT_LISTINGS[command.eventId], start=command.start, end=start+info.duration;
+      if(command.type==='event_reserve'&&device.calendar.some(e=>e.start<end&&e.start+e.duration>start))fail('已有日程与这场活动冲突。');
+      const r=applyPhoneEvent(p.phoneEvents??createPhoneEvents(),{owner,now:gameMinute(s),locationId:eventVenueLocation(s)},command);
+      p.phoneEvents=r.state;
+      if(r.effects){
+        if(s.player.energy < -r.effects.energy)fail('精力不足以参加这场活动。');
+        s.player.energy=adjustEnergy(s.player.energy,r.effects.energy);
+        s.player.morale=Math.min(100,Math.max(0,s.player.morale+r.effects.morale));
+        s.player.stress=Math.min(100,Math.max(0,s.player.stress+r.effects.stress));
+      }
+      if(r.notice)notify(s,owner,r.notice.id,r.notice.text,r.notice.at);
+      break;
+    }
+    case 'finance_deposit': case 'finance_loan': case 'finance_repay':
+      applyFinanceResult(s,owner,applyFinanceCommand(p.finance??createPhoneFinance(),financeInputs(s,owner,gameMinute(s),requestId),command));break;
+    case 'claim_offer': device.offers=claimOffer(device.offers,command.offer,gameMinute(s));break;
     case 'chatgpt_select':
     case 'chatgpt_clear':
     case 'chatgpt_delete': {
@@ -1072,7 +1146,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       const tomorrow = s.clock.day < GAME_DAY_LIMIT ? weatherNarrative(weatherForDay(s.clock.day + 1)) : undefined;
       const exchange = answerChatGpt(command.question, {
         savingsCents, walletCents: appiePayBalance(p.accounts, owner),
-        interestYen: weeklySavingsInterestYen(savingsCents), annualRate: SAVINGS_ANNUAL_RATE_PERCENT,
+        interestYen: weeklySavingsInterestYen(financeSavingsPrincipalCents(p.finance,owner,savingsCents)), annualRate: SAVINGS_ANNUAL_RATE_PERCENT,
         now: gameMinute(s), weather: weather.label + '，' + weather.summary,
         tomorrowWeather: tomorrow ? tomorrow.label + '，' + tomorrow.summary : undefined, calendar: device.calendar, plans: target.schedule,
       }, thread.turns.at(-1));
@@ -1131,16 +1205,25 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       if(delivery?!isKnownLocation(command.address):command.address!==protagonistHomeRooms[owner]) fail(delivery?'这个地点不能收货':'购物只能送到住处');
       if(delivery){const store=deliveryStoreStatus(command.storeId,s.clock);if(!store.isOpen) fail(`${store.label}已打烊，营业时间 ${store.hoursLabel}`);}
       if(p.orders.length>=500) fail('订单数量已满');
-      const totalCents=money(item.price*command.quantity+(delivery?TOKYO_DELIVERY_FEE:0));
-      tx(command.card,-totalCents,'pay',`${delivery?'外卖':'购物'}：${item.name}`);
+      const subtotal=money(item.price*command.quantity);
+      const discount=command.offer?discountFor(command.offer,command.kind,subtotal):0;
+      if(command.offer)device.offers=spendOffer(device.offers,command.offer,gameMinute(s));
+      const totalCents=subtotal+money(delivery?TOKYO_DELIVERY_FEE:0)-discount;
+      if(command.payInThree){
+        if(delivery||command.card!=='gemini')fail('三期仅支持使用 Gemini 零钱卡的购物订单。');
+        applyFinanceResult(s,owner,openShopInstallment(p.finance??createPhoneFinance(),financeInputs(s,owner,gameMinute(s),requestId),{orderId:requestId,kind:command.kind,totalCents}));
+      } else tx(command.card,-totalCents,'pay',`${delivery?'外卖':'购物'}：${item.name}`);
       const due=delivery?gameMinute(s)+DELIVERY_MINUTES:shopArrivalMinute(gameMinute(s));
-      p.orders.push({id:requestId,owner,actor:who,kind:command.kind,storeId:command.storeId,itemId:item.id,quantity:command.quantity,card:command.card,totalCents,address:command.address,due,status:'paid'});
-      notify(s,owner,`order:${requestId}:paid`,`已支付 ${(totalCents/100).toFixed(2)} 日元，${delivery?'骑手正在取餐':'包裹明天上午送到住处'}。`);break;
+      p.orders.push({id:requestId,owner,actor:who,kind:command.kind,storeId:command.storeId,itemId:item.id,quantity:command.quantity,card:command.card,totalCents,...(command.offer?{offer:command.offer}:{}),...(command.payInThree?{payInThree:true as const}:{}),address:command.address,due,status:'paid'});
+      notify(s,owner,`order:${requestId}:paid`,`${command.payInThree?'已确认三期，订单总额':'已支付'} ${(totalCents/100).toFixed(2)} 日元，${delivery?'骑手正在取餐':'包裹明天上午送到住处'}。`);break;
     }
     case 'cancel_order': {
       const order=p.orders.find(x=>x.id===command.id&&x.owner===owner);if(!order) fail('订单不存在');if(order.status==='cancelled') break;
       if(order.status!=='paid') fail('订单已送达，不能取消');
-      tx(order.card,order.totalCents,'refund','订单取消退款');order.status='cancelled';notify(s,owner,`order:${order.id}:refund`,'订单已取消，款项已原路退回。');break;
+      if(order.payInThree){
+        if(!p.finance)fail('找不到原分期合同。');
+        applyFinanceResult(s,owner,refundShopInstallment(p.finance,financeInputs(s,owner,gameMinute(s),requestId),order.id));
+      }else tx(order.card,order.totalCents,'refund','订单取消退款');order.status='cancelled';notify(s,owner,`order:${order.id}:refund`,`订单已取消，已支付款原路退回。${order.offer?'已用优惠券不退回。':''}`);break;
     }
     case 'receive_order': {
       const order=p.orders.find(x=>x.id===command.id&&x.owner===owner);if(!order) fail('订单不存在');if(order.status==='received') break;
@@ -1150,6 +1233,8 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       order.status='received';notify(s,owner,`order:${order.id}:received`,`${protagonistName(s, who)}已领取订单。`);break;
     }
     case 'calendar_save': {
+      if(command.id.startsWith('event:'))fail('活动时间由主办方安排，请从同城活动管理报名。');
+      if(phoneEventCalendar(p.phoneEvents,owner,gameMinute(s)).some(e=>e.start<command.start+command.duration&&command.start<e.start+e.duration))fail('与已报名的同城活动冲突。');
       const performances = (s.livehouse?.bookings ?? []).filter(b => performanceMemberIds(s.livehouse, b).includes(musicPersonId(owner)));
       const performance = performances.find(b => command.id === 'live:' + b.id);
       if (performance && (command.title !== performance.title || command.locationId !== 'livehouse' || command.start !== performance.start || command.duration !== performance.duration)) fail('已确认演出不能通过编辑日历改写');
@@ -1224,6 +1309,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
       notify(s,recipient,`message:${requestId}`,`${protagonistName(s, owner)}发来新消息。`);break;
     }
   }
+  if(p.finance)for(const id of enabledProtagonists(s))settleOwnerFinance(s,id,gameMinute(s));
   if (owner === who) flushBookReadingCompletions(s, owner);
   target.player.balance=appiePayBalance(p.accounts,owner)/100;
   if(owner!==who){

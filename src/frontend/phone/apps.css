@@ -1,3 +1,4 @@
+@import './city-events.css';
 @import './notifications.css';
 
 @import './native-chrome.css';
@@ -224,3 +225,17 @@
 .ga-shop-brand { margin-top: 4px; font-size: 11px; color: var(--hs-muted); font-weight: 500; }
 .ga-shop-price { margin-top: auto; color: var(--hs-accent); font-variant-numeric: tabular-nums; }
 .ga-shop-price small { font-size: 11px; color: var(--hs-muted); font-weight: 400; }
+
+/* Wallet services: compact bankbook ledger and detachable, in-world merchant tickets. */
+.pocket-desk{display:grid;gap:.65rem;padding:.35rem .15rem .9rem;color:var(--hs-fg);min-width:0}
+.pocket-desk>header,.desk-product label{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.pocket-desk>header span,.desk-title small,.desk-product>small,.desk-ticket>small{font-size:.66rem;letter-spacing:.12em;font-weight:750}
+.desk-title{border-radius:16px;padding:.9rem 1rem;background:linear-gradient(125deg,#214043,#193030);color:#fff;box-shadow:inset 0 0 0 1px #c5d9b866}
+.desk-title :is(h2,p),.desk-ticket h3,.desk-product h3,.pocket-desk>h3{margin:.18rem 0}
+.desk-title p,.desk-product p,.desk-row span{font-size:.8rem;line-height:1.5}
+.desk-ticket,.desk-product,.desk-row,.checkout-extras{min-width:0;display:grid;gap:.4rem;border-radius:12px;padding:.65rem .75rem;border:1px solid var(--hs-line);background:var(--hs-card)}
+.desk-ticket{border-left:4px solid #4a9484}.desk-ticket b{padding-bottom:.35rem;border-bottom:1px dashed var(--hs-line)}
+.desk-ticket button,.desk-row button{justify-self:start}.desk-product label{display:grid;grid-template-columns:1fr;gap:.3rem;align-items:stretch}
+.desk-product input{box-sizing:border-box;min-width:0;width:100%;max-width:100%;height:42px}
+.checkout-extras{margin:.55rem 0;font-size:.82rem}.checkout-extras label{display:flex;align-items:center;gap:.4rem}.checkout-extras input{width:1.05rem;height:1.05rem}
+.ga-order[data-linked]{outline:2px solid var(--hs-accent);outline-offset:-2px}

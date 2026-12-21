@@ -1,0 +1,52 @@
+.taxi-app{--taxi-ink:#172638;--taxi-paper:#f5f4ed;--taxi-edge:#d9decf;--taxi-soft:#e8ede5;--taxi-accent:#ffcf71;position:relative;min-height:100%;box-sizing:border-box;padding:12px;color:var(--taxi-ink);background:var(--taxi-paper);font-size:13px}
+.hs-body:has(.taxi-app){background:#f5f4ed}
+.handset[data-theme=dark] .taxi-app{--taxi-ink:#edeee0;--taxi-paper:#182222;--taxi-edge:#364645;--taxi-soft:#263432}
+.taxi-app h2,.taxi-app h3,.taxi-app p{margin:0}
+.taxi-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:77px;padding:11px 15px;border-radius:16px;background:radial-gradient(ellipse at 93% 120%,#486b62 0%,transparent 64%),linear-gradient(145deg,#172f38,#111e31);color:#f9f6e0;box-shadow:0 5px 12px #102c372e}
+.taxi-brand small,.taxi-kicker{font-size:10px;letter-spacing:.09em;color:inherit;font-weight:700}
+.taxi-brand h2{font-size:clamp(19px,5vw,26px);letter-spacing:.04em;margin-top:4px;line-height:1}
+.taxi-brand svg{width:68px;flex:0 0 68px}
+.taxi-tabs{display:flex;gap:4px;border-radius:12px;padding:3px;margin:12px 0;background:var(--taxi-soft)}
+.taxi-app button{color:inherit;font:inherit;cursor:pointer}
+.taxi-app button:disabled{cursor:default;opacity:.55}
+.taxi-tabs button,.taxi-destination button,.taxi-secondary{background:none;border:0;padding:9px;border-radius:9px;font-weight:750}
+.taxi-tabs button{flex:1}
+.taxi-tabs button[aria-pressed=true]{background:var(--taxi-paper);box-shadow:0 1px 4px #17263825}
+.taxi-address{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:start;border:1px solid var(--taxi-edge);border-radius:13px;padding:11px 12px}
+.taxi-address small{display:block;font-size:10px;letter-spacing:.07em;margin-bottom:3px;opacity:.74}
+.taxi-address div{padding-bottom:9px}
+.taxi-address label{border-top:1px solid var(--taxi-edge);padding-top:8px}
+.taxi-address input{min-width:0;width:100%;min-height:0;border:0;padding:5px 0;background:transparent;color:inherit;font:inherit;font-weight:720;outline-offset:2px}
+.taxi-address input::placeholder{color:inherit;opacity:.62}
+.taxi-start,.taxi-end{width:8px;height:8px;border-radius:50%;margin:4px auto 0;border:2px solid #4fa494}
+.taxi-end{border-radius:2px;margin-top:11px;background:#c07a24;border-color:#c07a24}
+.taxi-destinations,.taxi-trips{display:grid;gap:0;list-style:none;padding:0;margin:7px 0 0}
+.taxi-app .taxi-kicker{margin:11px 1px 0}
+.taxi-destinations button,.taxi-alternatives button{display:grid;grid-template-columns:16px minmax(0,1fr) 13px;align-items:center;gap:8px;width:100%;min-height:38px;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--taxi-edge);padding:6px 3px}
+.taxi-destinations svg,.taxi-alternatives svg{width:14px;height:14px}
+.taxi-destination{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px 0 4px}
+.taxi-destination strong{overflow-wrap:anywhere}
+.taxi-destination button{padding:4px 8px;flex-shrink:0;background:var(--taxi-soft);font-size:11px}
+.taxi-map{display:block;width:100%;height:104px;background:#253544;border-radius:12px;overflow:hidden}
+.taxi-quote,.taxi-trips li{border:1px solid var(--taxi-edge);border-radius:12px;padding:10px;margin-top:8px}
+.taxi-quote>div,.taxi-trips li>div{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.taxi-quote>div strong{font-size:20px;font-variant-numeric:tabular-nums}
+.taxi-quote p,.taxi-trips li small{font-size:11px;line-height:1.6}
+.taxi-primary{width:100%;margin-top:8px;padding:9px;background:var(--taxi-accent);border:0;border-radius:10px;color:#202637!important;font-weight:820!important;min-height:38px}
+.taxi-app .taxi-alert{border-radius:9px;background:#f9dbbb;color:#783617;margin:8px 0;padding:7px 8px;line-height:1.45}
+.taxi-alternatives{margin-top:10px}
+.taxi-alternatives summary{cursor:pointer;font-weight:730}
+.taxi-alternatives button{grid-template-columns:minmax(0,1fr) auto 13px;font-size:11px}
+.taxi-empty{opacity:.75;text-align:center;padding:18px 0}
+.taxi-sheet{position:sticky;bottom:0;z-index:2;padding:6px 0 0;background:var(--taxi-paper)}
+.taxi-sheet>div{border:1px solid var(--taxi-edge);border-radius:14px;padding:10px 12px;background:var(--taxi-paper);box-shadow:0 -5px 19px #101e2e33}
+.taxi-sheet small{font-weight:790;color:#b76b26;letter-spacing:.05em}
+.taxi-sheet h3{font-size:15px;margin:4px 0}
+.taxi-sheet strong{font-size:21px}
+.taxi-sheet p{font-size:11px;opacity:.8}
+.taxi-secondary{width:100%;font-size:11px}
+.taxi-arrived{background:var(--taxi-soft);padding:11px;border-radius:12px}
+.taxi-arrived span{display:block;font-size:11px;font-weight:750}
+.taxi-trips li{display:grid;gap:4px;margin-top:6px}
+.taxi-trips li strong{overflow-wrap:anywhere}
+@media(max-width:350px){.taxi-app{padding:8px}.taxi-brand{padding-inline:10px;min-height:62px}.taxi-map{height:88px}}

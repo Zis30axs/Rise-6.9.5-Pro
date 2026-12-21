@@ -13,10 +13,14 @@ import {FICTIONAL_CARDS,type FictionalCardId} from '../../runtime/dual-protagoni
 import {useHandset,minuteLabel,dayLabel} from './session';
 import Avatar from './Avatar.vue';
 import Glyph from './Glyph.vue';
+import PhoneEventBoard from './PhoneEventBoard.vue';
+import WalletDesk from './WalletDesk.vue';
+import {installmentPartsCents,SHOP_INSTALLMENT_MIN_CENTS,SHOP_INSTALLMENT_MAX_CENTS,FINANCE_WEEK_MINUTES} from '../../runtime/phone-finance';
+import {offers,type OfferId} from '../../runtime/phone-offers';
 import {shopProductIcon, shopProductPhoto, shopProductSymbol} from './shop-product-icons';
 import ShopProductDetail from './ShopProductDetail.vue';
 import {shopArrivalMinute} from '../../runtime/phone-commerce';
-const props=defineProps<{model:ShellModel;actions:ShellActions;page:string;calendarNotice?:string}>();const emit=defineEmits<{chatgpt:[]; stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
+const props=defineProps<{model:ShellModel;actions:ShellActions;page:string;calendarNotice?:string;linkedTarget?:string}>();const emit=defineEmits<{events:[];close:[];chatgpt:[]; stock:[string]; previewTheme:[PhoneAppearance['theme']]}>();
 const {api,act,binding,run,error,working}=useHandset(props);
 // Only mounted applications request a detailed snapshot. The clock/badge never subscribes to it.
 const data=computed(()=>{void props.model.state;return api.read();});
@@ -34,6 +38,7 @@ const cardStack = computed(() => [...FICTIONAL_CARDS.filter(id=>id!==card.value)
 const privacy = ref(false), transferring = ref(false), thisCard = ref(false);
 const cardAmount=(c:number)=>privacy.value?'••••':money(c);
 const ledger = computed(() => [...data.value.ledger].reverse().filter(row=>!thisCard.value || row.card===card.value));
+const pocket=ref<'finance'|'offers'|null>(null);
 const transferButton=ref<HTMLButtonElement>();
 function flipWallet(show:boolean) {
   transferring.value=show;
@@ -65,7 +70,10 @@ function pay() {
     if (transaction.command.type === 'order') {
       if (transaction.command.kind === 'shop') showOrders();
       saved.value = '已下单，可在“我的订单”里查看';
-    } else {
+    } else if(transaction.command.type==='claim_offer') { saved.value='已放进本周券包'; }
+    else if(transaction.command.type.startsWith('event_')) { saved.value=transaction.command.type==='event_reserve'?'已加入票夹和日历':transaction.command.type==='event_cancel'?'报名已取消':'活动已结束，经历已写入手记'; }
+    else if(transaction.command.type.startsWith('finance_')) { saved.value='办理成功，可在账单和邮箱查看'; }
+    else {
       amount.value = undefined;
       flipWallet(false);
       saved.value = '转账完成';
@@ -78,6 +86,7 @@ function transfer(){const cents=Math.round(Number(amount.value)*100);
 
 // Shopping ships goods home by the next morning; delivery brings a meal from an open eatery.
 type Product=(typeof data.value.shop)[number]|(typeof data.value.delivery)[number]['items'][number];
+const useCoupon=ref(false),three=ref(false);
 const tab=ref<'goods'|'orders'>('goods'),aisle=ref(''),storeId=ref('');
 const shownAisles=computed(()=>(Object.keys(data.value.aisles) as (keyof typeof data.value.aisles)[]).filter(key=>data.value.shop.some(i=>i.aisle===key)));
 const shownShop = computed(() => data.value.shop
@@ -96,6 +105,7 @@ let catalogScroll = 0;
 let aisleScroll = 0;
 let lastProductId = '';
 function openProduct(id: string) {
+  three.value=false;useCoupon.value=false;
   catalogScroll = root.value?.parentElement?.scrollTop ?? 0;
   aisleScroll = root.value?.querySelector('.ga-chips')?.scrollLeft ?? 0;
   lastProductId = id;
@@ -133,15 +143,19 @@ function back() {
     if (agendaOnly.value) { agendaOnly.value=false; return true; }
     return false;
   }
-  if (!['worldshop','appie'].includes(props.page)) return false;
+  if (!['worldshop','worlddelivery','appie','cityevents'].includes(props.page)) return false;
   if (pending.value) {
     if (!working.value) { pending.value = null; error.value = ''; }
     return true;
   }
+  if(props.page==='cityevents'||linkedOrder.value&&tab.value==='orders')return false;
   if (props.page==='appie') {
+    if(props.linkedTarget===pocket.value)return false;
+    if(pocket.value){pocket.value=null;return true;}
     if (!transferring.value) return false;
     flipWallet(false); return true;
   }
+  if(props.page==='worlddelivery'&&eatery.value&&tab.value!=='orders'){storeId.value='';return true;}
   if (!selectedProduct.value && tab.value !== 'orders') return false;
   showCatalog();
   return true;
@@ -156,10 +170,32 @@ const myOrders=computed(()=>data.value.orders.filter(o=>o.kind===kind.value));
 const openOrders=computed(()=>myOrders.value.filter(o=>o.status==='paid'||o.status==='delivered').length);
 const orderStatus={paid:'配送中',delivered:'已送达',received:'已领取',cancelled:'已取消'},orderTone={paid:'warn',delivered:'ok',received:'muted',cancelled:'danger'};
 const storeName=(id:string)=>data.value.delivery.find(e=>e.id===id)?.label??'';
+const currentOffer=computed(()=>data.value.offers.find(row=>row.kind===kind.value)!);
+const hasCoupon=(i:Product)=>currentOffer.value.status==='claimed' && i.price*100>=currentOffer.value.minimumCents;
+const ticketFor=(i:Product)=>useCoupon.value&&hasCoupon(i)?currentOffer.value:null;
+const priceFor=(i:Product)=>Math.round(i.price*100)+(kind.value==='delivery'?data.value.deliveryFee*100:0)-(ticketFor(i)?.discountCents??0);
+const canDivide=(i:Product)=>kind.value==='shop'&&priceFor(i)>=SHOP_INSTALLMENT_MIN_CENTS&&priceFor(i)<=SHOP_INSTALLMENT_MAX_CENTS;
 function order(i:Product){
-  if(kind.value==='shop') propose({type:'order',kind:'shop',storeId:data.value.shopId,itemId:i.id,quantity:1,card:card.value,address:data.value.home.id},`${i.name} · ¥${i.price} · ${arrival.value} 送到${data.value.home.name}`);
-  else if(eatery.value) propose({type:'order',kind:'delivery',storeId:eatery.value.id,itemId:i.id,quantity:1,card:card.value,address:address.value},`${eatery.value.label} · ${i.name} · ¥${i.price+data.value.deliveryFee}（含配送费 ¥${data.value.deliveryFee}）`);
+  const ticket=ticketFor(i),total=priceFor(i),divide=three.value&&canDivide(i),shop=kind.value==='shop';
+  if(!shop&&!eatery.value)return;
+  const fee=shop?'':'，含配送费 '+money(data.value.deliveryFee*100);
+  const pricing='商品 '+money(i.price*100)+fee+(ticket?'，'+ticket.title+' −'+money(ticket.discountCents):'')+'；合计 '+money(total)+'。';
+  const plan=divide?installmentPartsCents(total).map((v,n)=>(n===0?'现在':stamp(data.value.now+n*FINANCE_WEEK_MINUTES))+' 扣 '+money(v)).join('；')+'。三期均从 Gemini 扣款，免手续费。':'从'+cards[card.value]+'付款。';
+  propose({type:'order',kind:kind.value,storeId:shop?data.value.shopId:eatery.value!.id,itemId:i.id,quantity:1,card:divide?'gemini':card.value,address:shop?data.value.home.id:address.value,...(ticket?{offer:ticket.id}:{}),...(divide?{payInThree:true as const}:{})},
+    i.name+' · '+pricing+plan+(shop?' '+arrival.value+' 送到'+data.value.home.name:' 约 30 分钟送到'+place(address.value)));
 }
+const linkedOrder=ref('');
+watch([()=>props.page,()=>props.linkedTarget],async([page,target])=>{
+  linkedOrder.value='';pocket.value=null;three.value=false;useCoupon.value=false;storeId.value='';
+  productId.value='';tab.value='goods';pending.value=null;saved.value='';error.value='';
+  if(page==='appie'&&(target==='offers'||target==='finance'))pocket.value=target;
+  if((page==='worldshop'||page==='worlddelivery')&&target?.startsWith('orders:')){
+    const id=target.slice(7),row=data.value.orders.find(o=>o.id===id&&o.owner===data.value.owner&&o.kind===kind.value);
+    if(!row)return;
+    tab.value='orders';linkedOrder.value=id;
+    await nextTick(); const el=root.value?.querySelector<HTMLElement>('[data-linked]');el?.focus({preventScroll:true});el?.scrollIntoView?.({block:'nearest'});
+  }
+},{immediate:true});
 
 // Calendar.
 const linkedEvent = props.page === 'worldcalendar' && props.calendarNotice
@@ -307,10 +343,11 @@ function saveDate() {
 </script>
 <template><div ref="root" class="hs-page ga" :class="{ 'ga-detail-open': detailOpen }" :data-ga="page"><p v-if="error&&!pending" role="alert">{{error}}</p><p v-if="saved" class="hs-note" role="status">{{saved}}</p>
 <div v-if="pending" class="hs-sheet"><div class="hs-confirm" role="group" aria-label="确认交易">
-  <div v-if="page==='appie'" class="pay-approve"><Glyph name="card"/><strong>Appie Pay</strong><span>{{data.name}}</span></div><p>{{pending.label}}</p><p v-if="error" role="alert">{{error}}</p><button class="hs-primary" :disabled="working" @click="pay">确认支付</button><button :disabled="working" @click="pending=null;error=''">取消</button></div></div>
+  <div v-if="page==='appie'" class="pay-approve"><Glyph name="card"/><strong>Appie Pay</strong><span>{{data.name}}</span></div><p>{{pending.label}}</p><p v-if="error" role="alert">{{error}}</p><button class="hs-primary" :disabled="working" @click="pay">{{pending.command.type==='order'||pending.command.type==='transfer'||pending.command.type==='send_transfer'?'确认支付':pending.command.type==='claim_offer'?'确认领取':'确认办理'}}</button><button :disabled="working" @click="pending=null;error=''">取消</button></div></div>
 
 <section v-if="page==='appie'" class="pay-wallet" :inert="!!pending">
-  <form v-if="transferring" class="hs-form pay-form" @submit.prevent="transfer">
+  <WalletDesk v-if="pocket" :page="pocket" :book="data.finance" :offers="data.offers" :now="data.now" :busy="working||model.busy" :hidden="privacy" :gpt="data.cards.gpt" :gemini="data.cards.gemini" @review="propose" @close="pocket=null"/>
+  <form v-else-if="transferring" class="hs-form pay-form" @submit.prevent="transfer">
     <header><h2 tabindex="-1">转账</h2><button type="button" :disabled="working" @click="flipWallet(false)">取消</button></header>
     <label class="pay-sum"><span>金额</span><span>¥<input v-model.number="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required aria-label="金额"></span></label>
     <section class="pay-fields">
@@ -343,7 +380,8 @@ function saveDate() {
       <button ref="transferButton" type="button" @click="flipWallet(true)"><Glyph name="send"/>转账</button>
       <button v-if="card==='gpt'" type="button" @click="emit('chatgpt')"><Glyph name="reply"/>问问 ChatGPT</button>
     </div>
-    <p v-if="card==='gpt'" class="pay-interest" data-savings-rate>GPT 储蓄卡年利率 {{SAVINGS_ANNUAL_RATE_PERCENT}}%，每周一 08:00 按卡内余额结息。</p>
+    <div class="pay-controls"><button data-wallet-desk="finance" type="button" @click="pocket='finance'"><Glyph name="receipt"/>储蓄与账单</button><button data-wallet-desk="offers" type="button" @click="pocket='offers'"><Glyph name="collectible"/>我的券包</button></div>
+    <p v-if="card==='gpt'" class="pay-interest" data-savings-rate>GPT 储蓄卡年利率 {{SAVINGS_ANNUAL_RATE_PERCENT}}%，每周一 08:00 按可计息余额结息；未清周转本金不计息。</p>
     <header class="pay-history">
       <h3>最近流水</h3>
       <button type="button" :aria-pressed="thisCard" @click="thisCard=!thisCard"><Glyph name="card"/>{{thisCard?'仅本卡':'全部卡片'}}</button>
@@ -359,11 +397,18 @@ function saveDate() {
   </template>
 </section>
 
+<PhoneEventBoard v-else-if="page==='cityevents'" :events="data.cityEvents" :busy="working||model.busy" @review="propose" @close="emit('close')"/>
 <template v-else-if="page==='worldshop'||page==='worlddelivery'">
   <ShopProductDetail v-if="selectedProduct" tabindex="-1" :product="selectedProduct" :aisle="data.aisles[selectedProduct.aisle]"
     :home="data.home.name" :arrival="arrival" :cards="cards" :balances="data.cards" v-model:card="card" :working="working"
     :photo="shopProductPhoto(selectedProduct.id)" :icon="shopProductIcon(selectedProduct.id)" :symbol="shopProductSymbol(selectedProduct.id)"
-    :inert="!!pending" @order="selectedProduct && order(selectedProduct)"/>
+    :checkout-total="priceFor(selectedProduct)/100" :inert="!!pending" @order="selectedProduct && order(selectedProduct)">
+    <template #options><div v-if="hasCoupon(selectedProduct)||canDivide(selectedProduct)" class="checkout-extras">
+      <label v-if="hasCoupon(selectedProduct)"><input type="checkbox" v-model="useCoupon">用{{currentOffer.title}}减 {{money(currentOffer.discountCents)}}</label>
+      <label v-if="canDivide(selectedProduct)"><input type="checkbox" v-model="three" @change="three&&(card='gemini')">Gemini 三期免手续费</label>
+      <small v-if="three&&canDivide(selectedProduct)">本次付 {{money(installmentPartsCents(priceFor(selectedProduct))[0]!)}}，其余两期在第 7、14 天扣款。</small>
+    </div></template>
+  </ShopProductDetail>
   <template v-else>
   <div class="hs-segment"><button :aria-pressed="tab==='goods'" @click="tab='goods'">{{kind==='shop'?'逛商品':'点外卖'}}</button><button :aria-pressed="tab==='orders'" @click="tab='orders'">我的订单<b v-if="openOrders" class="hs-badge">{{openOrders}}</b></button></div>
   <template v-if="tab==='goods'&&kind==='shop'">
@@ -388,12 +433,13 @@ function saveDate() {
   </template>
   <template v-else-if="tab==='goods'&&eatery">
     <header class="ga-day"><button class="hs-chip" @click="storeId=''"><Glyph name="back"/>全部店铺</button><strong>{{eatery.label}}</strong><span>{{eatery.isOpen?'营业中':'休息中'}} · {{eatery.hoursLabel}}</span></header>
+    <div v-if="currentOffer.status==='claimed'" class="checkout-extras"><label><input type="checkbox" v-model="useCoupon">符合门槛时使用{{currentOffer.title}}</label><small>{{currentOffer.summary}}</small></div>
     <p class="ga-fee">送到 {{place(address)}} · 配送费 ¥{{data.deliveryFee}}</p>
     <ul class="ga-goods"><li v-for="i in eatery.items" :key="i.id" class="hs-card"><i class="ga-thumb" :data-category="i.category"><Glyph :name="i.category"/></i><strong>{{i.name}}</strong><footer><span><b>¥{{i.price}}</b> / {{i.purchaseUnit}}</span><button class="hs-primary" :disabled="!eatery.isOpen" @click="order(i)">下单</button></footer></li></ul>
   </template>
   <template v-else>
-    <article v-for="o in [...myOrders].reverse()" :key="o.id" class="hs-card ga-order"><header><strong>{{data.catalog.find(i=>i.id===o.itemId)?.name}}</strong><span class="hs-tag" :data-tone="orderTone[o.status]">{{orderStatus[o.status]}}</span></header>
-      <p>{{money(o.totalCents)}}<template v-if="o.kind==='delivery'&&storeName(o.storeId)"> · {{storeName(o.storeId)}}</template> · 送到{{place(o.address)}}</p><p><small>{{o.kind==='shop'?'预计送达':'送达时间'}} {{stamp(o.due)}}</small></p>
+    <article v-for="o in [...myOrders].reverse()" :key="o.id" :data-order-id="o.id" :data-linked="o.id===linkedOrder?true:undefined" tabindex="-1" class="hs-card ga-order"><header><strong>{{data.catalog.find(i=>i.id===o.itemId)?.name}}</strong><span class="hs-tag" :data-tone="orderTone[o.status]">{{orderStatus[o.status]}}</span></header>
+      <p><b v-if="o.payInThree">Gemini 三期 · </b>{{money(o.totalCents)}}<small v-if="o.offer"> · 已优惠 {{money(offers[o.offer].discountCents)}}</small><template v-if="o.kind==='delivery'&&storeName(o.storeId)"> · {{storeName(o.storeId)}}</template> · 送到{{place(o.address)}}</p><p><small>{{o.kind==='shop'?'预计送达':'送达时间'}} {{stamp(o.due)}}</small></p>
       <button v-if="o.status==='paid'" class="hs-chip" @click="run(()=>act({type:'cancel_order',id:o.id}))">取消并退款</button><button v-if="o.status==='delivered'" class="hs-primary" @click="run(()=>act({type:'receive_order',id:o.id}))">领取</button></article>
     <p v-if="!myOrders.length" class="hs-empty">还没有订单。</p>
   </template>
@@ -466,10 +512,11 @@ function saveDate() {
             <b>{{r.title}}</b>
             <small>{{r.detail}}<template v-if="r.location"> · {{r.location}}</template></small>
             <div v-if="r.event" class="ga-event-actions">
-              <button v-if="!r.event.stockCode && !r.event.id.startsWith('live:') && r.event.start>=data.now" type="button" :disabled="working||model.busy" @click="editEvent(r.event)">改期</button>
+              <button v-if="!r.event.stockCode && !r.event.id.startsWith('live:') && !r.event.id.startsWith('event:') && r.event.start>=data.now" type="button" :disabled="working||model.busy" @click="editEvent(r.event)">改期</button>
               <button v-if="r.event.stockCode" type="button"  @click="$emit('stock',r.event.stockCode)">打开东都证券</button>
               <button v-if="r.event.stockCode&&r.event.start<=data.now&&!r.event.reviewed" type="button" @click="run(()=>act({type:'stock_review',id:r.event!.id}))">记录回顾</button>
-              <button type="button" class="hs-danger" :disabled="working||model.busy" @click="run(()=>act({type:'calendar_delete',id:r.event!.id}))">{{r.event.id.startsWith('live:')?'从日历移除':'删除日程'}}</button>
+              <button v-if="r.event.id.startsWith('event:')" type="button" @click="emit('events')">打开活动票夹</button>
+              <button v-else type="button" class="hs-danger" :disabled="working||model.busy" @click="run(()=>act({type:'calendar_delete',id:r.event!.id}))">{{r.event.id.startsWith('live:')?'从日历移除':'删除日程'}}</button>
             </div>
           </div>
         </article>

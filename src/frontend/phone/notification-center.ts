@@ -1,4 +1,8 @@
 import { phoneNoticeInbox, type PhoneNoticeInbox } from '../../runtime/phone-notifications';
+import { socialDueNoticeId } from '../../runtime/social-agenda';
+import { stockName } from '../../runtime/stock-world';
+import type { ProtagonistId } from '../../runtime/dual-protagonists';
+import type { WorldState } from '../types';
 import type { CalendarEvent, PhoneNotification } from '../../runtime/protagonist-world';
 
 const noticeSources = {
@@ -6,6 +10,8 @@ const noticeSources = {
   social: { label: '见面提醒', glyph: 'clock' },
   transfer: { label: 'Appie Pay', glyph: 'card' },
   allowance: { label: 'Appie Pay', glyph: 'card' },
+  event: {label:'同城活动',glyph:'receipt'},
+  finance: { label: 'Appie Pay', glyph: 'card' },
   interest: { label: 'Appie Pay', glyph: 'card' },
   order: { label: '订单', glyph: 'receipt' },
   hotel: { label: '旅馆入住', glyph: 'receipt' },
@@ -37,4 +43,36 @@ export function phoneNoticeUnread(notices: readonly PhoneNotification[] = [], in
  * editing the appointment time invalidates the old notification shortcut. */
 export function phoneCalendarNoticeId(event: Pick<CalendarEvent, 'id' | 'start'>) {
   return 'calendar:' + event.id + ':' + event.start;
+}
+
+
+type NoticePage = 'cityevents' | 'worldcalendar' | 'worldmessages' | 'appie' | 'settings' | 'worldshop' | 'worlddelivery' | 'worldstock';
+export interface PhoneNoticeTarget { page: NoticePage; key: string; label: string }
+
+/** Links are derived from the current handset's real record, never the text of a receipt. */
+export function phoneNoticeTarget(world: WorldState, owner: ProtagonistId, id: string): PhoneNoticeTarget | null {
+  const p = world.protagonists;
+  if (!p || p.accounts.active !== owner) return null;
+  if (id.startsWith('calendar:'))
+    return p.devices[owner].calendar.some(e => phoneCalendarNoticeId(e) === id) ? {page:'worldcalendar',key:id,label:'查看日程'} : null;
+  if (id.startsWith('social:')) {
+    const invitation = p.socialInvitations?.find(row=>row.owner===owner && row.source==='sms' && socialDueNoticeId(row.id)===id);
+    const contact = invitation && world.contacts.find(c=>c.id===invitation.targetId || c.sourcePersonId===invitation.targetId);
+    return {page:'worldmessages',key:contact?.id??'',label:contact?'查看会话':'打开消息'};
+  }
+  if (id.startsWith('order:')) {
+    // Order IDs may contain colons; only the final approved status suffix is stripped.
+    const key = /^order:(.+):(paid|arrived|received|refund)$/.exec(id)?.[1];
+    const order = key && p.orders.find(row=>row.id===key && row.owner===owner);
+    return order ? {page:order.kind==='shop'?'worldshop':'worlddelivery',key:'orders:'+order.id,label:'查看订单'} : null;
+  }
+  if (id.startsWith('stock-div:')) {
+    const code = /^stock-div:[0-9]+:([^:]+)$/.exec(id)?.[1];
+    return {page:'worldstock',key:code&&stockName(code)?code:'',label:code&&stockName(code)?'查看股票':'打开东都证券'};
+  }
+  if (id.startsWith('event:')) return {page:'cityevents',key:'',label:'打开活动票夹'};
+  if (id.startsWith('finance:')) return {page:'appie',key:'finance',label:'查看钱包业务'};
+  if (/^(transfer|allowance|interest|hotel):/.test(id)) return {page:'appie',key:'',label:'打开 Appie Pay'};
+  if (id.startsWith('access:')) return {page:'settings',key:'',label:'查看隐私设置'};
+  return null;
 }

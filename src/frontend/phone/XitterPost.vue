@@ -2,7 +2,7 @@
 import {computed,onMounted,onBeforeUnmount,ref} from 'vue';
 import {useOnlineImage} from './use-online-image';
 import type {NetworkPost} from '../../runtime/network-posts';
-import type {NetworkAccount} from '../../runtime/network-identities';
+import {isVerifiedIssuer,type NetworkAccount} from '../../runtime/network-identities';
 import {networkPhotoLabels} from '../../runtime/network-media';
 import {networkPhotos} from './network-art';
 import {postedAgo,postTextParts} from './network-discovery';
@@ -10,6 +10,7 @@ import {handsetImage} from './handset-media';
 import Avatar from './Avatar.vue';
 import {art} from './art';
 import XitterIcon from './XitterIcon.vue';
+import XitterVerified from './XitterVerified.vue';
 const props=defineProps<{post:NetworkPost;author:NetworkAccount;me:string;now:number;replies:number;busy:boolean;isReply?:boolean;detail?:boolean;threadContinues?:boolean}>();
 const emit=defineEmits<{profile:[id:string];thread:[id:string];like:[post:NetworkPost];topic:[word:string];zoom:[src:string,caption:string,trigger:HTMLElement]}>();
 const parts=computed(()=>postTextParts(props.post.text));
@@ -41,7 +42,7 @@ function zoom(event:Event) {
     </button>
     <div class="xt-body">
       <header class="xt-person"><button class="xt-name" @click="emit('profile',author.id)">{{author.nickname}}</button>
-        <small>@{{author.username}}</small><time>{{postedAgo(post.at,now)}}</time>
+        <XitterVerified v-if="isVerifiedIssuer(author.id)"/><small>@{{author.username}}</small><time>{{postedAgo(post.at,now)}}</time>
       </header>
       <p class="xt-text"><template v-for="(part,i) in parts" :key="i"><button v-if="part.topic" type="button" class="xt-tag" @click="emit('topic',part.topic)">{{part.text}}</button><template v-else>{{part.text}}</template></template></p>
       <button v-if="photo||onlinePhoto" class="xt-photo-btn" type="button" :aria-label="'放大查看：'+label" @click="zoom">

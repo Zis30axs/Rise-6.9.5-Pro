@@ -1,5 +1,5 @@
 import type {WorldState} from '../frontend/types';
-import {allNetworkAccounts,guestAccount,registerNetworkGuests,resolveNetworkAccount,type InternetState, type NetworkAccount} from './network-identities';
+import {allNetworkAccounts,guestAccount,isVerifiedIssuer,registerNetworkGuests,resolveNetworkAccount,type InternetState, type NetworkAccount} from './network-identities';
 import {invalidPost,postText,type NetworkPost} from './network-posts';
 import {buildXitterMarketPublicFacts} from './stock-market/intelligence';
 import {gameCalendar} from './game-calendar';
@@ -47,14 +47,14 @@ export function appendNetworkPosts(s:WorldState,requestId:string,owner:string,pa
   const accountFor = (r: NetworkDraftBase): NetworkAccount => {
     let a=resolveNetworkAccount(r.author)??allNetworkAccounts(net).find(a=>a.id===r.author||a.nickname===r.author||'@'+a.username===r.author);
     if(!a){if(manual||r.author.includes(':')||r.author.startsWith('@'))return invalidPost();a=guestAccount(r.author);}
-    if(a.dormant||(manual?a.id!==owner:a.id===owner))return invalidPost();
+    if(a.dormant||isVerifiedIssuer(a.id)||(manual?a.id!==owner:a.id===owner))return invalidPost();
     const {id,nickname}=a;
     if (a.kind==='guest' && !allNetworkAccounts(net).some(row=>row.id===id)) net=registerNetworkGuests(net,[nickname]);
     return a;
   };
   const likeIds=(r:NetworkDraftBase,author:string)=>{
     if(manual||!r.likes?.length)return [];
-    const allowed=new Set(allNetworkAccounts(net).filter(a=>!a.dormant&&a.id!==owner&&a.id!==author).map(a=>a.id));
+    const allowed=new Set(allNetworkAccounts(net).filter(a=>!a.dormant&&!isVerifiedIssuer(a.id)&&a.id!==owner&&a.id!==author).map(a=>a.id));
     return [...new Set(r.likes.filter(id=>allowed.has(id)))].slice(0,MAX_SEEDED_LIKES);
   };
   // Keep space for every root in the current batch even if the feed is almost full.

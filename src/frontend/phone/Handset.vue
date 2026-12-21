@@ -32,6 +32,7 @@ import TikTok from './TikTok.vue';
 import AppStore from './AppStore.vue';
 import CampusRadio from './CampusRadio.vue';
 import SnapBook from './SnapBook.vue';
+import Taxi from './Taxi.vue';
 import type {StoreTab} from './store-catalog';
 import {OPTIONAL_APPS, type OptionalApp, type SnapScene} from '../../runtime/handset-store';
 import WindowWallpaper from './WindowWallpaper.vue';
@@ -41,7 +42,7 @@ import { appLibrary, dockApps, findHandsetApps, handsetApps, quickApps, type Han
 const props=defineProps<{model:ShellModel;actions:ShellActions}>();
 type Page=App|'home';
 const screen=ref<HTMLElement>(),messages=ref<InstanceType<typeof Messages>>(),page=ref<Page>('home'), target=ref(''),editing=ref(false), routeSeq=ref(0);
-const linkedPages: Page[] = [];
+const linkedPages: { page: Page; key: string; editor: boolean }[] = [];
 const launcherScroll=ref<HTMLElement>(), libraryJump=ref<HTMLButtonElement>(), searchBox=ref<HTMLInputElement>();
 const libraryOpen=ref(false), searchText=ref('');
 let launcherOffset=0, homeOffset=0;
@@ -52,6 +53,7 @@ const mailbox = ref<InstanceType<typeof Mailbox>>();
 const storeTab = ref<StoreTab>('today');
 const storeNotice = ref('');
 const chatGpt=ref<InstanceType<typeof ChatGpt>>();
+const taxi=ref<InstanceType<typeof Taxi>>();
 const stocks=ref<InstanceType<typeof PocketStocks>>();
 const gameApps=ref<InstanceType<typeof GameApps>>();
 const network=ref<InstanceType<typeof Network>>(),peek=ref<InstanceType<typeof Peek>>();
@@ -118,9 +120,9 @@ const previews=computed(()=>{if(!lockedScreen.value||!props.model.phoneUnread)re
   const state=props.model.state.protagonists?props.model.state:enableProtagonists(toRaw(props.model.state)), now=gameMinute(state);
   return unreadLockPreview(state).map(row=>({id:row.id,name:row.name,text:row.text,when:whenLabel(row.at,now),
     avatar:row.avatarKey?.startsWith('group:')?handsetGroupAvatar(row.avatarKey,art.avatars):row.avatarKey?art.avatars[row.avatarKey]:undefined}));});
-function goLinked(id: Page, key = '') {
-  if (id === linkedPages.at(-1)) linkedPages.pop();
-  else linkedPages.push(page.value);
+function goLinked(id: Page, key = '', returnKey = target.value) {
+  if (id === linkedPages.at(-1)?.page) linkedPages.pop();
+  else linkedPages.push({page:page.value,key:returnKey,editor:editing.value});
   navigate(id, key);
 }
 function navigate(id: Page, key = '', editor = false) {
@@ -193,14 +195,16 @@ function back() {
   if (page.value === 'snapbook' && album.value?.back()) return true;
   if (page.value === 'mail' && mailbox.value?.back()) return true;
   if (page.value === 'chatgpt' && chatGpt.value?.back()) return true;
-  if (['worldshop','worldcalendar','appie'].includes(page.value) && gameApps.value?.back()) return true;
+  if (['worldshop','worlddelivery','worldcalendar','appie','cityevents'].includes(page.value) && gameApps.value?.back()) return true;
   if (page.value === 'worldmessages' && messages.value?.back()) return true;
   if (page.value === 'forum' && network.value?.back()) return true;
   if (page.value === 'peek' && peek.value?.back()) return true;
+  if (page.value === 'worldtaxi' && taxi.value?.back()) return true;
   if (page.value === 'worldstock' && stocks.value?.back()) return true;
   if (page.value === 'home' && libraryOpen.value) { closeLibrary(); return true; }
   if (page.value === 'home') return false;
-  navigate(linkedPages.pop() ?? 'home');
+  const prior = linkedPages.pop();
+  navigate(prior?.page??'home',prior?.key,prior?.editor);
   return true;
 }
 function escape(e:Event){if(back())e.preventDefault();}
@@ -279,10 +283,10 @@ onBeforeUnmount(()=>release?.());
     <header v-else-if="page!=='appstore' && page!=='tiktok' && page!=='forum' && page!=='peek' && page!=='worldstock'" class="hs-nav"><button class="hs-back" aria-label="返回" @click="back"><Glyph name="back"/></button><strong>{{label(page as App)}}</strong></header>
     <main class="hs-body" :key="page"><Messages v-if="page==='worldmessages'" ref="messages" :key="routeSeq" :model="model" :actions="actions" :target="target" :editor="editing"/>
     <Notifications @open="goLinked" v-else-if="page==='notifications'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
-    <Mailbox ref="mailbox" v-else-if="page==='mail'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
+    <Mailbox ref="mailbox" v-else-if="page==='mail'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" :initial-id="target" @open="goLinked"/>
     <Peek v-else-if="page==='peek'" ref="peek" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="home"/>
     <ChatGpt v-else-if="page==='chatgpt'" :key="JSON.stringify([model.memoryScope,owner])" ref="chatGpt" :archive="model.state.protagonists?.devices[owner].chatGpt" :manage="manageChatGpt" :revision="model.state.protagonists?.revision ?? 0" :busy="model.busy" @open="goLinked($event)"/>
-    <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" @desktop="home"/>
+    <Network v-else-if="page==='forum'" ref="network" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions" :initial-target="target" @open="goLinked" @desktop="back"/>
     <MajorApp v-else-if="(majorAppIds as readonly string[]).includes(page)" :model="model" :actions="actions" :app="page"/>
     <PocketStocks v-else-if="page==='worldstock'" ref="stocks" :key="JSON.stringify([model.memoryScope,owner,routeSeq])" :model="model" :actions="actions" :initial-code="target"/>
     <Broadcast v-else-if="page==='twiitch'" :hour="model.state.clock.hour" :binding="JSON.stringify([model.memoryScope,owner])"/>
@@ -292,9 +296,10 @@ onBeforeUnmount(()=>release?.());
       :busy="!!(model.busy || model.switchingProtagonist)" :notice="storeNotice" @open="goLinked" @manage="manageApp"/>
     <TikTok @back="back" v-else-if="page==='tiktok'" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
     <CampusRadio v-else-if="page==='radio'" :key="JSON.stringify([model.memoryScope,owner])"/>
+    <Taxi v-else-if="page==='worldtaxi'" ref="taxi" :key="JSON.stringify([model.memoryScope,owner])" :model="model" :actions="actions"/>
     <SnapBook v-else-if="page==='snapbook'" ref="album" :key="JSON.stringify([model.memoryScope,owner])" :photos="device?.snapbook?.photos ?? []"
       :busy="!!(model.busy || model.switchingProtagonist)" :notice="model.notice" @save="savePhoto"/>
-    <GameApps v-else :calendar-notice="page==='worldcalendar' ? target : ''" @chatgpt="goLinked('chatgpt')" ref="gameApps" :key="JSON.stringify([model.memoryScope,owner])" :page="page" :model="model" :actions="actions" @preview-theme="previewTheme" @stock="code=>go('worldstock',code)"/></main>
+    <GameApps v-else :linked-target="target" :calendar-notice="page==='worldcalendar' ? target : ''" @chatgpt="goLinked('chatgpt')" @events="goLinked('cityevents')" @close="back" ref="gameApps" :key="JSON.stringify([model.memoryScope,owner])" :page="page" :model="model" :actions="actions" @preview-theme="previewTheme" @stock="code=>go('worldstock',code)"/></main>
     <footer v-if="page!=='peek'" class="hs-homebar"><button aria-label="回到手机桌面" title="回到手机桌面" @click="home"><i></i></button></footer>
   </template>
 </section></template>

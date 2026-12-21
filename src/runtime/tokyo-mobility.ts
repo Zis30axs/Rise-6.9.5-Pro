@@ -83,6 +83,53 @@ export function tokyoStreetWalkMinutes(from: string, to: string): number | undef
   streetMinutesCache.set(key, minutes);
   return minutes;
 }
+// A taxi travels on the same mapped street edges as the city, never on foot-only links.
+const roadEdges = tokyo.graph.edges.flatMap(([a, b, foot]) => foot === 1 ? [] : [{ a, b, length: len(nodes[a], nodes[b]) }]);
+const curbPoints = new Map<string, ReturnType<typeof findCurb>>();
+function findCurb(id: string) {
+  const pin = pinById.get(id);
+  if (!pin) return null;
+  const access = schoolStreets.get(pin.join(',')) ?? pin;
+  let best: { a: number; b: number; t: number; point: Point; length: number; gap: number } | null = null;
+  for (const edge of roadEdges) {
+    if (!edge.length) continue;
+    const a = nodes[edge.a], b = nodes[edge.b];
+    const t = Math.min(1, Math.max(0, ((access[0] - a[0]) * (b[0] - a[0]) + (access[1] - a[1]) * (b[1] - a[1])) / edge.length ** 2));
+    const point: Point = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+    const gap = len(access, point);
+    if (!best || gap < best.gap) best = { ...edge, t, point, gap };
+  }
+  // More distant pins are not curbside stops. The player must walk to a road first.
+  return best && best.gap <= WALK_UNITS_PER_MINUTE * 4 ? best : null;
+}
+
+function roadCurb(id: string) {
+  if (!curbPoints.has(id)) curbPoints.set(id, findCurb(id));
+  return curbPoints.get(id) ?? null;
+}
+
+export function hasTokyoTaxiCurb(id: string) {
+  return !tokyoWalkRestriction('gate', id) && !schoolStreetLeg(id)
+    && (id === 'gate' || !universityWalk(id, 'gate')) && !!roadCurb(id);
+}
+
+export function tokyoTaxiRoad(from: string, to: string): { distance: number; points: Point[] } | null {
+  if (from === to || !hasTokyoTaxiCurb(from) || !hasTokyoTaxiCurb(to)) return null;
+  const a = roadCurb(from)!, b = roadCurb(to)!;
+  const direct = a.a === b.a && a.b === b.b;
+  let result = direct ? { distance: Math.abs(a.t - b.t) * a.length, points: [a.point, b.point] } : null;
+  if (!direct) for (const [i, ra] of [[a.a, a.t], [a.b, 1 - a.t]]) {
+    for (const [j, rb] of [[b.a, b.t], [b.b, 1 - b.t]]) {
+      const route = streetPath(i, j, true);
+      if (!route) continue;
+      const distance = route.distance + ra * a.length + rb * b.length;
+      if (!result || distance < result.distance) result = { distance, points: [a.point, ...route.points, b.point] };
+    }
+  }
+  // Adjacent addresses sharing a curb should be reached on foot.
+  return result && result.distance >= 1 ? result : null;
+}
+
 function pin(id: string): Point {
   const result = pinById.get(id);
   if (!result) throw new Error('Unknown Tokyo stop: ' + id);

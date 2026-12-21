@@ -3,13 +3,13 @@ import { computed, nextTick, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from '../types';
 import { gameCalendar, gameMinute } from '../../runtime/game-calendar';
 import { resolveWeather, weatherNarrative } from '../../runtime/weather';
-import { phoneCalendarNoticeId, phoneNoticeRows, phoneNoticeSource } from './notification-center';
+import { phoneCalendarNoticeId, phoneNoticeRows, phoneNoticeSource, phoneNoticeTarget, type PhoneNoticeTarget } from './notification-center';
 import { dayLabel, minuteLabel, useHandset } from './session';
 import Glyph from './Glyph.vue';
 import NotificationSky from './NotificationSky.vue';
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
-const emit = defineEmits<{ open: [page: 'worldcalendar' | 'appie' | 'settings' | 'worldmessages', key?: string] }>();
+const emit = defineEmits<{ open: [page: PhoneNoticeTarget['page'], key?: string] }>();
 const { owner, act, run, error, working } = useHandset(props);
 const unreadOnly = ref(false);
 const device = computed(() => props.model.state.protagonists?.devices[owner]);
@@ -19,7 +19,6 @@ const now = computed(() => gameMinute(props.model.state));
 const date = computed(() => gameCalendar(props.model.state.clock.day));
 const weather = computed(() => weatherNarrative(resolveWeather(props.model.state)));
 const busy = computed(() => working.value || props.model.busy || !!props.model.switchingProtagonist);
-const events = computed(() => new Map(device.value?.calendar.map(e => [phoneCalendarNoticeId(e), e])));
 const nextEvent = computed(() => device.value?.calendar.filter(e => e.start >= now.value).sort((a, b) => a.start - b.start)[0]);
 const feed = computed(() => {
   let previousDay = -1;
@@ -29,10 +28,7 @@ const feed = computed(() => {
     previousDay = day;
     const source = phoneNoticeSource(n.id);
     const key = n.id.split(':', 1)[0];
-    const target = events.value.has(n.id) ? { page: 'worldcalendar', key: n.id, label: '查看日程' } as const
-      : key === 'hotel' ? { page: 'appie', key: '', label: '打开 Appie Pay' } as const
-      : key === 'access' ? { page: 'settings', key: '', label: '查看隐私设置' } as const
-      : key === 'social' ? { page: 'worldmessages', key: '', label: '打开消息' } as const : null;
+    const target = phoneNoticeTarget(props.model.state, owner, n.id);
     return { ...n, heading, key, source, target };
   });
 });
