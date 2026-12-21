@@ -16,7 +16,7 @@ import re
 from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, build_extras
 from remote_asset_config import remote_offers
 from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
-from lite_archive import pack_core
+from reading_fonts import pack_with_fonts, reading_fonts
 from lossy_webp import compact_background, compact_core_png, lossless_payload
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,10 +47,18 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     # Enrollment is the first screen, before the offline art pack is installed.
     enrollment_art = {digest(path.read_bytes()) for path in (ROOT / 'assets/story-cg/academic-selection').glob('*.webp')}
     occurrences = 0
+    fonts = reading_fonts()
+    used_fonts = set()
 
     def replace(match: re.Match[str]) -> str:
         nonlocal occurrences
         mime, encoded = match.group('mime'), match.group('encoded')
+        if 'woff' in mime or (mime == 'application/octet-stream' and encoded.startswith('d09G')):
+            font_sha = digest(base64.b64decode(encoded, validate=True))
+            if font_sha in fonts:
+                occurrences += 1
+                used_fonts.add(font_sha)
+                return f'__UC_LITE_ASSET__("{font_sha}","font/woff2")'
         if not (mime.startswith('image/') or mime.startswith('model/') or mime in
                 ('application/octet-stream', 'application/json', 'audio/mpeg', 'video/mp4')):
             return match.group(0)
@@ -121,7 +129,12 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
     total = sum(len(data) for _, data in assets.values())
     if len(assets) < 18 or total < MIN_REMOVED_BYTES or len(compact) >= len(source) - 15_000_000:
         raise ValueError(f'Lite resource extraction too small: {len(assets)} resources, {total} bytes')
-    entries, manifest_sha, archive_bytes, zip_stats = pack_core(assets, digest(source.encode('utf-8')))
+    if used_fonts != set(fonts):
+        raise ValueError('阅读字体未完整拆出，请检查前端字体引用')
+    packed, font_extras = pack_with_fonts(assets, fonts, digest(source.encode('utf-8')), MAX_ASSET_ZIP_BYTES)
+    entries, manifest_sha, archive_bytes, zip_stats = packed
+    if len(entries) >= 1024:
+        raise ValueError('核心素材条目超过安装器上限')
     if bootstrap.count('__UC_LITE_ASSET_LIST__') != 1 or bootstrap.count('__UC_LITE_PACK_DIGEST__') != 1:
         raise ValueError('Asset loader template has changed')
     loader = bootstrap.replace('__UC_LITE_ASSET_LIST__', json.dumps(entries, separators=(',', ':')))
@@ -149,6 +162,9 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         'const legacy=host.document.getElementById("unread-city-live2d-import");legacy?.__ucDispose?.();legacy?.remove();\n')
     sandbox_zip, sandbox_descriptor = build_sandbox_pack()
     loader += host_bootstrap('sandbox_asset_loader.js', '__UC_SANDBOX_DESCRIPTOR__', '__UC_SANDBOX__', sandbox_descriptor)
+    if font_extras:
+        font_loader = (ROOT / 'scripts/reading_font_loader.js').read_text(encoding='utf-8')
+        loader += font_loader.replace('__UC_FONT_EXTRAS__', json.dumps(font_extras, separators=(',', ':')))
     loader += (ROOT / 'scripts/extras_asset_loader.js').read_text(encoding='utf-8')
     if len(archive_bytes) > MAX_ASSET_ZIP_BYTES:
         raise ValueError(f'主素材包 {len(archive_bytes):,} 字节，超过 {MAX_ASSET_ZIP_BYTES:,} 字节上限（蓝奏云单文件 100 MB）')
@@ -160,7 +176,7 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
               '\n})().catch(error => console.error("[UnreadCity Lite] launch failed",error));\n')
     report = {'status': 'offline-assets-extracted', 'fullScriptBytes': len(source.encode('utf-8')),
               'liteScriptBytes': len(script.encode('utf-8')), 'assets': len(entries),
-              'extractedBytes': total, 'replacedLiteralOccurrences': occurrences,
+              'fontExtras': font_extras, 'extractedBytes': sum(row['bytes'] for row in entries), 'replacedLiteralOccurrences': occurrences,
               **counts, **zip_stats,
               'manifestSha256': manifest_sha, 'zipBytes': len(archive_bytes),
               'zipSha256': digest(archive_bytes), 'reconstructionMode': 'IndexedDB Blob URLs after pack verification',
@@ -191,7 +207,7 @@ def main() -> None:
     args.zip.write_bytes(archive)
     args.sandbox_zip.write_bytes(sandbox_zip)
     extras_path = args.zip.with_name(EXTRAS_NAME)
-    build_extras(extras_path, sandbox_zip)
+    build_extras(extras_path, sandbox_zip, report['fontExtras'])
     report['extrasPackBytes'] = extras_path.stat().st_size
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False))

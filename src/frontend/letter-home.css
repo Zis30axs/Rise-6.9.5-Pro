@@ -112,7 +112,7 @@
   transform: none;
 }
 .uc-shell.letter-home .novel-reader-head .speaker-nameplate .paper-plane { display: block; width: 40px; height: 31px; stroke: none; }
-.uc-shell.letter-home .novel-reader-head .novel-speaker { color: white; font-size: 18px; font-weight: 650; }
+.uc-shell.letter-home .novel-reader-head .novel-speaker { color: white; font-size: 18px; font-weight: 600; }
 .uc-shell.letter-home .novel-reader-head .novel-speaker-avatar { width: 36px; height: 36px; flex-basis: 36px; }
 .letter-home .novel-speaker-avatar .cms-avatar-face { background: #deeffe; color: #123354; border: 1.5px solid #fff; }
 .uc-shell.letter-home .reading-layer .reading-actions button {
@@ -419,8 +419,8 @@
 .reader-settings .rs-note{
   background:var(--reading-paper-bg);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.65;color:#123354;overflow-wrap:anywhere;
 }
-.reader-settings .rs-note>span:first-child{
-  display:block;width:fit-content;background:#245d99;color:white;border-radius:7px;padding:2px 9px;font-size:12px;margin-bottom:5px;text-shadow:none
+.reader-settings .rs-note .rs-name{
+  display:block;width:fit-content;background:#245d99;color:white;border-radius:7px;padding:2px 9px;font-size:14px;margin:6px 0 3px;text-shadow:none
 }
 .reader-settings .rs-line{font-weight:620;min-height:52px}
 .reader-settings :is(input,select){margin:0;font:inherit;cursor:pointer;min-width:0;accent-color:#2162a8}
@@ -464,4 +464,79 @@
   .reader-settings .rs-line{min-height:45px;font-size:14px}
   .reader-settings .rs-colors button::before,.reader-settings .rs-custom::before{width:25px;height:25px}
   .reader-settings footer{padding-top:9px}
+}
+
+
+/* Register faces on the owning document, scope their use to this shell. */
+.uc-shell {
+  --rs-system:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --rs-sans:"PingFang SC","UC-sans","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --rs-serif:"UC-serif","UC-serif-more","Source Han Serif SC","Songti SC","Noto Serif CJK SC",serif;
+  --rs-pen:"UC-pen","LXGW WenKai","Kaiti SC","STKaiti","KaiTi",cursive,serif;
+  --rs-screen:"UC-screen","UC-screen-more","LXGW WenKai Screen",var(--rs-pen);
+  --rs-local:"UC-local",var(--rs-system);
+}
+.uc-shell :is(.reader-settings,.uc-map-view,.uc-narrative-settings) {font-family:var(--rs-sans)}
+.uc-shell :is(.mj-entry p,.novel-speaker-thought,.mail-letter .mail-body-text) {font-family:var(--rs-pen)}
+.uc-shell :is(.novel-reader-head .novel-speaker,.speaker-cover h2,.story-speaker,.rs-note .rs-name,.other-side-inline p>strong) {
+  font-family:"UC-names",var(--rs-serif);font-weight:600;
+}
+.uc-shell .story-words {
+  -webkit-text-stroke-width:var(--rs-stroke);
+  font-family:var(--rs-narration);font-weight:var(--rs-weight);letter-spacing:var(--rs-tracking);line-height:var(--rs-leading);
+}
+.uc-shell .story-words.rs-dialogue {font-family:var(--rs-dialogue)}
+.uc-shell.letter-home .reading-layer .novel-dialogue .novel-speech,
+.uc-shell .reading-layer .novel-speech,.uc-shell .story-entry p:has(.story-words),.uc-shell .rs-note {
+  line-height:var(--rs-leading);
+}
+.uc-shell .reader-settings {width:min(452px,calc(100% - 24px));overflow:hidden}
+.uc-shell .reader-settings section {
+  display:flex;flex-direction:column;max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+}
+.reader-settings .rs-sample {
+  flex:none;max-height:32dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.reader-settings .rs-content {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0;padding:0 5px;margin:0 -5px}
+.reader-settings .rs-tabs,.reader-settings .rs-modes,.reader-settings .rs-weights {
+  display:flex;align-items:center;background:#e7f0fa;border-radius:13px;padding:3px;gap:2px;
+}
+.reader-settings .rs-tabs{margin:12px 0 0}
+.reader-settings .rs-tabs button,.reader-settings .rs-modes button,.reader-settings .rs-weights button{
+  flex:1 1 0;color:#496687;border-radius:10px;white-space:nowrap;font-size:14px;min-height:36px;padding:0 3px;
+}
+.reader-settings .rs-tabs button[aria-pressed=true],.reader-settings .rs-weights button[aria-pressed=true]{
+  background:white;color:#144a87;box-shadow:0 1px 4px #1f568b24;
+}
+.reader-settings .rs-modes{margin-top:14px}
+.reader-settings .rs-modes button[aria-pressed=true]{background:#205d9e;color:white}
+.reader-settings .rs-modes button:last-child{flex-grow:1.25}
+.reader-settings .rs-weights{width:77%}
+.reader-settings .rs-type p{margin:6px 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.reader-settings .rs-type .rs-description{text-align:center;margin:9px 0}
+.reader-settings .rs-type .rs-line+.rs-opacity,.reader-settings .rs-type .rs-opacity+.rs-opacity{border-bottom:0}
+.reader-settings .rs-import select{max-width:76%;text-overflow:ellipsis}
+.reader-settings .rs-content select{
+  appearance:none;padding-right:28px;
+  background:linear-gradient(45deg,transparent 50%,#36608a 50%) right 14px center/5px 5px no-repeat,
+    linear-gradient(135deg,#36608a 50%,transparent 50%) right 9px center/5px 5px no-repeat #f0f6fd;
+}
+.reader-settings .rs-import small{font-size:13px;color:#526b85}
+.reader-settings .rs-pack{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.reader-settings .rs-pack button{flex:none}
+.reader-settings header,.reader-settings footer,.reader-settings .rs-tabs{flex:none}
+.reader-settings .rs-note .story-words{display:block}
+.reader-settings .rs-note .rs-name{line-height:1.4}
+.reader-settings .rs-note .rs-narration{color:#3e536b}
+@media(max-height:650px){
+  .uc-shell .reader-settings section{padding-block:10px}
+  .reader-settings .rs-tabs{margin-top:6px}
+  .reader-settings .rs-sample{margin-top:8px}
+  .reader-settings footer{padding-top:6px}
+}
+@media(max-height:460px){
+  .uc-shell .reader-settings section{max-height:none}
+  .uc-shell .reader-settings{overflow:auto}
+  .reader-settings .rs-sample{max-height:none}
+  .reader-settings .rs-content{overflow:visible}
 }

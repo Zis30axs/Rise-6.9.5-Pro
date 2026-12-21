@@ -37,7 +37,7 @@ import { createSandboxCache, sandboxCacheKey } from './sandbox-cache';
 import NovelBackdrop from './NovelBackdrop.vue';
 import NovelDialogue from './NovelDialogue.vue';
 import ReadingSettings from './ReadingSettings.vue';
-import { readingKey, useReadingPreferences } from './reading-preferences';
+import { readingKey, readingStyle, useReadingPreferences } from './reading-preferences';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import StoryEntryContent from './StoryEntryContent.vue';
 import Handset from './phone/Handset.vue';
@@ -1778,7 +1778,7 @@ onBeforeUnmount(() => {
       'is-notebook-docked': (activeWindow === 'me' && meNotebookDocked) || activeWindow === 'notebook',
       'is-wide-panel': (activeWindow === 'location' && atAquarium) || activeWindow === 'leisure' || activeWindow === 'idcard' || activeWindow === 'relations' || activeWindow === 'instruments' || activeWindow === 'ring',
     }"
-    :style="{ '--paper-alpha': (100 - readingPrefs.transparency) / 100 }"
+    :style="readingStyle(readingPrefs)"
     :data-clear-paper="readingPrefs.transparency >= 45 || undefined"
     :data-reading-mode="readingMode"
     :data-active-window="activeWindow ?? ''"

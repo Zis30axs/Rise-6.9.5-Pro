@@ -104,16 +104,16 @@ export const FONT_STYLES = [
   {
     id: 'handwriting',
     label: '手写楷韵',
-    displayStack: "'Segoe Script', 'Bradley Hand', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', 'BiauKai', cursive, serif",
-    italicStack: "'Segoe Script', 'Apple Chancery', 'Bradley Hand', 'STKaiti', 'KaiTi', cursive, serif",
-    bodyStack: "'Segoe Print', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', 'BiauKai', 'FangSong', cursive, serif",
+    displayStack: "'Segoe Script', 'Bradley Hand', 'UC-pen', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', 'BiauKai', cursive, serif",
+    italicStack: "'Segoe Script', 'Apple Chancery', 'Bradley Hand', 'UC-pen', 'STKaiti', 'KaiTi', cursive, serif",
+    bodyStack: "'Segoe Print', 'UC-pen', 'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', 'BiauKai', 'FangSong', cursive, serif",
   },
   {
     id: 'casual-pen',
     label: '钢笔行草',
-    displayStack: "'Segoe Print', 'Apple Chancery', 'Xingkai SC', 'STXingkai', 'HanziPen SC', 'FangSong', 'STFangsong', cursive, serif",
-    italicStack: "'Segoe Print', 'Apple Chancery', 'Xingkai SC', 'STXingkai', 'FangSong', cursive, serif",
-    bodyStack: "'Segoe Print', 'Bradley Hand', 'HanziPen SC', 'FangSong', 'STFangsong', 'KaiTi', cursive, serif",
+    displayStack: "'Segoe Print', 'Apple Chancery', 'Xingkai SC', 'STXingkai', 'HanziPen SC', 'UC-pen', 'FangSong', 'STFangsong', cursive, serif",
+    italicStack: "'Segoe Print', 'Apple Chancery', 'Xingkai SC', 'STXingkai', 'UC-pen', 'FangSong', cursive, serif",
+    bodyStack: "'Segoe Print', 'Bradley Hand', 'HanziPen SC', 'UC-pen', 'FangSong', 'STFangsong', 'KaiTi', cursive, serif",
   },
   {
     id: 'anthropic-serif',

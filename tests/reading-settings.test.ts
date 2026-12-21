@@ -2,7 +2,7 @@
 import { createApp, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import StoryText from '../src/frontend/StoryText';
-import { decodeReadingPreferences, dialogueInk, readingDefaults, readingKey, speakerKey } from '../src/frontend/reading-preferences';
+import { decodeReadingPreferences, dialogueInk, readingDefaults, readingFaces, readingKey, readingStyle, speakerKey } from '../src/frontend/reading-preferences';
 import { dialogueInks } from '../src/frontend/dialogue-inks';
 import { allResidentCast } from '../src/runtime/npc-cast';
 
@@ -18,6 +18,23 @@ describe('reading appearance', () => {
     expect(speakerKey('我', '长崎素世')).toBe('长崎素世');
     expect(speakerKey('你的行动')).toBe('');
     expect(speakerKey('旁白')).toBe('');
+  });
+
+  it('keeps old ink settings and accepts only bounded typography values and known faces', () => {
+    const p = decodeReadingPreferences(JSON.stringify({
+      voices: { 小祥: '#334455' }, mode: 'constructor', narration: 'url(bad)', dialogue: '__proto__',
+      leading: 999, tracking: -15, weight: 222,
+    }));
+    expect(p).toMatchObject({ mode: 'mixed', leading: 240, tracking: 0, weight: 400 });
+    expect(readingFaces(p)).toEqual(['serif', 'screen']);
+    expect(dialogueInk(p, '丰川祥子')).toBe('#334455');
+    p.mode = 'custom';
+    expect(readingFaces(p)).toEqual(['serif', 'screen']);
+    p.narration = 'local';
+    p.dialogue = 'pen';
+    const saved = decodeReadingPreferences(JSON.stringify(p));
+    expect(readingFaces(saved)).toEqual(['local', 'pen']);
+    expect(readingStyle(saved)['--rs-leading']).toBe('2.4');
   });
 
   it('assigns fixed, distinct inks without populating user preferences', () => {

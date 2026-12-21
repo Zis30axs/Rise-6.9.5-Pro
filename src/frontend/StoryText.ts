@@ -49,7 +49,7 @@ export default defineComponent({
       // Distinguish light inks so they can be used on the blue background without extra contrast.
       const rgb = parseInt(color.slice(1), 16);
       const light = (rgb >> 16) * .299 + ((rgb >> 8) & 255) * .587 + (rgb & 255) * .114 > 150;
-      return h('span', { class: ['story-words', { 'ink-light': light }], style: color ? { '--voice-ink': color } : undefined }, content.value);
+      return h('span', { class: ['story-words', name.value ? 'rs-dialogue' : 'rs-narration', { 'ink-light': light }], style: color ? { '--voice-ink': color } : undefined }, content.value);
     };
   },
 });

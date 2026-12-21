@@ -19,7 +19,9 @@ globalThis.__UC_INSTALL_EXTRAS__ = async function(file, report) {
     return __ucLiteSha256(await __ucLiteZipRead(source, index));
   }
   const {count} = await layout(file);
-  if (count !== packs.length) {
+  const fonts = globalThis.__UC_FONT_PACK__;
+  const withFonts = fonts && count === packs.length + fonts.paths.length;
+  if (count !== packs.length && !withFonts) {
     // Allow the two original single-pack downloads in the same picker.
     const sha = await manifestSha(file, count);
     const pack = packs.find(item => item.api.status().pack === sha);
@@ -27,8 +29,9 @@ globalThis.__UC_INSTALL_EXTRAS__ = async function(file, report) {
     await pack.api.install(file, message => report(pack.name + ' · ' + message));
     return;
   }
-  const entries = await __ucLiteZipEntries(file, 1, {
-    maxZipBytes: maxBytes, maxEntries: 2, allowedNames: packs.map(pack => pack.path),
+  const entries = await __ucLiteZipEntries(file, count - 1, {
+    maxZipBytes: maxBytes, maxEntries: count,
+    allowedNames: [...packs.map(pack => pack.path), ...(withFonts ? fonts.paths : [])],
   });
   // Validate both inner directories and manifests before activating either component.
   for (const pack of packs) {
@@ -37,6 +40,10 @@ globalThis.__UC_INSTALL_EXTRAS__ = async function(file, report) {
     if (await manifestSha(pack.source, directory.count) !== pack.api.status().pack) {
       throw Error(pack.name + '与本卡版本不匹配');
     }
+  }
+  if (withFonts) {
+    report('正在安装阅读字体…');
+    await fonts.install(file, entries);
   }
   for (const pack of packs) {
     await pack.api.restore?.();

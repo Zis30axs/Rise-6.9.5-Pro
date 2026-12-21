@@ -14,6 +14,7 @@ from build_card import ROOT, IMMERSIVE_SCRIPT_ID
 from card_codec import extract_card
 from build_lite_release import PNG_LIMIT
 from lite_archive import read_core_asset
+from reading_fonts import reading_fonts
 from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, MAX_EXTRAS_BYTES
 from build_sandbox_pack import PACK_PATH, SOURCES as SANDBOX_SOURCES
 from verify_downtown_art import extract_v2
@@ -101,11 +102,25 @@ def verify() -> dict:
         raise ValueError('附属整合包大小不正确')
     with ZipFile(extras) as combined:
         members = [LIVE2D_SOURCE, PACK_PATH]
-        if sorted(combined.namelist()) != sorted(path.name for path in members):
+        fonts = report.get('fontExtras', [])
+        if sorted(combined.namelist()) != sorted([p.name for p in members] + [row['path'] for row in fonts]):
             raise ValueError('附属整合包目录不正确')
         for path in members:
             if combined.getinfo(path.name).compress_type != 0 or combined.read(path.name) != path.read_bytes():
                 raise ValueError('附属素材与原包不一致：' + path.name)
+        expected = reading_fonts()
+        core_fonts = {row['sha256'] for row in assets if row['mime'] == 'font/woff2'}
+        seen = set(core_fonts)
+        for row in fonts:
+            raw = combined.read(row['path'])
+            sha = hashlib.sha256(raw).hexdigest()
+            if (sha in seen or sha != row['sha256'] or sha not in expected or expected[sha][0] != row['key']
+                    or row['path'] != 'fonts/' + row['key'] + '.woff2' or len(raw) != row['bytes']
+                    or combined.getinfo(row['path']).compress_type != 0):
+                raise ValueError('附属字库与本卡不匹配')
+            seen.add(sha)
+        if seen != set(expected):
+            raise ValueError('离线阅读字库不完整')
     packs = data['extensions']['unread_city']['immersive'].get('assetPacks')
     expected_packs = [
         {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
