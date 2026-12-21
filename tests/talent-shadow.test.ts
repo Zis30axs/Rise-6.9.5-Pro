@@ -113,7 +113,8 @@ it('keeps the same dock while switching from talents to story and back to an ope
   await click(talents);
   expect(root.querySelectorAll('.tool-dock')).toHaveLength(1);
   expect(root.querySelector('.tool-dock')).toBe(dock);
-  expect(dock?.querySelectorAll('[data-nav-item]')).toHaveLength(6);
+  const items = Array.from(dock!.querySelectorAll('[data-nav-item]'), item => item.getAttribute('data-nav-item'));
+  expect(items).toEqual(['story', 'saves', 'map', 'phone', 'talents', 'inventory', 'me']);
   expect(reader?.hasAttribute('inert')).toBe(true);
   await click(story);
   expect(root.querySelector('[data-talent-native]')).toBeNull();
