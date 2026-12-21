@@ -5,11 +5,13 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {zipSync} from 'fflate';
 
-const loader = readFileSync(new URL('../scripts/lite_asset_loader.js', import.meta.url), 'utf8');
+const codecs = readFileSync(new URL('../scripts/lite_offline_codecs.js', import.meta.url), 'utf8');
+const loader = readFileSync(new URL('../scripts/lite_asset_loader.js', import.meta.url), 'utf8')
+  .replace('/* __UC_INSERT_OFFLINE_CODECS__ */', () => codecs);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const row = (bytes, mime) => ({sha256:sha(bytes), bytes:bytes.length, mime, path:'assets/' + sha(bytes)});
 
-function fixture() {
+function fixture(overrides = {}) {
   // Non-ASCII prefix, multiple base64 chunks and a padded final chunk.
   const raster = Buffer.alloc(32768, 41);
   const prefix = '<svg><title>头像</title><image href="data:image/webp;base64,';
@@ -20,7 +22,7 @@ function fixture() {
   const entries = [svg, image]; // Source appears after the dependent SVG.
   const manifest = Buffer.from(JSON.stringify({schema:'unread-city-lite-assets-v1',assets:entries}));
   const members = {'manifest.json':manifest, [svg.path]:[Buffer.from(prefix + suffix), {level:0}], [image.path]:raster};
-  const scope = {Blob, crypto, TextEncoder, TextDecoder, DecompressionStream, btoa};
+  const scope = {Blob, crypto, TextEncoder, TextDecoder, DecompressionStream, btoa, ...overrides};
   runInNewContext(loader.replace('__UC_LITE_ASSET_LIST__','[]').replace('__UC_LITE_PACK_DIGEST__','"test"'),scope);
   const cache = new Map();
   scope.__ucLiteDb = async () => ({close() {}});
@@ -54,4 +56,20 @@ test('a matching list with a different SVG offset cannot pass the UI-only update
   members['manifest.json'] = Buffer.from(JSON.stringify(manifest));
   await assert.rejects(install,/版本不匹配/);
   assert.equal(cache.size,0);
+});
+
+test('mobile ZIP import needs neither raw DecompressionStream nor permissive native digest input', async () => {
+  let called = 0;
+  const strict = {subtle: {digest(name, data) {
+    called++;
+    assert.equal(Object.prototype.toString.call(data), '[object ArrayBuffer]');
+    return crypto.subtle.digest(name, data);
+  }}};
+  for (const native of [strict, {}]) {
+    const {install, cache, svg, original, pack} = fixture({crypto: native, DecompressionStream: undefined});
+    await install();
+    assert.equal(cache.get('ready'), pack.sha);
+    assert.deepEqual(Buffer.from(await cache.get(svg.sha256).arrayBuffer()), original);
+  }
+  assert.ok(called >= 3);
 });
