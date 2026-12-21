@@ -1,3 +1,4 @@
+import { estate, estateGate } from '../runtime/tsurumaki-estate';
 import { schoolGates, highSchoolStops } from '../runtime/high-schools';
 import { universityPlazas } from '../runtime/university-campus';
 import { highland, highlandStop } from '../runtime/highland';
@@ -43,6 +44,7 @@ export const sceneAreas: SceneArea[] = [
   { id: 'grand-commercial', label: '新宿·大型商业娱乐区', minX: -250, maxX: -120, minZ: -210, maxZ: -100 },
   { id: 'takao-mountain', label: '高尾山自然风景区', minX: -95, maxX: 95, minZ: -245, maxZ: -125 },
   { id: 'circle', label: 'CiRCLE 现场屋', minX: -350, maxX: -268, minZ: -200, maxZ: -110 },
+  { ...estate, label: estateGate.label },
   { ...highland, label: highland.name },
   { ...asukayamaPark, label: '飞鸟山公园·王子站侧入口' },
   { id: budokan.id, label: budokan.name, ...budokan.area },
@@ -90,6 +92,7 @@ export const sceneLandmarks: SceneLandmark[] = [
   { id: 'city-park', label: '神田川绿道站', x: 180, z: -150 },
   { id: 'grand-commercial', label: '新宿大型商业区接驳站', x: -180, z: -150 },
   { id: 'takao-mountain', label: '高尾山接驳站', x: 0, z: -175 },
+  estateGate,
   { ...highland, ...highlandStop, label: highland.name },
   { ...asukayamaPark, label: '飞鸟山公园·王子站侧入口' },
   { id: 'circle', label: 'CiRCLE', x: -310, z: -155 },

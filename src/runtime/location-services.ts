@@ -1,3 +1,4 @@
+import { estate, estateGate, estatePin, estateRooms } from './tsurumaki-estate';
 import { exerciseDelta,gymVisit } from './talent-effects';
 import { has } from './talent-state';
 import { highSchoolAt, schoolRoomById } from './high-schools';
@@ -104,6 +105,10 @@ export const venues: readonly Venue[] = [
   { locationId: 'construction-site', label: '建设工地', hoursLabel: '07:00–18:00', opens: 7 * 60, closes: 18 * 60, outdoor: true, description: '围挡内的建设工地正在招临时工。现场备有安全帽与工作手套，可以接短班清理场地，也可以接长班搬运建材。收工后结算工资。' },
   { locationId: GYM_ID, label: GYM_LABEL, hoursLabel: GYM_HOURS, opens: GYM_OPENS, closes: GYM_CLOSES, outdoor: false, description: GYM_DESCRIPTION },
   { locationId: 'sports', label: '运动场', hoursLabel: '06:00–22:00', opens: 6 * 60, closes: 22 * 60, outdoor: true, description: '在室外跑道慢跑，或在场边做拉伸；运动会消耗精力并改善游戏中的身心状态。' },
+  { locationId: estate.id, label: estateGate.label, description: estate.description,
+    hoursLabel: '全天通行', opens: null, closes: null, outdoor: true },
+  ...estateRooms.map(room => ({ locationId: room.id, label: room.label, description: room.description,
+    hoursLabel: '访客区', opens: null, closes: null, outdoor: room.outdoors })),
   { locationId: asukayamaPark.id, label: '飞鸟山公园', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: asukayamaPark.description },
   { locationId: 'asukayama', label: '飞鸟山公园·喷泉广场', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: '广场边有长椅，石阶与园内的步道相连。' },
   { locationId: 'pocket-park', label: '口袋公园', hoursLabel: '全天开放', opens: null, closes: null, outdoor: true, description: '可以在长椅上小憩，或沿着公园步道散步。' },
@@ -179,7 +184,7 @@ export function getLocationStatus(locationId: string, clock: WorldState['clock']
     while (nextDay <= lastDay && !openOn(nextDay)) nextDay++;
     minutesUntilOpen = (nextDay - local.day) * 1440 + opens - minute;
   }
-  const publicVenue = venue.outdoor || venue.workdaysOnly;
+  const publicVenue = venue.outdoor || venue.workdaysOnly || estatePin.has(locationId);
   return {
     locationId, label: venue.label, hoursLabel: venue.hoursLabel, isOpen,
     statusLabel: isOpen ? (publicVenue ? '开放中' : '营业中') : (publicVenue ? '未开放' : '休息中'),

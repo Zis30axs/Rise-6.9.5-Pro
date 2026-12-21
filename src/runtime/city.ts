@@ -1,3 +1,4 @@
+import { islandAddress } from './shikine';
 import { californiaPlaces, isCaliforniaLocalLocation } from './california';
 import { isLondonLocation } from './london';
 import { isMoscowLocation } from './moscow';
@@ -20,10 +21,11 @@ const bayAreaIds: ReadonlySet<string> = new Set([
 
 /**
  * City that a location or room belongs to. Rooms count as their parent place;
- * Haneda and every other non-overseas place is Tokyo.
+ * The island has its own encounters and shares Tokyo time.
  */
 export function cityOfLocation(locationId: string): WorldCity {
   const place = getCampusInterior(locationId)?.parentLocationId ?? locationId;
+  if (islandAddress(place)) return {id:'shikine',name:'式根岛'};
   if (isLondonLocation(place)) return LONDON;
   if (isMoscowLocation(place)) return MOSCOW;
   if (isParisLocation(place)) return PARIS;

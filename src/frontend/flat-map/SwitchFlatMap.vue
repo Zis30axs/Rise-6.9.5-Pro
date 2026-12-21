@@ -59,7 +59,7 @@ function frame(region: Region, start: Point | undefined, end: Point | undefined,
     chosen: '', here: '', origin: '', showPins: false, showLabels: true, showRail: !tokyo,
     controls: [[w / 2 - 32, h / 2 - 32, w / 2 + 32, h / 2 + 32], [w - 240, 0, w, 70], [0, h - 120, 220, h]],
   };
-  return { region, sheet, camera, tokyo, day: tokyo && props.day,
+  return { region, sheet, camera, tokyo, day: (tokyo || region==='shikine') && props.day,
     viewBox: `${x0} ${y0} ${width} ${height}`, labelTransform: `translate(${x0} ${y0}) scale(${1 / scale})`, radius: 9 / scale,
     pins: [start, end].filter((p, i): p is Point => !!p && (i === 0 || p !== start)) };
 }

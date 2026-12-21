@@ -1,3 +1,4 @@
+import { coastalTransfer } from './shikine';
 import { isBeijingLocation } from './beijing';
 import { isInternationalLocation } from './california';
 import { getAcademicTimetable } from './academics';
@@ -575,7 +576,7 @@ export function isCalendarLocation(id:string) {
 }
 
 function isKnownLocation(locationId: string): boolean {
-  return !!getCampusInterior(locationId) || sceneLandmarks.some(x=>x.id===locationId) || ['gate','library','cafe','dorm','teaching','sports','junction','bookshop','convenience','street-cafe','pocket-park','bus-stop'].includes(locationId);
+  return coastalTransfer(locationId) || !!getCampusInterior(locationId) || sceneLandmarks.some(x=>x.id===locationId) || ['gate','library','cafe','dorm','teaching','sports','junction','bookshop','convenience','street-cafe','pocket-park','bus-stop'].includes(locationId);
 }
 function parseNpcWallets(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) invalid('联系人钱包无效');

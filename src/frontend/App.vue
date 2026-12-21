@@ -289,6 +289,7 @@ watch(currentProtagonist, protagonist => {
 type WindowPanel = 'ring' | 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'notebook' | 'stock' | 'instruments' | 'leisure' | 'fortune';
 type NavId = 'story' | 'map' | 'phone' | 'talents' | 'inventory' | 'me';
 type ReadingMode = 'compact' | 'expanded';
+const atEstate = computed(() => props.model.state.locationId.startsWith('tsurumaki-'));
 const activeWindow = ref<WindowPanel | null>(null);
 const atRing = computed(() => isRingRoom(props.model.state.locationId));
 watch([() => props.model.state.locationId, currentProtagonist, () => props.model.memoryScope], () => {
@@ -2124,6 +2125,7 @@ onBeforeUnmount(() => {
                   </button>
                 </template>
 
+                <button v-if="atEstate" type="button" class="hchip hchip-gold" @click="openWindow('map')">逛庄园</button>
                 <button v-for="activity in availableRoomInteractions" :key="'act-' + activity.id"
                   type="button" class="hchip" :data-place-activity="activity.id"
                   :disabled="hereActivityDisabled(activity.id)"
@@ -2229,7 +2231,7 @@ onBeforeUnmount(() => {
 
         <template v-else-if="activeWindow === 'map'">
           <button v-if="currentRoom && homeRoom(currentRoom.id)" class="floor-return" type="button" @click="showStreetMap = false">返回室内地图</button>
-          <MapView :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
+          <MapView @estate-activity="quickRoomActivity" :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
             @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" @hotel="openHotel" />
         </template>
 

@@ -1,3 +1,5 @@
+import { islandAddress } from '../../runtime/shikine';
+import { estatePin } from '../../runtime/tsurumaki-estate';
 import type { ProtagonistId } from '../../runtime/dual-protagonists';
 import { beijingTravelLeg, isBeijingLocation } from '../../runtime/beijing';
 import { internationalLeg, isCaliforniaLocalLocation, isOverseasLocation, travelLocalClock } from '../../runtime/california';
@@ -27,6 +29,7 @@ type TravelKind = keyof typeof vehicleLabels;
 
 function regionFor(id: string) {
   const anchor = hotelForRoom(id)?.locationId ?? id;
+  if (islandAddress(anchor)) return 'shikine';
   if (isBeijingLocation(anchor)) return 'beijing';
   if (isCaliforniaLocalLocation(anchor)) return 'california';
   if (isLondonLocation(anchor)) return 'london';
@@ -137,8 +140,9 @@ export function illustratedJourney(
     from: indoor.edge === 'entry' ? '门口' : homeRoom(indoor.rooms[0])!.room.name,
     to: indoor.edge === 'exit' ? '门口' : homeRoom(indoor.rooms.at(-1))!.room.name,
   });
-  if (action.type === 'enter_interior') return entry ? insideOnly(entry) : passage();
-  if (action.type === 'leave_interior') return exit ? insideOnly(exit) : passage();
+  const garden = estatePin.has(fromId) && estatePin.has(toId);
+  if (!garden && action.type === 'enter_interior') return entry ? insideOnly(entry) : passage();
+  if (!garden && action.type === 'leave_interior') return exit ? insideOnly(exit) : passage();
   if (!ride && sameBuildingPassage(streetOrigin(before), toId)) return exit ? insideOnly(exit) : passage();
   if (exit && !ride && !destination && (getCampusInterior(origin)?.parentLocationId === toId ||
       hereResidentialDoor(after)?.id === homeRoom(origin)?.plan.address)) return insideOnly(exit);

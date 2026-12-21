@@ -1,3 +1,4 @@
+import { islandSheet, takeshibaPin } from './shikine-sheet';
 import { cityVenuePins } from '../../runtime/city-venue-pins';
 import { shortestLegs } from '../route-connections';
 import { beijingTravelLeg } from '../../runtime/beijing';
@@ -13,7 +14,7 @@ import { budokanPins } from '../../runtime/budokan';
 import { marketStreetPin } from '../../runtime/market-street';
 import { fortuneKioskPin } from '../../runtime/fortune-kiosk-data';
 import { asukayamaWestEntrance, kandaRiversideEntrance, tokyoCampusExterior } from './tokyo-areas';
-export type Region = keyof typeof data;
+export type Region = keyof typeof data | 'shikine';
 export type Pin = {
   id: string; name: string; x: number; y: number;
   group: string; kind: string; cat?: string; sub?: string; desc?: string; visitPlaceId?: string;
@@ -84,7 +85,8 @@ const tokyoPinAnchors: Readonly<Record<string, readonly [number, number]>> = {
   'asukayama-park': asukayamaWestEntrance,
 };
 export const sheets: Record<Region, MapSheet> = {
-  world: data.world,
+  world: { ...data.world, pins:[...data.world.pins, { id:'shikine', name:'式根岛', x:139.21,y:-34.33,group:'地区',kind:'region',cat:'region' }] },
+  shikine:islandSheet,
   beijing: regionalSheet(data.beijing),
   california: regionalSheet(data.california),
   london: regionalSheet(data.london, londonPlaces),
@@ -98,12 +100,12 @@ export const sheets: Record<Region, MapSheet> = {
         const anchor = tokyoPinAnchors[pin.id];
         return anchor ? { ...pin, x: anchor[0], y: anchor[1] } : pin;
       }),
-      ...cityVenuePins,
+      takeshibaPin, ...cityVenuePins,
       ...budokanPins, shopPin, fortuneKioskPin, ...universityPins, ...highSchoolPins, ...highSchoolStopPins,
     ],
   },
 };
-export const regions: Region[] = ['world', 'tokyo', 'beijing', 'california', 'london', 'moscow', 'paris'];
+export const regions: Region[] = ['world', 'tokyo', 'shikine', 'beijing', 'california', 'london', 'moscow', 'paris'];
 export const order = ['land', 'pavement', 'subblock', 'green', 'water', 'runway', 'minor', 'road', 'major', 'highway', 'rail', 'trail', 'block', 'landmark'];
 
 const position = new Map<string, { region: Region; pin: Pin }>();

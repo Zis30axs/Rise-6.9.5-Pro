@@ -1,3 +1,4 @@
+import { estate, estateNearby } from './tsurumaki-estate';
 import { highSchools } from './high-schools';
 import { universityBuildings, universityRoomIndex, universityPlazas } from './university-campus';
 import { canVisitHomeRoom, homeRoom, homeFloorNeighbors, isHiddenHomeRoom } from './home-floor-plan';
@@ -72,6 +73,10 @@ export function getAdjacentLocations(state: WorldState | Pick<WorldState, 'locat
       return result;
     }
     add(room.parentLocationId, 'exit');
+    if (room.parentLocationId === estate.id) {
+      for (const id of estateNearby(room.id)) add(id, 'nearby');
+      return result;
+    }
     if (room.id === 'tsukinomori-gate') add('tsukinomori-campus','nearby');
     if (hanedaWalkLeg(room.id, 'haneda-airport')) add('haneda-airport', 'nearby');
     // These doors connect two rooms in a single building.
@@ -87,7 +92,9 @@ export function getAdjacentLocations(state: WorldState | Pick<WorldState, 'locat
     if (front) add(front, 'enter');
     return result;
   }
-  novelScenePlaces.filter(item => item.parentLocationId === origin && !isHiddenHomeRoom(item.id) &&
+  if (origin === estate.id) {
+    for (const id of estateNearby(origin)) add(id, 'enter');
+  } else novelScenePlaces.filter(item => item.parentLocationId === origin && !isHiddenHomeRoom(item.id) &&
     (!universityRoomIndex.has(item.id) || universityRoomIndex.get(item.id)!.building.address === item.id)).forEach(item => add(item.id, 'enter'));
   for (const [from, to] of outdoorLinks) {
     if (from === origin) add(to, 'nearby');

@@ -1,3 +1,4 @@
+import { islandAddress, takeshiba } from '../runtime/shikine';
 import { isHiddenHomeRoom } from '../runtime/home-floor-plan';
 import { highland } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
@@ -52,6 +53,7 @@ export function districtBounds(scope: LocalMapScope) {
 /** Every place the player can travel to inside one district, including building entrances. */
 export function districtMapPlaces(scope: MapDistrictId) {
   return novelDestinations.filter(place => !isHiddenHomeRoom(place.id)
+    && !islandAddress(place.id) && place.id !== takeshiba.id
     && !isOverseasLocation(place.id)
     && locationDistrict(place.id) === scope);
 }

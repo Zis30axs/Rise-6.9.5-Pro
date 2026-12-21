@@ -1,3 +1,4 @@
+import { drawIslandJourney } from './shikine.js';
 import { vectorFigure } from './vector-figure.ts';
 import { drawCampusYard } from './campus-yard.js';
 import { streetCast } from './passersby.js';
@@ -20,6 +21,7 @@ export function renderScenery({from:A,to:B,mode,mood,direction,day=1,campus,pass
  const rain=mood==='rain'||mood==='storm', snow=mood==='snow', night=mood==='night', gold=mood==='gold';
  const indoor=mode==='indoor', walk=mode==='walk'||indoor, bike=mode==='bike', boat=mode==='boat', air=mode==='plane', train=mode==='train', bus=mode==='bus', taxi=mode==='taxi';
  const wet=rain||snow;
+ const izu=!indoor&&(A.region==='shikine'||B.region==='shikine');
  const london=!indoor&&(A.region==='london'||B.region==='london');
  const hues={
   sun:['#539bdb','#9cdcee','#ffeac9','#fffbef','#e1f6ff','#95bfd4','#74a4bd','#47799b','#36566d','#f2e4cc','#4f9091','#1b656b','#bad450','#649f65','#297564','#155460','#ffefa8','#fbfdff','#ffd089'],
@@ -1083,6 +1085,11 @@ function platform(waiting){
   if(o.id==='bookshop')return bookfront();
   const n=hash(o.id),b=o.id;
   if(b==='soyo-house'||b.startsWith('soyo-house-'))return homeTower();
+  if(b==='shikine-nobushi'||b==='takeshiba-pier')return rr(-244,-11,513,18,tint('#959b99'))+
+    rr(-134,-93,254,84,metal,3)+rr(-152,-107,286,17,tint('#266590'),3)+all(6,i=>glassPanel(-117+i*39,-74,33,60))+
+    rr(-127,-146,234,39,navy,2)+text(-10,-118,b==='shikine-nobushi'?'野伏港　式根岛':'东京　竹芝',22,white,700)+
+    all(4,i=>rr(-206+i*136,-22,14,26,ink,4)+rr(-208+i*136,-25,18,6,lit,2))+
+    rr(170,-142,4,136,metal)+path('M174 -142L235 -127 174 -114Z',tint('#e95d49'));
   if(b==='fortune-kiosk')return tickets();
   if(b==='edogawa-music'||b==='ring-entrance') return musicFront(o);
   if(b==='chitose-bridge')return at(0,0,bridge(),1.12);
@@ -1117,7 +1124,7 @@ function platform(waiting){
    return rr(x,y,w,h,useColor('glass'),6)+path(`M${x+7} ${y+3}h${w*.27}l${-w*.16} ${h-7}h${-w*.17}Z`,sky,'opacity=".18"')
  }
  function omni(){
-   const red=tint(london?'#e53831':'#278aa4'),roof=tint(london?'#ae2326':'#1f6e82'),cab=london?-215:-139;
+   const red=tint(izu?'#fff7de':london?'#e53831':'#278aa4'),roof=tint(izu?'#116d71':london?'#ae2326':'#1f6e82'),cab=london?-215:-139;
    let row=all(6,i=>glassPanel(-195+i*67,0,62,65));
    return el(0,-2,214,13,useColor('shadow'))+
     rr(-207,cab,416,-cab-24,red,19)+rr(-207,-46,414,26,roof,7)+rr(-208,cab+7,416,6,roof,3)+
@@ -1126,7 +1133,9 @@ function platform(waiting){
      rr(-140,-129,208,26,'#f6d283',4)+text(-37,-112,'RIVERSIDE',13,navy,800,'letter-spacing="3"'):'')+
     at(0,-101,row)+
     rr(-209,-45,417,13,red,1)+rr(78,-101,57,81,navy,4)+rr(82,-98,22,70,useColor('frontage'),3)+rr(108,-98,22,70,useColor('frontage'),3)+
-    rr(150,cab+15,50,22,'#192339',3)+text(175,cab+31,london?'CITY':'BUS',13,lit,700)+
+    rr(150,cab+15,50,22,'#192339',3)+text(175,cab+31,izu?(B.id==='shikine-nobushi'?'野伏港':'弦卷家'):london?'CITY':'BUS',13,lit,700)+
+    (izu?ln(180,cab+3,180,cab-33,navy,2)+path('M180 -172L139 -164L180 -153Z',roof)+
+      circ(167,-163,5,lit)+ln(-202,-48,75,-48,tint('#edae4a'),3)+text(-22,-27,'TSURUMAKI',11,lit,700,'letter-spacing="3"'):'')+
     at(-34,london?-131:-41,seated(),.51)+ln(-64,london?-129:-40,-1,london?-129:-40,navy,6)+
     rr(-174,-37,69,21,navy,8)+rr(104,-37,73,21,navy,8)+roadWheel(-139,-28)+roadWheel(146,-28)+rr(-209,-32,8,9,'#ff794a',3)+rr(198,-35,11,9,lit,3)+
     rr(203,-24,10,8,navy,3)+stroke('M208 -109h10v14',navy,4)+rr(214,-103,8,16,navy,3)+ln(-197,cab+5,186,cab+5,white,1.2)
@@ -1172,7 +1181,7 @@ function platform(waiting){
     ln(24,-173,24,-213,navy,3)+ln(5,-198,44,-198,navy,3)+
     ln(-206,-76,-206,-53,paper,3)+ln(-206,-76,237,-76,paper,2)+ln(237,-76,237,-53,paper,3)+
     rr(-214,-60,469,9,white,3)+rr(-157,-23,370,5,tint('#db573e'))+
-    text(153,-32,'RIVER',13,white,700,'letter-spacing="3"')+
+    text(153,-32,izu?'IZU':'RIVER',13,white,700,'letter-spacing="3"')+
     path('M-402 7Q-206 0 -183 -15Q-120 -2 130 -4Q228 -4 249 -31Q246 -14 218 -7L206 9Z',white,'opacity=".78"'),
      ['0 1','0 -5','0 1'],null,3.1);
  }
@@ -1278,6 +1287,13 @@ function platform(waiting){
       hasAtlas, campus, residents, esc, g, at, el, circ, path, stroke, rr, flip, clip, use, fade, move, turn,
     });
   }
+  if (izu && (boat || bus || walk || bike)) return drawIslandJourney({
+    A, B, boat, bus, reverse, length, people, figure, pan, skyLayer, drizzle, platform, passenger,
+    rr, circ, el, path, stroke, ln, g, at, op, flip, use, text, all, adopt, useColor, clip, pattern,
+    move, fade, turn, drift, tint, tone, bright, night, gold, snow, wet, ink, navy, metal, white,
+    leaf1, leaf2, leaf3, leaf4, lit, sky, sun, cloud, horizon, near, mid, far, deep, paper, vwin,
+    gradient:(id,stops)=>{defs+=grad(id,stops)},
+  });
   if (campus && (walk || bike)) return drawCampusYard({
     campus, length, reverse, students, people, figure, pan, skyLayer, drizzle, lamp,
     rr, circ, el, path, stroke, ln, g, at, op, flip, use, text, all, adopt, useColor, esc,

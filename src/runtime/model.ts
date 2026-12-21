@@ -1,3 +1,5 @@
+import { coastalStops, coastalTransfer } from './shikine';
+import { estate } from './tsurumaki-estate';
 import { awardTalent, editTalents, parseTalents, freshTalents } from './talent-state';
 import { projectReceipt, syncTalents, notifyTalentChanges, useTalent, recordExcerpt, registerCampusWork, completeCompanionship } from './talent-world';
 import { exerciseDelta, finishTraining, morningRefund, movingEnergy, rememberTrip, restEffects, studyExtra, transitSaving, useToday, validStudyExtra, walkTime, weatherCost } from './talent-effects';
@@ -126,7 +128,7 @@ export const locations: Location[] = [
     x: (area.minX + area.maxX) / 2, y: (area.minZ + area.maxZ) / 2,
   })),
   ...novelScenePlaces.map(room => ({ id: room.id, name: room.label, subtitle: room.outdoors ? '户外地点' : '室内地点', description: room.description, x: room.entrance.x, y: room.entrance.z })),
-  ...internationalPlaces.map(place => ({ ...place, x: 0, y: 0 })),
+  ...[...internationalPlaces,...coastalStops].map(place => ({ ...place, x: 0, y: 0 })),
   ...beijingPlaces.map(place => ({ ...place, x: 0, y: 0 })),
 ];
 
@@ -144,7 +146,7 @@ export const novelDestinations: readonly NovelDestination[] = [
     return { id: location.id, name: location.name, description: location.description, kind: 'outdoor' as const };
   }),
   ...novelScenePlaces.filter(room => room.id !== 'court-hearing').map(room => ({ id: room.id, name: room.label, description: room.description, kind: room.outdoors ? 'outdoor' as const : 'interior' as const, parentLocationId: room.parentLocationId })),
-  ...internationalPlaces.map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
+  ...[...internationalPlaces,...coastalStops].map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
   ...beijingPlaces.map(place => ({ id: place.id, name: place.name, description: place.description, kind: 'outdoor' as const })),
 ];
 
@@ -396,9 +398,11 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     if (!transitVehicles.some(vehicle => vehicle.id === vehicleId)) throw new Error('请选择都营巴士或东京Metro接驳线路。');
     const origin = streetOrigin(state);
     if (origin === locationId) { quote.alreadyThere = true; return { next, quote }; }
-    if (isInternationalLocation(next.locationId) || isInternationalLocation(locationId) || isBeijingLocation(next.locationId) || isBeijingLocation(locationId)) {
+    if (coastalTransfer(next.locationId) || coastalTransfer(locationId) || isInternationalLocation(next.locationId) || isInternationalLocation(locationId) || isBeijingLocation(next.locationId) || isBeijingLocation(locationId)) {
       const airportWalk = airportWalkFrom(next, locationId);
       const leg = airportWalk ?? beijingTravelLeg(next.locationId, locationId) ?? internationalLeg(next.locationId, locationId);
+      if (!leg && (coastalTransfer(next.locationId) || coastalTransfer(locationId)))
+        throw new Error('请经东京竹芝码头和式根岛野伏港转乘高速船。');
       if (!leg) throw new Error('跨城市旅行只能沿已开放的交通线路逐站前往。');
       if (next.interior && !airportWalk) throw new Error('请先离开建筑，再前往机场交通站。');
       quote.minutes = leg.minutes;
@@ -416,11 +420,13 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
       quote.satietyCost = state.player.satiety - next.player.satiety;
       next.interior = null;
-      next.scene = null;
+      const arrival = (leg.to === estate.id || leg.to === 'bus-stop')
+        ? sceneLandmarks.find(p => sceneLocationId(p.id) === leg.to) : undefined;
+      next.scene = arrival ? { ...sceneCoordinates(arrival.x,arrival.z,0), seed:state.scene?.seed ?? 'novel-world-v1', encounterId:null } : null;
       next.locationId = leg.to;
       const movement = leg.method.endsWith('步行') ? leg.method : '搭乘' + leg.method;
       const destination = locations.find(place => place.id === leg.to)!.name;
-      note(next, `${movement}抵达${destination}，耗时 ${leg.minutes} 分钟，${airportWalk ? '无车费' : `车票 ¥${leg.fare}`}。`, undefined,
+      note(next, `${movement}抵达${destination}，耗时 ${leg.minutes} 分钟，${!leg.fare ? '免费' : `车票 ¥${leg.fare}`}。`, undefined,
         leg.mode === 'bus' ? { bus: { from: locations.find(place => place.id === leg.from)!.name, to: destination,
           departureHour: travelLocalClock(leg.from, state.clock).hour,
           weather: isOverseasLocation(leg.from) ? null : resolveWeather(state).id } } : undefined);
@@ -540,7 +546,7 @@ export function isWalkableTrip(fromId: string, toId: string): boolean {
   if (restriction) return restriction.canWalk;
   return [fromId, toId].every(id => {
     const area = walkArea(id);
-    return !isInternationalLocation(area) && !isBeijingLocation(area) && !walkFarAreaIds.has(area);
+    return !coastalTransfer(area) && !isInternationalLocation(area) && !isBeijingLocation(area) && !walkFarAreaIds.has(area);
   });
 }
 
@@ -2413,7 +2419,7 @@ function reduceLegacyState(state: WorldState, action: WorldAction, worldAuthorit
         ? planNovelSelfPowered(next, action.locationId, vehicleId, worldAuthority, action.mode, equipmentOwner)
         : planNovelTravel(next, action.locationId, vehicleId, worldAuthority, true, equipmentOwner);
       if (planned.quote.blockedReason) throw new Error(planned.quote.blockedReason);
-      if(!planned.quote.alreadyThere && planned.quote.minutes>0 && !isOverseasLocation(action.locationId) && !isOverseasLocation(state.locationId)){
+      if(!planned.quote.alreadyThere && !(coastalTransfer(state.locationId) || coastalTransfer(action.locationId)) && planned.quote.minutes>0 && !isOverseasLocation(action.locationId) && !isOverseasLocation(state.locationId)){
         rememberTrip(planned.next,streetOrigin(state),action.locationId,action.mode!=='tram'&&action.mode!=='bike'&&!planned.quote.rides.length,
           planned.quote.rides.some(r=>r.vehicleId==='btr82a'));
       }
@@ -2805,7 +2811,7 @@ function syncDebugLocation(next: WorldState, locationId: string): void {
   }
   next.interior = null;
   next.locationId = locationId;
-  if (isInternationalLocation(locationId) || isBeijingLocation(locationId)) {
+  if (coastalStops.some(p => p.id === locationId) || isInternationalLocation(locationId) || isBeijingLocation(locationId)) {
     next.scene = null;
     return;
   }
@@ -3073,6 +3079,12 @@ ${event.summary}`,
 
 /** Public reducers keep the active legacy view as a compatibility projection only. */
 export function reduceState(state:WorldState,action:WorldAction,ownerOverride?:ProtagonistId):WorldState {
+  // A direct entry from the gate must settle the same footpath as a map tap.
+  // The trail planner itself enters the room via the internal reducer after the walk.
+  if (action.type === 'enter_interior' && state.locationId === estate.id && !state.interior
+    && getCampusInterior(action.roomId)?.parentLocationId === estate.id) {
+    action = { type: 'novel_travel', locationId: action.roomId, mode: 'walk' };
+  }
   const result=reduceWorldAction(state,action,ownerOverride);
   if(!ownerOverride && action.type!=='debug_update'){
     if(action.type==='talent_use')notifyNewPersonalSpirits(state,result);

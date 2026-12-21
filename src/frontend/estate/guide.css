@@ -1,0 +1,54 @@
+.fm.fm-shikine{position:relative}
+.fm.fm-shikine button.eg-open{flex:none;padding:7px 9px;background:#134d47;color:#fff2c8;font-weight:650;white-space:nowrap;border-color:#d2b68a;border-radius:12px}
+.fm.fm-shikine .estate-guide{--eg:#15534b;position:absolute;inset:0;isolation:isolate;z-index:32;container-type:inline-size;font:14px/1.55 system-ui,"PingFang SC",sans-serif;background:#eeebdf;color:#183b38;display:flex;flex-direction:column;min-height:0}
+.fm.fm-shikine .estate-guide[data-zone=rose]{--eg:#863c58}
+.fm.fm-shikine .estate-guide[data-zone=lake]{--eg:#225777}
+.fm.fm-shikine .estate-guide[data-zone=farm]{--eg:#68512f}
+.fm.fm-shikine .estate-guide[data-zone=peak]{--eg:#444274}
+.fm.fm-shikine .estate-guide[data-zone=park]{--eg:#953c2b}
+.fm.fm-shikine .estate-guide button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:40px;height:auto;white-space:normal;border:0;cursor:pointer;background:transparent;color:inherit;font:inherit;padding:7px 12px;border-radius:9px;touch-action:manipulation}
+.fm.fm-shikine .estate-guide button:focus-visible{outline:2px solid #d79a3b;outline-offset:-3px}
+.eg-head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 15px;background:var(--eg);color:#fff2cf;border-bottom:2px solid #dbb675}
+.eg-head strong{font:700 21px "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.16em}
+.eg-head button{justify-self:start}
+.eg-head time{justify-self:end;font:600 18px Georgia,serif;letter-spacing:.05em}
+.eg-page{display:flex;flex:1;min-height:0;overflow:auto;padding:clamp(12px,3cqw,38px);overscroll-behavior:contain}
+.eg-book{width:min(100%,930px);margin:auto;display:grid;grid-template-columns:minmax(290px,.95fr) minmax(300px,1.05fr);border-radius:17px;border:1px solid #d6cebb;background:#fffdf5;box-shadow:0 12px 40px #24351e12;overflow:hidden}
+.eg-stops,.eg-entry{padding:clamp(17px,2.6cqw,34px);min-width:0}
+.eg-stops{border-right:1px solid #ded7c4;background:#faf7eb}
+.eg-index{display:flex;align-items:center;justify-content:space-between;color:var(--eg);gap:10px}
+.eg-index b{font:700 17px "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.1em}
+.eg-index span{font:500 12px system-ui;color:#69716b;letter-spacing:.06em}
+.eg-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
+.fm.fm-shikine .estate-guide .eg-zones button{padding:5px 1px;background:#eae7d9;min-height:37px;font-size:13px;white-space:nowrap}
+.fm.fm-shikine .estate-guide .eg-zones button[aria-pressed=true],.fm.fm-shikine .estate-guide .eg-go{background:var(--eg);color:#fffcf0;font-weight:650}
+.fm.fm-shikine .estate-guide .eg-places button{width:100%;justify-content:flex-start;text-align:left;gap:13px;min-height:49px;border-radius:0;border-top:1px solid #ddd8c9;box-shadow:inset 3px 0 transparent}
+.fm.fm-shikine .estate-guide .eg-places button[aria-pressed=true]{background:#efe6cd;box-shadow:inset 3px 0 var(--eg);color:var(--eg)}
+.eg-places i{font:italic 16px Georgia;color:#95753b}
+.eg-places span{margin-left:auto;font-size:12px;color:#606b65}
+.eg-places .eg-current{color:var(--eg);font-weight:700}
+.eg-entry{display:flex;flex-direction:column;color:#263836}
+.fm.fm-shikine .eg-entry h3{color:var(--eg);font:700 clamp(27px,4cqw,42px)/1.3 "Songti SC","Noto Serif CJK SC",serif;margin:26px 0 14px;letter-spacing:.07em}
+.fm.fm-shikine .eg-entry p{line-height:1.85;letter-spacing:.03em;font-size:15px}
+.eg-task,.eg-route{font-size:13px;line-height:1.8}
+.eg-task{margin:18px 0 12px;padding:10px 0;border-block:1px solid #e1d7bf}
+.eg-task b{margin-right:13px;color:var(--eg)}
+.eg-route{color:#586562;overflow-wrap:anywhere}
+.eg-cost{color:var(--eg);font-weight:600;margin-top:7px}
+.eg-foot{margin-top:auto;display:flex;gap:6px;padding-top:17px}
+.fm.fm-shikine .estate-guide .eg-foot button{background:#eee9d9;font-size:13px;flex:none;padding:8px 10px;min-height:44px}
+.fm.fm-shikine .estate-guide .eg-foot button.eg-go{background:var(--eg);flex:1;line-height:1.4}
+@container (max-width:710px){
+ .eg-book{grid-template-columns:1fr;max-width:510px;flex:none}
+ .eg-page{padding:9px}
+ .eg-stops,.eg-entry{padding:13px 15px}
+ .eg-stops{border:0;border-bottom:1px dashed #cbbb97}
+ .eg-head{padding:3px 9px}.eg-head strong{font-size:18px}
+ .eg-zones{margin:10px 0}
+ .fm.fm-shikine .estate-guide .eg-places button{min-height:38px;padding:6px 10px}
+ .fm.fm-shikine .eg-entry h3{margin:7px 0 4px;font-size:26px}
+ .fm.fm-shikine .eg-entry p{font-size:13px;line-height:1.65}
+ .eg-task{margin:10px 0 7px;padding:6px 0}
+ .eg-foot{padding-top:10px}
+ .fm.fm-shikine .estate-guide .eg-foot button{font-size:12px;padding:7px 8px}
+}

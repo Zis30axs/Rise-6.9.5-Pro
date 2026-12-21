@@ -1,3 +1,4 @@
+import { estate, estateGate } from './tsurumaki-estate';
 import { outingRooms } from './resident-day';
 import { POPPIN_NAME, poppinLineup, sumimiLineup } from './poppin-party';
 import { EDOGAWA, TAE } from './edogawa';
@@ -59,6 +60,7 @@ export const sceneEnvironments: Readonly<Record<string, string>> = {
   downtown: '目白／目白台的豪华住宅大道与高密度高层公寓街区；可见目白台接驳站、喷泉广场、林立的豪华高层住宅塔楼、长崎家高层公寓，以及丰川家、王冢家与二阶堂家的外部宅邸。',
   'city-park': '神田川沿岸的室外绿地与步道；可见树木、休憩区域和神田川绿道站。',
   'grand-commercial': '新宿大型商业娱乐区的室外步行广场；可见大型商厦、霓虹招牌、写字楼商务中心、Live House 入口与 KTV 娱乐城，尚未进入店内。',
+  [estate.id]: estate.description,
   highland: '坡脚巴士站对着一排树篱，石阶从低层民宅之间穿过，通往若叶家的院门。',
   'asukayama-park': '王子站一侧的飞鸟山公园入口。沿树荫下的步道向前，石阶下方是喷泉广场，路灯沿着石板路排列。',
   'takao-mountain': '高尾山风景区的室外山麓山道与接驳广场；可见参天杉木、登山步道起点、观光缆车站、极乐汤温泉入口与远处重叠的苍翠山峰。',
@@ -92,6 +94,7 @@ export interface ScenePersonAnchor { id: string; locationId: string; x: number; 
 
 /** Fixed accessible meeting points keep the same people across rendering, saving and generation. */
 export const scenePersonAnchors: readonly ScenePersonAnchor[] = [
+  { id: 'tsurumaki-gate', locationId: estate.id, x: estateGate.x, z: estateGate.z, schoolWeighted: false, residentOnly: true },
   ...schoolGates.map(gate => ({
     id: gate.id, locationId: gate.id, x: gate.x, z: gate.z, schoolWeighted: true, residentOnly: true as const,
   })),

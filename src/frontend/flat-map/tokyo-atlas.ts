@@ -39,6 +39,7 @@ function local(i: number, dx: number, dy: number): Point {
 function uniPoint([x,y]: number[]) { return local(3,(x+12)*3.35,(y+27)*2.55); }
 function project(pin: Pin): TokyoPin {
   const id = pin.id, short = shorten[id] ?? pin.name.replace(/^.*女子学园 · /,'');
+  if (id === 'takeshiba-pier') return { ...pin, x:2110, y:2931, short:'竹芝码头', tone:7, priority:10, icon:'ship' };
   const preset = anchors[id as keyof typeof anchors] as [number, number, number, number, string] | undefined;
   if (preset) {
     const [x,y,tone,priority,icon] = preset;

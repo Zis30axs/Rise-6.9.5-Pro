@@ -139,5 +139,12 @@ const centreBlocks = [[516,-102,67,126,-14],[620,-99,86,155,-14],[714,-67,32,107
         <path :d="line.d" :stroke="palette.sleep" :stroke-width="railWidth*.59" :stroke-dasharray="railWidth*1.55+' '+railWidth*1.49"/>
       </template>
     </g>
+    <g data-takeshiba-dock transform="translate(2110 2931) rotate(20)">
+      <path d="M-39 -94H0V-45H70V-26H0V25H91V44H0V96H-39Z" :fill="day?'#e5daca':'#526c81'" :stroke="palette.coast" stroke-width="3"/>
+      <path d="M-60 0H-12M-11 -68V68M-11 -36H63M-11 35H83" :stroke="palette.street" stroke-width="6"/>
+      <path v-if="buildings" d="M-56 -77H-21V-24H-56ZM-56 16H-25V59H-56Z" :fill="day?'#9eb4c3':'#8196a0'" stroke="#fff" stroke-width="2"/>
+      <path d="M62 -13H105L119 -6 105 1H62ZM43 57H92L110 65 92 73H43Z" fill="#fafaf1" stroke="#4c81a6" stroke-width="3"/>
+      <path d="M71 -6H105M53 65H95" stroke="#ed9765" stroke-width="4"/>
+    </g>
   </g>
 </template>

@@ -1,3 +1,4 @@
+import { estateBackdrop } from './tsurumaki-art';
 import { schoolRoomById } from '../runtime/high-schools';
 import { leisureArt } from './leisure-art';
 import edogawaBackground from '../../assets/backgrounds/edogawa-music.webp?inline';
@@ -363,6 +364,9 @@ export function getNovelBackground(locationId: string, hour: number, scene?: { x
     return { id: 'courthouse-exterior-day', src: courthouseExteriorDay,
       phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   }
+  const estateImage = estateBackdrop(locationId);
+  if (estateImage) return { id: locationId + '-day', src: estateImage,
+    phase: novelBackgroundPhase(hour), imagePhase: 'day', source: 'city-art' };
   if (locationId === 'highland' && scene
       && Math.hypot(scene.x - wakabaEntrance.x, scene.z - wakabaEntrance.z) <= 5) {
     return { id: 'wakaba-home-exterior-day', src: wakabaHomeExteriorDay,

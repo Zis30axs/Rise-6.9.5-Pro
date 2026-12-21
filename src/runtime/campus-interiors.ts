@@ -1,3 +1,4 @@
+import { estateRooms } from './tsurumaki-estate';
 import { campusRoomNotice, campusWorkshops } from './campus-originals';
 import { schoolCorridors, schoolRoomById } from './high-schools';
 import { campusActivityEffects, universityBuildings, roomIds } from './university-campus';
@@ -124,6 +125,7 @@ const residentialRooms: CampusInterior[] = allHousings.flatMap(home => {
 
 /** Locations shared by movement, deterministic state and rendering. */
 const campusInteriorRooms: readonly CampusInterior[] = [
+  ...estateRooms.map(room => ({ ...room, bounds, spawn })),
   ...leisureVenues.map(({locationId: id, label, description}, i) => ({
     id, label, description, parentLocationId: 'commercial',
     entrance: { x: i ? 206 : 186, z: i ? 162 : 137, yaw: 0 }, bounds, spawn, obstacles: [], interactions: [],

@@ -50,7 +50,34 @@ apple:base()+oval(31,38,25,13,'#6594a0')+oval(31,34,25,13,'#bbd9de','#f7faff',2.
 heaven:base()+oval(32,44,24,8,'#dbe7ea')+oval(32,41,19,6,'#f1f8fa')+rep(3,i=>g(32,40-i*10,rect(-13+i*3,-10,26-i*6,12,'#cf4e40',2)+path(`M${-23+i*5}-5Q0 ${-11+i} 0 -19Q0 -11 ${23-i*5}-5Q0 0 ${-23+i*5}-5Z`,'#386899','#254e7c',1.5))),
 observatory:base()+box(11,44,26,12,'#f4deb9','#c4996d','#fae8d0')+windows(13,36,5,1)+path('M13 33Q13 16 29 16T45 33Z','#6b949c')+path('M28 18 43 9 46 14 30 25Z','#466e7c')+tree(49,46,.82)
 };
-const art: Record<string, string> = { ...shapes, ...newArt };
+const lagoon=base('#76d4e5','#529ac6');
+const ivory='#fff6d9', navy='#275073', tile='#41778b', rose='#dc6476';
+const islandArt = {
+  ship:lagoon+rect(17,25,29,15,ivory,3)+rect(24,17,14,10,ivory,2)+rect(26,20,10,4,tile)+
+    rep(5,i=>rect(19+i*5,28,4,6,tile,1))+path('M7 36L33 40 58 32 51 46 32 53 13 47Z',navy,'#fff',2)+path('M12 42L32 47 53 40','none','#f28b48',3),
+  sail:lagoon+path('M32 6V43','none',navy,2.5)+path('M29 9L9 36 29 37Z',ivory,'#fff',1.5)+
+    path('M35 16L53 36 35 37Z','#fe7d52','#fff',1.6)+path('M7 39L29 43 56 39 47 48 26 52 13 48Z',navy,'#fff',2),
+  beacon:lagoon+path('M21 47L26 16H38L43 47Z',ivory,navy,1.6)+path('M24 25H40L41 34H23Z',rose)+
+    rect(23,9,18,10,'#ffda77',1)+path('M20 10L32 2 44 10ZM20 18H44V22H20Z',rose)+rect(29,39,6,9,navy,2),
+  manor:base()+rep(2,i=>g(5+i*36,2,rect(0,22,18,20,ivory)+path('M-2 22L9 4 20 22Z',tile,'#fff',1.3)+windows(3,25,2,2,navy,8)))+
+    rect(18,19,28,31,ivory,2)+path('M15 21L22 9 32 5 42 9 49 21Z',navy,'#fff',2)+path('M15 28L32 14 49 28Z',ivory,'#dbac65',1.8)+
+    windows(21,31,4,1,navy,6)+rect(28,37,8,14,navy,3)+ball(32,23,3,'#efa941')+tree(6,46,1.1)+tree(58,46,1.1),
+  fountain:base()+oval(32,44,23,10,'#5dbbdd','#fffbe6',3)+path('M32 42V17M14 41Q19 8 32 40Q44 8 51 41','none','#fff',4)+
+    path('M25 43L30 30H34L39 43Z','#d09d55')+oval(32,27,11,5,'#f5ce89')+ball(32,14,5,'#68bef5'),
+  glass:base()+path('M9 43V26Q31 -8 54 26V44L30 51Z','#83c7b7',navy,2)+path('M10 27L30 33 53 27M31 50V31Q31 19 25 14M17 45V30L22 16M42 47V30L37 14','none','#fff',2.4)+tree(9,46,1.3),
+  music:base()+box(12,43,27,17,'#fee5cf','#c78775','#d37069')+windows(14,31,4,2)+path('M26 28V11L46 6V23M27 16L46 11','none',navy,4)+ball(22,28,6,navy)+ball(42,23,6,navy),
+  rose:base()+tree(13,45,1.35)+tree(51,45,1.35)+path('M31 50L38 21M31 49Q12 43 22 31Q32 34 31 49M34 43Q50 27 47 43Z','#288063','#288063',3)+
+    rep(6,i=>ball(31+10*Math.cos(i*1.047),22+10*Math.sin(i*1.047),9,rose))+ball(31,22,10,'#ffa5a5')+ball(31,22,5,'#ffd68a'),
+  hedge:base()+path('M8 43V18H53V47H19V28H42V36H30','none','#408353',8)+path('M8 41V16H53V45H19V26H42V34H30','none','#7cc66a',5),
+  swan:lagoon+path('M47 39Q54 11 42 12Q29 13 40 30L12 27Q13 52 38 47Q44 46 47 39Z','#fff',navy,2)+path('M45 16L57 21 47 22Z','#f49841')+ball(42,16,1.8,navy),
+  mill:base()+path('M17 47L26 19H40L47 48Z',ivory,'#b68357',2)+path('M19 21L32 8 45 21Z',rose)+rect(28,38,7,10,navy,2)+
+    rep(4,i=>'<g transform="rotate('+(i*90+32)+' 32 24)">'+path('M32 25V3H40L37 17H32Z','#fff2bc','#a66b33',2)+'</g>')+ball(32,24,4,navy),
+  blimp:base()+rect(25,34,15,9,'#af6840',3)+path('M8 23L2 10 15 16M8 23L2 35 15 30Z',rose)+oval(33,23,25,14,'#ffcc61',navy,1.5)+path('M10 25Q36 32 56 23','none',rose,4),
+  circus:base()+rect(13,30,38,18,ivory)+rep(4,i=>rect(14+i*10,30,5,18,rose))+path('M8 34Q26 24 32 7Q41 24 56 34Z',rose,'#fff',2)+path('M22 34L32 9 40 34Z',ivory)+rect(28,36,8,13,navy,3),
+  coaster:base()+rep(6,i=>rect(10+i*8,19+i*4,3,27-i*4,navy))+path('M5 28Q15 -11 30 29T58 15','none','#fff',8)+path('M5 28Q15 -11 30 29T58 15','none',rose,5),
+  beach:lagoon+oval(26,43,20,8,'#ffdf98')+path('M27 45L33 17','none','#92592d',3)+path('M9 22Q27 -12 55 30Z',rose,'#fff',2)+path('M22 24Q29 13 34 9L39 27Z',ivory),
+};
+const art: Record<string, string> = { ...shapes, ...newArt, ...islandArt };
 const pinArt: Readonly<Record<string, string>> = {
 'london-eye':'wheel','london-big-ben':'clock','london-st-pauls':'dome','london-greenwich':'observatory','london-buckingham':'museum','london-westminster-abbey':'church','london-shard-borough':'shard',
 'paris-louvre':'louvre','paris-notre-dame':'church','paris-invalides':'dome',

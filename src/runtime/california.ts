@@ -1,3 +1,4 @@
+import { islandLegs } from './shikine';
 import type { WorldState } from '../frontend/types';
 import type { StoreItem } from './convenience-store';
 import type { ProtagonistId } from './dual-protagonists';
@@ -53,6 +54,7 @@ export interface InternationalLeg {
   mode?: 'bus';
 }
 const travelLegs: readonly InternationalLeg[] = [
+  ...islandLegs,
   ...parisTravelLegs,
   ...londonTravelLegs,
   ...moscowTravelLegs,

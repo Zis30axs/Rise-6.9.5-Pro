@@ -1,3 +1,4 @@
+import { estate, estateGate, estatePin, estatePins, estateWalk, estateRoute } from './tsurumaki-estate';
 import { cityVenuePins } from './city-venue-pins';
 import { highSchoolAt, highSchoolPins, highSchoolStopPins, highSchoolStreetId, highSchoolWalk, schoolStreetLeg, highSchools } from './high-schools';
 import { universityWalk } from './university-walks';
@@ -49,6 +50,7 @@ const WALK_UNITS_PER_MINUTE = 5.5;
 const TRAM_UNITS_PER_MINUTE = 24;
 const streetMinutesCache = new Map<string, number>();
 export function tokyoStreetWalkMinutes(from: string, to: string): number | undefined {
+  if (estatePin.has(from) || estatePin.has(to)) return estateRoute(from, to)?.minutes;
   const a = pinById.get(highSchoolStreetId(universityStreetId(from))), b = pinById.get(highSchoolStreetId(universityStreetId(to)));
   if (!a || !b) return undefined;
   if (from === to) return 0;
@@ -201,6 +203,7 @@ export const tokyoWalkGeometry = [
 
 type WalkOnly = { id:string; name:string; entrance:string; members:Record<string,number>; label:string };
 const gates: readonly WalkOnly[] = [
+  {id:'W9', name:'弦卷家园内步道', entrance:estate.id, label:estateGate.label, members:Object.fromEntries(estatePins.map(p => [p.id, p.minutes]))},
   {id:'W3', name:'高尾山登山道', entrance:'takao-mountain', label:'高尾山麓', members:{'takao-mountain':0,'takao-teahouse':20,'takao-summit':45}},
   {id:'W8', name:'飞鸟山园内步道', entrance:'asukayama-park', label:'飞鸟山公园入口', members:{'asukayama-park':0,asukayama:6}},
   {id:'W2', name:'月之森正门过桥路', entrance:'city-park', label:'神田川沿岸公园', members:{'city-park':0,'tsukinomori-gate':7}},
@@ -220,6 +223,12 @@ export function tokyoWalkRestriction(from: string, to: string) {
   if (!group) return null;
   const canWalk = Object.hasOwn(group.members,from) && Object.hasOwn(group.members,to);
   const outbound = Object.hasOwn(group.members,from) && from !== group.entrance;
+  // Multiple loops connect the six zones. Use the same weighted paths as the atlas.
+  if (group.entrance === estate.id) return {
+    name: group.name, label: group.label, entrance: group.entrance, canWalk,
+    minutes: canWalk ? estateRoute(from, to)!.minutes : 0, points: estateWalk(from,to) ?? [],
+    message: canWalk ? '弦卷家园内步道仅限步行。' : outbound ? '请先步行返回弦卷家正门。' : '请先前往弦卷家正门，再沿银杏大道入园。',
+  };
   // Uphill takes longer than returning; both movements still cost some energy.
   const delta = canWalk ? group.members[to] - group.members[from] : 0;
   const minutes = canWalk ? Math.max(3, delta >= 0 || group.id !== 'W3' ? Math.abs(delta) : Math.ceil(-delta * .75)) : 0;

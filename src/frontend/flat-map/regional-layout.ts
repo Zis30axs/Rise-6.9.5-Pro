@@ -176,6 +176,8 @@ export function regionalLayout(view: RegionalView) {
   }
 
   const markers: Marker[] = [], labels: Caption[] = [];
+  const island = sheet.pins.some(p=>p.id==='shikine-nobushi');
+  const overview = island && scale < .34;
   const prominent = (p: Pin) => p.id === chosen || p.id === origin || p.id === here;
   const priority = (p: Pin) => (p.id === chosen ? 500 : p.id === origin ? 300 : p.id === here ? 200 : 0) + (p.priority ?? 0);
   const matching = new Set(view.pins.map(p => p.id));
@@ -184,9 +186,11 @@ export function regionalLayout(view: RegionalView) {
   for (const pin of pins) {
     const [x, y] = project(pin.x, pin.y);
     if (x < 0 || x > w || y < 0 || y > h) continue;
+    const secondary = overview && (pin.priority ?? 0)<8 && !prominent(pin) && view.pins.length===sheet.pins.length;
     const base = (compact ? 36 : 41) + Math.log2(view.zoom) * 5 + ((pin.priority || 0) >= 8 ? 6 : 0);
-    const size = Math.round(clamp(base, 24, 56) + (prominent(pin) ? 10 : 0));
+    const size = Math.round((island ? clamp(scale*102+11,26,52) : clamp(base, 24, 56)) + (prominent(pin) ? (overview?5:10) : 0));
     const box: ControlRect = [x - size / 2, y - size * .67, x + size / 2, y + size * .33];
+    if (secondary) continue;
     const dot = pin.id !== chosen && !free(box, 3);
     const mark: ControlRect = dot ? [x - 5, y - 5, x + 5, y + 5] : box;
     if (dot && !free(mark)) continue;
@@ -196,7 +200,7 @@ export function regionalLayout(view: RegionalView) {
   for (const marker of markers) {
     if (marker.dot) continue;
     const { pin, x, y, size } = marker;
-    const text = pin.short || pin.name, font = prominent(pin) ? 15 : compact ? 13 : 14;
+    const text = pin.short || pin.name, font = overview ? (prominent(pin)?14:12) : prominent(pin) ? 15 : compact ? 13 : 14;
     const half = widthOf(text, font) / 2 + 4, bottom = y + size * .33 + 13, top = y - size * .67 - 13;
     const shifted = clamp(x, half + 6, w - half - 6);
     for (const [tx, ty] of [[x, bottom], [x + size / 2 + half + 4, y - 5],

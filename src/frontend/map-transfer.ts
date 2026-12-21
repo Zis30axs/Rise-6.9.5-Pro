@@ -1,3 +1,4 @@
+import { coastalTransfer } from '../runtime/shikine';
 import { isBeijingLocation } from '../runtime/beijing';
 import { isInternationalLocation } from '../runtime/california';
 import { hotelForRoom } from '../runtime/hotels';
@@ -9,7 +10,7 @@ import { shortestLegs } from './route-connections';
 import type { ShellActions, ShellModel, WorldState } from './types';
 
 const places = new Map(novelDestinations.map(place => [place.id, place.name]));
-const scheduled = (id: string) => isInternationalLocation(id) || isBeijingLocation(id);
+const scheduled = (id: string) => coastalTransfer(id) || isInternationalLocation(id) || isBeijingLocation(id);
 const here = (s: WorldState) => s.interior?.roomId ?? s.locationId;
 const move = (locationId: string) => ({ type: 'novel_travel' as const, locationId });
 
@@ -29,7 +30,7 @@ function stops(state: WorldState, destination: string) {
     // The published shuttle starts at the campus stop. A valid nearby walk
     // into Haneda is still preferred; we never create a citywide free walk.
     const first = scheduled(source) ? source
-      : !exit && getNovelTravelQuote(state, 'haneda-airport').airportWalk ? 'haneda-airport' : 'bus-stop';
+      : !coastalTransfer(target) && !exit && getNovelTravelQuote(state, 'haneda-airport').airportWalk ? 'haneda-airport' : 'bus-stop';
     const last = scheduled(target) ? target : 'bus-stop';
     const legs = shortestLegs(first, last, mapDepartures);
     if (!legs) return;
@@ -52,7 +53,7 @@ export interface TransferPlan {
 }
 
 /** Preflight every stop against a private candidate, including the actual arrival hour. */
-export function mapTransfer(model: ShellModel, destination: string): TransferPlan | undefined {
+export function mapTransfer(model: Pick<ShellModel,'state'>, destination: string): TransferPlan | undefined {
   const ids = stops(model.state, destination);
   if (!ids || !getNovelTravelQuote(model.state, destination).blockedReason) return;
   let cursor = model.state;

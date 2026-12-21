@@ -1,3 +1,5 @@
+import { mapTransfer } from './map-transfer';
+import { coastalTransfer, islandAddress } from '../runtime/shikine';
 import { getNovelTravelQuote, getNovelTramQuote, getNovelWalkQuote, isWalkableTrip, novelDestinations } from '../runtime/model';
 import { getLocationStatus } from '../runtime/location-services';
 import { cityOfLocation } from '../runtime/city';
@@ -47,7 +49,14 @@ export function agendaRoute(state:WorldState,row:AgendaEntry,entries:readonly Ag
     }else{
       const trip=getNovelTravelQuote(state,row.locationId);
       if(!trip.blockedReason && trip.minutes>0) options.push({name:trip.rides.length?'乘车':'前往',minutes:trip.minutes});
-      else if(trip.blockedReason)blocked=trip.blockedReason;
+      else if(trip.blockedReason) {
+        blocked=trip.blockedReason;
+        if([origin,row.locationId].some(id=>islandAddress(id)||coastalTransfer(id))) {
+          const route=mapTransfer({state},row.locationId);
+          if(route && !route.blocked) options.push({name:route.ids.includes('shikine-nobushi')?'转船联程':'转程',minutes:route.minutes});
+          else if(route?.blocked)blocked=route.blocked;
+        }
+      }
       if(isWalkableTrip(origin,row.locationId)) {
         const walk=getNovelWalkQuote(state,row.locationId);
         if(!walk.blockedReason && walk.minutes>0 && !options.some(o=>o.minutes===walk.minutes))

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EstateGuide from '../estate/EstateGuide.vue';
+import { estatePin } from '../../runtime/tsurumaki-estate';
 import { wakabaEntrance } from '../../runtime/highland';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
@@ -43,7 +45,7 @@ const props = defineProps<{
   tokyoOnly?: boolean;
   closable?: boolean;
 }>();
-const emit = defineEmits<{ travelled: []; close: []; transit: []; hotel: [] }>();
+const emit = defineEmits<{ travelled: []; close: []; transit: []; hotel: []; estateActivity: [id: string] }>();
 
 const homeDoor = computed(() => hereResidentialDoor(props.model.state));
 const here = computed(() => props.model.state.interior?.roomId || homeDoor.value?.id || props.model.state.locationId);
@@ -52,6 +54,7 @@ const herePin = computed(() => actual.value?.pin.id ?? here.value);
 const homeAddress = computed(() => protagonistHomeRooms[activeProtagonist(props.model.state)]);
 const choices = computed(() => props.tokyoOnly ? (['tokyo'] as Region[]) : regions);
 const region = ref<Region>(props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo');
+const island = computed(() => region.value === 'shikine');
 const tokyo = computed(() => region.value === 'tokyo');
 const sheet = computed(() => tokyo.value ? tokyoAtlas() : sheets[region.value]);
 const regional = computed(() => !!sheet.value.atlasLayers);
@@ -67,7 +70,7 @@ const directory = ref<'places' | 'people' | null>(null);
 const personSearchButton = ref<HTMLButtonElement>();
 const sidePanel = ref<HTMLElement>();
 const { sheetExpanded, sheetHeight, resetSheetSize, toggleSheet, sheetDrag } = usePlaceSheet(sidePanel);
-const theme = ref<'dark' | 'day'>(tokyo.value ? 'day' : 'dark');
+const theme = ref<'dark' | 'day'>(tokyo.value || island.value ? 'day' : 'dark');
 const tokyoRail = ref(false), tokyoNames = ref(true);
 let themeChosen = false;
 function changeTheme() {
@@ -78,7 +81,7 @@ const regionOpen = ref(false), catOpen = ref(false);
 const openMacro = ref<Record<string, boolean>>({ asia: true, europe: true, america: false, global: false });
 const openGroupFold = ref<Record<string, boolean>>({});
 const macroGroups = [
-  { id: 'asia', label: '东亚', items: ['tokyo', 'beijing'] as Region[] },
+  { id: 'asia', label: '东亚', items: ['tokyo','shikine','beijing'] as Region[] },
   { id: 'europe', label: '欧洲', items: ['london', 'moscow', 'paris'] as Region[] },
   { id: 'america', label: '北美', items: ['california'] as Region[] },
   { id: 'global', label: '全球总览', items: ['world'] as Region[] },
@@ -94,6 +97,10 @@ const openingScale = computed(() => {
   if (tokyo.value) {
     const { w, h } = size.value;
     return w <= 700 ? clamp(Math.min(w / 1700, h / 2250), .18, .62) : clamp(Math.min(w / 1955, h / 1840), .3, 1.13);
+  }
+  if (island.value) {
+    const {w,h}=size.value;
+    return Math.min(Math.max(120,w-64)/1750, Math.max(110,h-103)/1410);
   }
   if (!regional.value) return fit(home.value);
   const [x, y, right, bottom] = home.value, { w, h } = size.value;
@@ -139,12 +146,20 @@ const chosenBg = computed(() => {
     : getNovelBackground(placeId, hour);
   const door = homeDoor.value?.id === placeId ? getResidentialDoorBackground(placeId, hour) : undefined;
   if (door) return { ...scene, ...door, caption: '门口' };
+  if ((island.value && !estatePin.has(placeId)) || placeId === 'takeshiba-pier') return undefined;
   const view = cardViews[chosen.value.id];
   return view ? { ...scene, src: view, caption: '俯瞰图' } : { ...scene, caption: chosen.value.visitPlaceId ? '访客入口' : '场景背景' };
 });
 const quote = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? mapTrip(props.model, chosen.value.id) : undefined);
 const transfer = computed(() => !atChosenHome.value && quote.value?.blocked && chosen.value && !sending.value
   ? mapTransfer(props.model, chosen.value.id) : undefined);
+const guideOpen = ref(false);
+const estateSelected = computed(() => island.value && !previewOnly.value && estatePin.has(selected.value));
+const showEstate = computed(() => guideOpen.value && estateSelected.value);
+function pickEstateStop(id: string) {
+  const target = sheet.value.pins.find(p => p.id === id);
+  if (target && estatePin.has(id)) focus(target);
+}
 const walk = computed(() => !atChosenHome.value && !previewOnly.value && chosen.value?.kind === 'place' ? mapWalk(props.model, chosen.value.id) : undefined);
 const tram = computed(() => !atChosenHome.value && !previewOnly.value && chosen.value?.kind === 'place' ? mapTram(props.model, chosen.value.id) : undefined);
 const footOnly = computed(() => !previewOnly.value && chosen.value?.kind === 'place' ? tokyoWalkRestriction(here.value, chosen.value.id) : null);
@@ -197,6 +212,13 @@ function hotelKeywords(id: string) {
   return hotel ? hotel.name + '酒店住宿宾馆客房前台hotel' : '';
 }
 
+const islandMatch = computed(() => {
+  if (props.tokyoOnly || island.value || !query.value.trim()) return;
+  const term=normalize(query.value.replaceAll('巻','卷'));
+  if (!term) return;
+  if (term==='式根岛' || term==='式根' || term==='弦卷家' || term==='弦卷') return sheets.shikine.pins.find(p=>p.id==='tsurumaki-estate');
+  return sheets.shikine.pins.find(p=>normalize(p.name).includes(term) && term.length>=2);
+});
 const available = computed(() => sheet.value.pins.filter(p =>
   (!group.value || p.group === group.value) &&
   (!cat.value || p.cat === cat.value || (cat.value === 'home' && residentialDoor(p.id))) &&
@@ -216,7 +238,10 @@ const dots = computed(() => {
     (Number(a.id === selected.value) * 4 + Number(a.id === herePin.value) * 2)
   );
   for (const pin of pins) {
-    const x = (pin.x - c.x) * s + w / 2, y = (pin.y - c.y) * s + h / 2, key = pin.x + ',' + pin.y;
+    const x = (pin.x - c.x) * s + w / 2;
+    // Keep both regional buttons tappable while the two ports are only a few pixels apart.
+    const y = (pin.y - c.y) * s + h / 2 + (pin.kind==='region' && pin.id==='shikine' ? Math.max(0,33-1.37*s) : 0);
+    const key = pin.x + ',' + pin.y;
     if (x < 4 || y < 4 || x > w - 4 || y > h - 4 || seen.has(key)) continue;
     seen.add(key);
     out.push({ pin, x, y, color: pinColor(pin) });
@@ -314,6 +339,10 @@ const canSetOrigin = computed(() => regional.value
   : chosen.value?.kind === 'place');
 const routePoints = computed(() => {
   const origin = routeOrigin.value;
+  if (island.value && origin && origin.region!=='shikine' && chosen.value && transfer.value && !transfer.value.blocked) {
+    const route=transfer.value.ids.filter(id=>positionOf(id)?.region==='shikine');
+    if (route.length>1) return solveRoutePath('shikine',route[0],chosen.value.id);
+  }
   if (!chosen.value || !origin || origin.region !== region.value || chosen.value.id === origin.pin.id || (!routeFrom.value && chosen.value.id === here.value)) return [];
   const plan = transfer.value;
   if (plan && !plan.blocked) {
@@ -323,7 +352,8 @@ const routePoints = computed(() => {
       return parts.every(part => part.length > 1) ? parts.flatMap((points, index) => index ? points.slice(1) : points) : [];
     }
   }
-  if (regional.value && !previewOnly.value && (!legToChosen.value || !quote.value || quote.value.blocked)) return [];
+  if (regional.value && !island.value && !previewOnly.value && (!legToChosen.value || !quote.value || quote.value.blocked)) return [];
+  if (island.value && !previewOnly.value && quote.value?.blocked) return [];
   const restriction = region.value === 'tokyo' ? tokyoWalkRestriction(origin.pin.id, chosen.value.id) : null;
   if (restriction && !restriction.canWalk) return [];
   if (tokyo.value) {
@@ -392,7 +422,8 @@ function reset(all = false) {
 }
 function setRegion(r: Region) {
   if (!choices.value.includes(r)) return;
-  if (!themeChosen) theme.value = r==='tokyo' ? 'day' : 'dark';
+  if (!themeChosen) theme.value = r==='tokyo' || r==='shikine' ? 'day' : 'dark';
+  guideOpen.value = false; resetSheetSize(); sheetExpanded.value = false;
   region.value = r; regionOpen.value = false; catOpen.value = false; mobilityPanel.value = false; previewTram.value = false; group.value = ''; cat.value = ''; query.value = ''; selected.value = ''; directory.value = null; routeFrom.value = ''; reset();
 }
 function focus(pin: Pin) {
@@ -401,7 +432,7 @@ function focus(pin: Pin) {
   const target = sheet.value.pins.find(p=>p.id===pin.id) ?? pin;
   selected.value = target.id; previewTram.value = false;
   if (target.priority !== -1) bounded(target.x, target.y);
-  const detail = tokyo.value ? (target.cat==='school' && !target.icon ? 1.65 : residentialDoor(target.id) ? 1.2 : .79)/openingScale.value : region.value==='world' ? 1.1 : regional.value ? 1.55 : 2.1;
+  const detail = tokyo.value ? (target.cat==='school' && !target.icon ? 1.65 : residentialDoor(target.id) ? 1.2 : .79)/openingScale.value : region.value==='world' ? 1.1 : island.value ? Math.max(1.85,.53/openingScale.value) : regional.value ? 1.55 : 2.1;
   zoom.value = clamp(Math.max(zoom.value,detail),minZoom.value,maxZoom.value);
   directory.value = null; query.value = '';
   if (atlas.value) { catOpen.value = false; mobilityPanel.value = false; }
@@ -533,7 +564,7 @@ watch([region, catOpen, mobilityPanel], measureControls, { flush: 'post' });
 let observer: ResizeObserver | undefined;
 reset();
 if (actual.value?.region === region.value) {
-  if (tokyo.value) selected.value = actual.value.pin.id;
+  if (tokyo.value || island.value) selected.value = actual.value.pin.id;
   else focus(actual.value.pin);
 }
 onMounted(() => {
@@ -579,8 +610,11 @@ const visibleChips = computed(() => {
 });
 </script>
 <template>
-  <section class="fm" :class="{ 'fm-regional': atlas, 'fm-tokyo': tokyo }" :data-flat-region="region" :data-fm-theme="theme" aria-label="平面地图">
-    <div class="fm-body">
+  <section class="fm" :class="{ 'fm-regional': atlas, 'fm-tokyo': tokyo, 'fm-shikine': island }" :data-flat-region="region" :data-fm-theme="theme" aria-label="平面地图">
+    <EstateGuide v-if="showEstate" :selected="selected" :here="here" :hour="model.state.clock.hour"
+                 :minute="model.state.clock.minute" :trip="transfer ?? quote" :busy="model.busy || sending"
+                 @choose="pickEstateStop" @activity="emit('estateActivity', $event)" @depart="depart(transfer ? 'transfer' : undefined)" @close="guideOpen = false" />
+    <div class="fm-body" :inert="showEstate || undefined">
       <div ref="stage" class="fm-stage" :class="{ ocean: region === 'world' || region === 'california', day: theme === 'day' }">
         <!-- Single Unified Compact Map Bar -->
         <div class="fm-head">
@@ -604,7 +638,7 @@ const visibleChips = computed(() => {
                 <div v-if="openMacro[mg.id]" class="fm-macro-body">
                   <button v-for="r in mg.items.filter(x => choices.includes(x))" :key="r" type="button"
                           :class="['fm-region-opt', { active: region === r }]" @click="setRegion(r)">
-                    <span>{{ sheets[r].name }}</span><small>{{ sheets[r].pins.length }} 处</small>
+                    <span>{{ r==='shikine' ? '式根岛 · 弦卷家' : sheets[r].name }}</span><small>{{ sheets[r].pins.length }} 处</small>
                   </button>
                 </div>
               </div>
@@ -623,7 +657,8 @@ const visibleChips = computed(() => {
           <button type="button" class="fm-cat-toggle" :class="{ active: catOpen || !!cat }" :aria-expanded="catOpen" @click="catOpen = !catOpen">
             筛选{{ cat ? '·1' : '' }}
           </button>
-          <button v-if="!tokyoOnly" type="button" class="fm-bar-btn fm-transit-desktop" @click="emit('transit')">公交</button>
+          <button v-if="island" type="button" class="fm-bar-btn fm-transit-desktop" @click="locatePlace('takeshiba-pier')">{{ actual?.region==='shikine' ? '返回竹芝' : '竹芝码头' }}</button>
+          <button v-else-if="!tokyoOnly" type="button" class="fm-bar-btn fm-transit-desktop" @click="emit('transit')">公交</button>
           <button v-if="sandboxReady" type="button" class="fm-bar-btn" aria-label="切换立体沙盘" @click="setMapMode('3d')">立体</button>
           <button v-if="closable" type="button" class="fm-bar-close" aria-label="关闭地图" @click="emit('close')">×</button>
         </div>
@@ -632,7 +667,7 @@ const visibleChips = computed(() => {
           <button v-for="c in visibleChips" :key="c.id" type="button" :class="['fm-cat', { active: cat === c.id }]" @click="cat = cat === c.id ? '' : c.id">{{ c.label }}</button>
         </div>
 
-        <svg ref="svg" class="fm-svg" :style="regional ? { background: theme === 'day' ? sheet.base : '#253446' } : undefined" :viewBox="'0 0 ' + size.w + ' ' + size.h" :role="atlas ? 'group' : 'img'" :aria-label="sheet.name + '地点图'"
+        <svg ref="svg" class="fm-svg" :style="regional ? { background: theme === 'day' ? sheet.base : island ? '#123353' : '#253446' } : undefined" :viewBox="'0 0 ' + size.w + ' ' + size.h" :role="atlas ? 'group' : 'img'" :aria-label="sheet.name + '地点图'"
              @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel.prevent="wheel">
           <TokyoStreetLayers v-if="tokyo" :view="atlasView" :day="theme==='day'" :buildings="showBuildings"
                              :rail="tokyoRail" :transform="matrix" @choose="choose" />
@@ -697,7 +732,8 @@ const visibleChips = computed(() => {
           <span class="fm-north-ptr">▲</span><b>北</b>
         </button>
 
-        <button v-if="!tokyoOnly" type="button" class="fm-transit-mobile" @click="emit('transit')">公交线路</button>
+        <button v-if="island" type="button" class="fm-transit-mobile" @click="locatePlace('takeshiba-pier')">{{ actual?.region==='shikine' ? '返回竹芝' : '竹芝码头' }}</button>
+        <button v-else-if="!tokyoOnly" type="button" class="fm-transit-mobile" @click="emit('transit')">公交线路</button>
 
         <!-- Floating Vertical Right Pill (Theme + Buildings + Zoom + Full) -->
         <div class="fm-zoom">
@@ -744,11 +780,15 @@ const visibleChips = computed(() => {
                          @locate="locatePlace" @close="closePersonSearch" />
         <div v-else-if="directory === 'places'" class="fm-directory">
           <div class="fm-dir-top">
-            <strong>地点目录（{{ available.length }}）</strong>
+            <strong>地点目录（{{ available.length + Number(!!islandMatch) }}）</strong>
             <button type="button" @click="directory = null; query = ''">返回地点卡</button>
           </div>
           <div class="fm-results">
             <template v-if="query">
+              <button v-if="islandMatch" type="button" @click="locatePlace(islandMatch.id)">
+                <img class="fm-atlas-thumb" :src="regionalIcon(islandMatch)" alt="" />
+                <span>{{ islandMatch.name }}<small>式根岛 · 切换地区</small></span><b>›</b>
+              </button>
               <button v-for="p in available" :key="p.id" type="button" :data-place="p.id" @click="choose(p)">
                 <img v-if="tokyo && p.icon" class="fm-atlas-thumb" :src="tokyoArt(p.icon)" alt="" />
                 <img v-else-if="regional" class="fm-atlas-thumb" :src="regionalIcon(p)" alt="" />
@@ -774,7 +814,7 @@ const visibleChips = computed(() => {
                 </div>
               </div>
             </template>
-            <p v-if="!available.length">没有找到这个地点。</p>
+            <p v-if="!available.length && !islandMatch">没有找到这个地点。</p>
           </div>
         </div>
 
@@ -804,6 +844,7 @@ const visibleChips = computed(() => {
                 <span v-if="opening">{{ opening }}</span>{{ opening && localTime ? ' · ' : '' }}{{ localTime }}
               </p>
             </div>
+            <button v-if="estateSelected" type="button" class="eg-open" @pointerdown.stop @click="guideOpen = true">逛庄园</button>
             <button type="button" class="fm-expand-btn" :aria-expanded="sheetExpanded" @click="resetSheetSize(); sheetExpanded = !sheetExpanded">
               {{ sheetExpanded ? '收起' : '详情' }}
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 10 5-5 5 5" /></svg>
@@ -930,6 +971,10 @@ const visibleChips = computed(() => {
               <p v-else-if="sheet.subtitle" class="fm-desc">{{ sheet.subtitle }}</p>
               <p v-else class="fm-desc">点选地图上的彩色地标，或在上方搜索框查找地点与路线。</p>
               <button v-if="previewOnly" type="button" data-route-origin-reset @click="routeFrom = ''">结束预览</button>
+              <div v-else-if="island" class="fm-siblings">
+                <button type="button" @click="locatePlace('tsurumaki-estate')">弦卷家正门</button>
+                <button type="button" @click="locatePlace('shikine-nobushi')">野伏港</button>
+              </div>
             </div>
           </div>
         </div>

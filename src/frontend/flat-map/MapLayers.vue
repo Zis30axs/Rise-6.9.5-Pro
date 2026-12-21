@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import ShikineLayers from './ShikineLayers.vue';
 import RegionalLayers from './RegionalLayers.vue';
 import { sheets, type MapSheet } from './maps';
 import { footpathD, tokyoAreas } from './tokyo-areas';
@@ -64,7 +65,8 @@ const palette = computed(() => props.theme === 'day' ? {
 </script>
 <template>
   <g aria-hidden="true">
-    <RegionalLayers v-if="sheet.atlasLayers" :sheet="sheet" :day="theme === 'day'" :scale="scale"
+    <ShikineLayers v-if="sheet === sheets.shikine" :day="theme==='day'" :buildings="showBuildings" :scale="scale" />
+    <RegionalLayers v-else-if="sheet.atlasLayers" :sheet="sheet" :day="theme === 'day'" :scale="scale"
                     :show-buildings="showBuildings" :show-rail="showAtlasRail" />
     <template v-else>
     <path v-if="sheet.layers.land" :d="sheet.layers.land" :fill="palette.land" :stroke="palette.landStroke" stroke-width="0.9" vector-effect="non-scaling-stroke"/>

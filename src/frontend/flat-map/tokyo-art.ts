@@ -132,6 +132,10 @@ export function tokyoArt(which: string) {
   dot(-1,-3,21,6,'#fef5db');dot(-1,-4,18,4.2,'#64c9ec')
   for(let j=-2;j<=2;j++) svg+='<path fill="none" stroke="#f1fdff" stroke-width="1.7" d="M-1 -4Q'+(j*3)+' '+(-32+Math.abs(j)*6)+' '+(j*6)+' -4"/>'
   b(17,-4,11,2,'#b97946');b(17,-8,11,3,'#dc955c');b(18,-3,1,3,slate);b(26,-3,1,3,slate)
+ }else if(which==='ship'){
+  dot(0,-2,48,10,'#5eb9de'); b(-24,-41,48,27,cream,4); b(-15,-55,30,17,cream,4);
+  windows(-11,-51,3,1,8,6,slate,6,8); windows(-20,-36,5,1,9,9,slate,6,8);
+  pg([-42,-23,0,-17,42,-24,32,-3,0,4,-32,-3],slate);line([-36,-14,0,-7,36,-14],'#f48a50',5);
  }else if(which==='budo'){
   slab(-31,-1,55,23,9,cream,'#bf9770','#71989b');windows(-27,-21,7,2,7,10,slate,5,7)
   for(let j=0;j<2;j++){let y=-22-j*12,w=43-j*10;pg([-w,y-4,-w*.55,y-8,0,y-24,w*.6,y-8,w,y-4,w*.64,y,-w*.6,y],'#397f79');line([-w,y-4,-w*.6,y,w*.64,y,w,y-4],'#215d66',2)}
