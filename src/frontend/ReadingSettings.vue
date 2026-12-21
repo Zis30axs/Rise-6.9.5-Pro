@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue';
-import { readingDefaults, readingKey } from './reading-preferences';
+import { dialogueInk, readingDefaults, readingKey } from './reading-preferences';
+import { dialogueInks } from './dialogue-inks';
 import StoryText from './StoryText';
 
 defineProps<{ sessionOnly: boolean }>();
@@ -13,7 +14,17 @@ const palette = [
   ['莓红', '#b33068'], ['琥珀', '#974818'], ['墨黑', '#152942'],
 ];
 const chosen = computed(() => target.value ? prefs.value.voices[target.value] || '' : prefs.value.ink);
-const resolvedInk = computed(() => chosen.value || prefs.value.ink || '#123354');
+const sampleName = computed(() => target.value || (!prefs.value.ink &&
+  names.value.find(name => dialogueInks.has(name) && !prefs.value.voices[name])) || '对白预览');
+const resolvedInk = computed(() => dialogueInk(prefs.value, sampleName.value) || '#123354');
+const inkLabel = computed(() => {
+  if (chosen.value) return chosen.value.toUpperCase();
+  if (!target.value) return '按角色配色';
+  if (prefs.value.ink) return '跟随所有角色';
+  return dialogueInks.has(target.value) ? '默认色 · ' + resolvedInk.value.toUpperCase() : '跟随阅读主题';
+});
+const resetLabel = computed(() => !target.value ? '恢复角色配色'
+  : prefs.value.ink ? '跟随所有角色' : '恢复默认色');
 function setColor(color: string) {
   if (!target.value) prefs.value.ink = color;
   else if (color) prefs.value.voices[target.value] = color;
@@ -48,8 +59,8 @@ defineExpose({ show, close });
       </header>
       <div class="rs-sample" aria-label="对白预览">
         <div class="rs-note">
-          <span>{{ target || '对白预览' }}</span>
-          <StoryText :speaker="target || '对白预览'" text="**放学后**，一起去河边走走吧。" />
+          <span>{{ sampleName }}</span>
+          <StoryText :speaker="sampleName" text="**放学后**，一起去河边走走吧。" />
         </div>
       </div>
       <label class="rs-line">
@@ -79,8 +90,8 @@ defineExpose({ show, close });
         </label>
       </div>
       <div class="rs-hint">
-        <span>{{ chosen ? chosen.toUpperCase() : target ? '跟随所有角色' : '跟随阅读主题' }}</span>
-        <button type="button" :disabled="!chosen" @click="setColor('')">{{ target ? '跟随所有角色' : '使用主题色' }}</button>
+        <span>{{ inkLabel }}</span>
+        <button type="button" :disabled="!chosen" @click="setColor('')">{{ resetLabel }}</button>
       </div>
       <p v-if="sessionOnly" role="status">当前无法保存偏好，本次阅读仍可使用。</p>
       <footer>

@@ -22,6 +22,7 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
     await expect(page.locator('[data-speaker-cover]')).toHaveCount(0);
     const settings = page.getByRole('dialog', { name: '阅读设置' });
     const words = reader.locator('.novel-speech .story-words');
+    await expect(words).toHaveCSS('color', 'rgb(48, 79, 186)');
     await expect(words.locator('strong')).toHaveText('放学');
     await button('阅读设置').click();
     await expect(settings).not.toContainText(/undefined|NaN|调试|测试用|祐天寺若麦/);
@@ -29,12 +30,18 @@ for (const viewport of [...viewports, { width: 568, height: 320 }]) {
     await settings.getByRole('slider').press('ArrowRight');
     await expect(settings.locator('output')).toHaveText('3%');
     await settings.getByRole('combobox').selectOption({ label: '丰川祥子' });
+    await expect(settings).toContainText('默认色 · #304FBA');
+    await expect(settings.locator('.rs-note .story-words')).toHaveCSS('color', 'rgb(48, 79, 186)');
     await button('青松').click();
     await button('完成').click();
     await expect(words).toHaveText('已经**放学**了。');
     await expect(words).toHaveCSS('color', 'rgb(8, 112, 95)');
     await expect(reader).toHaveAttribute('data-segment', '0');
     await button('阅读设置').click();
+    await settings.getByRole('combobox').selectOption({ label: '丰川祥子' });
+    await button('恢复默认色').click();
+    await expect(words).toHaveCSS('color', 'rgb(48, 79, 186)');
+    await expect(settings.locator('output')).toHaveText('3%');
     await button('恢复默认').click();
     await button('完成').click();
     await expect(words.locator('strong')).toHaveText('放学');

@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, inject, type VNodeChild } from 'vue';
 import { Lexer, type MarkedToken, type Token } from 'marked';
-import { readingKey, speakerKey } from './reading-preferences';
+import { dialogueInk, readingKey, speakerKey } from './reading-preferences';
 
 // Render only phrasing content: the next-line control is itself a button.
 // No raw HTML, clickable links, remote media, user-supplied attributes or styles.
@@ -45,7 +45,7 @@ export default defineComponent({
     const name = computed(() => speakerKey(props.speaker ?? '', props.viewpoint));
     const content = computed(() => prefs?.value.markdown ? storyMarkup(props.text) : props.text);
     return () => {
-      const color = name.value && prefs ? prefs.value.voices[name.value] || prefs.value.ink : '';
+      const color = prefs ? dialogueInk(prefs.value, name.value) : '';
       // Distinguish light inks so they can be used on the blue background without extra contrast.
       const rgb = parseInt(color.slice(1), 16);
       const light = (rgb >> 16) * .299 + ((rgb >> 8) & 255) * .587 + (rgb & 255) * .114 > 150;
