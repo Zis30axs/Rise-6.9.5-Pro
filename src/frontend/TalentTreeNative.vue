@@ -118,7 +118,8 @@ defineExpose({ focusClose: () => close.value?.focus({ preventScroll: true }) });
         <svg class="tn-icon" viewBox="0 0 32 32" aria-hidden="true"><path :d="icons.close"/></svg>
       </button>
     </header>
-    <div class="tn-body" :inert="!!pending">
+    <!-- Older WebViews treat a literal inert="false" as present. Omit it outside confirmation. -->
+    <div class="tn-body" :inert="pending ? true : undefined">
       <div class="tn-atlas">
         <nav class="tn-branches" aria-label="天赋分支">
           <button v-for="(group, i) in groups" :key="i" type="button" :aria-pressed="branch === i"

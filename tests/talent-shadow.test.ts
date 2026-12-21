@@ -89,7 +89,13 @@ it('opens via the dock and profile; saves through the helper and restores the or
   await click('[data-me-talents]');
   expect(root.querySelector('.tn-wallet b')?.textContent).toBe('3');
   await click('.tn-actions button');
+  expect(root.querySelector('.tn-body')?.hasAttribute('inert')).toBe(true);
+  await click('.tn-confirm button:not(.tn-primary)');
+  expect(root.querySelector('.tn-body')?.hasAttribute('inert')).toBe(false);
+  expect(saved().talents?.unlocked).toEqual(['mathematics.base']);
+  await click('.tn-actions button');
   await click('.tn-confirm .tn-primary');
+  expect(root.querySelector('.tn-body')?.hasAttribute('inert')).toBe(false);
   expect(saved().talents?.unlocked).toEqual([]);
   await click('.tn-close');
   expect(root.activeElement).toBe(root.querySelector('[data-me-talents]'));
