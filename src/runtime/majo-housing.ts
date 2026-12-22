@@ -280,7 +280,7 @@ const additionalHousings: readonly MajoHousing[] = [
     visit: { x: -124, z: 148, feature: '暖帘后的电吉他与票根' },
   },
   {
-    id: 'residential-viola', interiorId: 'residential-viola', label: '薇欧拉的公寓', type: 'tower-apartment',
+    id: 'residential-viola', interiorId: 'residential-viola', label: '薇欧拉的公寓', type: 'riverfront-highrise',
     parentLocationId: 'grand-commercial', district: 'riverfront-highrise-district', districtArt: false,
     description: '室内整洁得近乎挑不出瑕疵，茶几上摆着精致红茶具与几册心理学随笔，笔记本电脑旁整齐码着记录演出与舆情走势的便签本。',
     visit: { x: -192, z: -184, feature: '茶几旁的便签本' },

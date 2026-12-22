@@ -111,6 +111,6 @@ export const personalBonds: readonly [string, string, string, RelationGroup][] =
   ['bang-nyamu', 'bang-arale', '视频与直播圈同行', 'social'],
   ['bang-anon', 'bang-arale', '爱聊潮流与自拍的同届生', 'campus'],
   ['bang-arale', 'bang-nonoka', '梦限大Mewtype 队友', 'social'],
-  ['bang-arale', 'bang-viola', '前组合「ららららがーるず」旧成员 · 曾因炎上决裂', 'social'],
+  ['bang-arale', 'bang-viola', '前组合「LaLaLaLa Girls」旧成员 · 曾因炎上决裂', 'social'],
   ['bang-nonoka', 'bang-viola', '互不对付 · 天真直球克制腹黑操盘', 'social'],
 ];
