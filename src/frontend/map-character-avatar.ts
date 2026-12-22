@@ -17,6 +17,7 @@ import { isUikaSpeaker, resolveUikaExpressionPortrait } from './uika-art';
 import { isUmiriSpeaker, resolveUmiriExpressionPortrait } from './umiri-art';
 import { isNyamuSpeaker, resolveNyamuExpressionPortrait } from './nyamu-art';
 import { musicAliases, musicPortraits } from './poppin-art';
+import { residentPose } from './travel-art/cast';
 import { majoExpressionFor, resolveMajoSpeaker } from './majo-art';
 import { watanareExpressionFor } from './watanare-art';
 import { campusPortraitAvatar, novelNpcAtlases, staticNpcPortraitSource } from './novel-npc-atlases';
@@ -81,6 +82,11 @@ export function mapSpriteObjectPosition(person: MapAvatarIdentity): string {
   return 'center top';
 }
 function headshotFor(person: MapAvatarIdentity): MapAvatarAsset | null {
+  const id = person.protagonistId ?? person.personId ?? musicAliases[person.name.trim().toLowerCase()];
+  if (id === 'bang-kokoro' || id === 'bang-mashiro') {
+    const src = residentPose(id, 'front');
+    if (src) return { kind: 'headshot', src, objectPosition: 'center top' };
+  }
   const candidates = [
     person.personId ? personIdHeadshotAliases[person.personId] : undefined,
     person.personId?.replace(/^watanare-/, 'wata-'),

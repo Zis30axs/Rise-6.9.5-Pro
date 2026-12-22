@@ -1,0 +1,33 @@
+{
+  "name": "弦卷心与仓田真白",
+  "entries": [
+    {
+      "name": "弦卷心",
+      "keys": ["弦卷心", "弦巻心", "弦巻\u3053\u3053\u308d", "Kokoro", "Kokoro Tsurumaki", "Tsurumaki Kokoro"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-kokoro",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "仓田真白",
+      "keys": ["仓田真白", "倉田真白", "倉田\u307e\u3057\u308d", "真白", "Mashiro", "Mashiro Kurata", "Kurata Mashiro"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-mashiro",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    }
+  ]
+}

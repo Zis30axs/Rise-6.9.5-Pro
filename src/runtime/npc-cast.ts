@@ -7,6 +7,7 @@ import { campusRoutine } from './university-routines';
 import highSchoolLore from '../worldbook/high-schools.json' with { type: 'json' };
 import { highSchoolRoutine } from './high-school-routines';
 import musicLore from '../worldbook/poppin-party.json' with { type: 'json' };
+import vocalistLore from '../worldbook/band-vocalists.json' with { type: 'json' };
 import { POPPIN_NAME, poppinLineup, sumimiLineup, circleMusicVisit } from './poppin-party';
 import edogawaLore from '../worldbook/edogawa-music.json' with { type: 'json' };
 import { EDOGAWA, TAE, shopIsOpen } from './edogawa';
@@ -61,7 +62,9 @@ const toyokawaResidents = mapWorldbookResidents(toyokawaBackgroundLore.entries);
 export const toyokawaMizuhoCast = toyokawaResidents.filter(person => person.id === 'toyokawa-mizuho');
 const clinicResidents = mapWorldbookResidents(clinicLore.entries);
 const highSchoolResidents = mapWorldbookResidents(highSchoolLore.entries);
-export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents, ...mapWorldbookResidents(originalLore.entries), ...mapWorldbookResidents(musicLore.entries)]);
+// A portrait can be used in dialogue before the author enables the resident.
+const vocalists = mapWorldbookResidents(vocalistLore.entries.filter(entry => entry.enabled && entry.content.trim()));
+export const allResidentCast = Object.freeze([...mapWorldbookResidents(schoolLore.entries), ...residentCast, ...watanareResidentCast, ...bangResidentCast, ...bangFamilyCast, ...toyokawaResidents, ...circleStaffCast, ...mapWorldbookResidents(edogawaLore.entries), ...clinicResidents, ...highSchoolResidents, ...mapWorldbookResidents(originalLore.entries), ...mapWorldbookResidents(musicLore.entries), ...vocalists]);
 
 export const MAJO_GROUP_ID = 'majo-circle';
 export const MAJO_GROUP_NAME = '大家的日常';

@@ -44,7 +44,7 @@ const residentImages = import.meta.glob<string>('../../../assets/travel-pico/res
 });
 export type StreetArt = Partial<Record<keyof TravelResidents, { id: string; src: string; side: boolean; calling?: boolean }>>;
 
-function image(id: string, pose: string) {
+export function residentPose(id: string, pose: 'front' | 'side') {
   const src = residentImages['../../../assets/travel-pico/residents/' + id + '-' + pose + '.webp'];
   return available(src) ? src : undefined;
 }
@@ -54,7 +54,7 @@ export function schoolArt(school: string | undefined, day?: number, minutes = 0)
   // Both poses share a 304×400 canvas, facing left, with soles at (152,396).
   return [0, 1, 2].map(index => {
     const id = school + '-student-0' + (1 + (index + day + Math.floor(minutes / 10)) % 3);
-    const front = image(id, 'front'), side = image(id, 'side');
+    const front = residentPose(id, 'front'), side = residentPose(id, 'side');
     return { id, front: front ?? vectorPortrait(id, false), side: side ?? vectorPortrait(id, true) };
   });
 }
@@ -67,7 +67,7 @@ export function streetArt(residents: TravelResidents = {}, facing?: Slot, caller
     const calling = caller === slot;
     const side = !calling && facing !== slot && slot === 'road';
     const pose = side ? 'side' : 'front';
-    const src = image(id, pose) ?? vectorPortrait(id, side);
+    const src = residentPose(id, pose) ?? vectorPortrait(id, side);
     art[slot] = { id, src, side, calling };
   }
   return art;

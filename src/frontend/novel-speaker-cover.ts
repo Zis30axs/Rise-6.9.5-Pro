@@ -15,7 +15,7 @@ export function speakerCoverKey(speaker: MapAvatarIdentity): string {
   const normalized = identity.toLowerCase();
   if (resolveMarinaSpeaker(normalized)) return 'marina';
   const listed = Object.hasOwn(musicAliases, normalized) ? musicAliases[normalized] : undefined;
-  if (listed) return listed;
+  if (listed && covers[`../../assets/speaker-covers/${listed}.webp`]) return listed;
   if (normalized === '花园学姐') return 'poppin-tae';
   const person = live2dIdentity(normalized.replace(/^bang-/, ''));
   if (!person) return 'default';
