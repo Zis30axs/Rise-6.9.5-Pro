@@ -31,13 +31,19 @@ describe('RiNG 排班与个人日历', () => {
     }
   });
 
-  it('临时帮手按当日排班出现，保留琴行班次和未启用角色的占位', () => {
+  it('临时帮手按当日排班出现，六花支援前台，多惠保留琴行班次', () => {
     const seen = new Set<string>();
+    let rokkaOnDuty = false;
     for (let day = 1; day <= 56; day++) {
       const guest = ringGuestShiftForDay(day);
       if (!guest) continue;
       const clock = { day, hour: 15, minute: 0 };
-      expect(guest.id).not.toBe('bang-rokka');
+      if (guest.id === 'bang-rokka') {
+        expect(guest.locationId).toBe(RING_DESK_ID);
+        expect(occupants(RING_DESK_ID, day, 14, 59)).not.toContain(guest.id);
+        expect(occupants(RING_DESK_ID, day, 17, 29)).toContain(guest.id);
+        rokkaOnDuty = true;
+      }
       if (guest.id === 'poppin-tae') {
         expect(residentCommitment(guest.id, clock)?.locationId).toBe('edogawa-music');
         continue;
@@ -47,6 +53,7 @@ describe('RiNG 排班与个人日历', () => {
       expect(occupants(guest.locationId, day, 17, 30)).not.toContain(guest.id);
       seen.add(guest.locationId);
     }
+    expect(rokkaOnDuty).toBe(true);
     expect(seen).toEqual(new Set(['ring-entrance', 'ring-desk']));
   });
 
