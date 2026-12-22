@@ -1777,6 +1777,11 @@ export function registeredIdentityEducation(personId: string) {
     hasMusicDirectoryNumber: musicProfiles.has(personId) };
 }
 
+/** A prewritten civil record, never a dossier inferred from a name. */
+export function explicitResidentIdentityCard(personId: string): ResidentIdentityCard | undefined {
+  return Object.prototype.hasOwnProperty.call(BUILTIN_CARDS, personId) ? { ...BUILTIN_CARDS[personId] } : undefined;
+}
+
 export function buildContactIdentityCard(
   contact: Partial<CharacterContact> & { id: string; name: string },
   world?: WorldState['npcWorld'],

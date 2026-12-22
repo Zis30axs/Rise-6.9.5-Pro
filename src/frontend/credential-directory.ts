@@ -4,7 +4,7 @@ import { enabledProtagonists } from '../runtime/protagonist-world';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
 import background from '../worldbook/background-characters.json';
 import { relationPersonId } from './relationship-network';
-import { buildContactIdentityCard, playableIdentityCard, type ResidentIdentityCard } from './identity-card';
+import { buildContactIdentityCard, explicitResidentIdentityCard, getIdentityCardCatalog, playableIdentityCard, type ResidentIdentityCard } from './identity-card';
 import type { WorldState } from './types';
 
 /** Public names and saved band registrations, independent of who has met whom.
@@ -34,5 +34,11 @@ export function credentialDirectory(state: WorldState, viewer: ProtagonistId) {
   }
   const resolve = (key: string) => people.get(aliases.get(key) ?? relationPersonId(key))
     ?? [...people.values()].find(row => row.name === key);
-  return { people: [...people.values()], resolve };
+  // The directory grants visibility, not issuance. Preserve cards already available in
+  // the old view, plus explicit world records; don't show a generated dossier serial.
+  const civilRecords = new Map(getIdentityCardCatalog(state, viewer).map(row => [relationPersonId(row.personId), row]));
+  const civilCard = (row: ResidentIdentityCard): ResidentIdentityCard => civilRecords.get(relationPersonId(row.personId))
+    ?? explicitResidentIdentityCard(row.personId)
+    ?? { ...row, cardSerial: '—', issueDate: '—', expiryDate: '—' };
+  return { people: [...people.values()], resolve, civilCard };
 }

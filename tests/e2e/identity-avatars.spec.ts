@@ -40,7 +40,13 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await page.screenshot({ path: info.outputPath('credential-directory.png') });
     await search.press('Escape');
     await page.locator('[data-cred-tab="civil"]').click();
-    await expect(page.locator('.jp-birth-text')).toHaveText('2007年5月27日生（平成19年）');
+    await expect(trigger).toHaveAccessibleName('选人，当前：花园多惠');
+    await select('户山香澄');
+    await expect(page.locator('[data-civil-unissued]')).toBeVisible();
+    await select('若叶睦');
+    await expect(page.locator('[data-civil-inspect]')).toBeVisible();
+    await page.locator('[data-cred-tab="student"]').click();
+    await expect(trigger).toHaveAccessibleName('选人，当前：若叶睦');
     expect(errors).toEqual([]);
   });
 
@@ -51,15 +57,17 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await page.goto('/tests/e2e/identity-avatars.html');
     const roster = page.getByRole('navigation', { name: '切换人物' });
     await page.locator('[data-cred-tab="civil"]').click();
-    await page.getByRole('button', { name: '切换视角', exact: true }).click();
+    await page.getByRole('button', { name: /^选人/ }).click();
+    await page.getByRole('searchbox', { name: '搜索人物' }).fill('长崎夫人');
     await roster.getByRole('button', { name: '长崎夫人', exact: true }).click();
     const birthLabel = page.locator('.jp-birth-text');
     await expect(birthLabel).toHaveText('1982年9月15日生（昭和57年）');
     await birthLabel.scrollIntoViewIfNeeded();
     await expect(birthLabel).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('mother-birth-date.png'), fullPage: true });
-    await page.getByRole('button', { name: '切换视角', exact: true }).click();
-    await roster.getByRole('button', { name: '长崎素世 当前视角', exact: true }).click();
+    await page.getByRole('button', { name: /^选人/ }).click();
+    await page.getByRole('searchbox', { name: '搜索人物' }).fill('长崎素世');
+    await roster.getByRole('button', { name: '长崎素世', exact: true }).click();
     await expect(birthLabel).toHaveText('2007年5月27日生（平成19年）');
     await page.goto('/tests/e2e/identity-avatars.html?panel=relations');
     await page.getByRole('button', { name: '搜索或切换人物' }).click();

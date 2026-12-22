@@ -1,3 +1,4 @@
+import { civilCredential } from '../src/frontend/civil-credential';
 import { credentialDirectory } from '../src/frontend/credential-directory';
 import { allResidentCast } from '../src/runtime/npc-cast';
 import { describe, expect, it } from 'vitest';
@@ -178,5 +179,20 @@ describe('证件目录不等于通讯录', () => {
     expect(row.id).toBe('new-person');
     expect(studentCredential(row, state, 'soyo').status).toBe('none');
     expect(livehousePasses(row, state).passes).toEqual([]);
+  });
+});
+
+describe('public civil credential directory', () => {
+  it('finds unacquainted residents without inventing an issued card', () => {
+    const state = { ...enableProtagonists(createInitialState()), contacts: [] };
+    const directory = credentialDirectory(state, 'soyo');
+    const kasumi = directory.resolve('户山香澄')!;
+    const mutsumi = directory.resolve('若叶睦')!;
+    expect(kasumi.personId).toBe('poppin-kasumi');
+    expect(civilCredential(directory.civilCard(kasumi)).issued).toBe(false);
+    expect(civilCredential(directory.civilCard(mutsumi)).issued).toBe(true);
+    expect(civilCredential(directory.civilCard(directory.resolve('soyo')!)).issued).toBe(true);
+    expect(credentialDirectory(state, 'sakiko').resolve('户山香澄')?.id).toBe(kasumi.id);
+    expect(state.contacts).toEqual([]);
   });
 });
