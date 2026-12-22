@@ -91,7 +91,10 @@ it('keeps a single street cast for a journey and rotates walkers across days', (
   expect(walker(people)).toBeDefined();
   expect(walker(roles(draw(2)))).not.toBe(walker(people));
   const fallback = draw(1, 'data:image/gif;base64,AA==');
-  expect(fallback).not.toContain('data-passerby');
+  // Without the atlas the same cast is drawn as vectors, including the walker.
+  expect(roles(fallback)).toEqual(people);
+  expect(fallback).toContain('data-walking="true"');
+  expect(fallback).not.toMatch(/pedestrian-atlas|data:image\/gif|NaN|Infinity/);
   expect(fallback).toContain('data-rig="renako-walk"');
 });
 
@@ -385,7 +388,14 @@ it('connects the Chitose posts to the deck and the same quadratic arch throughou
   for (const scene of scenes) {
     view.innerHTML = renderScenery(scene, travelSprite('soyo')!, 'chitose');
     expect(view.querySelectorAll('[data-landmark="chitose-bridge"]')).toHaveLength(1);
-    expect(view.textContent?.match(/千登世桥/g)).toHaveLength(1);
+    const landmark = view.querySelector('[data-landmark="chitose-bridge"]')!;
+    expect(landmark.textContent?.match(/千登世桥/g)).toHaveLength(1);
+    // The train also names its destination on the vehicle, separate from the bridge plaque.
+    const onTrain = scene.mode === 'train' && scene.to.id === bridge.id;
+    if (onTrain) {
+      expect(view.querySelector('[data-role="vehicle"]')?.textContent).toContain(bridge.name);
+    }
+    expect(view.textContent?.match(/千登世桥/g)).toHaveLength(onTrain ? 2 : 1);
   }
   const span = view.querySelector('[data-landmark="chitose-bridge"]')!;
   const deck = span.querySelector('[data-bridge-part="deck"]')!;
