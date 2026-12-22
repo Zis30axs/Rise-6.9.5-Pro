@@ -5,6 +5,7 @@ import watanare from '../worldbook/watanare-residents.json';
 import bang from '../worldbook/bang-dream-canon.json';
 import background from '../worldbook/background-characters.json';
 import music from '../worldbook/poppin-party.json';
+import { enabledBandEntries } from './band-members';
 import edogawa from '../worldbook/edogawa-music.json';
 import circle from '../worldbook/circle-livehouse.json';
 import clinic from '../worldbook/fengjin-clinic.json';
@@ -68,6 +69,7 @@ const entries: Entry[] = [
   {name: '长崎素世', keys: ['素世'], extensions: {personId: 'soyo'}},
   {name: '丰川祥子', keys: ['祥子'], extensions: {personId: 'sakiko'}},
   ...majo.entries, ...watanare.entries, ...bang.entries, ...circle.entries, ...edogawa.entries, ...music.entries, ...originals.entries, ...clinic.entries, ...background.entries,
+  ...enabledBandEntries,
 ];
 const people = [...new Map(entries.flatMap(entry => {
   const {personId, networkAccount} = entry.extensions ?? {};

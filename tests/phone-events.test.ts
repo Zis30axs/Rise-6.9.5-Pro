@@ -14,8 +14,9 @@ const ctx = (now = start - 1, locationId = 'home') => ({ owner: 'soyo' as const,
 describe('native city events', () => {
   it('creates real location catalog routes with distinct Friday, Saturday and Sunday dates', () => {
     const upcoming = eventBoard(undefined, 'soyo', start - 1, 'home');
-    expect(upcoming.slice(0, 3).map(e => [e.eventId, e.category, e.start / 1440 | 0])).toEqual([
-      [id, '演出', 1], ['edogawa-bass-care', '工坊', 2], ['harajuku-sunday-swap', '市集', 3],
+    expect(upcoming.slice(0, 5).map(e => [e.eventId, e.category, e.start / 1440 | 0])).toEqual([
+      [id, '演出', 1], ['edogawa-bass-care', '工坊', 2], ['pasupare-budokan-live', '演出', 2],
+      ['harajuku-sunday-swap', '市集', 3], ['poppin-budokan-live', '演出', 3],
     ]);
     for (const listing of Object.values(PHONE_EVENT_LISTINGS)) {
       expect(novelDestinations.some(d => d.id === listing.locationId)).toBe(true);

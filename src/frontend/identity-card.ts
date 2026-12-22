@@ -1,4 +1,5 @@
 import musicLore from '../worldbook/poppin-party.json';
+import { enabledBandEntries } from '../runtime/band-members';
 import { campusIndividuals, campusOrganizations } from '../runtime/campus-originals';
 import { campusOriginalBonds } from '../runtime/campus-original-bonds';
 import { getAcademicMajor } from '../runtime/academics';
@@ -736,7 +737,8 @@ interface ResidentProfilePreset {
 }
 
 const musicProfiles = new Map<string, ResidentProfilePreset>();
-for (const { name, extensions: { personId, directory } } of musicLore.entries) {
+const musicEntries = [...musicLore.entries, ...enabledBandEntries];
+for (const { name, extensions: { personId, directory } } of musicEntries) {
   if (!personId || !directory) continue;
   const [, month, day] = directory.birthDate.split('.').map(Number);
   const preset = { gender: '女', bloodType: '—', schoolOrAffiliation: directory.affiliation,
@@ -2003,7 +2005,7 @@ export function resolveIdentityCardById(
   const person = campusIndividuals.get(trimmed) ?? [...campusIndividuals.values()].find(p => p.keys.includes(trimmed));
   if (person) return buildContactIdentityCard({ id: person.extensions.personId!, name: person.name, summary: person.extensions.publicProfile }, state.npcWorld);
 
-  const musician = musicLore.entries.find(row => row.extensions.personId && (row.extensions.personId === trimmed || row.keys.includes(trimmed)));
+  const musician = musicEntries.find(row => row.extensions.personId && (row.extensions.personId === trimmed || row.keys.includes(trimmed)));
   if (musician) return buildContactIdentityCard({ id: musician.extensions.personId!, name: musician.name, summary: musician.extensions.publicProfile });
   if (trimmed === 'poppin-tae' || trimmed === '花园多惠') return buildContactIdentityCard({ id: 'poppin-tae', name: '花园多惠' });
   const profilePreset =

@@ -4,6 +4,7 @@ import prison from '../worldbook/majo-residents.json' with { type: 'json' };
 import school from '../worldbook/watanare-residents.json' with { type: 'json' };
 import clinic from '../worldbook/fengjin-clinic.json' with { type: 'json' };
 import music from '../worldbook/poppin-party.json' with { type: 'json' };
+import { enabledBandEntries } from './band-members';
 import edogawa from '../worldbook/edogawa-music.json' with { type: 'json' };
 import venues from '../worldbook/circle-livehouse.json' with { type: 'json' };
 import traveler from '../worldbook/mystery-visitor.json' with { type: 'json' };
@@ -20,6 +21,7 @@ interface CastEntry {
 }
 const cast = new Map<string,string>();
 const entries: CastEntry[] = [band,family,prison,school,clinic,venues,edogawa,music,traveler,visitor].flatMap(book => book.entries as CastEntry[]);
+entries.push(...enabledBandEntries);
 for (const {name, extensions} of entries) {
   if (!extensions) continue;
   const { shortVideoBio, shortVideoPeople, personId, publicProfile } = extensions;

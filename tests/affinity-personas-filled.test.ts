@@ -8,8 +8,8 @@ import { protagonistSceneId } from '../src/runtime/world-presence';
 import book from '../src/worldbook/affinity-personas.json';
 
 describe('filled affinity personas', () => {
-  it('ships all 714 detailed profiles, each with four authored sections', () => {
-    expect(book.entries).toHaveLength(714);
+  it('ships all tiers for 54 characters, each with four authored sections', () => {
+    expect(book.entries).toHaveLength(54 * AFFINITY_TIERS.length);
     for (const entry of book.entries) {
       expect(entry.content.match(/【[^】]+】/g), entry.name).toEqual(['【态度】', '【口癖】', '【互动】', '【边界】']);
     }
