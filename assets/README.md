@@ -13,3 +13,5 @@ NPC静态立绘：`npc-portraits/` 根目录三张透明WebP为原模型的设�
 上原绯玛丽、广町七深和凑友希那共用原有的 `band-vocalists` 目录。三张全身立绘根据所提供的截图绘制，存于 `characters/band-vocalists/`。正面与侧面 Pico 从 [Afterglow](https://anime.bang-dream.com/bandorichan/character/afterglow/)、[Morfonica](https://anime.bang-dream.com/bandorichan/character/morfonica/) 和 [Roselia](https://anime.bang-dream.com/bandorichan/character/roselia/) 的对应角色图中提取，存于 `travel-pico/residents/`。正面兼作头像。九张图均为本地透明 WebP。人物设定留在 `src/worldbook/band-vocalists.json`，条目暂未启用。
 
 仲町阿拉蕾（梦限大 MewType）与朝日六花（RAISE A SUILEN，LOCK）沿用以上两个目录。两人的正面和左侧面 Pico 取自用户提供的《元祖！BanG Dream Chan》角色页截图，正面兼作头像。全身立绘按截图绘制，阿拉蕾的舞台服另参考[《BanG Dream! Our Notes》角色图](https://s1.biligames.com/fe-static/game-global-bangdreamon/gw/img/img_arale-nakamachi.0930aba5.png)。六张图均为透明 WebP，世界书条目暂未启用。
+
+薇欧拉与宫永野乃花沿用上述目录。薇欧拉使用用户提供的全身立绘，正面和左侧面 Pico 据此绘制。宫永野乃花的两张 Pico 从用户提供的《元祖！BanG Dream Chan》角色页截图提取，全身立绘按截图中的舞台服绘制。六张图均为透明 WebP，正面 Pico 兼作头像。两人的世界书条目暂未启用。

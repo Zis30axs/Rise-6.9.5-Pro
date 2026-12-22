@@ -1,6 +1,6 @@
 {
-  "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾与朝日六花",
-  "description": "Hello, Happy World!、Morfonica、Pastel*Palettes、Afterglow 与 Roselia 的六位成员。仲町阿拉蕾与朝日六花暂未启用。",
+  "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾、朝日六花、薇欧拉与宫永野乃花",
+  "description": "Hello, Happy World!、Morfonica、Pastel*Palettes、Afterglow 与 Roselia 的六位成员。仲町阿拉蕾、朝日六花、薇欧拉与宫永野乃花暂未启用。",
   "entries": [
     {
       "name": "弦卷心",
@@ -188,6 +188,34 @@
       "content": "",
       "extensions": {
         "personId": "bang-rokka",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "薇欧拉",
+      "keys": ["薇欧拉", "薇歐拉", "薇奥拉", "Viola", "\u30f4\u30a3\u30aa\u30e9"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-viola",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "宫永野乃花",
+      "keys": ["宫永野乃花", "野乃花", "宮永野乃花", "宮永\u306e\u306e\u304b", "宮永 \u306e\u306e\u304b", "\u306e\u306e\u304b", "Nonoka", "Nonoka Miyanaga", "Miyanaga Nonoka"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-nonoka",
         "networkAccount": false,
         "publicProfile": "",
         "anchor": "",
