@@ -103,6 +103,27 @@ const lines: Record<Resident, Lines> = {
       renako: '刚才吓了我一跳……先打个招呼吧？', emma: '她朝我这边看了好几次。去找她吧！',
     },
   },
+  'bang-kokoro': {
+    name: '心', passing: '嘿——那边看起来有超好玩的事！一起去吧！', here: '太好了！你现在有空吗？来一起想个让人笑出来的点子吧！',
+    thought: {
+      soyo: '是弦卷前辈呢……不过去的话，感觉她会一路挥着手跑过来。', sakiko: '弦卷前辈？她看起来又想到什么出人意料的企划了。',
+      renako: '好、好耀眼的气场！我能跟上她的节奏吗……', emma: '她笑得好开心呀！过去看看是什么好玩的事吧？',
+    },
+  },
+  'bang-mashiro': {
+    name: '真白', passing: '啊、那个……不好意思，我是不是挡路了……？', here: '呜、那个……刚记下一句歌词，如果不介意的话……',
+    thought: {
+      soyo: '是月之森的仓田学姐呢。先问一声贵安，再聊几句吧？', sakiko: '仓田学姐……当年看了 Morfonica 的演出才动了组乐队的念头，如今也只剩一句贵安了吧。',
+      renako: '总觉得和她有种莫名的亲切感……过去搭个话吧？', emma: '她好像有点害羞，但眼神很认真呢。过去听听吧？',
+    },
+  },
+  'bang-aya': {
+    name: '彩', passing: '啊！请等一下——刚才那个角度光线超好的！', here: '刚好在整理排练笔记呢，要一起聊几句吗？',
+    thought: {
+      soyo: '是 Pastel*Palettes 的丸山前辈。过去问候一下吧？', sakiko: '丸山前辈在整理笔记。打声招呼再走吧。',
+      renako: '哇，是真正的偶像！我可以过去说话吗……', emma: '她好有活力呀！去看看她在记什么吧？',
+    },
+  },
 };
 
 export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
@@ -117,6 +138,10 @@ export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
   if (id === 'bang-taki' && slot !== 'road' && place.id.startsWith('ring-')) voice = '刚好换班。进来坐会儿？';
   if (id === 'bang-rana' && slot !== 'road' && place.id === 'pocket-park') voice = '看。那只猫又来了。';
   if (id === 'bang-mutsumi' && actor === 'soyo' && slot === 'road') voice = '……素世？';
+  if (id === 'bang-kokoro' && slot !== 'road' && place.id === 'circle') voice = '快来看！我觉得在这边开一场惊喜演出一定超棒！';
+  if (id === 'bang-mashiro' && slot !== 'road' && place.id === 'bookshop') voice = '那边的架子上，有弗兰切斯卡的新周边……欸、不好意思自言自语了。';
+  if (id === 'bang-mashiro' && actor === 'sakiko') voice = '贵安……丰川同学。今天也刚好路过这边吗？';
+  if (id === 'bang-mashiro' && actor === 'soyo') voice = '贵安，长崎同学……最近在大学还好吗？';
   if (id === 'bang-tomori' && actor === 'renako' && place.id === 'bookshop' && slot !== 'road')
     return { name, voice, question: '她把书挪过来了。一起读读看？' };
   return { name, voice, question: actor === 'custom' ? name + '在叫我。要过去看看吗？' : thought[actor] };

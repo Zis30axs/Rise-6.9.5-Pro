@@ -32,7 +32,17 @@ export const scoredBonds: Array<{
   { a: 'renako', b: 'watanare-mai', label: '芦谷闪耀羁绊', affinity: 86, group: 'campus' },
   { a: 'renako', b: 'watanare-ajisai', label: '温柔治愈同伴', affinity: 84, group: 'campus' },
   { a: 'watanare-haruna', b: 'watanare-seira', label: '月之森高一同窗', affinity: 78, group: 'campus' },
-  { a: 'poppin-kasumi', b: 'poppin-arisa', label: '公开恋人 · 流星堂半同居', affinity: 96, group: 'poppin' }
+  { a: 'poppin-kasumi', b: 'poppin-arisa', label: '公开恋人 · 流星堂半同居', affinity: 96, group: 'poppin' },
+  { a: 'poppin-kasumi', b: 'poppin-tae', label: '双吉他与奇思妙想', affinity: 86, group: 'poppin' },
+  { a: 'poppin-kasumi', b: 'poppin-rimi', label: '花咲川入学式的相遇', affinity: 85, group: 'poppin' },
+  { a: 'poppin-kasumi', b: 'poppin-saya', label: '文化祭重聚的鼓点', affinity: 87, group: 'poppin' },
+  { a: 'poppin-tae', b: 'poppin-rimi', label: '音色与旋律搭档', affinity: 82, group: 'poppin' },
+  { a: 'poppin-tae', b: 'poppin-saya', label: '排练室的老搭档', affinity: 83, group: 'poppin' },
+  { a: 'poppin-tae', b: 'poppin-arisa', label: '吐槽与天然的日常', affinity: 84, group: 'poppin' },
+  { a: 'poppin-rimi', b: 'poppin-saya', label: '节奏组 · 山吹巧克力螺', affinity: 88, group: 'poppin' },
+  { a: 'poppin-rimi', b: 'poppin-arisa', label: '流星堂仓库旧友', affinity: 83, group: 'poppin' },
+  { a: 'poppin-saya', b: 'poppin-arisa', label: '操心二人组 · 排练调度', affinity: 86, group: 'poppin' },
+  { a: 'sakiko', b: 'bang-mashiro', label: '月之森前后辈 · 启蒙乐队', affinity: 62, group: 'campus' }
 ];
 
 // Named pairs from the resident profiles. These record a relationship without assigning it a score.
@@ -45,6 +55,13 @@ export const personalBonds: readonly [string, string, string, RelationGroup][] =
   ['toyokawa-sadaharu', 'toyokawa-mizuho', '父女', 'family'],
   ['toyokawa-sadaharu', 'toyokawa-kiyoaki', '岳父与女婿', 'family'],
   ['soyo', 'bang-mutsumi', '月之森旧同窗', 'campus'],
+  ['soyo', 'bang-mashiro', '月之森前后辈', 'campus'],
+  ['bang-mutsumi', 'bang-mashiro', '月之森前后辈', 'campus'],
+  ['poppin-kasumi', 'bang-mashiro', '憧憬的前辈乐队', 'social'],
+  ['poppin-kasumi', 'bang-kokoro', '花咲川同届 · 乐队挚友', 'campus'],
+  ['poppin-kasumi', 'bang-aya', '花咲川前后辈 · 同台前辈', 'campus'],
+  ['bang-kokoro', 'bang-aya', '花咲川前后辈 · 乐队主唱', 'campus'],
+  ['bang-aya', 'bang-anon', '自拍与穿搭聊得来的前后辈', 'social'],
   ['bang-anon', 'bang-tomori', '高中同班同学', 'campus'],
   ['bang-uika', 'bang-umiri', '高中同班同学', 'campus'],
   ['bang-uika', 'bang-taki', '高中同班同学', 'campus'],

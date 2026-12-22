@@ -1,46 +1,98 @@
 {
   "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深与凑友希那",
+  "description": "Hello, Happy World!、Morfonica 与 Pastel*Palettes 的三位主唱。上原绯玛丽、广町七深与凑友希那暂未启用。",
   "entries": [
     {
       "name": "弦卷心",
-      "keys": ["弦卷心", "弦巻心", "弦巻\u3053\u3053\u308d", "Kokoro", "Kokoro Tsurumaki", "Tsurumaki Kokoro"],
+      "keys": [
+        "弦卷心",
+        "弦巻心",
+        "弦巻\u3053\u3053\u308d",
+        "Kokoro",
+        "Kokoro Tsurumaki",
+        "Tsurumaki Kokoro"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "弦卷心，生日8月8日。花咲川女子学园毕业，现为星见丘大学音乐学部大三，Hello, Happy World! 的发起人兼主唱。浅金色及腰长直发，明亮的金色眼睛。家里在式根岛拥有占地极广的弦卷家宅邸与微笑乐园，出行常有黑服姐姐们暗中护卫，不过她总能凭着惊人的行动力和身手甩开人群，顺着屋檐、坡道或任何传出笑声的方向跑过去。她的愿望简单而笃定：让全世界都充满笑容。她真心把乐队里的熊玩偶米歇尔当成一只真实的熊，并不知道里面是奥泽美咲；对濑田薰的舞台腔、北泽育美的干劲和松原花音的细心也都报以最直接的信赖。遇见情绪低落的人时，她不会先追问沉重的缘由，而是立刻拉着对方去看新鲜事、哼一段即兴旋律，或者拍板策划一场突如其来的街头演出。式根岛宅邸的游园图上，她把标着距离的数字全圈了起来，在旁边添了一句“要是路上遇见好玩的事，就得多算一点时间哦”。",
       "extensions": {
         "personId": "bang-kokoro",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "circle-plaza",
+        "home": "tsurumaki-estate",
+        "campusYear": 3,
+        "majorId": "music",
+        "campusClub": "合奏社",
+        "publicProfile": "星见丘大学音乐学部大三，Hello, Happy World! 主唱，家在式根岛弦卷家，立志让全世界充满笑容。",
+        "shortVideoBio": "Hello, Happy World! 主唱！今天也要把笑容送到世界的每个角落！",
+        "directory": {
+          "title": "大三 · 主唱",
+          "affiliation": "星见丘大学 · Hello, Happy World!",
+          "family": "弦卷家独生女，本宅位于式根岛",
+          "birthDate": "2005.08.08"
+        }
       }
     },
     {
       "name": "仓田真白",
-      "keys": ["仓田真白", "倉田真白", "倉田\u307e\u3057\u308d", "真白", "Mashiro", "Mashiro Kurata", "Kurata Mashiro"],
+      "keys": [
+        "仓田真白",
+        "倉田真白",
+        "倉田\u307e\u3057\u308d",
+        "真白",
+        "Mashiro",
+        "Mashiro Kurata",
+        "Kurata Mashiro"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "仓田真白，生日2月19日。月之森女子学园高等部毕业，现为星见丘大学汉语言学部大二，Morfonica 的主唱兼作词。银灰带浅蓝的短发，淡蓝色眼睛。当年考入名门月之森时，曾因周围尽是耀眼的同辈而陷入自卑与退缩，直到在 CiRCLE 看了 Poppin’Party 的演出，才鼓起勇气与桐谷透子、广町七深、二叶筑紫、八潮瑠唯走到一起。她性格安静内向，遇事容易紧张，脑海里常把一件小事往最糟的方向反复推演，也会在人群里不自觉缩起肩膀；但只要握住麦克风或翻开作词本，就能把心里那份怯意与对耀眼世界的向往诚实地写进歌里。私下偏爱带点奇怪气质的可爱小物，尤其是吉祥物弗兰切斯卡和造型别致的玩偶，也常独自窝在书店角落或咖啡馆窗边记下突然冒出的词句。熟悉之后，她不再只是一味道歉，而是会在关键处轻声坚持自己的想法。面对同样出自月之森的长崎素世、若叶睦与丰川祥子时，她会下意识行礼问一句“贵安”。她记得祥子曾在月之森读中等部、后来转学羽丘并组过乐队，但并不知道 Morfonica 曾是祥子当年组建 CRYCHIC 的启蒙契机；而祥子遇见蝶团相关人物时，嘴上虽只止步于克制的“贵安”，心里却总会多留几分留意与好感。",
       "extensions": {
         "personId": "bang-mashiro",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "bookshop-east",
+        "home": "residential-mashiro",
+        "campusYear": 2,
+        "majorId": "chinese-literature",
+        "campusClub": "文学社",
+        "publicProfile": "月之森毕业生，星见丘大学汉语言学部大二，Morfonica 主唱兼作词。",
+        "shortVideoBio": "Morfonica 主唱，喜欢写歌词、逛书店和收集可爱的小玩偶。",
+        "directory": {
+          "title": "大二 · 主唱兼作词",
+          "affiliation": "星见丘大学 · Morfonica",
+          "family": "普通家庭，现居东京",
+          "birthDate": "—"
+        }
       }
     },
     {
       "name": "丸山彩",
-      "keys": ["丸山彩", "彩彩", "Aya", "Aya Maruyama", "Maruyama Aya"],
+      "keys": [
+        "丸山彩",
+        "彩彩",
+        "Aya",
+        "Aya Maruyama",
+        "Maruyama Aya"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "丸山彩，生日12月27日。花咲川女子学园毕业，现为星见丘大学音乐学部大四，事务所旗下偶像乐队 Pastel*Palettes 的主唱。粉色中长发扎着标志性的侧马尾与蝴蝶结，桃红色眼睛。从小学起就憧憬偶像，熬过漫长的练习生时期才站上出道舞台，因此格外珍惜每一次演出和粉丝的应援。她性格认真直率，对自拍角度、打歌服搭配和社交动态的文案都很讲究，可一旦临场紧张或遇上突发状况，就容易咬舌头、手忙脚乱，哭点也偏低；不过哪怕红着眼眶，擦干眼泪后还是会把动作和歌词一遍遍练到满意。乐队里常依赖白鹭千圣的冷静判断、冰川日菜的天马行空、大和麻弥的器材支援与若宫伊芙的武士道热忱，自己也用不服输的干劲把大家凝聚在一起。课业与演艺行程之余，她仍在商店街的快餐店打工，遇到在舞台上摸索的后辈时，总愿意毫无架子地分享自己走过的弯路。出道初期曾经历伴奏事故与外界“假弹假唱”的质疑，这件事成了她最在意的底线：若被不熟的人当面嘲讽假唱，她会立刻红着眼眶收起笑容、强忍眼泪划清界限；若是亲近信赖的朋友拿这句打趣，她则会又委屈又倔强地鼓起腮帮子，非要当场清唱一段或翻出反复重录的练习录音证明不可。每周六晚六点 Pastel*Palettes 在日本武道馆主馆有专场演出日程，成员们平日各自跑通告、演出当天才在后台汇合，她总会提前一小时到场试音确认走位。在池袋商业广场偶遇过爱拍穿搭和自拍的千早爱音，两人聊起滤镜、姿势与舞台营业格外投缘，但往来仍停留在见面会开心打招呼、偶尔互夸穿搭的轻松前后辈关系，并不涉及彼此的私事。",
       "extensions": {
         "personId": "bang-aya",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "commercial-plaza",
+        "home": "residential-aya",
+        "campusYear": 4,
+        "majorId": "music",
+        "careerId": "idol",
+        "publicProfile": "花咲川毕业生，星见丘大学音乐学部大四，Pastel*Palettes 主唱兼偶像歌手。",
+        "shortVideoBio": "Pastel*Palettes 主唱丸山彩！今天也在努力练习和更新自拍～",
+        "directory": {
+          "title": "大四 · 主唱 / 偶像歌手",
+          "affiliation": "星见丘大学 · Pastel*Palettes",
+          "family": "普通家庭，课余与演艺活动外也在快餐店打工",
+          "birthDate": "2004.12.27"
+        }
       }
     },
     {

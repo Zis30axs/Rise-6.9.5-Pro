@@ -20,6 +20,8 @@ import circleLore from '../worldbook/circle-livehouse.json' with { type: 'json' 
 import { housingForPerson, residentOutfit } from './majo-housing';
 import { cafeVisitForPerson, isMargoCafeOpen, MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import { CIRCLE_CAFE_ROOM_ID, CIRCLE_CLOSES, CIRCLE_OPENS, CIRCLE_STAFF_ID } from './circle-venue';
+import { budokanHall } from './budokan';
+import { gameWeekday } from './game-calendar';
 
 interface ResidentBookEntry {
   name: string; keys: string[]; content: string;
@@ -77,6 +79,7 @@ export const MYGO_MEMBER_IDS = ['bang-tomori', 'bang-anon', 'bang-taki', 'bang-r
 export const AVE_MUJICA_GROUP_ID = 'ave-mujica';
 export const AVE_MUJICA_GROUP_NAME = 'Ave Mujica';
 export const AVE_MUJICA_MEMBER_IDS = ['bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu'] as const;
+export const BAND_VOCALIST_IDS = ['bang-kokoro', 'bang-mashiro', 'bang-aya'] as const;
 
 export const residentGroups = Object.freeze({
   ...campusPhoneGroups,
@@ -263,6 +266,18 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
     { from: 16 * 60 + 30, until: 19 * 60, anchorId: 'grand-promenade', activity: '离开录音棚后走在新宿大型商业区大道上，脚步干脆利落' },
   ],
   'bang-nyamu': [{ from: 16 * 60 + 30, until: 19 * 60 + 30, anchorId: 'grand-plaza', activity: '在新宿商业娱乐区霓虹店招前拿着手机构思新视频话题' }],
+  'bang-kokoro': [
+    { from: 11 * 60, until: 13 * 60 + 30, anchorId: 'downtown-fountain', activity: '在目白台喷泉广场边跟着街头节奏哼唱，盘算着下一场让人笑起来的企划' },
+    { from: 15 * 60 + 30, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '在 CiRCLE 门前广场兴冲冲地招呼路过的乐队伙伴，顺手把新企划讲给大家听' },
+  ],
+  'bang-mashiro': [
+    { from: 12 * 60 + 30, until: 15 * 60, anchorId: 'bookshop-east', activity: '抱着作词本在街角书店外慢慢翻看新到的诗集和画册' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'city-park-trail', activity: '沿着神田川沿岸步道安静散步，低头小声哼着刚记下的副歌旋律' },
+  ],
+  'bang-aya': [
+    { from: 11 * 60 + 30, until: 14 * 60, anchorId: 'commercial-arcade', activity: '趁着快餐店排班前的空档，在池袋商店街挑着演出用的发饰和小点心' },
+    { from: 16 * 60 + 30, until: 19 * 60, anchorId: 'commercial-plaza', activity: '在池袋商业广场找着光线好的角落试拍自拍，顺手核对下一次舞台走位笔记' },
+  ],
 };
 
 function fixedPresence(id: string, clock: { hour: number; minute: number; day?: number }, savedMajor?: string | null) {
@@ -362,6 +377,19 @@ function fixedPresence(id: string, clock: { hour: number; minute: number; day?: 
     activity: '在律师事务所整理卷宗并协助艾玛调查', available: true,
     housing: housing?.id ?? null, district: 'grand-commercial', outfit: residentOutfit(id),
   };
+  if (id === 'bang-aya' && gameWeekday(clock.day ?? 1) === 6 && minute >= 17 * 60 && minute < 19 * 60 + 30) return {
+    anchorId: null, locationId: budokanHall.id,
+    activity: minute < 18 * 60 ? '在武道馆主馆后台试音并确认 Pastel*Palettes 专场走位' : '在武道馆主馆舞台演唱 Pastel*Palettes 专场曲目',
+    available: true, housing: null, district: null, outfit: residentOutfit(id),
+  };
+  if (gameWeekday(clock.day ?? 1) === 7 && minute >= 19 * 60 + 35 && minute < 21 * 60 + 30) {
+    const ppp = poppinLineup.find(member => member.id === id);
+    if (ppp) return {
+      anchorId: null, locationId: budokanHall.id,
+      activity: minute < 20 * 60 ? '在武道馆主馆与 Poppin’Party 全员登台前最后试音' : '在武道馆主馆与 Poppin’Party 全员同台演出',
+      available: true, housing: null, district: null, outfit: residentOutfit(id),
+    };
+  }
   const musicVisit = circleMusicVisit(id, clock.day ?? 1, minute);
   if (musicVisit) return { ...musicVisit, anchorId: null, available: true, housing: null, district: 'circle', outfit: residentOutfit(id) };
   const campus = campusRoutine(person,clock,savedMajor);

@@ -237,6 +237,18 @@ const additionalHousings: readonly MajoHousing[] = [
     description: '电梯从石材门厅直达顶层。会客区与董事长办公室隔着木格屏风，里侧的门通往定治的私人起居套间。',
     visit: { x: -177, z: -198, feature: '高层会客区' },
   },
+  {
+    id: 'residential-mashiro', interiorId: 'residential-mashiro', label: '仓田家', type: 'old-family-house',
+    parentLocationId: 'home', district: 'old-town-lowrise', districtArt: true,
+    description: '客厅窗台摆着两只神情古怪的小玩偶，矮桌上摊着写满批注的作词本。玄关靠墙摆着一只细口雨伞筒。',
+    visit: { x: -182, z: 164, feature: '窗台的小玩偶' },
+  },
+  {
+    id: 'residential-aya', interiorId: 'residential-aya', label: '丸山彩的公寓', type: 'studio-apartment',
+    parentLocationId: 'commercial', district: 'riverfront-highrise-district', districtArt: true,
+    description: '穿衣镜旁贴着几张彩色的舞台走位便签，梳妆台角落支着小小的桌面补光灯。玄关挂着快餐店围裙和粉色蝴蝶结发饰。',
+    visit: { x: 210, z: 152, feature: '镜旁的走位便签' },
+  },
 ];
 
 export const allHousings: readonly MajoHousing[] = Object.freeze([...majoHousings, ...watanareHousings, ...additionalHousings, {

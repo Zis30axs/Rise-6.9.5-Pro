@@ -6497,6 +6497,487 @@
       "extensions": {
         "homeRoomId": "dorm-room-wc"
       }
+    },
+    {
+      "name": "仓田家 · 1F · 缘侧",
+      "keys": [
+        "仓田家 · 1F · 缘侧",
+        "仓田家的缘侧",
+        "仓田家缘侧",
+        "真白家的缘侧",
+        "真白家缘侧"
+      ],
+      "content": "仓田家 · 1F · 缘侧：\n檐廊木板很干净，放着两只浅色蒲团，阴天也能坐着听院子里的风声。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-engawa"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 庭院露台",
+      "keys": [
+        "仓田家 · 1F · 庭院露台",
+        "仓田家的庭院露台",
+        "仓田家庭院露台",
+        "真白家的庭院露台",
+        "真白家庭院露台"
+      ],
+      "content": "仓田家 · 1F · 庭院露台：\n露台栏杆旁摆着几盆薄荷和绣球，小喷壶挂在侧面的木钩上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-deck"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 和室",
+      "keys": [
+        "仓田家 · 1F · 和室",
+        "仓田家的和室",
+        "仓田家和室",
+        "真白家的和室",
+        "真白家和室"
+      ],
+      "content": "仓田家 · 1F · 和室：\n矮几上盖着素色桌布，壁龛角落摆着一只表情奇特的陶瓷小摆件。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-tatami"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 客厅",
+      "keys": [
+        "仓田家 · 1F · 客厅",
+        "仓田家的客厅",
+        "仓田家客厅",
+        "真白家的客厅",
+        "真白家客厅"
+      ],
+      "content": "仓田家 · 1F · 客厅：\n客厅窗台摆着两只神情古怪的小玩偶，矮桌上摊着写满批注的作词本，靠窗的椅子总是留着半个毯子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 内廊",
+      "keys": [
+        "仓田家 · 1F · 内廊",
+        "仓田家的内廊",
+        "仓田家内廊",
+        "真白家的内廊",
+        "真白家内廊"
+      ],
+      "content": "仓田家 · 1F · 内廊：\n内廊壁架上码着旧画册和几张 Morfonica 的演出宣传单，折角压得很平整。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-hall"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 餐厨",
+      "keys": [
+        "仓田家 · 1F · 餐厨",
+        "仓田家的餐厨",
+        "仓田家餐厨",
+        "真白家的餐厨",
+        "真白家餐厨"
+      ],
+      "content": "仓田家 · 1F · 餐厨：\n流理台边并排放着三只淡蓝色马克杯，茶罐里常备着暖胃的洋甘菊花茶。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-kit"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 楼梯",
+      "keys": [
+        "仓田家 · 1F · 楼梯",
+        "仓田家的楼梯",
+        "仓田家楼梯",
+        "真白家的楼梯",
+        "真白家楼梯",
+        "仓田家的一楼楼梯",
+        "仓田家一楼楼梯",
+        "真白家的一楼楼梯",
+        "真白家一楼楼梯"
+      ],
+      "content": "仓田家 · 1F · 楼梯：\n木阶转角贴着一张手绘便签，提醒出门前别忘带耳机和润喉糖。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-st1"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 玄关",
+      "keys": [
+        "仓田家 · 1F · 玄关",
+        "仓田家的玄关",
+        "仓田家玄关",
+        "真白家的玄关",
+        "真白家玄关"
+      ],
+      "content": "仓田家 · 1F · 玄关：\n玄关靠墙摆着一只细口雨伞筒，鞋柜边角整整齐齐码着室内拖鞋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-entry"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 洗面室",
+      "keys": [
+        "仓田家 · 1F · 洗面室",
+        "仓田家的洗面室",
+        "仓田家洗面室",
+        "真白家的洗面室",
+        "真白家洗面室"
+      ],
+      "content": "仓田家 · 1F · 洗面室：\n镜前架上收着浅蓝发带和润唇膏，毛巾挂钩旁贴了张小巧的卡通贴纸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-wash"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 卫生间",
+      "keys": [
+        "仓田家 · 1F · 卫生间",
+        "仓田家的卫生间",
+        "仓田家卫生间",
+        "真白家的卫生间",
+        "真白家卫生间"
+      ],
+      "content": "仓田家 · 1F · 卫生间：\n窄窗台上放着一小瓶淡淡的皂香扩香，角落铺着素色棉质地垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-wc"
+      }
+    },
+    {
+      "name": "仓田家 · 1F · 浴室",
+      "keys": [
+        "仓田家 · 1F · 浴室",
+        "仓田家的浴室",
+        "仓田家浴室",
+        "真白家的浴室",
+        "真白家浴室"
+      ],
+      "content": "仓田家 · 1F · 浴室：\n窗玻璃贴着磨砂膜，置物架上留着两包花香浴盐，晚上泡澡时很安静。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-bath"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 父母卧室",
+      "keys": [
+        "仓田家 · 2F · 父母卧室",
+        "仓田家的父母卧室",
+        "仓田家父母卧室",
+        "真白家的父母卧室",
+        "真白家父母卧室"
+      ],
+      "content": "仓田家 · 2F · 父母卧室：\n窗帘是温和的米色，床头矮柜上摆着一张全家在月之森校门前的合影。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-bed1"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 书房",
+      "keys": [
+        "仓田家 · 2F · 书房",
+        "仓田家的书房",
+        "仓田家书房",
+        "真白家的书房",
+        "真白家书房"
+      ],
+      "content": "仓田家 · 2F · 书房：\n靠墙的书架按颜色排着诗集与童话集，窗边小桌留着足够摊开乐谱的空间。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-study"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 阳台",
+      "keys": [
+        "仓田家 · 2F · 阳台",
+        "仓田家的阳台",
+        "仓田家阳台",
+        "真白家的阳台",
+        "真白家阳台"
+      ],
+      "content": "仓田家 · 2F · 阳台：\n晾衣杆一端夹着洗净晾干的小玩偶，抬头能看见杂司谷一带低矮的屋檐。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-bal"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 二楼走廊",
+      "keys": [
+        "仓田家 · 2F · 二楼走廊",
+        "仓田家的二楼走廊",
+        "仓田家二楼走廊",
+        "真白家的二楼走廊",
+        "真白家二楼走廊"
+      ],
+      "content": "仓田家 · 2F · 二楼走廊：\n二楼走廊铺着安静的浅木地板，尽头小窗透进来的日光总落在房门下沿。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-hall2"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 楼梯",
+      "keys": [
+        "仓田家 · 2F · 楼梯",
+        "仓田家的楼梯",
+        "仓田家楼梯",
+        "真白家的楼梯",
+        "真白家楼梯",
+        "仓田家的二楼楼梯",
+        "仓田家二楼楼梯",
+        "真白家的二楼楼梯",
+        "真白家二楼楼梯"
+      ],
+      "content": "仓田家 · 2F · 楼梯：\n二楼楼梯口挂着一只小小的风铃，风大时会发出很轻的一声脆响。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-st2"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 梯厅",
+      "keys": [
+        "仓田家 · 2F · 梯厅",
+        "仓田家的梯厅",
+        "仓田家梯厅",
+        "真白家的梯厅",
+        "真白家梯厅"
+      ],
+      "content": "仓田家 · 2F · 梯厅：\n梯厅矮凳上放着一只布面收纳篮，里面收着零碎的便签纸和彩铅。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-landing"
+      }
+    },
+    {
+      "name": "仓田家 · 2F · 真白的卧室",
+      "keys": [
+        "仓田家 · 2F · 真白的卧室",
+        "仓田家的真白的卧室",
+        "仓田家真白的卧室",
+        "真白家的真白的卧室",
+        "真白家真白的卧室",
+        "真白的卧室"
+      ],
+      "content": "仓田家 · 2F · 真白的卧室：\n书架最显眼的一层排着弗兰切斯卡和几只怪奇可爱的小玩偶。书桌上摊着写满修改痕迹的作词本，旁边摆着便携录音笔和耳机。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-mashiro-bed2"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 内廊",
+      "keys": [
+        "丸山彩的公寓 · 1F · 内廊",
+        "丸山彩的公寓的内廊",
+        "丸山彩的公寓内廊",
+        "彩彩家的内廊",
+        "彩彩家内廊"
+      ],
+      "content": "丸山彩的公寓 · 1F · 内廊：\n窄廊墙面挂着几只粉色衣架，最外侧常挂着刚熨好的打歌服防尘袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-hall"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 起居室",
+      "keys": [
+        "丸山彩的公寓 · 1F · 起居室",
+        "丸山彩的公寓的起居室",
+        "丸山彩的公寓起居室",
+        "彩彩家的起居室",
+        "彩彩家起居室"
+      ],
+      "content": "丸山彩的公寓 · 1F · 起居室：\n穿衣镜旁贴着几张彩色的舞台走位便签，梳妆台角落支着小小的桌面补光灯，沙发扶手上搭着一条柔软的针织披肩。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 厨房",
+      "keys": [
+        "丸山彩的公寓 · 1F · 厨房",
+        "丸山彩的公寓的厨房",
+        "丸山彩的公寓厨房",
+        "彩彩家的厨房",
+        "彩彩家厨房"
+      ],
+      "content": "丸山彩的公寓 · 1F · 厨房：\n一人份的小锅和量杯排得整整齐齐，冰箱门上用磁铁吸着用便利贴写的护嗓饮品食谱。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-kit"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 楼梯",
+      "keys": [
+        "丸山彩的公寓 · 1F · 楼梯",
+        "丸山彩的公寓的楼梯",
+        "丸山彩的公寓楼梯",
+        "彩彩家的楼梯",
+        "彩彩家楼梯",
+        "丸山彩的公寓的一楼楼梯",
+        "丸山彩的公寓一楼楼梯",
+        "彩彩家的一楼楼梯",
+        "彩彩家一楼楼梯"
+      ],
+      "content": "丸山彩的公寓 · 1F · 楼梯：\n通往阁楼的窄阶旁放着一只装满润喉糖和发圈的透明收纳盒。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-st1"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 洗面浴室",
+      "keys": [
+        "丸山彩的公寓 · 1F · 洗面浴室",
+        "丸山彩的公寓的洗面浴室",
+        "丸山彩的公寓洗面浴室",
+        "彩彩家的洗面浴室",
+        "彩彩家洗面浴室"
+      ],
+      "content": "丸山彩的公寓 · 1F · 洗面浴室：\n镜柜下按顺序排着卷发棒、定型喷雾和卸妆棉，台面收拾得一丝不苟。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-bath"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 卫生间",
+      "keys": [
+        "丸山彩的公寓 · 1F · 卫生间",
+        "丸山彩的公寓的卫生间",
+        "丸山彩的公寓卫生间",
+        "彩彩家的卫生间",
+        "彩彩家卫生间"
+      ],
+      "content": "丸山彩的公寓 · 1F · 卫生间：\n墙面挂着淡粉色擦手巾，小架子上摆着一盒香氛扩香石。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-wc"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 玄关",
+      "keys": [
+        "丸山彩的公寓 · 1F · 玄关",
+        "丸山彩的公寓的玄关",
+        "丸山彩的公寓玄关",
+        "彩彩家的玄关",
+        "彩彩家玄关"
+      ],
+      "content": "丸山彩的公寓 · 1F · 玄关：\n门内挂钩上并排挂着快餐店打工围裙和粉色蝴蝶结发饰，鞋架下放着一双练舞穿的轻便运动鞋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-entry"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · 1F · 储物间",
+      "keys": [
+        "丸山彩的公寓 · 1F · 储物间",
+        "丸山彩的公寓的储物间",
+        "丸山彩的公寓储物间",
+        "彩彩家的储物间",
+        "彩彩家储物间"
+      ],
+      "content": "丸山彩的公寓 · 1F · 储物间：\n塑料收纳箱按标签分门别类收着历次演出的应援荧光棒、备用饰品和粉丝手写信。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-store"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · L · 阁楼平台",
+      "keys": [
+        "丸山彩的公寓 · L · 阁楼平台",
+        "丸山彩的公寓的阁楼平台",
+        "丸山彩的公寓阁楼平台",
+        "彩彩家的阁楼平台",
+        "彩彩家阁楼平台"
+      ],
+      "content": "丸山彩的公寓 · L · 阁楼平台：\n阁楼栏杆正对着楼下的穿衣镜，从上面能一眼看见镜框边贴着的排练倒计时。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-landing"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · L · 睡眠阁楼",
+      "keys": [
+        "丸山彩的公寓 · L · 睡眠阁楼",
+        "丸山彩的公寓的睡眠阁楼",
+        "丸山彩的公寓睡眠阁楼",
+        "彩彩家的睡眠阁楼",
+        "彩彩家睡眠阁楼"
+      ],
+      "content": "丸山彩的公寓 · L · 睡眠阁楼：\n斜顶下的床铺堆着软绵绵的粉色抱枕，床头灯旁摊着写满呼吸记号的歌词本和反复听过的练习录音笔记。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-loft"
+      }
+    },
+    {
+      "name": "丸山彩的公寓 · L · 楼梯",
+      "keys": [
+        "丸山彩的公寓 · L · 楼梯",
+        "丸山彩的公寓的楼梯",
+        "丸山彩的公寓楼梯",
+        "彩彩家的楼梯",
+        "彩彩家楼梯",
+        "丸山彩的公寓的阁楼楼梯",
+        "丸山彩的公寓阁楼楼梯",
+        "彩彩家的阁楼楼梯",
+        "彩彩家阁楼楼梯"
+      ],
+      "content": "丸山彩的公寓 · L · 楼梯：\n阁楼口的最后几级木阶贴了防滑条，扶手边挂着一只随身带去排练的小帆布袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-aya-st2"
+      }
     }
   ]
 }

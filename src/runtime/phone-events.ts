@@ -1,5 +1,6 @@
 import type { WorldState } from '../frontend/types';
 import { RING_STUDIO_ID } from './ring-venue';
+import { budokanHall } from './budokan';
 import { isProtagonistId, type ProtagonistId } from './dual-protagonists';
 import { GAME_DAY_LIMIT, gameWeekday } from './game-calendar';
 
@@ -29,6 +30,14 @@ export const PHONE_EVENT_LISTINGS = {
     directions: '地图中选原宿·表参道，沿街走到手作摊位。',
     summary: '手作发夹、淘汰的唱片和学生画的明信片摆满一条街。可以空手来逛，也可以带一件想交换的东西。',
     weekday: 7, minuteOfDay: 11 * 60 + 30, duration: 90, effects: { energy: -6, morale: 9, stress: -4 } },
+  'pasupare-budokan-live': { title: 'Pastel*Palettes 武道馆专场', category: '演出', host: 'Pastel*Palettes', venue: '日本武道馆 · 主馆', locationId: budokanHall.id,
+    directions: '地图中选日本武道馆，从九段下穿过田安门进主馆看台。',
+    summary: '丸山彩主唱的 Pastel*Palettes 专场演出。其余成员平日各自跑通告、演出当天才在后台汇合，开场前常能先在主馆遇到提前试音的彩。',
+    weekday: 6, minuteOfDay: 18 * 60, duration: 90, effects: { energy: -7, morale: 14, stress: -9 } },
+  'poppin-budokan-live': { title: 'Poppin’Party 武道馆专场', category: '演出', host: 'Poppin’Party', venue: '日本武道馆 · 主馆', locationId: budokanHall.id,
+    directions: '地图中选日本武道馆，从九段下穿过田安门进主馆看台。',
+    summary: '香澄、多惠、里美、沙绫与有咲五人齐聚日本武道馆主馆的专场演出。多惠在江户川乐器店打烊后赶来汇合，开场前五人全员都在场馆内试音。',
+    weekday: 7, minuteOfDay: 20 * 60, duration: 90, effects: { energy: -7, morale: 15, stress: -10 } },
 } as const satisfies Readonly<Record<string, EventListing>>;
 export type PhoneEventId = keyof typeof PHONE_EVENT_LISTINGS;
 type Status = 'reserved' | 'cancelled' | 'attended' | 'expired';
