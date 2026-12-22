@@ -1,5 +1,5 @@
 {
-  "name": "弦卷心与仓田真白",
+  "name": "弦卷心、仓田真白与丸山彩",
   "entries": [
     {
       "name": "弦卷心",
@@ -23,6 +23,20 @@
       "content": "",
       "extensions": {
         "personId": "bang-mashiro",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "丸山彩",
+      "keys": ["丸山彩", "彩彩", "Aya", "Aya Maruyama", "Maruyama Aya"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-aya",
         "networkAccount": false,
         "publicProfile": "",
         "anchor": "",
