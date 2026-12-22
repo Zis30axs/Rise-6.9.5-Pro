@@ -65,7 +65,7 @@ jobs:
           node --test tests/*.node.mjs
       - name: Build existing phone, artwork, frontend and Lite card
         env:
-          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc1]') && 'lite-v3.6.0-rc1') || '' }}
+          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc2]') && 'lite-v3.6.0-rc2') || '' }}
           UNREAD_CITY_ASSET_RELEASE_REPO: ${{ github.repository }}
           UNREAD_CITY_ASSET_MIRROR_ROOT: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAD_CITY_ASSET_MIRROR_ROOT || '' }}
         run: |
@@ -111,11 +111,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish a new immutable Lite release
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc1]')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc2]')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc1]') && 'lite-v3.6.0-rc1') || '' }}
+          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v3.6.0-rc2]') && 'lite-v3.6.0-rc2') || '' }}
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^lite-v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
