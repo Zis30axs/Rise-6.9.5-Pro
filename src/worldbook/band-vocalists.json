@@ -1,6 +1,6 @@
 {
   "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾与朝日六花",
-  "description": "Hello, Happy World!、Morfonica 与 Pastel*Palettes 的三位主唱。上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾与朝日六花暂未启用。",
+  "description": "Hello, Happy World!、Morfonica、Pastel*Palettes、Afterglow 与 Roselia 的六位成员。仲町阿拉蕾与朝日六花暂未启用。",
   "entries": [
     {
       "name": "弦卷心",
@@ -99,42 +99,71 @@
       "name": "上原绯玛丽",
       "keys": ["上原绯玛丽", "绯玛丽", "上原緋瑪麗", "緋瑪麗", "上原\u3072\u307e\u308a", "Himari", "Himari Uehara", "Uehara Himari"],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "上原绯玛丽，生日10月23日。羽丘女子学园毕业，现为星见丘大学设计学部大三，青梅竹马乐队 Afterglow 的队长兼贝斯手。浅桃粉色中长发扎着低双马尾，蓝绿色眼睛。她性格明朗重感情，哭点低又爱凑热闹，排练或开场前常兴冲冲喊一句“诶、诶、哦——！”，结果大家没接上时自己会当场红着脸冷场。私下是便利店新品和甜品店的常客，总在“明天起认真减肥”和“限定甜品不吃就亏了”之间反复横跳，也对帅气洒脱的女孩子毫无抵抗力。虽然常被青叶摩卡打趣、偶尔有点看不太懂空气，但每当美竹兰、宇田川巴和羽泽鸫之间闹别扭或陷入僵局时，总是最早站出来把五人重新拢在一起的黏合剂。",
       "extensions": {
         "personId": "bang-himari",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "convenience-east",
+        "home": "residential-himari",
+        "campusYear": 3,
+        "majorId": "design",
+        "campusClub": "合奏社",
+        "publicProfile": "羽丘毕业生，星见丘大学设计学部大三，Afterglow 队长兼贝斯手，甜品与便利店新品情报通。",
+        "shortVideoBio": "Afterglow 队长上原绯玛丽！诶、诶、哦——今天也在测评限定甜品！",
+        "directory": {
+          "title": "大三 · 队长兼贝斯",
+          "affiliation": "星见丘大学 · Afterglow",
+          "family": "上原家，与美竹兰等四人是青梅竹马",
+          "birthDate": "2005.10.23"
+        }
       }
     },
     {
       "name": "广町七深",
       "keys": ["广町七深", "広町七深", "廣町七深", "七深", "Nanami", "Nanami Hiromachi", "Hiromachi Nanami"],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "广町七深，生日6月16日。月之森女子学园高等部毕业，现为星见丘大学设计学部大二，Morfonica 的贝斯手兼编曲。柔和的橘粉色齐肩中短发，琥珀色眼睛。父亲是雕塑家、母亲是画家，她从小在艺术与音乐上便展现出过人的天赋，却因为太过出众而一度被周围同龄人疏远，从此养成了刻意藏起锋芒、嘴上常挂着“普通最好啦”的习惯。私下热衷收集零食附赠的小玩具、研究扭蛋机，也乐于追逐大家眼里的“普通潮流”；但在乐队排练和编曲遇到瓶颈时，往往能轻描淡写地给出最精准的解法。面对同为月之森出身的长崎素世、若叶睦与丰川祥子时，她会微笑着行礼问一句“贵安”，私下也总不动声色地替容易紧张的仓田真白兜底。",
       "extensions": {
         "personId": "bang-nanami",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "bookshop-west",
+        "home": "residential-nanami",
+        "campusYear": 2,
+        "majorId": "design",
+        "campusClub": "合奏社",
+        "publicProfile": "月之森毕业生，星见丘大学设计学部大二，Morfonica 贝斯手兼编曲，自称憧憬普通生活的女孩。",
+        "shortVideoBio": "Morfonica 贝斯手七深，今天也在普通地收集零食小赠品～",
+        "directory": {
+          "title": "大二 · 贝斯兼编曲",
+          "affiliation": "星见丘大学 · Morfonica",
+          "family": "父亲为雕塑家、母亲为画家，家中设有画室",
+          "birthDate": "—"
+        }
       }
     },
     {
       "name": "凑友希那",
       "keys": ["凑友希那", "湊友希那", "友希那", "Yukina", "Yukina Minato", "Minato Yukina"],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "凑友希那，生日10月26日。羽丘女子学园毕业，现为星见丘大学音乐学部大四，哥特摇滚乐队 Roselia 的队长兼主唱。银灰色带淡紫光泽的及腰长直发，锐利而清冷的金色眼睛。受曾被迫放弃音乐梦想的父亲影响，她对音乐与舞台有着近乎严苛的顶点意识，排练中绝不容忍敷衍，也因此常被不熟的人当成难以接近的冰山。实际上她对认可的同伴与后辈极其坦诚，把青梅竹马今井莉莎视作最信赖的支柱，也珍视冰川纱夜、宇田川亚子与白金燐子一路并肩走来的默契。鲜为人知的是，她私下是个彻底的爱猫人士——只要在公园长椅或巷口撞见流浪猫，冷峻的神色便会瞬间柔和下来、忍不住蹲身轻声呼唤；若被熟人撞破，则会立刻起身轻咳一声恢复一贯的镇定。",
       "extensions": {
         "personId": "bang-yukina",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "park-west",
+        "home": "residential-yukina",
+        "campusYear": 4,
+        "majorId": "music",
+        "publicProfile": "羽丘毕业生，星见丘大学音乐学部大四，Roselia 队长兼主唱，对音乐怀有极高标准。",
+        "shortVideoBio": "Roselia 主唱凑友希那。只为抵达音乐的顶点。",
+        "directory": {
+          "title": "大四 · 队长兼主唱",
+          "affiliation": "星见丘大学 · Roselia",
+          "family": "凑家，父亲曾是专业音乐人",
+          "birthDate": "2004.10.26"
+        }
       }
     },
     {

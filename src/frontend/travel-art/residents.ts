@@ -1,5 +1,5 @@
 import { isNpcUnderCourtRestriction } from '../../runtime/court-legal-effects';
-import { AVE_MUJICA_MEMBER_IDS, BAND_VOCALIST_IDS, MYGO_MEMBER_IDS, residentPresence } from '../../runtime/npc-cast';
+import { AVE_MUJICA_MEMBER_IDS, BAND_VOCALIST_IDS, EXTRA_BAND_MEMBER_IDS, MYGO_MEMBER_IDS, residentPresence } from '../../runtime/npc-cast';
 import { activeOtherSideNpcLocation } from '../../runtime/other-side';
 import { poppinLineup } from '../../runtime/poppin-party';
 import { RING_DESK_ID, RING_ENTRANCE_ID } from '../../runtime/ring-venue';
@@ -10,7 +10,7 @@ import { campusPlace } from './campus';
 import { isStreetTrip } from './shots';
 
 export const residents = [
-  ...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, ...poppinLineup.map(person => person.id), ...BAND_VOCALIST_IDS,
+  ...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, ...poppinLineup.map(person => person.id), ...BAND_VOCALIST_IDS, ...EXTRA_BAND_MEMBER_IDS,
 ] as const;
 export type Resident = typeof residents[number];
 export type Slot = 'departure' | 'road' | 'destination';

@@ -124,6 +124,27 @@ const lines: Record<Resident, Lines> = {
       renako: '哇，是真正的偶像！我可以过去说话吗……', emma: '她好有活力呀！去看看她在记什么吧？',
     },
   },
+  'bang-himari': {
+    name: '绯玛丽', passing: '啊——正好！你知道前面那家限定布丁还有没有货吗？', here: '诶、诶、哦——！……咳，那个，要一起逛甜品区吗？',
+    thought: {
+      soyo: '是 Afterglow 的上原前辈，声音好有精神呢。过去打声招呼吧？', sakiko: '上原前辈……看她这么开心，好像发现了什么新甜品。',
+      renako: '好活泼的前辈！一起聊聊甜品的话应该没问题吧？', emma: '限定甜品！我也想听听她推荐哪一款！',
+    },
+  },
+  'bang-nanami': {
+    name: '七深', passing: '呀吼～刚好路过，要一起普通地散步吗？', here: '这个扭蛋机的新款小摆件很普通地可爱呢，要不要看看？',
+    thought: {
+      soyo: '是月之森的广町学姐呢，先向她问一声贵安吧？', sakiko: '广町学姐……Morfonica 的贝斯手。先礼貌致意再聊两句吧。',
+      renako: '她说话软绵绵的好好亲近……过去看看她在抽什么扭蛋？', emma: '她笑得好神秘又温柔，去看看那个小摆件吧？',
+    },
+  },
+  'bang-yukina': {
+    name: '友希那', passing: '……站住。你对刚才那段旋律有什么看法？', here: '若无要事，便一起静听片刻吧。',
+    thought: {
+      soyo: '是 Roselia 的凑前辈……气场好强，还是认真回应吧。', sakiko: '凑友希那前辈。面对 Roselia 的主唱，不能失了礼数。',
+      renako: '气、气场好压迫！但我逃走的话会不会更失礼……', emma: '她的眼神好专注，像在认真听什么声音。去打个招呼？',
+    },
+  },
 };
 
 export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
@@ -142,6 +163,9 @@ export function encounterLines(scene: TravelScene, id: Resident, slot: Slot) {
   if (id === 'bang-mashiro' && slot !== 'road' && place.id === 'bookshop') voice = '那边的架子上，有弗兰切斯卡的新周边……欸、不好意思自言自语了。';
   if (id === 'bang-mashiro' && actor === 'sakiko') voice = '贵安……丰川同学。今天也刚好路过这边吗？';
   if (id === 'bang-mashiro' && actor === 'soyo') voice = '贵安，长崎同学……最近在大学还好吗？';
+  if (id === 'bang-nanami' && actor === 'sakiko') voice = '贵安，丰川同学～今天也在普通地忙乐队的事吗？';
+  if (id === 'bang-nanami' && actor === 'soyo') voice = '贵安，长崎同学～今天有空一起普通地聊会儿天吗？';
+  if (id === 'bang-yukina' && slot !== 'road' && place.id === 'pocket-park') voice = '……咳，我只是路过这里。那只猫自己靠过来的。';
   if (id === 'bang-tomori' && actor === 'renako' && place.id === 'bookshop' && slot !== 'road')
     return { name, voice, question: '她把书挪过来了。一起读读看？' };
   return { name, voice, question: actor === 'custom' ? name + '在叫我。要过去看看吗？' : thought[actor] };

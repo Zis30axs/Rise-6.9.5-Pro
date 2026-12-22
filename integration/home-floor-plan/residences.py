@@ -64,6 +64,16 @@ HOMES = [
     ('residential-meruru', '梅露露的住处', 'studio', {'main':'起居兼卧室'}, {'main':'插着干花的小圆桌'}, {}),
     ('clinic-room', '风堇的住处', 'backroom', {'entry':'门诊侧廊','living':'后间起居室'}, {'living':'后窗茶席、床铺与盆栽'}, {}),
     ('dorm-room', '学生宿舍', 'dorm', {'living':'寝室','entry':'宿舍门厅'}, {'living':'床铺、书桌和衣柜'}, {}),
+    ('residential-mashiro', '仓田家', 'house',
+     {'bed1':'父母卧室','bed2':'真白的卧室','study':'书房'}, {'living':'窗台上的小玩偶','bed2':'作词本和铅笔'}, {'bed2':'bang-mashiro'}),
+    ('residential-aya', '丸山彩的公寓', 'loft',
+     {'living':'起居室','loft':'睡眠阁楼'}, {'living':'穿衣镜与补光灯','loft':'粉色抱枕'}, {'loft':'bang-aya'}),
+    ('residential-himari', '上原家', 'house',
+     {'bed1':'父母卧室','bed2':'绯玛丽的卧室','study':'书房'}, {'living':'限定点心盒与贝斯包','bed2':'合照和随身试音器'}, {'bed2':'bang-himari'}),
+    ('residential-nanami', '广町家画室住宅', 'family',
+     {'bed1':'父母卧室','bed2':'七深的卧室','living':'客餐厅与画室'}, {'living':'画架、雕塑工作台与赠品玻璃架','bed2':'贝斯和编曲用的小键盘'}, {'bed2':'bang-nanami'}),
+    ('residential-yukina', '凑家', 'house',
+     {'bed1':'父母卧室','bed2':'友希那的卧室','study':'书房'}, {'living':'唱片架与陶瓷猫','bed2':'谱架和练声笔记'}, {'bed2':'bang-yukina'}),
 ]
 
 # A gallery connects the two banks of rooms. Widths are architectural drawing units.

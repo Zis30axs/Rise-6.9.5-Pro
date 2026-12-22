@@ -80,6 +80,7 @@ export const AVE_MUJICA_GROUP_ID = 'ave-mujica';
 export const AVE_MUJICA_GROUP_NAME = 'Ave Mujica';
 export const AVE_MUJICA_MEMBER_IDS = ['bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu'] as const;
 export const BAND_VOCALIST_IDS = ['bang-kokoro', 'bang-mashiro', 'bang-aya'] as const;
+export const EXTRA_BAND_MEMBER_IDS = ['bang-himari', 'bang-nanami', 'bang-yukina'] as const;
 
 export const residentGroups = Object.freeze({
   ...campusPhoneGroups,
@@ -223,12 +224,12 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
 
   // BanG Dream! cast
   'poppin-kasumi': [
-    { from: 10 * 60, until: 12 * 60 + 30, anchorId: 'downtown-avenue', activity: '挽着有咲的手在目白台街区一起替流星堂跑腿，顺便商量今晚回流星堂吃什么' },
-    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '和有咲十指相扣站在 CiRCLE 门前看演出海报，凑近把刚哼出的新歌副歌唱给她听' },
+    { from: 10 * 60, until: 12 * 60 + 30, anchorId: 'downtown-avenue', activity: '挽着有咲的胳膊在目白台街区一起替流星堂跑腿，顺便念叨着待会去流星堂蹭点心' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '凑在有咲身旁站在 CiRCLE 门前看演出海报，兴冲冲把刚哼出的新歌副歌唱给她听' },
   ],
   'poppin-arisa': [
     { from: 10 * 60, until: 12 * 60 + 30, anchorId: 'downtown-avenue', activity: '被香澄挽着手臂在目白台街区替流星堂跑腿，嘴上嫌她黏人却顺手帮她提着吉他袋' },
-    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '陪香澄在 CiRCLE 门前看演出海报，耳尖微红地吐槽她当众撒娇却顺手记下她哼的旋律' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'circle-plaza', activity: '陪香澄在 CiRCLE 门前看演出海报，耳尖微红地吐槽她凑太近却顺手记下她哼的旋律' },
   ],
   'poppin-rimi': [
     { from: 12 * 60, until: 13 * 60 + 30, anchorId: 'commercial-arcade', activity: '沿商店街去买巧克力螺' },
@@ -277,6 +278,18 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
   'bang-aya': [
     { from: 11 * 60 + 30, until: 14 * 60, anchorId: 'commercial-arcade', activity: '趁着快餐店排班前的空档，在池袋商店街挑着演出用的发饰和小点心' },
     { from: 16 * 60 + 30, until: 19 * 60, anchorId: 'commercial-plaza', activity: '在池袋商业广场找着光线好的角落试拍自拍，顺手核对下一次舞台走位笔记' },
+  ],
+  'bang-himari': [
+    { from: 12 * 60, until: 14 * 60, anchorId: 'convenience-east', activity: '站在便利店甜品柜前纠结限定新品和热量表，嘴里念叨着明天再减肥' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'commercial-arcade', activity: '在池袋商店街甜品铺外拍照打卡，顺便挑着下次排练带给发小们的点心' },
+  ],
+  'bang-nanami': [
+    { from: 13 * 60, until: 15 * 60 + 30, anchorId: 'bookshop-west', activity: '在街角书店外的扭蛋机和杂志架前慢慢逛着，顺手留意新出的零食赠品' },
+    { from: 16 * 60 + 30, until: 19 * 60, anchorId: 'commercial-plaza', activity: '在池袋商业广场闲逛收集“普通女大学生”流行情报，耳机里放着刚改好的贝斯小样' },
+  ],
+  'bang-yukina': [
+    { from: 13 * 60 + 30, until: 15 * 60 + 30, anchorId: 'park-west', activity: '趁午后人少蹲在口袋公园长椅边，神情柔和地轻声唤着路过的流浪猫' },
+    { from: 17 * 60, until: 19 * 60 + 30, anchorId: 'circle-plaza', activity: '站在 CiRCLE 门前广场静静听着里面的试音，独自核对新曲的声乐呼吸点' },
   ],
 };
 

@@ -32,7 +32,7 @@ export const scoredBonds: Array<{
   { a: 'renako', b: 'watanare-mai', label: '芦谷闪耀羁绊', affinity: 86, group: 'campus' },
   { a: 'renako', b: 'watanare-ajisai', label: '温柔治愈同伴', affinity: 84, group: 'campus' },
   { a: 'watanare-haruna', b: 'watanare-seira', label: '月之森高一同窗', affinity: 78, group: 'campus' },
-  { a: 'poppin-kasumi', b: 'poppin-arisa', label: '公开恋人 · 流星堂半同居', affinity: 96, group: 'poppin' },
+  { a: 'poppin-kasumi', b: 'poppin-arisa', label: '流星堂常客 · 日常贴贴', affinity: 92, group: 'poppin' },
   { a: 'poppin-kasumi', b: 'poppin-tae', label: '双吉他与奇思妙想', affinity: 86, group: 'poppin' },
   { a: 'poppin-kasumi', b: 'poppin-rimi', label: '花咲川入学式的相遇', affinity: 85, group: 'poppin' },
   { a: 'poppin-kasumi', b: 'poppin-saya', label: '文化祭重聚的鼓点', affinity: 87, group: 'poppin' },
@@ -42,7 +42,9 @@ export const scoredBonds: Array<{
   { a: 'poppin-rimi', b: 'poppin-saya', label: '节奏组 · 山吹巧克力螺', affinity: 88, group: 'poppin' },
   { a: 'poppin-rimi', b: 'poppin-arisa', label: '流星堂仓库旧友', affinity: 83, group: 'poppin' },
   { a: 'poppin-saya', b: 'poppin-arisa', label: '操心二人组 · 排练调度', affinity: 86, group: 'poppin' },
-  { a: 'sakiko', b: 'bang-mashiro', label: '月之森前后辈 · 启蒙乐队', affinity: 62, group: 'campus' }
+  { a: 'sakiko', b: 'bang-mashiro', label: '月之森前后辈 · 启蒙乐队', affinity: 62, group: 'campus' },
+  { a: 'bang-mashiro', b: 'bang-nanami', label: 'Morfonica 搭档 · 兜底的普通论', affinity: 86, group: 'campus' },
+  { a: 'sakiko', b: 'bang-nanami', label: '月之森前后辈 · 启蒙乐队', affinity: 58, group: 'campus' }
 ];
 
 // Named pairs from the resident profiles. These record a relationship without assigning it a score.
@@ -62,6 +64,12 @@ export const personalBonds: readonly [string, string, string, RelationGroup][] =
   ['poppin-kasumi', 'bang-aya', '花咲川前后辈 · 同台前辈', 'campus'],
   ['bang-kokoro', 'bang-aya', '花咲川前后辈 · 乐队主唱', 'campus'],
   ['bang-aya', 'bang-anon', '自拍与穿搭聊得来的前后辈', 'social'],
+  ['soyo', 'bang-nanami', '月之森前后辈', 'campus'],
+  ['bang-mutsumi', 'bang-nanami', '月之森前后辈', 'campus'],
+  ['bang-aya', 'bang-himari', '粉毛甜品与自拍同好', 'social'],
+  ['bang-himari', 'bang-nanami', '便利店新品与小赠品聊得来', 'social'],
+  ['bang-rana', 'bang-yukina', '口袋公园喂猫偶遇', 'social'],
+  ['poppin-kasumi', 'bang-yukina', '彼此敬重的乐队主唱', 'social'],
   ['bang-anon', 'bang-tomori', '高中同班同学', 'campus'],
   ['bang-uika', 'bang-umiri', '高中同班同学', 'campus'],
   ['bang-uika', 'bang-taki', '高中同班同学', 'campus'],

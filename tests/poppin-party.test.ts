@@ -14,12 +14,24 @@ import { resolveMajoExpressionPortrait, resolveMajoSpeaker } from '../src/fronte
 import { resolveMapCharacterAvatar } from '../src/frontend/map-character-avatar';
 import { art } from '../src/frontend/phone/art';
 import { meshForPerson, relationshipNetwork } from '../src/frontend/relationship-network';
+import { scoredBonds } from '../src/frontend/relationship-facts';
 import { atlasPlates } from '../src/frontend/relationship-constellations';
 
 const members = poppinLineup.map(row => row.id);
 const six = book.entries.filter(row => row.extensions.personId);
 
 describe('Poppin’Party、户山姐妹和 sumimi', () => {
+  it('香澄常去流星堂，双方名片和排练日常不预设交往或半同居', () => {
+    const pair = scoredBonds.filter(row => row.a === 'poppin-kasumi' && row.b === 'poppin-arisa');
+    expect(pair).toEqual([expect.objectContaining({ label: '流星堂常客 · 日常贴贴', affinity: 92 })]);
+    const family = (id: string) => six.find(row => row.extensions.personId === id)?.extensions.directory?.family;
+    expect(family('poppin-kasumi')).toBe('与父母和妹妹户山明日香同住');
+    expect(family('poppin-arisa')).toBe('与祖母生活在流星堂');
+    for (const entry of book.entries.filter(row => ['Poppin’Party', '户山香澄', '市谷有咲', '户山明日香'].includes(row.name))) {
+      expect(entry.content + (entry.extensions.publicProfile ?? '')).not.toMatch(/公开交往|半同居/);
+    }
+  });
+
   it('六人各用自己的立绘、账号和头像，名字与乐队不会串到其他人', () => {
     expect(six).toHaveLength(6);
     for (const entry of six) {

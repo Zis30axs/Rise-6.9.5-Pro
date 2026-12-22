@@ -6978,6 +6978,731 @@
       "extensions": {
         "homeRoomId": "residential-aya-st2"
       }
+    },
+    {
+      "name": "上原家 · 1F · 缘侧",
+      "keys": [
+        "上原家 · 1F · 缘侧",
+        "上原家的缘侧",
+        "上原家缘侧",
+        "绯玛丽家的缘侧",
+        "绯玛丽家缘侧"
+      ],
+      "content": "上原家 · 1F · 缘侧：\n檐下并排坐着两只蒲团。旁边的小折桌刚好能摆下五杯饮料。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-engawa"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 庭院露台",
+      "keys": [
+        "上原家 · 1F · 庭院露台",
+        "上原家的庭院露台",
+        "上原家庭院露台",
+        "绯玛丽家的庭院露台",
+        "绯玛丽家庭院露台"
+      ],
+      "content": "上原家 · 1F · 庭院露台：\n庭院露台边种着薄荷，花盆里插了根雪糕木棒，上面写着上次浇水的日期。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-deck"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 和室",
+      "keys": [
+        "上原家 · 1F · 和室",
+        "上原家的和室",
+        "上原家和室",
+        "绯玛丽家的和室",
+        "绯玛丽家和室"
+      ],
+      "content": "上原家 · 1F · 和室：\n矮桌边摞着五个坐垫，最上面那只缝了个小小的贝斯图案。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-tatami"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 客厅",
+      "keys": [
+        "上原家 · 1F · 客厅",
+        "上原家的客厅",
+        "上原家客厅",
+        "绯玛丽家的客厅",
+        "绯玛丽家客厅"
+      ],
+      "content": "上原家 · 1F · 客厅：\n客厅茶几上摆着刚拆封的季节限定点心盒和一叠便利店集点卡，沙发旁靠着装在软包里的贝斯。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 内廊",
+      "keys": [
+        "上原家 · 1F · 内廊",
+        "上原家的内廊",
+        "上原家内廊",
+        "绯玛丽家的内廊",
+        "绯玛丽家内廊"
+      ],
+      "content": "上原家 · 1F · 内廊：\n内廊墙上挂着一排旧照片。五个小孩年年站在相同的位置，个头一年高过一年。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-hall"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 餐厨",
+      "keys": [
+        "上原家 · 1F · 餐厨",
+        "上原家的餐厨",
+        "上原家餐厨",
+        "绯玛丽家的餐厨",
+        "绯玛丽家餐厨"
+      ],
+      "content": "上原家 · 1F · 餐厨：\n冰箱门上贴着两张新品上市的剪报。冷藏室里五杯布丁各贴了一个名字。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-kit"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 楼梯",
+      "keys": [
+        "上原家 · 1F · 楼梯",
+        "上原家的一楼楼梯",
+        "上原家一楼楼梯",
+        "绯玛丽家的一楼楼梯",
+        "绯玛丽家一楼楼梯"
+      ],
+      "content": "上原家 · 1F · 楼梯：\n木楼梯拐过相片墙，扶手上挂着一只装满空点心盒的回收袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-st1"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 玄关",
+      "keys": [
+        "上原家 · 1F · 玄关",
+        "上原家的玄关",
+        "上原家玄关",
+        "绯玛丽家的玄关",
+        "绯玛丽家玄关"
+      ],
+      "content": "上原家 · 1F · 玄关：\n玄关边空出了一长条位置，放下贝斯包也能顺畅地换鞋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-entry"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 洗面室",
+      "keys": [
+        "上原家 · 1F · 洗面室",
+        "上原家的洗面室",
+        "上原家洗面室",
+        "绯玛丽家的洗面室",
+        "绯玛丽家洗面室"
+      ],
+      "content": "上原家 · 1F · 洗面室：\n洗面台边的小碟子里放着几根粉色发圈，旁边是一把宽齿梳。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-wash"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 卫生间",
+      "keys": [
+        "上原家 · 1F · 卫生间",
+        "上原家的卫生间",
+        "上原家卫生间",
+        "绯玛丽家的卫生间",
+        "绯玛丽家卫生间"
+      ],
+      "content": "上原家 · 1F · 卫生间：\n洗手池边摆着一瓶柑橘味洗手液，窗台上的小花瓶里插着两枝雏菊。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-wc"
+      }
+    },
+    {
+      "name": "上原家 · 1F · 浴室",
+      "keys": [
+        "上原家 · 1F · 浴室",
+        "上原家的浴室",
+        "上原家浴室",
+        "绯玛丽家的浴室",
+        "绯玛丽家浴室"
+      ],
+      "content": "上原家 · 1F · 浴室：\n浴缸边码着几包果香浴盐，置物架上挂着一只防水小钟。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-bath"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 父母卧室",
+      "keys": [
+        "上原家 · 2F · 父母卧室",
+        "上原家的父母卧室",
+        "上原家父母卧室",
+        "绯玛丽家的父母卧室",
+        "绯玛丽家父母卧室"
+      ],
+      "content": "上原家 · 2F · 父母卧室：\n床头柜上放着旧相册，露出一角的照片里，绯玛丽正背着比自己还高的琴包。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-bed1"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 书房",
+      "keys": [
+        "上原家 · 2F · 书房",
+        "上原家的书房",
+        "上原家书房",
+        "绯玛丽家的书房",
+        "绯玛丽家书房"
+      ],
+      "content": "上原家 · 2F · 书房：\n书桌旁夹着几张包装设计色样，窗边摊着一本收集甜品贴纸的剪贴簿。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-study"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 阳台",
+      "keys": [
+        "上原家 · 2F · 阳台",
+        "上原家的阳台",
+        "上原家阳台",
+        "绯玛丽家的阳台",
+        "绯玛丽家阳台"
+      ],
+      "content": "上原家 · 2F · 阳台：\n二楼阳台正对一片低矮屋顶，晒衣杆上的小夹子被风吹得轻轻碰响。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-bal"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 二楼走廊",
+      "keys": [
+        "上原家 · 2F · 二楼走廊",
+        "上原家的二楼走廊",
+        "上原家二楼走廊",
+        "绯玛丽家的二楼走廊",
+        "绯玛丽家二楼走廊"
+      ],
+      "content": "上原家 · 2F · 二楼走廊：\n走廊尽头的小柜里收着备用琴弦，抽屉把手挂了枚红色拨片。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-hall2"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 楼梯",
+      "keys": [
+        "上原家 · 2F · 楼梯",
+        "上原家的二楼楼梯",
+        "上原家二楼楼梯",
+        "绯玛丽家的二楼楼梯",
+        "绯玛丽家二楼楼梯"
+      ],
+      "content": "上原家 · 2F · 楼梯：\n从二楼往下望，能看见楼梯转角那张五个人挤在镜头前的合照。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-st2"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 梯厅",
+      "keys": [
+        "上原家 · 2F · 梯厅",
+        "上原家的梯厅",
+        "上原家梯厅",
+        "绯玛丽家的梯厅",
+        "绯玛丽家梯厅"
+      ],
+      "content": "上原家 · 2F · 梯厅：\n梯厅的软木板上钉着排练日历，几个周末用不同颜色圈出了限定甜品的发售日。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-landing"
+      }
+    },
+    {
+      "name": "上原家 · 2F · 绯玛丽的卧室",
+      "keys": [
+        "上原家 · 2F · 绯玛丽的卧室",
+        "上原家的绯玛丽的卧室",
+        "上原家绯玛丽的卧室",
+        "绯玛丽家的绯玛丽的卧室",
+        "绯玛丽家绯玛丽的卧室",
+        "绯玛丽的卧室"
+      ],
+      "content": "上原家 · 2F · 绯玛丽的卧室：\n床头贴着 Afterglow 五人的合照，桌上放着随身试音器。甜品测评本里夹了张写到一半的排练清单。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-himari-bed2"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 阳台",
+      "keys": [
+        "广町家画室住宅 · 1F · 阳台",
+        "广町家画室住宅的阳台",
+        "广町家画室住宅阳台",
+        "七深家的阳台",
+        "七深家阳台"
+      ],
+      "content": "广町家画室住宅 · 1F · 阳台：\n晾画的夹子沿栏杆排成一列，最靠窗的一枚夹着七深画的小小扭蛋机。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-bal"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 客餐厅与画室",
+      "keys": [
+        "广町家画室住宅 · 1F · 客餐厅与画室",
+        "广町家画室住宅的客餐厅与画室",
+        "广町家画室住宅客餐厅与画室",
+        "七深家的客餐厅与画室",
+        "七深家客餐厅与画室",
+        "广町家画室",
+        "广町家的客厅"
+      ],
+      "content": "广町家画室住宅 · 1F · 客餐厅与画室：\n起居室一侧连着父母的画架和雕塑工作台。玻璃架里，小玩具按赠品系列排得整整齐齐，恰好空出一格。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 父母卧室",
+      "keys": [
+        "广町家画室住宅 · 1F · 父母卧室",
+        "广町家画室住宅的父母卧室",
+        "广町家画室住宅父母卧室",
+        "七深家的父母卧室",
+        "七深家父母卧室"
+      ],
+      "content": "广町家画室住宅 · 1F · 父母卧室：\n窗边小桌上放着一本美术展图录，两张参展证压在同一块玻璃镇纸下。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-bed1"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 厨房",
+      "keys": [
+        "广町家画室住宅 · 1F · 厨房",
+        "广町家画室住宅的厨房",
+        "广町家画室住宅厨房",
+        "七深家的厨房",
+        "七深家厨房"
+      ],
+      "content": "广町家画室住宅 · 1F · 厨房：\n厨房抽屉里收着叠平的零食包装，背面的赠品编号都被铅笔轻轻圈过。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-kit"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 过厅",
+      "keys": [
+        "广町家画室住宅 · 1F · 过厅",
+        "广町家画室住宅的过厅",
+        "广町家画室住宅过厅",
+        "七深家的过厅",
+        "七深家过厅"
+      ],
+      "content": "广町家画室住宅 · 1F · 过厅：\n过厅宽得能让两个人抬着大画框转身，墙脚垫着一叠护角纸板。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-hall"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 洗面浴室",
+      "keys": [
+        "广町家画室住宅 · 1F · 洗面浴室",
+        "广町家画室住宅的洗面浴室",
+        "广町家画室住宅洗面浴室",
+        "七深家的洗面浴室",
+        "七深家洗面浴室"
+      ],
+      "content": "广町家画室住宅 · 1F · 洗面浴室：\n洗面台旁的小架上分开放着发带和毛巾，浴室玻璃上贴着一尾半透明的小鱼。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-bath"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 卫生间",
+      "keys": [
+        "广町家画室住宅 · 1F · 卫生间",
+        "广町家画室住宅的卫生间",
+        "广町家画室住宅卫生间",
+        "七深家的卫生间",
+        "七深家卫生间"
+      ],
+      "content": "广町家画室住宅 · 1F · 卫生间：\n壁龛里摆着一只拇指大的石膏兔，耳朵下方还留着指尖捏过的浅痕。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-wc"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 玄关",
+      "keys": [
+        "广町家画室住宅 · 1F · 玄关",
+        "广町家画室住宅的玄关",
+        "广町家画室住宅玄关",
+        "七深家的玄关",
+        "七深家玄关"
+      ],
+      "content": "广町家画室住宅 · 1F · 玄关：\n门边的高筒里插着几卷画纸，七深的琴包靠在换鞋凳另一头。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-entry"
+      }
+    },
+    {
+      "name": "广町家画室住宅 · 1F · 七深的卧室",
+      "keys": [
+        "广町家画室住宅 · 1F · 七深的卧室",
+        "广町家画室住宅的七深的卧室",
+        "广町家画室住宅七深的卧室",
+        "七深家的七深的卧室",
+        "七深家七深的卧室",
+        "七深的卧室"
+      ],
+      "content": "广町家画室住宅 · 1F · 七深的卧室：\n贝斯旁放着一架小键盘，屏幕上叠着好几轨编曲。桌边那排扭蛋玩偶都朝着谱架，像一小群听众。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-nanami-bed2"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 缘侧",
+      "keys": [
+        "凑家 · 1F · 缘侧",
+        "凑家的缘侧",
+        "凑家缘侧",
+        "友希那家的缘侧",
+        "友希那家缘侧"
+      ],
+      "content": "凑家 · 1F · 缘侧：\n缘侧的木板晒得温热，靠近院子的一端留着几枚浅浅的猫爪印。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-engawa"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 庭院露台",
+      "keys": [
+        "凑家 · 1F · 庭院露台",
+        "凑家的庭院露台",
+        "凑家庭院露台",
+        "友希那家的庭院露台",
+        "友希那家庭院露台"
+      ],
+      "content": "凑家 · 1F · 庭院露台：\n露台花盆旁搁着一只盛清水的浅碟，院墙外偶尔传来猫叫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-deck"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 和室",
+      "keys": [
+        "凑家 · 1F · 和室",
+        "凑家的和室",
+        "凑家和室",
+        "友希那家的和室",
+        "友希那家和室"
+      ],
+      "content": "凑家 · 1F · 和室：\n和室的矮柜里收着老式录音机，推拉门合上后只听得见秒针走动。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-tatami"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 客厅",
+      "keys": [
+        "凑家 · 1F · 客厅",
+        "凑家的客厅",
+        "凑家客厅",
+        "友希那家的客厅",
+        "友希那家客厅"
+      ],
+      "content": "凑家 · 1F · 客厅：\n起居室靠墙的唱片架收着父亲留下的旧专辑和演出录音。窗台角落有一只白色陶瓷猫，正朝着庭院。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 内廊",
+      "keys": [
+        "凑家 · 1F · 内廊",
+        "凑家的内廊",
+        "凑家内廊",
+        "友希那家的内廊",
+        "友希那家内廊"
+      ],
+      "content": "凑家 · 1F · 内廊：\n内廊墙上挂着几张旧演出的票根，纸边已经泛黄，场馆名依旧清晰。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-hall"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 餐厨",
+      "keys": [
+        "凑家 · 1F · 餐厨",
+        "凑家的餐厨",
+        "凑家餐厨",
+        "友希那家的餐厨",
+        "友希那家餐厨"
+      ],
+      "content": "凑家 · 1F · 餐厨：\n餐厨的水壶旁放着一只保温杯，杯盖上贴着一枚很小的猫爪贴纸。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-kit"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 楼梯",
+      "keys": [
+        "凑家 · 1F · 楼梯",
+        "凑家的一楼楼梯",
+        "凑家一楼楼梯",
+        "友希那家的一楼楼梯",
+        "友希那家一楼楼梯"
+      ],
+      "content": "凑家 · 1F · 楼梯：\n楼梯起步处铺了一小块防滑毯，沿着墙能看见几张装框的舞台照片。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-st1"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 玄关",
+      "keys": [
+        "凑家 · 1F · 玄关",
+        "凑家的玄关",
+        "凑家玄关",
+        "友希那家的玄关",
+        "友希那家玄关"
+      ],
+      "content": "凑家 · 1F · 玄关：\n鞋柜上放着钥匙盘和一把折伞，门边的挂钩上挂着平日带去练团的手提袋。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-entry"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 洗面室",
+      "keys": [
+        "凑家 · 1F · 洗面室",
+        "凑家的洗面室",
+        "凑家洗面室",
+        "友希那家的洗面室",
+        "友希那家洗面室"
+      ],
+      "content": "凑家 · 1F · 洗面室：\n洗面镜旁放着漱口杯和一只计时器，银色发夹收在带盖的小盒里。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-wash"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 卫生间",
+      "keys": [
+        "凑家 · 1F · 卫生间",
+        "凑家的卫生间",
+        "凑家卫生间",
+        "友希那家的卫生间",
+        "友希那家卫生间"
+      ],
+      "content": "凑家 · 1F · 卫生间：\n小窗下放着素色的纸巾盒，洗手池旁整齐叠着干净的小方巾。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-wc"
+      }
+    },
+    {
+      "name": "凑家 · 1F · 浴室",
+      "keys": [
+        "凑家 · 1F · 浴室",
+        "凑家的浴室",
+        "凑家浴室",
+        "友希那家的浴室",
+        "友希那家浴室"
+      ],
+      "content": "凑家 · 1F · 浴室：\n浴室的置物架上放着无香沐浴用品，换气窗外能看见庭院的树梢。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-bath"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 父母卧室",
+      "keys": [
+        "凑家 · 2F · 父母卧室",
+        "凑家的父母卧室",
+        "凑家父母卧室",
+        "友希那家的父母卧室",
+        "友希那家父母卧室"
+      ],
+      "content": "凑家 · 2F · 父母卧室：\n床头柜上摆着一张旧舞台合影，旁边压着一本边角磨白的乐谱。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-bed1"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 书房",
+      "keys": [
+        "凑家 · 2F · 书房",
+        "凑家的书房",
+        "凑家书房",
+        "友希那家的书房",
+        "友希那家书房"
+      ],
+      "content": "凑家 · 2F · 书房：\n书房里按年份排着黑胶唱片，转盘旁的一副耳机换过几次耳垫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-study"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 阳台",
+      "keys": [
+        "凑家 · 2F · 阳台",
+        "凑家的阳台",
+        "凑家阳台",
+        "友希那家的阳台",
+        "友希那家阳台"
+      ],
+      "content": "凑家 · 2F · 阳台：\n阳台能望见院墙那头的窄巷，栏杆旁放着一张朝向墙头的小凳子。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-bal"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 二楼走廊",
+      "keys": [
+        "凑家 · 2F · 二楼走廊",
+        "凑家的二楼走廊",
+        "凑家二楼走廊",
+        "友希那家的二楼走廊",
+        "友希那家二楼走廊"
+      ],
+      "content": "凑家 · 2F · 二楼走廊：\n二楼走廊铺着吸音地毯，靠墙的窄柜里收着备用谱夹。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-hall2"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 楼梯",
+      "keys": [
+        "凑家 · 2F · 楼梯",
+        "凑家的二楼楼梯",
+        "凑家二楼楼梯",
+        "友希那家的二楼楼梯",
+        "友希那家二楼楼梯"
+      ],
+      "content": "凑家 · 2F · 楼梯：\n二楼楼梯口正对着一扇高窗，傍晚的光斜落在木扶手上。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-st2"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 梯厅",
+      "keys": [
+        "凑家 · 2F · 梯厅",
+        "凑家的梯厅",
+        "凑家梯厅",
+        "友希那家的梯厅",
+        "友希那家梯厅"
+      ],
+      "content": "凑家 · 2F · 梯厅：\n梯厅小桌上放着一叠归还给父亲的唱片，最上面那张夹着手写曲目表。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-landing"
+      }
+    },
+    {
+      "name": "凑家 · 2F · 友希那的卧室",
+      "keys": [
+        "凑家 · 2F · 友希那的卧室",
+        "凑家的友希那的卧室",
+        "凑家友希那的卧室",
+        "友希那家的友希那的卧室",
+        "友希那家友希那的卧室",
+        "友希那的卧室"
+      ],
+      "content": "凑家 · 2F · 友希那的卧室：\n谱架上摊着 Roselia 的新曲，换气点用铅笔逐个标出。练声笔记的书签是一只探出头的黑猫。",
+      "constant": false,
+      "enabled": true,
+      "extensions": {
+        "homeRoomId": "residential-yukina-bed2"
+      }
     }
   ]
 }

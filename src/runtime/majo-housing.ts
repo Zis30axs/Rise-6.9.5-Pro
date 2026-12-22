@@ -249,6 +249,24 @@ const additionalHousings: readonly MajoHousing[] = [
     description: '穿衣镜旁贴着几张彩色的舞台走位便签，梳妆台角落支着小小的桌面补光灯。玄关挂着快餐店围裙和粉色蝴蝶结发饰。',
     visit: { x: 210, z: 152, feature: '镜旁的走位便签' },
   },
+  {
+    id: 'residential-himari', interiorId: 'residential-himari', label: '上原家', type: 'old-family-house',
+    parentLocationId: 'home', district: 'old-town-lowrise', districtArt: true,
+    description: '客厅茶几上摆着刚拆封的季节限定点心盒和一叠便利店集点卡，沙发旁靠着装在软包里的贝斯。',
+    visit: { x: -162, z: 146, feature: '茶几上的限定甜品盒' },
+  },
+  {
+    id: 'residential-nanami', interiorId: 'residential-nanami', label: '广町家画室住宅', type: 'modern-open-plan',
+    parentLocationId: 'downtown', district: 'traditional-downtown', districtArt: false,
+    description: '宽敞的起居室连着父母的画室与雕塑工作台，墙角玻璃架却整整齐齐摆满零食附赠的小玩具和扭蛋。',
+    visit: { x: -24, z: 188, feature: '画室角落的赠品玩具架' },
+  },
+  {
+    id: 'residential-yukina', interiorId: 'residential-yukina', label: '凑家', type: 'old-family-house',
+    parentLocationId: 'downtown', district: 'traditional-downtown', districtArt: false,
+    description: '起居室安静整洁，靠墙的唱片架收着父亲留下的旧专辑与演出录音，窗台角落悄悄放着一只猫咪陶瓷摆件。',
+    visit: { x: 14, z: 184, feature: '客厅的老旧唱片架' },
+  },
 ];
 
 export const allHousings: readonly MajoHousing[] = Object.freeze([...majoHousings, ...watanareHousings, ...additionalHousings, {

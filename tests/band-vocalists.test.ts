@@ -27,7 +27,11 @@ it.each(book.entries)('resolves the standing portrait and both Pico poses for $n
   expect(resolveMapCharacterAvatar({ name: '备注', personId })?.src).toBe(front);
   expect(resolveMapCharacterAvatar({ name: '备注', personId }, true)?.src).toBe(portrait?.src);
   expect(speakerCover({ name }).src).toBeTruthy();
-  if (!entry.enabled) {
+  if (entry.enabled && entry.content.trim()) {
+    expect(residentById(personId)).toMatchObject({ name, home: entry.extensions.home });
+    expect(residents).toContain(personId);
+    expect(networkAccounts.some(account => account.personId === personId)).toBe(entry.extensions.networkAccount);
+  } else {
     expect(residentById(personId)).toBeFalsy();
     expect(residents).not.toContain(personId);
     expect(networkAccounts.some(account => account.personId === personId)).toBe(false);
