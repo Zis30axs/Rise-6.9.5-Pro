@@ -14,6 +14,7 @@ const sizes: Record<string, [number, number]> = {
   'poppin-arisa': [887,1774], 'toyama-asuka': [1024,1536], 'sumimi-mana': [1021,1541],
   'bang-kokoro': [887,1774], 'bang-mashiro': [887,1774], 'bang-aya': [887,1774],
   'bang-himari': [887,1774], 'bang-nanami': [887,1774], 'bang-yukina': [887,1774],
+  'bang-arale': [887,1774], 'bang-rokka': [887,1774],
 };
 export const picoAvatarIds: ReadonlySet<string> = new Set(bandMembers.entries.map(entry => entry.extensions.personId));
 export const musicPortraits: Record<string, MajoExpressionSet> = {};

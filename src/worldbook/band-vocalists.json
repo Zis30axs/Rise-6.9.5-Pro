@@ -1,6 +1,6 @@
 {
-  "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深与凑友希那",
-  "description": "Hello, Happy World!、Morfonica 与 Pastel*Palettes 的三位主唱。上原绯玛丽、广町七深与凑友希那暂未启用。",
+  "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾与朝日六花",
+  "description": "Hello, Happy World!、Morfonica 与 Pastel*Palettes 的三位主唱。上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾与朝日六花暂未启用。",
   "entries": [
     {
       "name": "弦卷心",
@@ -131,6 +131,34 @@
       "content": "",
       "extensions": {
         "personId": "bang-yukina",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "仲町阿拉蕾",
+      "keys": ["仲町阿拉蕾", "阿拉蕾", "仲町\u3042\u3089\u308c", "仲町 \u3042\u3089\u308c", "Arale", "Arale Nakamachi", "Nakamachi Arale", "Arare", "Arare Nakamachi", "Nakamachi Arare"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-arale",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "朝日六花",
+      "keys": ["朝日六花", "六花", "LOCK", "\u30ed\u30c3\u30af", "Rokka", "Rokka Asahi", "Asahi Rokka"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-rokka",
         "networkAccount": false,
         "publicProfile": "",
         "anchor": "",
