@@ -81,7 +81,6 @@ import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
 import ExtrasPackSettings, {extrasBusy, installExtras} from './ExtrasPackSettings.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
 import SandboxPackSettings, { sandboxPackBusy } from './SandboxPackSettings.vue';
-import TravelArtSettings from './TravelArtSettings.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import { formatGameNumber } from './format-game-number';
@@ -2295,7 +2294,6 @@ onBeforeUnmount(() => {
               <span class="k">信纸与对白</span>
               <button type="button" class="fp-btn-line" aria-haspopup="dialog" @click="showReadingSettings">阅读设置</button>
             </div>
-            <TravelArtSettings />
             <StoryEngineSettings :memory-scope="model.memoryScope || ''" />
             <div class="me-card" style="margin-top:14px">
               <div class="me-kv">

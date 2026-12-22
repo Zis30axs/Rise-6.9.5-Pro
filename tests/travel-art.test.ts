@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { GeneratedStory } from '../src/frontend/types';
 import { sceneCamera } from '../src/frontend/travel-art/camera';
@@ -10,6 +11,7 @@ import { residents, travelResidents } from '../src/frontend/travel-art/residents
 import { renderScenery } from '../src/frontend/travel-art/scene.js';
 import { travelShots } from '../src/frontend/travel-art/shots';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { poppinLineup } from '../src/runtime/poppin-party';
 
 function atStop() {
   const state = createInitialState();
@@ -154,16 +156,50 @@ it('can draw local poses independently of the street atlas and restores pedestri
   expect(ordinary).not.toContain('data-resident=');
 });
 
-it('ships a different profile and front pose for each of the nine residents', () => {
+it('ships two distinct built-in poses per resident, including the whole Poppin’Party lineup', () => {
+  expect(residents).toEqual(expect.arrayContaining(poppinLineup.map(member => member.id)));
+  expect(residents).toHaveLength(13);
   const pictures = new Set<string>();
   for (const id of residents) {
     const art = streetArt({ road: id, destination: id });
     expect(art.road).toMatchObject({ id, side: true });
     expect(art.destination).toMatchObject({ id, side: false });
+    expect(art.road!.src).toMatch(/^(data:image\/webp;|.*\.webp(?:\?|$))/);
+    expect(art.destination!.src).toMatch(/^(data:image\/webp;|.*\.webp(?:\?|$))/);
+    expect(streetArt({ road: id }, 'road').road!.src).toBe(art.destination!.src);
+    expect(streetArt({ road: id }, undefined, 'road').road!.src).toBe(art.destination!.src);
     pictures.add(art.road!.src);
     pictures.add(art.destination!.src);
   }
-  expect(pictures.size).toBe(18);
+  expect(pictures.size).toBe(residents.length * 2);
+});
+
+it('keeps encounters playable without a picture importer in settings', () => {
+  const shell = readFileSync('src/frontend/App.vue', 'utf8');
+  expect(shell).not.toMatch(/TravelArtSettings|更换双视图|导入双视图|uc-travel-portraits/);
+  expect(shell).toContain('<StoryEngineSettings');
+  const cast = readFileSync('src/frontend/travel-art/cast.ts', 'utf8');
+  expect(cast).not.toMatch(/\.\/wardrobe|unread-city\.travel\.residents|localStorage/);
+});
+
+it('selects the four new residents at their scheduled destinations', () => {
+  const state = atStop();
+  const base = illustratedJourney('soyo', state, reduceState(state, walk), walk)!.scene!;
+  for (const [place, ids] of [
+    ['circle', ['poppin-kasumi', 'poppin-arisa']],
+    ['city-park', ['poppin-rimi']],
+    ['street-cafe', ['poppin-saya']],
+  ] as const) {
+    const scene = { ...base, to: { ...base.to, id: place } };
+    const seen = new Set<string>();
+    for (let minute = 0; minute < 30; minute++) {
+      const before = { ...state, clock: { day: 1, hour: 17, minute } };
+      const after = { ...before, locationId: place, clock: { ...before.clock, minute: minute + 8 } };
+      const { destination } = travelResidents(before, after, scene);
+      if (destination) seen.add(destination);
+    }
+    for (const id of ids) expect(seen.has(id), id).toBe(true);
+  }
 });
 
 it('keeps the two possible routes independent when stopping for Mutsumi', () => {
@@ -189,7 +225,7 @@ it('keeps the two possible routes independent when stopping for Mutsumi', () => 
   expect(faced.story).toEqual(start.story);
 });
 
-it('offers Mutsumi only on the final platform frame and keeps the paid bus trip on a tap', () => {
+it('offers a park resident only on the final platform frame and keeps the paid bus trip on a tap', () => {
   const before = atStop();
   const ride = { type: 'novel_travel', locationId: 'city-park' } as const;
   const arrival = reduceState(before, ride);
@@ -197,11 +233,12 @@ it('offers Mutsumi only on the final platform frame and keeps the paid bus trip 
   expect(scene.mode).toBe('bus');
   const stops = sightingStops(scene);
   expect(stops).toHaveLength(1);
-  expect(stops[0]).toMatchObject({ at: 1, person: { slot: 'destination', id: 'bang-mutsumi' } });
+  expect(stops[0]).toMatchObject({ at: 1, person: { slot: 'destination' } });
+  expect(['bang-mutsumi', 'poppin-rimi']).toContain(stops[0].person.id);
   expect(stops[0].person.call).toBeUndefined();
   const { meeting, faced } = planMeeting(before, arrival, scene, stops[0].person);
   expect(meeting.detail).toBe('下车后和她打招呼');
-  expect(faced.scene?.encounterId).toBe('bang-mutsumi');
+  expect(faced.scene?.encounterId).toBe(stops[0].person.id);
   expect(faced.locationId).toBe(arrival.locationId);
   expect(faced.clock).toEqual(arrival.clock);
   expect(faced.player.balance).toBe(arrival.player.balance);

@@ -1,7 +1,7 @@
 import { isNpcUnderCourtRestriction } from '../../runtime/court-legal-effects';
-import { TAE } from '../../runtime/edogawa';
 import { AVE_MUJICA_MEMBER_IDS, MYGO_MEMBER_IDS, residentPresence } from '../../runtime/npc-cast';
 import { activeOtherSideNpcLocation } from '../../runtime/other-side';
+import { poppinLineup } from '../../runtime/poppin-party';
 import { RING_DESK_ID, RING_ENTRANCE_ID } from '../../runtime/ring-venue';
 import { residentSocialAgendaPresence } from '../../runtime/social-agenda';
 import type { WorldState } from '../types';
@@ -9,7 +9,9 @@ import type { TravelScene } from './route';
 import { campusPlace } from './campus';
 import { isStreetTrip } from './shots';
 
-export const residents = [...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, TAE] as const;
+export const residents = [
+  ...MYGO_MEMBER_IDS, ...AVE_MUJICA_MEMBER_IDS, ...poppinLineup.map(person => person.id),
+] as const;
 export type Resident = typeof residents[number];
 export type Slot = 'departure' | 'road' | 'destination';
 export type TravelResidents = Partial<Record<Slot, Resident>>;

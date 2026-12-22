@@ -6,7 +6,6 @@ import soyoSide from '../../../assets/travel-pico/soyo-side.webp?inline';
 import type { CastId } from './route';
 import type { Slot, TravelResidents } from './residents';
 import { vectorPortrait } from './vector-figure';
-import { pictures } from './wardrobe';
 
 type Pose = { data: string; w: number; h: number };
 type PictureSprite =
@@ -65,11 +64,10 @@ export function streetArt(residents: TravelResidents = {}, facing?: Slot, caller
   for (const slot of ['departure', 'road', 'destination'] as const) {
     const id = residents[slot];
     if (!id) continue;
-    const local = pictures.value[id];
     const calling = caller === slot;
     const side = !calling && facing !== slot && slot === 'road';
     const pose = side ? 'side' : 'front';
-    const src = local?.[pose] || image(id, pose) || vectorPortrait(id, side);
+    const src = image(id, pose) ?? vectorPortrait(id, side);
     art[slot] = { id, src, side, calling };
   }
   return art;

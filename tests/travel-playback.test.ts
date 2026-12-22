@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { mountShell } from '../src/frontend/lifecycle';
 import TransitArrival from '../src/frontend/TransitArrival.vue';
 import { illustratedJourney } from '../src/frontend/travel-art/route';
+import * as travelCast from '../src/frontend/travel-art/residents';
 import { planMeeting, sightingStops } from '../src/frontend/travel-art/encounters';
 import { ARRIVAL_HOLD_MS, travelShots } from '../src/frontend/travel-art/shots';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
@@ -126,7 +127,14 @@ it('skips only the animation and leaves the arrival decision to the player', asy
   expect(save).toHaveBeenCalledTimes(1);
 });
 
+// Keep the passive tap target stable as the pool grows. Only pin the draw.
+// The actual encounter still has to find Rana at the park at both times.
+function withRanaOnTheRoad() {
+  vi.spyOn(travelCast, 'travelResidents').mockReturnValue({ road: 'bang-rana', destination: 'poppin-tae' });
+}
+
 it('pauses on a resident despite fast playback; cancelling never commits the trip', async () => {
+  withRanaOnTheRoad();
   const { actions, model, save } = live();
   const result = actions.interact!({ ...walk, locationId: 'edogawa-music' });
   actions.setTravelSpeed!(4);
@@ -158,6 +166,7 @@ function arrangeTravelArt(width: number, height: number, figureRect: (slot: stri
 }
 
 it.each([[390, 844, false], [1440, 900, true]] as const)('lets you tap a visible passive resident before the hint (%i × %i fixture)', async (width, height, accept) => {
+  withRanaOnTheRoad();
   const trip = { ...walk, locationId: 'edogawa-music' };
   let onScreen = false;
   arrangeTravelArt(width, height, slot => slot === 'road' && onScreen
