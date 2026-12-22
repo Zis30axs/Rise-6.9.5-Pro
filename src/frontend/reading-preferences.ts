@@ -3,7 +3,7 @@ import { ref, watch, type InjectionKey, type Ref } from 'vue';
 import { live2dIdentity, live2dNames } from '../runtime/live2d-identity';
 import { allResidentCast } from '../runtime/npc-cast';
 import { dialogueInks } from './dialogue-inks';
-import vocalists from '../worldbook/band-vocalists.json';
+import bandMembers from '../worldbook/band-vocalists.json';
 
 export const typeModes = {
   standard: '标准', literary: '文学', youth: '青春', mixed: '混合', custom: '自定义',
@@ -57,7 +57,7 @@ const aliases = new Map<string, string>([
   ['清告', '丰川清告'], ['toyokawa-kiyoaki', '丰川清告'], ['祥子爸爸', '丰川清告'],
   ['祥子的父亲', '丰川清告'],
 ]);
-for (const { name, keys, extensions } of vocalists.entries) {
+for (const { name, keys, extensions } of bandMembers.entries) {
   for (const key of [extensions.personId, ...keys]) aliases.set(key.toLowerCase(), name);
 }
 const nonNames = new Set(['江户川乐器店', '丰川集团', '丰川财阀', '丰川本家']);

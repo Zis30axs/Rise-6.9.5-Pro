@@ -1,5 +1,5 @@
 {
-  "name": "弦卷心、仓田真白与丸山彩",
+  "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深与凑友希那",
   "entries": [
     {
       "name": "弦卷心",
@@ -37,6 +37,48 @@
       "content": "",
       "extensions": {
         "personId": "bang-aya",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "上原绯玛丽",
+      "keys": ["上原绯玛丽", "绯玛丽", "上原緋瑪麗", "緋瑪麗", "上原\u3072\u307e\u308a", "Himari", "Himari Uehara", "Uehara Himari"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-himari",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "广町七深",
+      "keys": ["广町七深", "広町七深", "廣町七深", "七深", "Nanami", "Nanami Hiromachi", "Hiromachi Nanami"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-nanami",
+        "networkAccount": false,
+        "publicProfile": "",
+        "anchor": "",
+        "home": ""
+      }
+    },
+    {
+      "name": "凑友希那",
+      "keys": ["凑友希那", "湊友希那", "友希那", "Yukina", "Yukina Minato", "Minato Yukina"],
+      "constant": false,
+      "enabled": false,
+      "content": "",
+      "extensions": {
+        "personId": "bang-yukina",
         "networkAccount": false,
         "publicProfile": "",
         "anchor": "",

@@ -9,3 +9,5 @@
 NPC静态立绘：`npc-portraits/` 根目录三张透明WebP为原模型的设计参考。按用户确认的“更接近素世的简洁平涂动画风”和后续“完整全身、不截断”要求，图片工具重绘三套九情绪全身图集，最终仅 [expression-atlases-v3](npc-portraits/expression-atlases-v3/README.md) 的三张PNG内嵌同一脚本与角色卡。源图中头顶、手部、裙、双腿和两只鞋均完整；NPC采用静态图切换，没有新增NPC Live2D或运行时3D。提示词、原始输出、参考和哈希均有记录，PNG未经程序画脸、补腿或修图。v1画风稿与v2半身历史版保留，不重复入包。
 
 `story-cg/soyo-bass-practice.webp` 是长崎家音乐角的原创练琴插画。以项目内素世的月之森冬制服立绘为服装参考，用 ImageGen 绘制，按项目设置转为有损 WebP。
+
+上原绯玛丽、广町七深和凑友希那共用原有的 `band-vocalists` 目录。三张全身立绘根据所提供的截图绘制，存于 `characters/band-vocalists/`。正面与侧面 Pico 从 [Afterglow](https://anime.bang-dream.com/bandorichan/character/afterglow/)、[Morfonica](https://anime.bang-dream.com/bandorichan/character/morfonica/) 和 [Roselia](https://anime.bang-dream.com/bandorichan/character/roselia/) 的对应角色图中提取，存于 `travel-pico/residents/`。正面兼作头像。九张图均为本地透明 WebP。人物设定留在 `src/worldbook/band-vocalists.json`，条目暂未启用。
