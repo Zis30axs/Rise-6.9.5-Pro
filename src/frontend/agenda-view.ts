@@ -1,10 +1,9 @@
-import { phoneEventCalendar } from '../runtime/phone-events';
-import type { CalendarEvent } from '../runtime/protagonist-world';
 import { getAcademicTimetable } from '../runtime/academics';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { gameCalendar, GAME_DAY_LIMIT, gameMinute } from '../runtime/game-calendar';
 import { locations } from '../runtime/model';
-import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
+import { activeProtagonist, personalCalendar, protagonistName } from '../runtime/protagonist-world';
+import { isBandRehearsalId } from '../runtime/ring-venue';
 import { universityTeachingDay, universityTerm } from '../runtime/university-term';
 import { invitationCards } from './invitation-book';
 import type { WorldState } from './types';
@@ -52,7 +51,7 @@ export function agendaWeek(day: number) {
 /** One active viewpoint, one civil clock. No projection of another actor's private plans. */
 export function agendaView(state: WorldState) {
   const owner = activeProtagonist(state), today = state.clock.day, now = gameMinute(state);
-  const calendar:CalendarEvent[] = [...(state.protagonists?.devices[owner]?.calendar??[]),...phoneEventCalendar(state.protagonists?.phoneEvents,owner,now).map(e=>({...e,reminded:now>=e.start}))];
+  const calendar = personalCalendar(state, owner);
   const lessons = getAcademicTimetable(state.academics);
   const items: AgendaEntry[] = [
     // Untagged plans belong only to the current schedule page, not arbitrary dates.
@@ -67,7 +66,8 @@ export function agendaView(state: WorldState) {
       canTravel: p.status === 'accepted' && p.shelf === 'upcoming',
     })),
     ...calendar.filter(p => validDay(agendaDay(p.start))).map((p): AgendaEntry => ({
-      key: 'calendar:' + p.id, id: p.id, kind: p.stockCode ? 'stock' : p.id.startsWith('live:') ? 'performance' : 'calendar',
+      key: 'calendar:' + p.id, id: p.id,
+      kind: p.stockCode ? 'stock' : (p.id.startsWith('live:') || isBandRehearsalId(p.id)) ? 'performance' : 'calendar',
       start: p.start, end: p.start + p.duration, title: p.title, locationId: p.locationId,
       place: p.stockCode ? '东都证券' : placeName(p.locationId), detail: p.duration + ' 分钟',
       done: p.reviewed, stockCode: p.stockCode,

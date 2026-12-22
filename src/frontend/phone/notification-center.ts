@@ -1,4 +1,6 @@
 import { phoneNoticeInbox, type PhoneNoticeInbox } from '../../runtime/phone-notifications';
+import { gameMinute } from '../../runtime/game-calendar';
+import { bandNoticeId, bandRehearsalCalendar } from '../../runtime/ring-venue';
 import { socialDueNoticeId } from '../../runtime/social-agenda';
 import { stockName } from '../../runtime/stock-world';
 import type { ProtagonistId } from '../../runtime/dual-protagonists';
@@ -7,6 +9,7 @@ import type { CalendarEvent, PhoneNotification } from '../../runtime/protagonist
 
 const noticeSources = {
   calendar: { label: '日历', glyph: 'today' },
+  band: { label: '乐队日程', glyph: 'today' },
   social: { label: '见面提醒', glyph: 'clock' },
   transfer: { label: 'Appie Pay', glyph: 'card' },
   allowance: { label: 'Appie Pay', glyph: 'card' },
@@ -55,6 +58,11 @@ export function phoneNoticeTarget(world: WorldState, owner: ProtagonistId, id: s
   if (!p || p.accounts.active !== owner) return null;
   if (id.startsWith('calendar:'))
     return p.devices[owner].calendar.some(e => phoneCalendarNoticeId(e) === id) ? {page:'worldcalendar',key:id,label:'查看日程'} : null;
+  if (id.startsWith('band:')) {
+    const now = gameMinute(world);
+    const event = bandRehearsalCalendar(owner, now).find(e => e.reminded && bandNoticeId(e.id) === id);
+    return event ? {page:'worldcalendar',key:phoneCalendarNoticeId(event),label:'查看日程'} : null;
+  }
   if (id.startsWith('social:')) {
     const invitation = p.socialInvitations?.find(row=>row.owner===owner && row.source==='sms' && socialDueNoticeId(row.id)===id);
     const contact = invitation && world.contacts.find(c=>c.id===invitation.targetId || c.sourcePersonId===invitation.targetId);

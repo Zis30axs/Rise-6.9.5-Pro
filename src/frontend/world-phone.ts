@@ -1,5 +1,4 @@
-import { eventVenueLocation, eventBoard, phoneEventCalendar } from '../runtime/phone-events';
-import type {CalendarEvent} from '../runtime/protagonist-world';
+import { eventVenueLocation, eventBoard } from '../runtime/phone-events';
 import { offerRows } from '../runtime/phone-offers';
 import { financeView } from '../runtime/phone-finance';
 import { historyFromChat, type ChatGptCommand } from '../runtime/chatgpt-client';
@@ -8,7 +7,7 @@ import { npcPeekPeople, npcPhoneView } from '../runtime/npc-phone';
 import type { WorldAction, WorldState } from './types';
 import { smsReadReceipt } from '../runtime/phone-sms';
 import { savedPhonePerspectives, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
-import { activeProtagonist, defaultPhoneAppearance, enableProtagonists, gameMinute, otherProtagonist, otherProtagonists, personState, phoneAccess, protagonistName, protagonistNames, type PhoneCommand } from '../runtime/protagonist-world';
+import { activeProtagonist, defaultPhoneAppearance, enableProtagonists, gameMinute, otherProtagonist, otherProtagonists, personalCalendar, personState, phoneAccess, protagonistName, protagonistNames, type PhoneCommand } from '../runtime/protagonist-world';
 import { locations } from '../runtime/model';
 import { gameCalendar, gameDayFromISO, registrationNotice } from '../runtime/game-calendar';
 import { resolveWeather, weatherNarrative } from '../runtime/weather';
@@ -102,7 +101,7 @@ export function createWorldPhoneApi(options: {
       chatGpt: chatArchive?.threads.find(t => t.id === chatArchive.activeId)?.turns ?? [],
       chatGptArchive: includeChatArchive ? chatArchive : undefined,
       cityEvents: owner===active?eventBoard(p.phoneEvents,owner,now,eventVenueLocation(enabled)):[],
-      calendar: [...d.calendar,...phoneEventCalendar(p.phoneEvents,owner,now).map(e=>({...e,reminded:now>=e.start} as CalendarEvent))], dailyPlans: person.schedule, notifications: d.notifications,
+      calendar: personalCalendar(enabled, owner), dailyPlans: person.schedule, notifications: d.notifications,
       locked: d.locked, share: d.share,
       music: livehousePhoneView(enabled, owner),
       npcPhone: { ...social, messages: social.messages.map(m => ({ ...m,

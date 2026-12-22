@@ -1,6 +1,7 @@
 import { estate, estateGate } from './tsurumaki-estate';
 import { outingRooms } from './resident-day';
 import { POPPIN_NAME, poppinLineup, sumimiLineup } from './poppin-party';
+import { isRingRoom, RING_DESK_ID, RING_STUDIO_ID, ringRoomGuests } from './ring-venue';
 import { EDOGAWA, TAE } from './edogawa';
 import type { CharacterContact, CharacterPortraitId, InteriorPresence, ScenePresence, WorldState } from '../frontend/types';
 import { contactRelationNote, affinityRelation } from './affinity-tiers';
@@ -293,15 +294,18 @@ export function getInteriorPeopleForValidation(roomId: string): ScenePerson[] {
   }
   // Keep the former workplace as a valid historical encounter when reading old saves.
   // Current visibility is filtered by residentPresence below.
-  if (roomId === 'ring-desk' || roomId === 'livehouse') {
-    return ['bang-taki', 'bang-marina'].flatMap(id => {
+  if (isRingRoom(roomId) || roomId === 'livehouse') {
+    const staff = roomId === RING_DESK_ID || roomId === 'livehouse' ? [
+      { id: 'bang-taki', identity: 'Live House 工作人员', x: 2.2, z: 1.6 },
+      { id: 'bang-marina', identity: 'CiRCLE 店员', x: -2.2, z: 1.6 },
+    ] : [];
+    return [...staff, ...ringRoomGuests(roomId)].flatMap(({ id, identity, x, z }) => {
       const person = allResidentCast.find(row => row.id === id);
       if (!person) return [];
       return [{
         id: person.id, name: person.name, candidateName: person.name,
-        identity: id === 'bang-marina' ? 'CiRCLE 店员' : 'Live House 工作人员',
-        tags: ['常驻人物', id === 'bang-marina' ? '店员' : '乐队'],
-        description: person.publicProfile, x: id === 'bang-marina' ? -2.2 : 2.2, z: 1.6, locationId: roomId, color: 0x859c6d,
+        identity, tags: ['常驻人物', roomId === RING_STUDIO_ID || id === 'bang-taki' ? '乐队' : '店员'],
+        description: person.publicProfile, x, z, locationId: roomId, color: 0x859c6d,
         portraitId: characterForPerson(person.id), contactId: null, isMain: false,
       }];
     });

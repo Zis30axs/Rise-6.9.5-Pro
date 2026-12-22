@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import type { ShellActions, ShellModel } from '../types';
 import { gameCalendar, gameMinute } from '../../runtime/game-calendar';
+import { personalCalendar } from '../../runtime/protagonist-world';
 import { resolveWeather, weatherNarrative } from '../../runtime/weather';
 import { phoneCalendarNoticeId, phoneNoticeRows, phoneNoticeSource, phoneNoticeTarget, type PhoneNoticeTarget } from './notification-center';
 import { dayLabel, minuteLabel, useHandset } from './session';
@@ -19,7 +20,8 @@ const now = computed(() => gameMinute(props.model.state));
 const date = computed(() => gameCalendar(props.model.state.clock.day));
 const weather = computed(() => weatherNarrative(resolveWeather(props.model.state)));
 const busy = computed(() => working.value || props.model.busy || !!props.model.switchingProtagonist);
-const nextEvent = computed(() => device.value?.calendar.filter(e => e.start >= now.value).sort((a, b) => a.start - b.start)[0]);
+const nextEvent = computed(() => personalCalendar(props.model.state, owner)
+  .filter(e => e.start >= now.value).sort((a, b) => a.start - b.start)[0]);
 const feed = computed(() => {
   let previousDay = -1;
   return notices.value.filter(n => !unreadOnly.value || !n.read).map(n => {

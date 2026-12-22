@@ -20,6 +20,7 @@ import circleLore from '../worldbook/circle-livehouse.json' with { type: 'json' 
 import { housingForPerson, residentOutfit } from './majo-housing';
 import { cafeVisitForPerson, isMargoCafeOpen, MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import { CIRCLE_CAFE_ROOM_ID, CIRCLE_CLOSES, CIRCLE_OPENS, CIRCLE_STAFF_ID } from './circle-venue';
+import { isRingRoom, ringMusicVisit } from './ring-venue';
 import { budokanHall } from './budokan';
 import { gameWeekday } from './game-calendar';
 
@@ -380,6 +381,11 @@ function fixedPresence(id: string, clock: { hour: number; minute: number; day?: 
       housing: housing?.id ?? null, district: null, outfit: residentOutfit(id),
     };
   }
+  const ringVisit = ringMusicVisit(id, clock.day ?? 1, minute);
+  if (ringVisit) return {
+    ...ringVisit, anchorId: null, available: true,
+    housing: housing?.id ?? null, district: 'commercial', outfit: residentOutfit(id),
+  };
   if (id === 'bang-taki' && minute >= 16 * 60 && minute < 22 * 60) return {
     anchorId: null, locationId: 'ring-desk',
     activity: '在池袋 RiNG 打工并整理鼓组', available: true,
@@ -474,7 +480,7 @@ export function residentCommitment(id:string, clock:ResidentClock, major?:string
   const slot=fixedPresence(id,clock,major);
   if(!slot || unscheduled(slot))return;
   if(slot.district==='campus' || slot.district==='circle' ||
-      ['ring-desk','legal-office','clinic',EDOGAWA].includes(slot.locationId) ||
+      isRingRoom(slot.locationId) || ['legal-office','clinic',EDOGAWA].includes(slot.locationId) ||
       id===MARGO_CAFE_OWNER_ID || id==='toyokawa-sadaharu' && slot.available ||
       id==='majo-koko' && slot.activity==='直播中') return slot;
 }

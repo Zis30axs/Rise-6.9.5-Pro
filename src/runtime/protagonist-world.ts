@@ -15,6 +15,7 @@ import { hotelCheckoutLabel, isPrivateHotelRoom } from './lodging';
 import { gameMinute } from './game-calendar';
 import { streetOrigin } from './residential-doors';
 import { isSmsPhoneNotice, phoneNoticeInbox, type PhoneNoticeInbox } from './phone-notifications';
+import { bandRehearsalCalendar, dueBandRehearsalNotices } from './ring-venue';
 import { normalizeCustomProtagonistProfile, type CustomProtagonistProfile } from './custom-protagonist-profile';
 import { newCustomPersonalState, CUSTOM_PROTAGONIST_START_YEN } from './custom-protagonist-start';
 import { adjustEnergy } from './energy';
@@ -151,6 +152,16 @@ export type PhoneCommand = PhoneEventCommand | FinanceCommand | {type:'claim_off
   | { type: 'read_notifications'; id?: string; inbox?: PhoneNoticeInbox };
 
 export const activeProtagonist = (s: WorldState): ProtagonistId => s.protagonists?.accounts.active ?? 'soyo';
+/** Read-only projections stay out of the editable device calendar and its save quota. */
+export function personalCalendar(s: WorldState, owner: ProtagonistId): CalendarEvent[] {
+  const p = s.protagonists, now = gameMinute(s);
+  return [
+    ...(p?.devices[owner]?.calendar ?? []),
+    ...phoneEventCalendar(p?.phoneEvents, owner, now).map(e => ({ ...e, reminded: now >= e.start })),
+    ...bandRehearsalCalendar(owner, now),
+  ];
+}
+
 /** Canonical order of the protagonists that are not currently controlled. */
 export const enabledProtagonists = (s: Pick<WorldState, 'protagonists'>): readonly ProtagonistId[] =>
   s.protagonists?.customProfile ? [...PROTAGONISTS, 'custom'] : PROTAGONISTS;
@@ -888,6 +899,12 @@ export function settlePhoneTime(s: WorldState) {
   for(const owner of enabledProtagonists(s))settleOwnerFinance(s,owner,gameMinute(s));
   for(const o of p.orders) if(o.status==='paid'&&o.due<=gameMinute(s)){o.status='delivered';notify(s,o.owner,`order:${o.id}:arrived`,o.kind==='delivery'?'外卖已送达，请到收货地点领取。':'购物包裹已送到住处，回家后可以领取。',o.due);}
   for(const owner of enabledProtagonists(s)) for(const e of p.devices[owner].calendar) if(!e.reminded && e.start<=gameMinute(s)) {e.reminded=true;notify(s,owner,`calendar:${e.id}:${e.start}`,`日程提醒：${e.title}`,e.start);}
+  for (const owner of enabledProtagonists(s)) {
+    const box = p.devices[owner].notifications;
+    for (const n of dueBandRehearsalNotices(owner, gameMinute(s))) {
+      if (box.length < 200 || box.some(x => x.read)) notify(s, owner, n.id, n.text, n.at);
+    }
+  }
 }
 export function protagonistNearby(s: WorldState, owner: ProtagonistId): boolean {
   if (!s.protagonists || owner === activeProtagonist(s)) return false;

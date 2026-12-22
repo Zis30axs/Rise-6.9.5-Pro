@@ -56,7 +56,7 @@ describe('personal agenda on the game calendar', () => {
       { id: 'live', title: '夜间自习', start: now - 20, duration: 45, locationId: 'library', reminded: true },
     );
     const agenda = agendaView(world);
-    expect(agenda.entries(2).map(p => p.id)).toEqual(['live', 'done']);
+    expect(agenda.entries(2).map(p => p.id)).toEqual(['live', 'done', 'band:mygo-ring:2']);
     expect(agenda.next()?.id).toBe('live');
     expect(agendaDay(agenda.next()!.start)).toBe(1);
   });

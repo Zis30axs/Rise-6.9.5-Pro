@@ -5,6 +5,7 @@ import {calendarPlaces, venueHint, agendaRoute} from '../agenda-route';
 import {saveDevicePrivacy} from '../phone-device-settings';
 import {phoneRequestId} from './request-id';
 import {phoneCalendarNoticeId} from './notification-center';
+import {isBandRehearsalId} from '../../runtime/ring-venue';
 import {art,cardFace} from './art';
 import {type ShellActions,type ShellModel} from '../types';
 import {gameDayFromISO,gameCalendar,GAME_DAY_LIMIT} from '../../runtime/game-calendar';
@@ -225,7 +226,8 @@ const displayDay = (iso:string) => {
   return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 · 周'+'日一二三四五六'[d.getUTCDay()];
 };
 const place=(id:string)=>data.value.destinations.find(p=>p.id===id)?.name??'';
-const colorOf = (event:typeof events.value[number]) => event.stockCode ? 'stock' : event.id.startsWith('live:') ? 'live' : 'personal';
+const colorOf = (event:typeof events.value[number]) =>
+  event.stockCode ? 'stock' : (event.id.startsWith('live:') || isBandRehearsalId(event.id)) ? 'live' : 'personal';
 const searchPlace=ref(''), editId=ref(''), repeat=ref<''|'daily'|'weekly'>('');
 const places=computed(calendarPlaces);
 const groups=computed(()=>{
@@ -511,7 +513,7 @@ function saveDate() {
           <div>
             <b>{{r.title}}</b>
             <small>{{r.detail}}<template v-if="r.location"> · {{r.location}}</template></small>
-            <div v-if="r.event" class="ga-event-actions">
+            <div v-if="r.event && !isBandRehearsalId(r.event.id)" class="ga-event-actions">
               <button v-if="!r.event.stockCode && !r.event.id.startsWith('live:') && !r.event.id.startsWith('event:') && r.event.start>=data.now" type="button" :disabled="working||model.busy" @click="editEvent(r.event)">改期</button>
               <button v-if="r.event.stockCode" type="button"  @click="$emit('stock',r.event.stockCode)">打开东都证券</button>
               <button v-if="r.event.stockCode&&r.event.start<=data.now&&!r.event.reviewed" type="button" @click="run(()=>act({type:'stock_review',id:r.event!.id}))">记录回顾</button>
