@@ -66,4 +66,3 @@ dialog.uc-save{--sea:#224668;--ink:#173451;--sky:#377ebe;--gold:#ffd787;box-sizi
 @media(prefers-reduced-motion:reduce){.uc-save button{transition:none}}
 .uc-shell .story-entry-toolbar{flex-wrap:wrap}
 .uc-shell .story-sheet .story-turn-actions button[data-story-reroll]{background:#29629d;color:white}
-@media(max-width:390px){.uc-shell:is(.letter-home,.talents-open) .tool-dock.tool-dock-collapsible .tool-dock-shortcuts>button[data-nav-item]{min-width:0;font-size:12px;flex:1 1 0;width:auto}}

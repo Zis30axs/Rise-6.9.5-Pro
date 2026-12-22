@@ -75,9 +75,8 @@
   --teal:#7cc0ae;
   --rose:#e3907f;
   --reading:#ece4d3;
-  --rail:80px;
+  --rail:0px;
   --col:480px;
-  --navh:62px;
   --story-fs:17.5px;
   position:relative; width:100%; height:100dvh; isolation:isolate; overflow:hidden;
   color:var(--text); background:var(--ink);
@@ -270,7 +269,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 
 /* Right Book Column (Desktop) / Story Reading Layer */
 .reading-layer {
-  position:absolute; z-index:20; top:0; bottom:0; right:var(--rail); left:auto; transform:none;
+  position:absolute; z-index:20; top:0; bottom:var(--uc-bottom-clearance); right:var(--rail); left:auto; transform:none;
   width:var(--col); height:auto; max-height:none;
   display:flex; flex-direction:column; padding:0;
   border:0; border-left:1px solid var(--line); border-radius:0;
@@ -416,7 +415,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 
 /* Right Book Column Panel Host & Full-Stage Map & Spatial Phone */
 .floating-window {
-  position:absolute; z-index:50; top:0; bottom:0; right:var(--rail); left:auto; transform:none;
+  position:absolute; z-index:50; top:0; bottom:var(--uc-bottom-clearance); right:var(--rail); left:auto; transform:none;
   width:var(--col); max-height:none; height:auto;
   display:flex; flex-direction:column;
   background:linear-gradient(180deg,rgba(17,22,24,.985),rgba(12,16,17,.995));
@@ -447,7 +446,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 
 /* Spatial 3D Phone Window */
 .floating-window.phone-window {
-  width:376px; top:26px; bottom:26px; height:auto; max-height:calc(100dvh - 52px);
+  width:376px; top:26px; bottom:calc(var(--uc-bottom-clearance) + 26px); height:auto; max-height:calc(100dvh - var(--uc-bottom-clearance) - 52px);
   left:auto; right:calc(var(--rail) + 52px); transform:none;
   background:transparent; border:0; border-radius:0; box-shadow:none;
   backdrop-filter:none; overflow:visible; pointer-events:none;
@@ -456,7 +455,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
   .uc-shell[data-phone-expanded=true] .floating-window.phone-window {
     width:min(440px, calc(100% - var(--rail) - 36px));
     right:calc(var(--rail) + 20px);
-    top:16px; bottom:16px; max-height:calc(100dvh - 32px);
+    top:16px; bottom:calc(var(--uc-bottom-clearance) + 16px); max-height:calc(100dvh - var(--uc-bottom-clearance) - 32px);
   }
 }
 .phone-controls { display:flex; flex-shrink:0; align-self:center; gap:8px; margin-bottom:8px; }
@@ -495,7 +494,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 
   .world-vignette {
     right:0;
-    bottom:calc(var(--navh) + env(safe-area-inset-bottom, 0px));
+    bottom:var(--uc-bottom-clearance);
   }
 
   .world-chrome {
@@ -514,7 +513,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 
   .reading-layer {
     top:auto; left:0; right:0;
-    bottom:calc(var(--navh) + env(safe-area-inset-bottom, 0px));
+    bottom:var(--uc-bottom-clearance);
     width:100%; height:clamp(280px, 43dvh, 480px);
     max-height:calc(100dvh - var(--navh) - env(safe-area-inset-bottom, 0px) - 50px);
     border-left:0; border-top:1px solid var(--line2);
@@ -554,7 +553,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
   .floating-window.notebook-expanded,
   .floating-window.map-window {
     top:0; left:0; right:0;
-    bottom:calc(var(--navh) + env(safe-area-inset-bottom, 0px));
+    bottom:var(--uc-bottom-clearance);
     width:auto; height:auto; max-height:none; transform:none;
     border:0; border-radius:0; background:#101517; box-shadow:none;
   }
@@ -562,7 +561,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 
   .floating-window.phone-window {
     top:52px; left:8px; right:8px;
-    bottom:calc(var(--navh) + env(safe-area-inset-bottom, 0px) + 6px);
+    bottom:calc(var(--uc-bottom-clearance) + 6px);
     width:auto; height:auto; max-height:none;
     background:transparent; border:0; box-shadow:none; overflow:visible; pointer-events:none;
   }

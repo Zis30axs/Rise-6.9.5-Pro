@@ -183,15 +183,6 @@
 .uc-shell .story-sheet .here-chips button.hchip-shop::after { display: none; }
 .uc-shell .story-sheet section button:not(:disabled):hover, .uc-shell .story-here-open:hover { background: rgb(175 200 255 / .17); }
 
-.uc-shell .tool-dock.tool-dock-collapsible { background: var(--story-navigation); border-color: var(--story-hairline); }
-.uc-shell .tool-dock.tool-dock-collapsible .tool-dock-shortcuts > button:not(.phone-launcher) { color: #afbcd1; }
-.uc-shell .tool-dock.tool-dock-collapsible .tool-dock-shortcuts > button[aria-pressed=true]:not(.phone-launcher) { color: var(--story-accent); }
-.uc-shell .tool-dock.tool-dock-collapsible .tool-dock-shortcuts > .phone-launcher {
-  color: #382216; background: linear-gradient(155deg, #ffddb0, #ffb994); box-shadow: 0 3px 14px rgb(245 173 114 / .16);
-}
-.uc-shell .tool-dock.tool-dock-collapsible .tool-dock-shortcuts > .phone-launcher:is(:hover,[aria-pressed=true]) {
-  box-shadow: 0 0 0 3px #66503f, 0 3px 14px rgb(245 173 114 / .2);
-}
 @media (min-width:761px) {
   .uc-shell .reading-layer .novel-speech { font-size: calc(var(--story-fs) + 2px); }
   .uc-shell .reading-layer .novel-reader-head { padding-bottom: 12px; border-bottom: 1px solid var(--story-hairline); }
@@ -229,13 +220,6 @@
     width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  .uc-shell .tool-dock.tool-dock-collapsible .tool-dock-shortcuts > .phone-launcher {
-    margin: 0 auto; width: 50px; min-width: 50px; height: 50px; min-height: 50px; border: none; gap: 0;
-  }
-  .uc-shell .tool-dock-shortcuts:has(> .phone-launcher:nth-child(3)):has(> [data-nav-item="me"]:nth-child(6):last-child) {
-    grid-template-columns: repeat(2,minmax(0,3fr)) 56px repeat(3,minmax(0,2fr));
-  }
-  .uc-shell .tool-dock.tool-dock-collapsible { padding-inline: 0; }
   .uc-shell .story-here-open { gap: 5px; padding-inline: 10px; }
 }
 @media (max-width:360px) {
