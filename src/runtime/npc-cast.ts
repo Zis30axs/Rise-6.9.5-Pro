@@ -80,7 +80,7 @@ export const MYGO_MEMBER_IDS = ['bang-tomori', 'bang-anon', 'bang-taki', 'bang-r
 export const AVE_MUJICA_GROUP_ID = 'ave-mujica';
 export const AVE_MUJICA_GROUP_NAME = 'Ave Mujica';
 export const AVE_MUJICA_MEMBER_IDS = ['bang-mutsumi', 'bang-uika', 'bang-umiri', 'bang-nyamu'] as const;
-export const BAND_VOCALIST_IDS = ['bang-kokoro', 'bang-mashiro', 'bang-aya'] as const;
+export const BAND_VOCALIST_IDS = ['bang-kokoro', 'bang-mashiro', 'bang-aya', 'bang-arale', 'bang-rokka', 'bang-viola', 'bang-nonoka'] as const;
 export const EXTRA_BAND_MEMBER_IDS = ['bang-himari', 'bang-nanami', 'bang-yukina'] as const;
 
 export const residentGroups = Object.freeze({
@@ -291,6 +291,22 @@ const RESIDENT_OUTDOOR_SLOTS: Readonly<Record<string, readonly OutdoorSlot[]>> =
   'bang-yukina': [
     { from: 13 * 60 + 30, until: 15 * 60 + 30, anchorId: 'park-west', activity: '趁午后人少蹲在口袋公园长椅边，神情柔和地轻声唤着路过的流浪猫' },
     { from: 17 * 60, until: 19 * 60 + 30, anchorId: 'circle-plaza', activity: '站在 CiRCLE 门前广场静静听着里面的试音，独自核对新曲的声乐呼吸点' },
+  ],
+  'bang-arale': [
+    { from: 12 * 60, until: 14 * 60 + 30, anchorId: 'commercial-plaza', activity: '戴着猫耳发箍在池袋商业广场边哼歌边找拍短视频的取景位，精力旺盛得停不下来' },
+    { from: 16 * 60 + 30, until: 19 * 60 + 30, anchorId: 'grand-plaza', activity: '在新宿商业娱乐区霓虹店招前拿着手机录直播预告，兴奋地比划着新歌副歌节奏' },
+  ],
+  'bang-rokka': [
+    { from: 12 * 60 + 30, until: 15 * 60, anchorId: 'circle-plaza', activity: '背着吉他软包在 CiRCLE 门前广场看演出海报，看到 Poppin’Party 预告时悄悄握紧拳头' },
+    { from: 16 * 60, until: 19 * 60, anchorId: 'commercial-arcade', activity: '在商店街一角去往 Live House Galaxy 打工的路上小跑赶班，眼镜滑下来又手忙脚乱推回去' },
+  ],
+  'bang-viola': [
+    { from: 12 * 60 + 30, until: 14 * 60 + 30, anchorId: 'bookshop-east', activity: '站在书店橱窗旁微笑翻阅杂志，余光不紧不慢地打量着来往路人的动向' },
+    { from: 16 * 60 + 30, until: 19 * 60, anchorId: 'cafe-terrace', activity: '独自坐在咖啡露台轻啜红茶，垂眸在手机备忘录里整理着下一次企划的措辞' },
+  ],
+  'bang-nonoka': [
+    { from: 12 * 60, until: 14 * 60, anchorId: 'commercial-arcade', activity: '戴着兔耳发箍在池袋商店街蹦蹦跳跳地逛杂货铺，看到可爱发卡就立刻停下来纠结' },
+    { from: 16 * 60, until: 18 * 60 + 30, anchorId: 'grand-promenade', activity: '背着吉他软包沿新宿商业大道快步走着，嘴里小声碎碎念着今天要攻克的和弦指法' },
   ],
 };
 

@@ -105,4 +105,12 @@ export const personalBonds: readonly [string, string, string, RelationGroup][] =
   ['majo-sherry', 'majo-hanna', '好友 · 合租室友', 'social'],
   ['majo-hanna', 'majo-koko', '旧室友', 'social'],
   ['majo-meruru', 'majo-yuki', '牢屋敷旧识', 'social'],
+  ['poppin-kasumi', 'bang-rokka', '最憧憬的乐队主唱与头号粉丝', 'social'],
+  ['toyama-asuka', 'bang-rokka', '羽丘同班好友', 'campus'],
+  ['bang-mashiro', 'bang-rokka', '惺惺相惜的同届伙伴', 'campus'],
+  ['bang-nyamu', 'bang-arale', '视频与直播圈同行', 'social'],
+  ['bang-anon', 'bang-arale', '爱聊潮流与自拍的同届生', 'campus'],
+  ['bang-arale', 'bang-nonoka', '梦限大Mewtype 队友', 'social'],
+  ['bang-arale', 'bang-viola', '前组合「ららららがーるず」旧成员 · 曾因炎上决裂', 'social'],
+  ['bang-nonoka', 'bang-viola', '互不对付 · 天真直球克制腹黑操盘', 'social'],
 ];

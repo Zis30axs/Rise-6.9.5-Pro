@@ -267,6 +267,30 @@ const additionalHousings: readonly MajoHousing[] = [
     description: '起居室安静整洁，靠墙的唱片架收着父亲留下的旧专辑与演出录音，窗台角落悄悄放着一只猫咪陶瓷摆件。',
     visit: { x: 14, z: 184, feature: '客厅的老旧唱片架' },
   },
+  {
+    id: 'residential-arale', interiorId: 'residential-arale', label: '仲町阿拉蕾的公寓', type: 'studio-apartment',
+    parentLocationId: 'commercial', district: 'riverfront-highrise-district', districtArt: true,
+    description: '书桌旁架着带防喷网的电容麦与环形补光灯，墙面贴着梦限大Mewtype 的手写歌单与彩色贴纸，角落堆着拆了一半的快递箱。',
+    visit: { x: 224, z: 138, feature: '桌角的直播麦克风' },
+  },
+  {
+    id: 'residential-rokka', interiorId: 'residential-rokka', label: '旭汤', type: 'old-family-house',
+    parentLocationId: 'downtown', district: 'traditional-downtown', districtArt: true,
+    description: '暖帘后飘着淡淡的柏木与皂角香。澡堂后侧的寄住小间里靠墙立着电吉他和小型音箱，书桌前贴满了 Poppin’Party 的演出票根。',
+    visit: { x: -124, z: 148, feature: '暖帘后的电吉他与票根' },
+  },
+  {
+    id: 'residential-viola', interiorId: 'residential-viola', label: '薇欧拉的公寓', type: 'tower-apartment',
+    parentLocationId: 'grand-commercial', district: 'riverfront-highrise-district', districtArt: false,
+    description: '室内整洁得近乎挑不出瑕疵，茶几上摆着精致红茶具与几册心理学随笔，笔记本电脑旁整齐码着记录演出与舆情走势的便签本。',
+    visit: { x: -192, z: -184, feature: '茶几旁的便签本' },
+  },
+  {
+    id: 'residential-nonoka', interiorId: 'residential-nonoka', label: '宫永野乃花的公寓', type: 'studio-apartment',
+    parentLocationId: 'commercial', district: 'riverfront-highrise-district', districtArt: true,
+    description: '床头挤着一排毛绒玩偶，墙边歪歪斜斜靠着新手电吉他和贴满彩色贴纸的和弦表，地毯上散着几只没拆封的发箍包装。',
+    visit: { x: 236, z: 158, feature: '贴满贴纸的和弦表' },
+  },
 ];
 
 export const allHousings: readonly MajoHousing[] = Object.freeze([...majoHousings, ...watanareHousings, ...additionalHousings, {

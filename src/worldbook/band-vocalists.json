@@ -1,13 +1,13 @@
 {
   "name": "弦卷心、仓田真白、丸山彩、上原绯玛丽、广町七深、凑友希那、仲町阿拉蕾、朝日六花、薇欧拉与宫永野乃花",
-  "description": "Hello, Happy World!、Morfonica、Pastel*Palettes、Afterglow 与 Roselia 的六位成员。仲町阿拉蕾、朝日六花、薇欧拉与宫永野乃花暂未启用。",
+  "description": "Hello, Happy World!、Morfonica、Pastel*Palettes、Afterglow、Roselia、梦限大Mewtype、RAISE A SUILEN 与 Fairy Bouquet 的十位成员。",
   "entries": [
     {
       "name": "弦卷心",
       "keys": [
         "弦卷心",
         "弦巻心",
-        "弦巻\u3053\u3053\u308d",
+        "弦巻こころ",
         "Kokoro",
         "Kokoro Tsurumaki",
         "Tsurumaki Kokoro"
@@ -38,7 +38,7 @@
       "keys": [
         "仓田真白",
         "倉田真白",
-        "倉田\u307e\u3057\u308d",
+        "倉田ましろ",
         "真白",
         "Mashiro",
         "Mashiro Kurata",
@@ -97,7 +97,16 @@
     },
     {
       "name": "上原绯玛丽",
-      "keys": ["上原绯玛丽", "绯玛丽", "上原緋瑪麗", "緋瑪麗", "上原\u3072\u307e\u308a", "Himari", "Himari Uehara", "Uehara Himari"],
+      "keys": [
+        "上原绯玛丽",
+        "绯玛丽",
+        "上原緋瑪麗",
+        "緋瑪麗",
+        "上原ひまり",
+        "Himari",
+        "Himari Uehara",
+        "Uehara Himari"
+      ],
       "constant": false,
       "enabled": true,
       "content": "上原绯玛丽，生日10月23日。羽丘女子学园毕业，现为星见丘大学设计学部大三，青梅竹马乐队 Afterglow 的队长兼贝斯手。浅桃粉色中长发扎着低双马尾，蓝绿色眼睛。她性格明朗重感情，哭点低又爱凑热闹，排练或开场前常兴冲冲喊一句“诶、诶、哦——！”，结果大家没接上时自己会当场红着脸冷场。私下是便利店新品和甜品店的常客，总在“明天起认真减肥”和“限定甜品不吃就亏了”之间反复横跳，也对帅气洒脱的女孩子毫无抵抗力。虽然常被青叶摩卡打趣、偶尔有点看不太懂空气，但每当美竹兰、宇田川巴和羽泽鸫之间闹别扭或陷入僵局时，总是最早站出来把五人重新拢在一起的黏合剂。",
@@ -121,7 +130,15 @@
     },
     {
       "name": "广町七深",
-      "keys": ["广町七深", "広町七深", "廣町七深", "七深", "Nanami", "Nanami Hiromachi", "Hiromachi Nanami"],
+      "keys": [
+        "广町七深",
+        "広町七深",
+        "廣町七深",
+        "七深",
+        "Nanami",
+        "Nanami Hiromachi",
+        "Hiromachi Nanami"
+      ],
       "constant": false,
       "enabled": true,
       "content": "广町七深，生日6月16日。月之森女子学园高等部毕业，现为星见丘大学设计学部大二，Morfonica 的贝斯手兼编曲。柔和的橘粉色齐肩中短发，琥珀色眼睛。父亲是雕塑家、母亲是画家，她从小在艺术与音乐上便展现出过人的天赋，却因为太过出众而一度被周围同龄人疏远，从此养成了刻意藏起锋芒、嘴上常挂着“普通最好啦”的习惯。私下热衷收集零食附赠的小玩具、研究扭蛋机，也乐于追逐大家眼里的“普通潮流”；但在乐队排练和编曲遇到瓶颈时，往往能轻描淡写地给出最精准的解法。面对同为月之森出身的长崎素世、若叶睦与丰川祥子时，她会微笑着行礼问一句“贵安”，私下也总不动声色地替容易紧张的仓田真白兜底。",
@@ -145,7 +162,14 @@
     },
     {
       "name": "凑友希那",
-      "keys": ["凑友希那", "湊友希那", "友希那", "Yukina", "Yukina Minato", "Minato Yukina"],
+      "keys": [
+        "凑友希那",
+        "湊友希那",
+        "友希那",
+        "Yukina",
+        "Yukina Minato",
+        "Minato Yukina"
+      ],
       "constant": false,
       "enabled": true,
       "content": "凑友希那，生日10月26日。羽丘女子学园毕业，现为星见丘大学音乐学部大四，哥特摇滚乐队 Roselia 的队长兼主唱。银灰色带淡紫光泽的及腰长直发，锐利而清冷的金色眼睛。受曾被迫放弃音乐梦想的父亲影响，她对音乐与舞台有着近乎严苛的顶点意识，排练中绝不容忍敷衍，也因此常被不熟的人当成难以接近的冰山。实际上她对认可的同伴与后辈极其坦诚，把青梅竹马今井莉莎视作最信赖的支柱，也珍视冰川纱夜、宇田川亚子与白金燐子一路并肩走来的默契。鲜为人知的是，她私下是个彻底的爱猫人士——只要在公园长椅或巷口撞见流浪猫，冷峻的神色便会瞬间柔和下来、忍不住蹲身轻声呼唤；若被熟人撞破，则会立刻起身轻咳一声恢复一贯的镇定。",
@@ -168,58 +192,132 @@
     },
     {
       "name": "仲町阿拉蕾",
-      "keys": ["仲町阿拉蕾", "阿拉蕾", "仲町\u3042\u3089\u308c", "仲町 \u3042\u3089\u308c", "Arale", "Arale Nakamachi", "Nakamachi Arale", "Arare", "Arare Nakamachi", "Nakamachi Arare"],
+      "keys": [
+        "仲町阿拉蕾",
+        "阿拉蕾",
+        "仲町あられ",
+        "仲町 あられ",
+        "Arale",
+        "Arale Nakamachi",
+        "Nakamachi Arale",
+        "Arare",
+        "Arare Nakamachi",
+        "Nakamachi Arare"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "仲町阿拉蕾，生日8月16日。星见丘大学设计学部大一，梦限大Mewtype（ゆめみた）的主唱，同时活跃在网络直播与音乐视频领域。浅金色高双马尾，发尾左侧挑染粉红、右侧挑染浅青蓝，洋红色大眼睛，常戴黑黄配色的猫耳发箍与彩色发卡，身形娇小却浑身是劲。她极度喜欢唱歌和聊天，性格明朗元气、一刻也闲不住，想到新点子就立刻冲出去试，因此也常因干劲过头而白忙一场；偶尔遇上挫败或冷场时会瞬间泄气委屈、眼眶发红，可只要缓过一口气、抓起麦克风开口唱起歌，爆发力十足的嗓音立刻就能把全场气氛重新点燃。过去在旧组合「ららららがーるず」时，曾被同队的薇欧拉借“拍日常”名义剪出恶意视频引发炎上网暴并被迫退出，至今一见到薇欧拉或听到恶意剪辑就会本能紧绷发怵；如今在梦限大Mewtype 里与天真直率的吉他手宫永野乃花、峰月律、藤都子和千石由乃并肩活动，有了真正护着她的同伴后，她也重新站上了舞台。平时常在新宿商业娱乐区和池袋一带拍短视频、找歌单灵感，在同届生里和千早爱音很合拍，和祐天寺若麦也常互相留意更新。",
       "extensions": {
         "personId": "bang-arale",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "grand-plaza",
+        "home": "residential-arale",
+        "campusYear": 1,
+        "majorId": "design",
+        "campusClub": "合奏社",
+        "publicProfile": "星见丘大学设计学部大一，梦限大Mewtype 主唱，热爱唱歌、直播与一切热闹企划。",
+        "shortVideoBio": "梦限大Mewtype 主唱仲町阿拉蕾！今天也要元气满满地唱歌和直播！",
+        "directory": {
+          "title": "大一 · 主唱 / 直播音乐人",
+          "affiliation": "星见丘大学 · 梦限大Mewtype",
+          "family": "现独居于东京公寓，卧室角落搭着直播与录歌设备",
+          "birthDate": "2006.08.16"
+        }
       }
     },
     {
       "name": "朝日六花",
-      "keys": ["朝日六花", "六花", "LOCK", "\u30ed\u30c3\u30af", "Rokka", "Rokka Asahi", "Asahi Rokka"],
+      "keys": [
+        "朝日六花",
+        "六花",
+        "LOCK",
+        "ロック",
+        "Rokka",
+        "Rokka Asahi",
+        "Asahi Rokka"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "朝日六花，生日7月17日。岐阜县出身，羽丘女子学园毕业，现为星见丘大学音乐学部大二，RAISE A SUILEN 的吉他手（舞台代号 LOCK）。灰蓝色中短发，右侧用初中乐队伙伴送的红黄斑点大肠发圈扎着一小束低侧马尾，戴黑框眼镜，黄绿色眼睛。高中时因偷偷来东京看了一场 Poppin'Party 的演出而重燃勇气，下定决心独自上京，一直寄住在亲戚经营的公共澡堂“旭汤”，并在商店街一角的 Live House “Galaxy” 打工。平日里的她认真、害羞又有点幸运E体质，遇上突发状况容易手忙脚乱、紧张到冒出岐阜方言；但只要提起 Poppin'Party（尤其是户山香澄）或吉他器材，眼睛立刻亮起来，是货真价实的头号忠粉。更惊人的是她一旦摘下眼镜与发圈、背起电吉他站上舞台，就会瞬间切换成气场全开的 LOCK，以凌厉精准的速弹和厚重音色撑起 RAISE A SUILEN 的演出。在羽丘时与同班的户山明日香是亲近好友，也与同样害羞却拼命努力的同届生仓田真白惺惺相惜。",
       "extensions": {
         "personId": "bang-rokka",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "commercial-arcade",
+        "home": "residential-rokka",
+        "campusYear": 2,
+        "majorId": "music",
+        "campusClub": "合奏社",
+        "publicProfile": "羽丘毕业生，星见丘大学音乐学部大二，RAISE A SUILEN 吉他手（LOCK），Galaxy 打工生与 Poppin'Party 头号粉丝。",
+        "shortVideoBio": "RAISE A SUILEN 吉他手 LOCK／朝日六花！在 Galaxy 打工和练琴之余也在全力应援 Poppin'Party！",
+        "directory": {
+          "title": "大二 · 吉他手（LOCK）",
+          "affiliation": "星见丘大学 · RAISE A SUILEN",
+          "family": "岐阜县三代同堂，上京后寄住于亲戚经营的公共澡堂“旭汤”",
+          "birthDate": "—"
+        }
       }
     },
     {
       "name": "薇欧拉",
-      "keys": ["薇欧拉", "薇歐拉", "薇奥拉", "Viola", "\u30f4\u30a3\u30aa\u30e9"],
+      "keys": [
+        "薇欧拉",
+        "薇歐拉",
+        "薇奥拉",
+        "Viola",
+        "ヴィオラ"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "薇欧拉，原朱叶女子高中出身，现为星见丘大学大一，组合 Fairy Bouquet（フェアリィブゥケ）成员。深墨绿色长卷发在左侧挽成小丸子发髻，刘海别着白色三角发卡，橄榄金色眼睛，常保持着无可挑剔的清楚微笑。花语是“诚实”与“小小的幸福”，可她本人的行事逻辑却恰恰相反：擅长洞察他人的软肋与虚荣，总能用最得体的礼貌、最温柔的措辞一步步诱导舆论与人心走向自己预设的剧本。过去在旧组合「ららららがーるず」时，她曾提前借着“记录日常”的名义拍下素材，剪出恶意视频制造炎上，一手把仲町阿拉蕾逼退并导致组合分崩离析；此后她仍维持着优等生般的优雅假面，冷眼审视着周围人的动摇。在她眼里，只有纯粹而直球的宫永野乃花格外难按套路操控——对方总是不按牌理出牌地笑嘻嘻挡在阿拉蕾前面，让她难得感到棘手。面对他人时她极少失态，从不轻易吐露真实情绪，只有真正走进她防线的人，才看得见那层体面笑意背后冷静而带刺的真心。",
       "extensions": {
         "personId": "bang-viola",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "bookshop-east",
+        "home": "residential-viola",
+        "campusYear": 1,
+        "majorId": "chinese-literature",
+        "publicProfile": "星见丘大学大一，Fairy Bouquet 成员，举止得体、笑意温和的优等生。",
+        "shortVideoBio": "Viola。愿你今天也拥有小小的幸福。",
+        "directory": {
+          "title": "大一 · Fairy Bouquet",
+          "affiliation": "星见丘大学 · Fairy Bouquet",
+          "family": "独居于东京高层公寓",
+          "birthDate": "—"
+        }
       }
     },
     {
       "name": "宫永野乃花",
-      "keys": ["宫永野乃花", "野乃花", "宮永野乃花", "宮永\u306e\u306e\u304b", "宮永 \u306e\u306e\u304b", "\u306e\u306e\u304b", "Nonoka", "Nonoka Miyanaga", "Miyanaga Nonoka"],
+      "keys": [
+        "宫永野乃花",
+        "野乃花",
+        "宮永野乃花",
+        "宮永ののか",
+        "宮永 ののか",
+        "ののか",
+        "Nonoka",
+        "Nonoka Miyanaga",
+        "Miyanaga Nonoka"
+      ],
       "constant": false,
-      "enabled": false,
-      "content": "",
+      "enabled": true,
+      "content": "宫永野乃花，生日4月17日。星见丘大学设计学部大一，梦限大Mewtype（ゆめみた）的吉他手。银白带浅蓝挑染、发尾渐变海蓝的长卷发，两侧编着小麻花辫，常戴黑粉配色的兔耳发箍，紫粉色大眼睛，浑身上下透着甜美又俏皮的元气感，小腿上贴着标志性的粉蓝交叉创可贴。虽然一开始是吉他新手，练琴时常手忙脚乱、还特别擅长在各种念头间“反复横跳”，却是团里最天真烂漫、行动永远快过思考的开心果兼“小麻烦制造机”。也正因为她直球到不按任何剧本出牌，平时最看不惯薇欧拉那套绕弯子的阴阳怪气和暗算手段——哪怕被对方冷眼嘲讽，她也能嘻嘻哈哈地直接拽走阿拉蕾，稳稳成为梦限大里制衡薇欧拉气氛的天然克星。平时常抱着吉他练习、开游戏与练琴杂谈直播，周末则爱在池袋商店街和商业广场四处闲逛寻宝。",
       "extensions": {
         "personId": "bang-nonoka",
-        "networkAccount": false,
-        "publicProfile": "",
-        "anchor": "",
-        "home": ""
+        "networkAccount": true,
+        "anchor": "commercial-arcade",
+        "home": "residential-nonoka",
+        "campusYear": 1,
+        "majorId": "design",
+        "campusClub": "合奏社",
+        "publicProfile": "星见丘大学设计学部大一，梦限大Mewtype 吉他手，天真直球的兔耳元气派。",
+        "shortVideoBio": "梦限大Mewtype 吉他手宫永野乃花！今天也在努力练吉他和开心杂谈！",
+        "directory": {
+          "title": "大一 · 吉他手 / 直播音乐人",
+          "affiliation": "星见丘大学 · 梦限大Mewtype",
+          "family": "现居东京公寓，屋里摆满玩偶与新手吉他练习笔记",
+          "birthDate": "2006.04.17"
+        }
       }
     }
   ]

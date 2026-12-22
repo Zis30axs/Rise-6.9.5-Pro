@@ -158,8 +158,8 @@ it('can draw local poses independently of the street atlas and restores pedestri
 
 it('ships two distinct built-in poses per resident, including the whole Poppin’Party lineup', () => {
   expect(residents).toEqual(expect.arrayContaining(poppinLineup.map(member => member.id)));
-  expect(residents).toEqual(expect.arrayContaining(['bang-kokoro', 'bang-mashiro', 'bang-aya', 'bang-himari', 'bang-nanami', 'bang-yukina']));
-  expect(residents).toHaveLength(19);
+  expect(residents).toEqual(expect.arrayContaining(['bang-kokoro', 'bang-mashiro', 'bang-aya', 'bang-himari', 'bang-nanami', 'bang-yukina', 'bang-arale', 'bang-rokka', 'bang-viola', 'bang-nonoka']));
+  expect(residents).toHaveLength(23);
   const pictures = new Set<string>();
   for (const id of residents) {
     const art = streetArt({ road: id, destination: id });
