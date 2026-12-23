@@ -7,3 +7,7 @@ export const icon = (owner:string,id:string) => icons[`../../../assets/phone-vis
 const cards=import.meta.glob<string>('../../../assets/phone-visuals/*/cards/{gpt,claude,gemini}.svg',{eager:true,query:'?url',import:'default'});
 export const cardFace=(owner:string,key:string)=>cards[`../../../assets/phone-visuals/${owner}/cards/${key}.svg`];
 export const art = { ...networkArt, avatars: { ...networkArt.avatars, ...protagonistAvatars } };
+
+// Public Xitter profiles have their own authored avatars. The ID-card photo is
+// only a fallback when an account has no dedicated social image.
+export const xitterAvatars: Record<string,string> = { ...protagonistAvatars, ...networkArt.avatars };

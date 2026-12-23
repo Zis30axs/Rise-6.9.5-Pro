@@ -8,7 +8,7 @@ import {networkPhotos} from './network-art';
 import {postedAgo,postTextParts} from './network-discovery';
 import {handsetImage} from './handset-media';
 import Avatar from './Avatar.vue';
-import {art} from './art';
+import {xitterAvatars} from './art';
 import XitterIcon from './XitterIcon.vue';
 import XitterVerified from './XitterVerified.vue';
 const props=defineProps<{post:NetworkPost;author:NetworkAccount;me:string;now:number;replies:number;busy:boolean;isReply?:boolean;detail?:boolean;threadContinues?:boolean}>();
@@ -38,7 +38,7 @@ function zoom(event:Event) {
 <template>
   <article ref="article" class="xt-post" :class="{'xt-post-reply':isReply,'xt-reply':isReply,'xt-detail':detail,'xt-post-continues':threadContinues}" :data-xt-post="post.id">
     <button type="button" class="xt-avatar-button" :aria-label="'查看'+author.nickname+'的主页'" @click="emit('profile',author.id)">
-      <Avatar class="xt-avatar" :src="art.avatars[author.avatarId]" :name="author.nickname"/>
+      <Avatar class="xt-avatar" :src="xitterAvatars[author.avatarId]" :name="author.nickname"/>
     </button>
     <div class="xt-body">
       <header class="xt-person"><button class="xt-name" @click="emit('profile',author.id)">{{author.nickname}}</button>

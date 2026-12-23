@@ -6,7 +6,7 @@ import {networkPhotoLabels,sceneryPhotoLabels,type NetworkPhotoId} from '../../r
 import type {NetworkPost} from '../../runtime/network-posts';
 import {gameMinute} from '../../runtime/protagonist-world';
 import {offerRows} from '../../runtime/phone-offers';
-import {art} from './art';
+import {xitterAvatars} from './art';
 import Avatar from './Avatar.vue';
 import {handsetImage} from './handset-media';
 import {networkPhotos,profileCover} from './network-art';
@@ -214,7 +214,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
           <button type="submit" class="xt-primary" :disabled="busy||!draft.trim()">发表</button>
         </header>
         <div class="xt-compose-content">
-          <Avatar v-if="self" class="xt-avatar" :src="art.avatars[self.avatarId]" :name="self.nickname"/>
+          <Avatar v-if="self" class="xt-avatar" :src="xitterAvatars[self.avatarId]" :name="self.nickname"/>
           <div>
             <small v-if="compositionTarget" class="xt-meta">回复 <b>@{{compositionTarget.username}}</b></small>
             <small v-else class="xt-public"><XitterIcon name="globe"/>公开动态</small>
@@ -284,7 +284,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
               <div v-if="accountsShown.length||!query" class="xt-tools"><h2>找人</h2><button v-if="!query" @click="showAll=!showAll">{{showAll?'收起名单':'全部账号'}}</button></div>
             </template>
             <div v-for="a in accountsShown" :key="a.id" class="xt-account">
-              <button class="xt-account-link" @click="openProfile(a.id)"><Avatar class="xt-avatar" :src="art.avatars[a.avatarId]" :name="a.nickname"/><span><b>{{a.nickname}} <XitterVerified v-if="isVerifiedIssuer(a.id)"/></b><small>@{{a.username}}</small></span></button>
+              <button class="xt-account-link" @click="openProfile(a.id)"><Avatar class="xt-avatar" :src="xitterAvatars[a.avatarId]" :name="a.nickname"/><span><b>{{a.nickname}} <XitterVerified v-if="isVerifiedIssuer(a.id)"/></b><small>@{{a.username}}</small></span></button>
               <button v-if="a.id!==me" class="xt-follow" :disabled="busy" :aria-pressed="following.has(a.id)" @click="follow(a.id)">{{following.has(a.id)?'已关注':'关注'}}</button>
             </div>
             <p v-if="!accountsShown.length&&screen.kind==='connections'" class="xt-empty">这里还没有人。</p>
@@ -294,7 +294,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
         <template v-if="profile">
           <div class="xt-cover"><img v-if="profileArt" :src="profileArt" alt="主页封面"/></div>
           <section class="xt-profile xt-pad">
-            <div class="xt-tools"><Avatar class="xt-avatar" :src="art.avatars[profile.avatarId]" :name="profile.nickname"/>
+            <div class="xt-tools"><Avatar class="xt-avatar" :src="xitterAvatars[profile.avatarId]" :name="profile.nickname"/>
               <button v-if="profile.id!==me" class="xt-follow" :aria-pressed="following.has(profile.id)" :disabled="busy" @click="follow(profile.id)">{{following.has(profile.id)?'已关注':'关注'}}</button>
             </div>
             <h2>{{profile.nickname}} <XitterVerified v-if="isVerifiedIssuer(profile.id)"/></h2><p class="xt-meta">@{{profile.username}}</p><p class="xt-bio">{{profile.bio}}</p><p class="xt-meta">{{profile.email}}</p>
@@ -309,7 +309,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
         <section v-if="screen.kind==='activity'" class="xt-activity" aria-label="与我有关的互动">
           <button v-for="event in activity" :key="event.id" type="button" @click="openThread(event.target)">
             <XitterIcon :name="event.reply?'comment':'heart'"/>
-            <div><Avatar class="xt-avatar" :src="art.avatars[event.author.avatarId]" :name="event.author.nickname"/>
+            <div><Avatar class="xt-avatar" :src="xitterAvatars[event.author.avatarId]" :name="event.author.nickname"/>
               <p><b>{{event.author.nickname}}</b>{{event.count>1?'等 '+event.count+' 人':''}}{{event.action}}</p>
               <p class="xt-meta">{{event.text}}</p>
             </div>
@@ -351,7 +351,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
         <button aria-label="搜索" title="搜索" :aria-current="screen.kind==='search'?'page':undefined" @click="go({kind:'search'},true)"><XitterIcon name="search"/></button>
         <button aria-label="互动" title="互动" :aria-current="screen.kind==='activity'?'page':undefined" @click="go({kind:'activity'},true)"><XitterIcon name="bell"/></button>
         <button aria-label="我的" title="我的" :aria-current="profile?.id===me?'page':undefined" @click="go({kind:'profile',id:me},true)">
-          <Avatar v-if="self" class="xt-avatar" :src="art.avatars[self.avatarId]" :name="self.nickname"/><XitterIcon v-else name="person"/>
+          <Avatar v-if="self" class="xt-avatar" :src="xitterAvatars[self.avatarId]" :name="self.nickname"/><XitterIcon v-else name="person"/>
         </button>
       </nav>
     </template>
