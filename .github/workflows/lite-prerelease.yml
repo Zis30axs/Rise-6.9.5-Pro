@@ -65,7 +65,7 @@ jobs:
           node --test tests/*.node.mjs
       - name: Build existing phone, artwork, frontend and Lite card
         env:
-          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v4.0.0]') && 'lite-v4.0.0') || '' }}
+          UNREAD_CITY_ASSET_RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v4.0.1]') && 'lite-v4.0.1') || '' }}
           UNREAD_CITY_ASSET_RELEASE_REPO: ${{ github.repository }}
           UNREAD_CITY_ASSET_MIRROR_ROOT: ${{ github.event_name == 'workflow_dispatch' && vars.UNREAD_CITY_ASSET_MIRROR_ROOT || '' }}
         run: |
@@ -111,11 +111,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish a new immutable Lite release
-        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v4.0.0]')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v4.0.1]')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v4.0.0]') && 'lite-v4.0.0') || '' }}
+          RELEASE_TAG: ${{ inputs.release_tag || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-lite-v4.0.1]') && 'lite-v4.0.1') || '' }}
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^lite-v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
@@ -137,7 +137,7 @@ jobs:
           card_json = json.loads(Path('src/card.json').read_text('utf-8'))
           char_ver = card_json['data']['character_version']
           ver_num = tag.removeprefix('lite-v')
-          if tag == 'lite-v4.0.0':
+          if tag == 'lite-v4.0.1':
               import sys
               sys.path.insert(0, 'scripts')
               from card_codec import extract_card
@@ -221,8 +221,8 @@ jobs:
               '5. 也可分别下载 unread-city-live2d.zip 或 unread-city-sandbox.zip，挑一个安装。',
               '',
               '安装步骤:',
-              '1. 导入标准 Lite 角色卡，受单卡大小限制时选择 -tauri.png。',
-              f'2. 打开聊天后，点击页面上的「安装 Lite 素材 ZIP」按钮，选择 {zip_dst.name} 并刷新页面。建议新建聊天。',
+              '1. 从 v4.0.0 续玩请先备份并保留原角色和原聊天。导入标准 Lite 角色卡，受单卡大小限制时选择 -tauri.png。',
+              f'2. 打开聊天后，点击页面上的「安装 Lite 素材 ZIP」按钮，选择 {zip_dst.name} 并刷新页面。',
               '3. 选择「更多选项 → 叙事与界面设置 → 附属素材」，导入 unread-city-extras.zip。',
               '注意: .zip 是离线素材包，不是角色卡，请勿用“导入角色卡”功能打开。',
               '',
@@ -252,8 +252,8 @@ jobs:
           | `README.txt` | - | 离线安装说明 |
 
           **安装步骤：**
-          1. 导入标准 Lite 角色卡 PNG，受单卡大小限制时选择 `-tauri.png`。
-          2. 打开聊天后，点击页面中的「安装 Lite 素材 ZIP」按钮，选择 `{zip_dst.name}`，导入完成后刷新页面。建议新建聊天。
+          1. 从 v4.0.0 续玩请先备份并保留原角色和原聊天。导入标准 Lite 角色卡 PNG，受单卡大小限制时选择 `-tauri.png`。
+          2. 打开聊天后，点击页面中的「安装 Lite 素材 ZIP」按钮，选择 `{zip_dst.name}`，导入完成后刷新页面。
           3. 进入 **更多选项 → 叙事与界面设置 → 附属素材**，选择 `unread-city-extras.zip`。
           4. `.zip` 文件是离线素材包，不是角色卡，请勿用“导入角色卡”功能导入。
 
