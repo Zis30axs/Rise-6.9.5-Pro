@@ -63,7 +63,7 @@ import { getSceneArea, getScenePeople, getInteriorPeopleForValidation, isSameSce
 import { STORY_OUTPUT_LIMITS, validateGeneratedStory } from './story-protocol';
 import { sakikoPianoPractice, soyoBassPractice, BASS_SCORE_THEORY_POINTS, bedRestOptions, novelScenePlaces, canManageLivehouseAndBand, getCampusInterior, getInteriorActivity, getInteriorMovementWorld, getMlmWorkBlockedReason, getStudyEnergyCost, isStudyInteraction, studyDurationOptions, INTERIOR_ENTRANCE_RANGE, INTERIOR_INTERACTION_RANGE } from './campus-interiors';
 import { isScenePositionWalkable } from '../frontend/scene-movement';
-import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, busMapDistance, nearbyTokyoBusStop, planTokyoBus, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
+import { createTransitState, getBoardingStop, getTransitRoutes, isFarTransitLocation, busMapDistance, nearbyTokyoBusStop, planBusJourney, selectTravelVehicle, transitStops, transitVehicles, TRANSIT_SEQUENCE_LIMIT } from './transit';
 import { advancePlayerNutrition, getConvenienceShelfItem, getInventoryCatalog, getPurchaseQuote, getStoreItem, getUseItemQuote, initialPlayerNeeds, INVENTORY_ITEM_LIMIT, R27ET1_ITEM_ID } from './convenience-store';
 import { parseTableMeals } from './table-meal';
 import { applyCookingBegin, applyCookingCancel, applyCookingSettle, parseCookingState } from './cooking';
@@ -160,6 +160,7 @@ export interface NovelTravelQuote {
   regularTraining?: true;
   rainReadingDiscount?: true;
   airportWalk?: true;
+  stopWalkMinutes?: number;
   mobility?: { mode: 'tram' | 'trail'; walkingMinutes: number; transfers: number; label: string };
   energyCost: number;
   foodEnergyCost: number;
@@ -211,7 +212,7 @@ function planTokyoLocal(state: WorldState, locationId: string, mode: 'tram' | 't
       minutes: leg.minutes, fare: i === 0 ? trip.fare : 0 }));
     const fit = gymTrainingProgress(state, owner).active;
     if (walkingMinutes && fit) quote.regularTraining = true;
-    const raw = walkingMinutes * (mode === 'trail' ? .18 : .12);
+    const raw = walkingMinutes * (mode === 'trail' ? .18 : STREET_WALK_ENERGY);
     quote.baseEnergyCost = raw * 10;
     const weatherId = resolveWeather(state).id;
     const afterRain = !trip && walkingMinutes > 0 && rainReadingWalkDiscount(state, gameMinute(state), weatherId);
@@ -447,13 +448,14 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
       next.scene = { ...coordinates, seed, encounterId: null };
       next.locationId = id;
     };
+    let onFoot = 0;
     const walk = (id: string, fromPin: string, toPin = id) => {
       if (fromPin !== toPin) {
         const outlook = getRouteOutlook(next, id);
         const base = tokyoStreetWalkMinutes(fromPin, toPin) ?? 15;
         const delay = Math.min(outlook.extraMinutes, Math.floor(base / 3));
         const minutes = allowTraining && fromPin===origin && toPin===locationId ? walkTime(state,origin,locationId,base+delay) : base+delay;
-        advance(next, minutes); next.player.energy -= Math.ceil(base / 3);
+        advance(next, minutes); onFoot += minutes;
         next.locationId = id;
         if (outlook.event && delay) quote.events.push(outlook.event);
         const eventNote = outlook.event && delay ? `途中遇到${outlook.event.title}，额外停留 ${delay} 分钟。${outlook.event.description}` : '';
@@ -479,11 +481,11 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     const vehicle = transitVehicles.find(item => item.id === vehicleId)!;
     let lastWalkOrigin = origin;
     if (!circleOnFoot && !shortWalk && originStop && targetStop) {
-      const route = planTokyoBus(originStop, targetStop, vehicle.id);
-      if (route.length) {
-        walk(originStop.locationId, origin);
-        for (const leg of route) ride(leg.stop.id);
-        lastWalkOrigin = targetStop.locationId;
+      const route = planBusJourney(origin, locationId, originStop, targetStop, vehicle.id);
+      if (route) {
+        walk(route.start.locationId, origin);
+        for (const leg of route.legs) ride(leg.stop.id);
+        lastWalkOrigin = route.end.locationId;
       }
     }
     walk(target, lastWalkOrigin, locationId);
@@ -495,18 +497,19 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
     }
     const absoluteMinutes = (value: WorldState) => value.clock.day * 1440 + value.clock.hour * 60 + value.clock.minute;
     quote.minutes = absoluteMinutes(next) - absoluteMinutes(state);
-    quote.baseEnergyCost = 100 - next.player.energy;
-    const scaledEnergyCost = Math.round(quote.baseEnergyCost * conditionNumerator / 30) / 100;
+    if (quote.rides.length) quote.stopWalkMinutes = onFoot;
+    quote.baseEnergyCost = onFoot * STREET_WALK_ENERGY / quote.baseEnergyMultiplier;
+    const scaledEnergyCost = onFoot * STREET_WALK_ENERGY * conditionMultiplier;
     const weatherId = resolveWeather(state).id, weatherDrain = outdoorEnergyDrain(weatherId);
     const fit = gymTrainingProgress(state, owner).active;
-    const walkingOnly = allowTraining && quote.rides.length === 0 && quote.minutes > 0;
+    const walkingOnly = allowTraining && quote.rides.length === 0 && onFoot > 0;
     const trained = walkingOnly && fit;
     const afterRain = walkingOnly && rainReadingWalkDiscount(state, gameMinute(state), weatherId);
     if (trained) quote.regularTraining = true;
     if (afterRain) quote.rainReadingDiscount = true;
-    quote.calculatedEnergyCost = Math.round((scaledEnergyCost + (walkingOnly?weatherCost(state,weatherId,weatherDrain):weatherDrain)) * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1)
+    quote.calculatedEnergyCost = Math.round((scaledEnergyCost + (onFoot ? weatherCost(state,weatherId,weatherDrain) : 0)) * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1)
       * (afterRain ? AFTER_RAIN_WALK_MULTIPLIER : 1) * 100) / 100;
-    if(walkingOnly)quote.calculatedEnergyCost=movingEnergy(state,quote.calculatedEnergyCost,quote.minutes);
+    if (onFoot) quote.calculatedEnergyCost = movingEnergy(state, quote.calculatedEnergyCost, onFoot);
     quote.energyCost = Math.min(energyUnits(departure.energy), energyUnits(quote.calculatedEnergyCost)) / 100;
     quote.foodEnergyCost = state.player.foodEnergy - next.player.foodEnergy;
     quote.satietyCost = state.player.satiety - next.player.satiety;
@@ -531,8 +534,8 @@ function planNovelTravel(state: WorldState, locationId: string, vehicleId: strin
   return { next, quote };
 }
 
-/** Walking costs three times the ride's energy and no fare. */
-export const WALK_ENERGY_MULTIPLIER = 3;
+// The same street effort applies to a direct walk and both ends of a transit trip.
+export const STREET_WALK_ENERGY = 0.12;
 /** Districts outside the walkable Tokyo sheet; far cities are excluded separately. */
 const walkFarAreaIds: ReadonlySet<string> = new Set(['takao-mountain']);
 const walkArea = (id: string) => getCampusInterior(id)?.parentLocationId ?? id;
@@ -600,16 +603,16 @@ function planNovelSelfPowered(state: WorldState, locationId: string, vehicleId: 
     } else if (!isWalkableTrip(state.locationId, locationId)) throw new Error('路程太远，只能乘车前往。');
     if (base.blockedReason && !base.blockedReason.startsWith('余额不足')) throw new Error(base.blockedReason);
     if(!cycling)quote.minutes=walkTime(state,streetOrigin(state),locationId,quote.minutes);
-    // A ride with no energy cost still takes time; price that time like a far-city leg.
-    const rideEnergy = base.calculatedEnergyCost > 0 ? base.calculatedEnergyCost
-      : Math.round(Math.max(2, Math.ceil(base.minutes / 30)) * base.baseEnergyMultiplier * base.conditionMultiplier * 100) / 100;
+    delete quote.stopWalkMinutes;
+    const effortMinutes = cycling ? walkingMinutes : quote.minutes;
+    quote.baseEnergyCost = effortMinutes * STREET_WALK_ENERGY / quote.baseEnergyMultiplier;
     const trained = gymTrainingProgress(state, owner).active;
     const afterRain = !cycling && rainReadingWalkDiscount(state, gameMinute(state), resolveWeather(state).id);
     if (trained) quote.regularTraining = true;
     if (afterRain) quote.rainReadingDiscount = true;
     const weatherId=resolveWeather(state).id;
-    const reduction=!cycling ? outdoorEnergyDrain(weatherId)-weatherCost(state,weatherId,outdoorEnergyDrain(weatherId)) : 0;
-    quote.calculatedEnergyCost = Math.round(Math.max(0,rideEnergy-reduction) * WALK_ENERGY_MULTIPLIER * (cycling ? 0.5 : 1)
+    const weatherDrain = weatherCost(state, weatherId, outdoorEnergyDrain(weatherId));
+    quote.calculatedEnergyCost = Math.round((effortMinutes * STREET_WALK_ENERGY * base.conditionMultiplier + weatherDrain) * (cycling ? 0.5 : 1)
       * (trained ? TRAINING_TRAVEL_MULTIPLIER : 1) * (afterRain ? AFTER_RAIN_WALK_MULTIPLIER : 1) * 100) / 100;
     quote.calculatedEnergyCost=movingEnergy(state,quote.calculatedEnergyCost,quote.minutes,cycling);
     quote.energyCost = quote.calculatedEnergyCost;
@@ -1343,14 +1346,15 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
     savedScene = { ...exterior, encounterId: null };
   }
   const parsedInterior = hasInterior && !retiredOuting && state.interior !== null ? parseInteriorPresence(state.interior, version) : null;
+  const npcWorld = hasNpcWorld ? parseNpcWorld(state.npcWorld) : undefined;
   const result: WorldState = {
     schema_version: '1.11.0', currency: 'JPY',
     clock: parsedClock,
     weather,
     ...(hasWorldChronicle ? { worldChronicle: parseWorldChronicleState(state.worldChronicle) } : {}),
     ...(hasNpcGiftDaily ? { npcGiftDaily: parseNpcGiftDailyState(state.npcGiftDaily) } : {}),
-    ...(hasWardrobe ? { wardrobe: parseWardrobeState(state.wardrobe) } : {}),
-    ...(hasNpcWorld ? { npcWorld: parseNpcWorld(state.npcWorld) } : {}),
+    ...(hasWardrobe ? { wardrobe: parseWardrobeState(state.wardrobe, npcWorld) } : {}),
+    ...(npcWorld ? { npcWorld } : {}),
     locationId,
     scene: version === '1.0.0' || savedScene === null ? null : parseScenePresence(savedScene, parsedInterior, deferProtagonists, parsedClock),
     interior: parsedInterior,
@@ -1572,6 +1576,12 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
           setEquipmentSlot(next, action.itemId, slot);
           note(next, `已${slot === null ? '卸下' : '装备'}${getStoreItem(action.itemId)!.name}。`);
         } else throw new Error('无效装备物品。');
+        break;
+      }
+      case 'enter_interior': {
+        const owner = ownerOverride ?? activeProtagonist(worldAuthority ?? next);
+        if (action.roomId !== protagonistHomeRooms[owner]) throw new Error('只能用自己的钥匙进入本人住宅。');
+        next = reduceLegacyState(next, action, worldAuthority, owner);
         break;
       }
       case 'go_home': {
@@ -3328,7 +3338,7 @@ function commitNarrativeMessaging(state: WorldState, actions: readonly StoryActi
 function leadingTalk(actions: readonly StoryAction[]): string | null {
   for (const action of actions) {
     // A person created this turn only stands here once the actions settle in order.
-    if (action.type === 'travel' || action.type === 'go_home' || action.type === 'create_npc') return null;
+    if (action.type === 'travel' || action.type === 'go_home' || action.type === 'enter_interior' || action.type === 'create_npc') return null;
     if (action.type === 'talk') return action.personId;
   }
   return null;
@@ -3441,7 +3451,8 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
     id => worldScenePeople(sent).find(person => person.id === id)?.name ?? null);
   const withAgenda = applySocialAgendaActions(invited,narrativeActions,ids.assistantId);
   const settled = acknowledgeCourtTransfers(applyStoryTransferLegs(withAgenda, narrativeActions, ids.assistantId), narrativeActions, ids.assistantId, withAgenda);
-  const sideCommitted = commitOtherSideEvents(turnStart, settled, otherSide ?? [], ids.assistantId, returnStory);
+  // A leading talk may bump the revision. Use the same pre-action state that authorized the side story.
+  const sideCommitted = commitOtherSideEvents(before, settled, otherSide ?? [], ids.assistantId, returnStory);
   const next = commitNpcDialogue(turnStart, recordProtagonistNarrative(turnStart, sideCommitted, validated, ids.assistantId), input, validated, ids.assistantId);
   recordWeeklyStory(next, activeProtagonist(next), ids.assistantId, validated.text + (returnStory ? '\n' + returnStory : ''));
   captureNewJournalEvidence(finished, next);

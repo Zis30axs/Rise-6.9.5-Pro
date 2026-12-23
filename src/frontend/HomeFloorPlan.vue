@@ -46,7 +46,10 @@ watch(() => props.roomId, () => {
 }, { immediate: true });
 const floor = computed(() => current.value?.plan.floors.find(item => item.id === level.value));
 const drawing = computed(() => {
-  const filename = current.value?.plan.id + '-' + level.value + '.svg';
+  const address = current.value?.plan.id;
+  const template = address === 'residential-viola' ? 'family'
+    : address && ['residential-rokka','residential-arale','residential-nonoka'].includes(address) ? 'studio' : address;
+  const filename = template + '-' + level.value + '.svg';
   const svg = drawings['../../integration/home-floor-plan/plans/' + filename] ??
     drawings['../../integration/home-floor-plan/plans/homes/' + filename];
   // A replay and the map beneath it may display the same authored sheet.

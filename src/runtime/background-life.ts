@@ -7,7 +7,7 @@ import { adjustEnergy } from './energy';
 import { getActivityEffects } from './activity-effects';
 import { TOKYO_DELIVERY_FEE } from './tokyo-world';
 import { advancePlayerNutrition, getInventoryCatalog, getStoreItem } from './convenience-store';
-import { deliveryListings, deliveryStoreStatus } from './phone-commerce';
+import { atOrderAddress, deliveryListings, deliveryStoreStatus } from './phone-commerce';
 import { appiePayBalance, applyCardTransaction, FICTIONAL_CARDS, type ProtagonistId } from './dual-protagonists';
 import { getAcademicTimetable } from './academics';
 import { gameWeekday } from './game-calendar';
@@ -379,7 +379,7 @@ function choose(state: WorldState, owner: ProtagonistId, at: number, reserved = 
 
   if (!reserved) {
     for (const order of [...p.orders]) {
-      if (order.owner !== owner || order.status !== 'delivered' || order.address !== personState(state, owner).locationId) continue;
+      if (order.owner !== owner || order.status !== 'delivered' || !atOrderAddress(personState(state, owner).locationId, order)) continue;
       try {
         ownPhone(state, owner, at, id(`receive-${stamp(order.id)}`), { type: 'receive_order', id: order.id });
         record(state, owner, { id: id(`received-${stamp(order.id)}`), at, kind: 'order', text: '在订单记录的收货地点领到了自己的包裹，物品已放入本人背包。' });

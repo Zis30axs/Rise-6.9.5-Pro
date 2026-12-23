@@ -2,7 +2,7 @@ import { getCampusInterior } from '../runtime/campus-interiors';
 import { GAME_START_DATE, gameMinute } from '../runtime/game-calendar';
 import { homeRoom } from '../runtime/home-floor-plan';
 import { hotelForRoom } from '../runtime/hotels';
-import { deliveryStoreStatus, phoneOrderItem } from '../runtime/phone-commerce';
+import { atOrderAddress, deliveryStoreStatus, phoneOrderItem } from '../runtime/phone-commerce';
 import { activeProtagonist, type PhoneOrder } from '../runtime/protagonist-world';
 import { travelLocalClock } from '../runtime/california';
 import type { WorldState } from './types';
@@ -20,7 +20,7 @@ export function pickupPlace(state: WorldState): PickupPlace {
 export function pickupOrders(state: WorldState) {
   const owner = activeProtagonist(state), now = gameMinute(state);
   return (state.protagonists?.orders ?? [])
-    .filter(o => o.owner === owner && o.address === state.locationId && o.status === 'delivered' && o.due <= now)
+    .filter(o => o.owner === owner && atOrderAddress(state.locationId, o) && o.status === 'delivered' && o.due <= now)
     .flatMap(order => {
       const item = phoneOrderItem(order.kind, order.itemId, order.storeId);
       if (!item) return [];

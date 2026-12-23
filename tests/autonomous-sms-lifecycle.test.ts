@@ -7,7 +7,8 @@ import { stageAutonomousSms } from '../src/runtime/autonomous-sms';
 import type { Bridge, GeneratedStory, WorldState } from '../src/frontend/types';
 
 function reserved() {
-  const before = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'emma' });
+  const emma = reduceState(enableProtagonists(createInitialState()), { type: 'switch_protagonist', target: 'emma' });
+  const before = reduceState(emma,{type:'choose_academics',majorId:'music'});
   return stageAutonomousSms(before, reduceState(before, { type: 'wait', minutes: 120 }), () => 0);
 }
 const handles: { dispose(reason?: string): void }[] = [];
@@ -239,12 +240,18 @@ describe('automatic SMS lifecycle transactions', () => {
 
 });
 
-it('settles a map trip started before the page was hidden', async () => {
+it('pauses a map trip while hidden and settles exactly once after returning', async () => {
   const x = shell(createInitialState());
   vi.spyOn(Math, 'random').mockReturnValue(0.99);
   const trip = x.handle.actions.interact!({ type: 'novel_travel', locationId: 'commercial' });
   expect(x.handle.model.interaction?.phase).toBe('progress');
+  const before = x.state();
   setHidden(true);
+  await tick();
+  expect(x.state()).toEqual(before);
+  expect(x.handle.model.interaction?.phase).toBe('progress');
+  setHidden(false);
+  x.handle.actions.skipTravel!();
   await tick();
   expect(x.handle.model.interaction).toBeNull();
   expect(await trip).toBe(true);

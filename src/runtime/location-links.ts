@@ -88,6 +88,7 @@ export function getAdjacentLocations(state: WorldState | Pick<WorldState, 'locat
   }
   const threshold = state.scene && hereResidentialDoor({ ...state, scene: state.scene });
   if (threshold) {
+    if (hanedaWalkLeg(threshold.id, 'haneda-airport')) add('haneda-airport', 'nearby');
     const front = buildingPassages.find(([, back]) => back === threshold.id)?.[0];
     if (front) add(front, 'enter');
     return result;

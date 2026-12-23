@@ -118,8 +118,10 @@ it('keeps the existing table flow and defers the ¥680 bill until the last bite'
   await click('[data-counter-dine="aquarium-soda"]');
   await click('[data-table-confirm]');
   for (let i = 0; i < servingPortions('aquarium-soda'); i++) {
-    expect(save).not.toHaveBeenCalled();
-    expect(bridge.load()).toEqual(before);
+    expect(save).toHaveBeenCalledTimes(i);
+    const { tableMeals, ...other } = bridge.load();
+    expect(other).toEqual(before);
+    if (i) expect(tableMeals?.[0]).toMatchObject({ id: 'aquarium-soda', eaten: i });
     await click('[data-table-eat]'); await flush(350);
   }
   await flush(2100);
@@ -127,7 +129,8 @@ it('keeps the existing table flow and defers the ¥680 bill until the last bite'
   const state = bridge.load();
   expect(state.player.balance - before.player.balance).toBe(-680);
   expect(gameMinute(state) - gameMinute(before)).toBe(15);
-  expect(save).toHaveBeenCalledTimes(1);
+  expect(state.tableMeals?.length ?? 0).toBe(0);
+  expect(save).toHaveBeenCalledTimes(servingPortions('aquarium-soda') + 1);
 });
 
 it('handles the wallet, subject and major gates', async () => {
@@ -174,6 +177,7 @@ it('supports swiping the glass and keyboard navigation without buying a ticket, 
   const { get, click, flush, before, bridge, save } = await enter();
   const wall = get('[data-aquarium-glass]');
   for (const [type, clientX] of [['pointerdown', 232], ['pointerup', 63]] as const) {
+    vi.advanceTimersByTime(1);
     wall.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { button: 0, pointerId: 1, isPrimary: true, clientX, clientY: 102 }));
   }
   wall.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));

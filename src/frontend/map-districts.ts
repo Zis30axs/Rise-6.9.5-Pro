@@ -1,4 +1,7 @@
 import { islandAddress, takeshiba } from '../runtime/shikine';
+import { budokan } from '../runtime/budokan';
+import { highSchoolAt } from '../runtime/high-schools';
+import { hotelForRoom } from '../runtime/hotels';
 import { isHiddenHomeRoom } from '../runtime/home-floor-plan';
 import { highland } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
@@ -11,7 +14,7 @@ import { airportDistrict, airportLegacyBounds, airportLegacyCenter } from './air
 export const MAP_DISTRICT_IDS = ['campus', 'home', 'commercial', 'downtown', 'city-park', 'grand-commercial', 'takao-mountain', 'circle', 'haneda-airport', 'asukayama-park', 'highland'] as const;
 export type MapDistrictId = typeof MAP_DISTRICT_IDS[number];
 export type LocalMapScope = 'city' | MapDistrictId;
-export const campusDetailBounds = { minX: -101, maxX: 74, minZ: -99, maxZ: 94 };
+export const campusDetailBounds = { minX: -101, maxX: budokan.area.maxX, minZ: -99, maxZ: 94 };
 
 export const mapDistricts = [
   { id: 'campus', name: '高田／西早稻田校园', shortName: '校园与南门', description: '校园、南门街区与周边现有地点。', x: 0, z: 15 },
@@ -33,6 +36,11 @@ export function isMapDistrict(value: string): value is MapDistrictId {
 /** Indoor poses are room-local. District ownership always follows the parent. */
 export function locationDistrict(locationId: string): MapDistrictId {
   const outdoor = getCampusInterior(locationId)?.parentLocationId ?? locationId;
+  // The school gates are separate outdoor locations, outside the university.
+  const school = highSchoolAt(outdoor);
+  if (school?.id === 'tsukinomori') return 'city-park';
+  if (school?.id === 'hanasakigawa' || outdoor === 'hanasakigawa-stop') return 'home';
+  if (school?.id === 'haneoka' || outdoor === 'haneoka-stop') return 'commercial';
   return isMapDistrict(outdoor) ? outdoor : 'campus';
 }
 
@@ -53,7 +61,7 @@ export function districtBounds(scope: LocalMapScope) {
 /** Every place the player can travel to inside one district, including building entrances. */
 export function districtMapPlaces(scope: MapDistrictId) {
   return novelDestinations.filter(place => !isHiddenHomeRoom(place.id)
-    && !islandAddress(place.id) && place.id !== takeshiba.id
+    && !islandAddress(place.id) && place.id !== takeshiba.id && !hotelForRoom(place.id)
     && !isOverseasLocation(place.id)
     && locationDistrict(place.id) === scope);
 }

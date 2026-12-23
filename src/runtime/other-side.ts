@@ -291,7 +291,7 @@ function crossViewTextMessage(state: WorldState, eventId: string, from: Protagon
   receiver.phone.push({ id: eventId, npcId, text, read: false, at: stamp(at) });
   sender.journal.push({ id: `sent:${eventId}`, at: stamp(at), text: `向${protagonistNames[to]}发送短信：“${text}”；发送不代表对方已经阅读。`.slice(0, 1000) });
   rows.push({ id: eventId, from, to, at, text, replyTo: null, expectsReply: false });
-  p.devices[to].notifications.push({ id: `message:${eventId}`, at, read: false,
+  p.devices[to].notifications.push({ id: `message:${eventId}`, at, read: true,
     text: `${protagonistNames[from]}发来新消息。` });
   sender.journal = sender.journal.slice(-100);
 }

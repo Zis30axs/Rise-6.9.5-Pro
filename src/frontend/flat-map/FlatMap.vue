@@ -201,6 +201,18 @@ const directWay = computed(() => {
   if (q?.ride === 'bus') return { icon: 'bus', name: '公交' } as const;
   return { icon: 'walk', name: '步行' } as const;
 });
+// The first enabled row is highlighted. Keep DOM, keyboard and visual order in sync.
+const routeOrder = computed(() => {
+  const options = [
+    { mode: 'direct', trip: transfer.value ?? quote.value },
+    { mode: 'walk', trip: walk.value },
+    { mode: 'bike', trip: bike.value },
+    { mode: 'tram', trip: tram.value },
+  ] as const;
+  return options.flatMap(({mode, trip}) => trip ? [{mode, trip}] : [])
+    .sort((a,b) => Number(!!a.trip.blocked) - Number(!!b.trip.blocked) ||
+      a.trip.minutes - b.trip.minutes || a.trip.fare - b.trip.fare || a.trip.energy - b.trip.energy);
+});
 watch([() => chosen.value?.id, directory], () => {
   resetSheetSize();
   if (sidePanel.value) sidePanel.value.scrollTop = 0;
@@ -860,20 +872,24 @@ const visibleChips = computed(() => {
             <button v-if="chosen.visitPlaceId" class="fm-visit-entrance" type="button" data-visit-entrance @click="locatePlace(chosen.visitPlaceId)">查看访客入口</button>
           </div>
           <div v-else-if="!atDestination" class="fm-detail-cta" :class="{ 'is-rail': previewTram && tram && !tram.blocked }" role="group" aria-label="出行方式">
-            <RouteOption v-if="transfer" mode="transfer" icon="transfer" :method="transfer.blocked ? '暂时无法转程' : '全程约'" label="快捷转程"
-              :trip="transfer" :via="transfer.via" :busy="model.busy || sending" data-transfer-quote @go="depart('transfer')" />
-            <RouteOption v-else :icon="directWay.icon" :method="directWay.name" :scheduled="!!legToChosen && !quote.airportWalk"
-              :label="quote.via.length ? '快捷转程' : chosenHome ? '前往门口' : footOnly?.canWalk || quote.airportWalk ? '步行前往' : '前往此地'"
-              :trip="quote" :via="quote.via" :busy="model.busy || sending" @go="depart()" />
-            <RouteOption v-if="walk" mode="walk" icon="walk" method="步行" label="步行前往"
-              :trip="walk" :busy="model.busy || sending" data-walk-quote @go="depart('walk')" />
-            <RouteOption v-if="bike" mode="bike" icon="bike" method="骑行" label="骑车前往"
-              :trip="bike" :busy="model.busy || sending" data-bike-quote @go="depart('bike')" />
-            <RouteOption v-if="tram" mode="tram" icon="rail" method="轻轨" label="搭轻轨"
-              :trip="tram" :busy="model.busy || sending" data-tram-quote @go="depart('tram')">
-              <span v-if="tram.walkingMinutes">步行 {{ tram.walkingMinutes }} 分钟</span>
-              <span v-if="tram.transfers">换乘 {{ tram.transfers }} 次</span>
-            </RouteOption>
+            <template v-for="option in routeOrder" :key="option.mode">
+              <RouteOption v-if="option.mode === 'direct' && transfer" mode="transfer" icon="transfer" :method="transfer.blocked ? '暂时无法转程' : '全程约'" label="快捷转程"
+                :trip="transfer" :via="transfer.via" :busy="model.busy || sending" data-transfer-quote @go="depart('transfer')" />
+              <RouteOption v-else-if="option.mode === 'direct'" :icon="directWay.icon" :method="directWay.name" :scheduled="!!legToChosen && !quote.airportWalk"
+                :label="quote.via.length ? '快捷转程' : chosenHome ? '前往门口' : footOnly?.canWalk || quote.airportWalk ? '步行前往' : '前往此地'"
+                :trip="quote" :via="quote.via" :busy="model.busy || sending" @go="depart()">
+                <span v-if="quote.walkingMinutes">步行 {{ quote.walkingMinutes }} 分钟</span>
+              </RouteOption>
+              <RouteOption v-else-if="option.mode === 'walk' && walk" mode="walk" icon="walk" method="步行" label="步行前往"
+                :trip="walk" :busy="model.busy || sending" data-walk-quote @go="depart('walk')" />
+              <RouteOption v-else-if="option.mode === 'bike' && bike" mode="bike" icon="bike" method="骑行" label="骑车前往"
+                :trip="bike" :busy="model.busy || sending" data-bike-quote @go="depart('bike')" />
+              <RouteOption v-else-if="option.mode === 'tram' && tram" mode="tram" icon="rail" method="轻轨" label="搭轻轨"
+                :trip="tram" :busy="model.busy || sending" data-tram-quote @go="depart('tram')">
+                <span v-if="tram.walkingMinutes">步行 {{ tram.walkingMinutes }} 分钟</span>
+                <span v-if="tram.transfers">换乘 {{ tram.transfers }} 次</span>
+              </RouteOption>
+            </template>
           </div>
           <p v-if="footOnly?.canWalk" class="fm-desc">{{ footOnly.message }}</p>
 

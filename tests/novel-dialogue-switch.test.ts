@@ -62,7 +62,7 @@ describe('小说模式逐句阅读（切换角色与切换聊天重进）', () =
       readSpeakerDetails,
     });
     const reader = host.querySelector<HTMLElement>('[data-novel-dialogue]')!;
-    const dialog = host.querySelector('dialog')!;
+    const dialog = host.querySelector<HTMLDialogElement>('dialog.novel-speaker-dialog')!;
     // jsdom lacks the browser's modal dialog methods.
     dialog.showModal = () => { dialog.open = true; };
     dialog.close = () => { dialog.open = false; };
@@ -95,7 +95,7 @@ describe('小说模式逐句阅读（切换角色与切换聊天重进）', () =
       entries: makeStory(), busy: false, active: true, protagonist: '长崎素世',
       recognizesSpeaker: () => true, readSpeakerDetails: () => details, onMessage, onProfile,
     });
-    const dialog = host.querySelector('dialog')!;
+    const dialog = host.querySelector<HTMLDialogElement>('dialog.novel-speaker-dialog')!;
     dialog.showModal = () => { dialog.open = true; };
     dialog.close = () => { dialog.open = false; };
     const open = async () => {

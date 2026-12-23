@@ -11,8 +11,8 @@ import { GYM_ID, GYM_PARENT_ID } from '../src/runtime/neighborhood-gym';
 import { gameMinute } from '../src/runtime/protagonist-world';
 
 const outdoors = (hour = 11, minute = 0) => {
-  const initial = createInitialState();
-  return { ...initial, scene: null, interior: null, locationId: GYM_PARENT_ID,
+  const initial = reduceState(createInitialState(), { type: 'novel_travel', locationId: GYM_PARENT_ID });
+  return { ...initial,
     clock: { day: 2, hour, minute }, player: { ...initial.player, balance: 1000, energy: 60, health: 80, stress: 40 } };
 };
 const travel = { type: 'novel_travel', locationId: GYM_ID } as const;
@@ -62,7 +62,9 @@ describe('Shinjuku neighborhood gym', () => {
     expect(getNovelTravelQuote(late, GYM_ID).blockedReason).toContain('健身房已关闭');
     expect(() => reduceState(late, travel)).toThrow(/健身房已关闭/);
     expect(() => reduceState(late, { type: 'enter_interior', roomId: GYM_ID })).toThrow(/健身房已关闭/);
-    const stillOpen = reduceState(outdoors(21, 40), travel);
+    const nearClose = reduceState(outdoors(21, 40), travel);
+    expect(getLocationServiceQuote(nearClose, 'gym-stretch').blockedReason).toContain('距打烊');
+    const stillOpen = reduceState(outdoors(21, 24), travel);
     expect(getLocationServiceQuote(stillOpen, 'gym-strength').blockedReason).toContain('距打烊');
     expect(getLocationServiceQuote(stillOpen, 'gym-stretch').blockedReason).toBeNull();
   });

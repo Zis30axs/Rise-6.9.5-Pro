@@ -58,8 +58,7 @@ describe('房间睡眠使用玩家选定的时间', () => {
   });
 
   it.each(HOTELS)('$name 按当地时间对照起床，精确睡到退房且不续费', hotel => {
-    const state = createInitialState();
-    state.locationId = hotel.locationId;
+    const state = reduceState(createInitialState(), { type: 'debug_update', locationId: hotel.locationId });
     state.player.balance = 100_000;
     const lobby = reduceState(state, { type: 'novel_travel', locationId: hotel.lobbyId });
     const paid = reduceState(lobby, { type: 'location_service', serviceId: hotel.id + '-check-in' });

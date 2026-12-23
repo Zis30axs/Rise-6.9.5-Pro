@@ -1,4 +1,7 @@
 import musicLore from '../worldbook/poppin-party.json';
+import universityLore from '../worldbook/hoshimigaoka-university.json';
+import schoolLore from '../worldbook/high-schools.json';
+import { highSchools } from '../runtime/high-schools';
 import { enabledBandEntries } from '../runtime/band-members';
 import { campusIndividuals, campusOrganizations } from '../runtime/campus-originals';
 import { campusOriginalBonds } from '../runtime/campus-original-bonds';
@@ -746,6 +749,28 @@ for (const { name, extensions: { personId, directory } } of musicEntries) {
     zodiac: month && day ? resolveZodiac(month, day) : '—' };
   musicProfiles.set(personId, preset);
   musicProfiles.set(name, preset);
+}
+
+const schoolProfiles = new Map<string, ResidentProfilePreset>();
+for (const { name, extensions } of schoolLore.entries) {
+  if (!extensions?.personId || !extensions.publicProfile) continue;
+  const school = highSchools.find(row => extensions.personId.startsWith('hs-' + row.id + '-'));
+  if (!school) continue;
+  const role = extensions.publicProfile.split('，')[0].replace(/^(月之森|羽丘|花咲川)/, '');
+  const preset = { gender:'—', schoolOrAffiliation:school.name, gradeOrTitle:role,
+    birthDate:'—', zodiac:'—', bloodType:'—', familySummary:'—', quote:extensions.publicProfile };
+  schoolProfiles.set(extensions.personId, preset);
+  schoolProfiles.set(name, preset);
+}
+
+for (const { name, extensions } of universityLore.entries) {
+  if (!extensions?.personId || !extensions.publicProfile) continue;
+  const faculty = extensions.publicProfile.match(/^(.+?学部)/)?.[1];
+  const preset = { gender:'—', schoolOrAffiliation:'星见丘大学' + (faculty ? ' · ' + faculty : ''),
+    gradeOrTitle:extensions.campusRole ?? '校内成员', birthDate:'—', zodiac:'—', bloodType:'—',
+    familySummary:'—', quote:extensions.publicProfile };
+  schoolProfiles.set(extensions.personId, preset);
+  schoolProfiles.set(name, preset);
 }
 
 const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
@@ -1804,7 +1829,7 @@ export function buildContactIdentityCard(
   const cleanCode = contact.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 10) || 'RESIDENT';
 
   const musician = musicProfiles.get(originalId) ?? musicProfiles.get(lookupName);
-  const preset = musician ??
+  const preset = musician ?? schoolProfiles.get(originalId) ?? schoolProfiles.get(lookupName) ??
     KNOWN_RESIDENT_PROFILES[contact.id] ??
     KNOWN_RESIDENT_PROFILES[contact.sourcePersonId ?? ''] ??
     KNOWN_RESIDENT_PROFILES[lookupName];

@@ -477,7 +477,7 @@ function readNovelSpeakerOutfit(speaker: MapAvatarIdentity, latest: boolean): Pi
   const { state, memoryScope } = props.model;
   // The wardrobe stores the current look. Earlier entries and parallel viewpoints need their own records.
   if (!latest) return {};
-  const person = wardrobeIdentity(speaker.protagonistId ?? speaker.personId ?? speaker.name);
+  const person = wardrobeIdentity(speaker.protagonistId ?? speaker.personId ?? speaker.name, state.npcWorld);
   const saved = person ? state.wardrobe?.[person] : undefined;
   if (saved?.details) {
     const outfit = (Object.keys(WARDROBE_DETAIL_LABELS) as WardrobeDetailKey[]).flatMap(key => {

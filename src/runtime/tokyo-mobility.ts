@@ -245,23 +245,23 @@ function takaoFootBetween(from:string,to:string):Point[] {
   return foot[from] && foot[to] ? [...foot[from],...foot[to].slice(0,-1).reverse()] : [];
 }
 
-const accessCache = new Map<string, {id:TokyoTramStopId; minutes:number; points:Point[]} | null>();
-function access(id:string): {id:TokyoTramStopId; minutes:number; points:Point[]} | null {
+type RailAccess = {id:TokyoTramStopId; minutes:number; points:Point[]};
+const accessCache = new Map<string, RailAccess[]>();
+function access(id:string): RailAccess[] {
   if (accessCache.has(id)) return accessCache.get(id)!;
   const leg = schoolStreetLeg(id);
   if (leg) {
-    const gateAccess = access(leg.gate);
-    return gateAccess ? {...gateAccess,
-      minutes:gateAccess.minutes+Math.ceil(leg.points.reduce((sum,p,i)=>sum+(i ? len(p,leg.points[i-1]) : 0),0)/WALK_UNITS_PER_MINUTE),
-      points:[...[...leg.points].reverse().map(([x,y])=>[x,y] as Point),...gateAccess.points] } : null;
+    const inside = Math.ceil(leg.points.reduce((sum,p,i)=>sum+(i ? len(p,leg.points[i-1]) : 0),0)/WALK_UNITS_PER_MINUTE);
+    return access(leg.gate).map(gate => ({id:gate.id, minutes:gate.minutes + inside,
+      points:[...[...leg.points].reverse().map(([x,y])=>[x,y] as Point),...gate.points]}));
   }
   const p=pinById.get(highSchoolStreetId(id));
-  if (!p) return null;
+  if (!p) return [];
   const exact=tokyoTramStops.find(s=>s.at===id);
   if (exact) {
     const distance = len(p, exact.point);
     const minutes = id === 'bus-stop' || distance < 3 ? 0 : Math.ceil(distance / WALK_UNITS_PER_MINUTE);
-    return {id: exact.id, minutes, points: minutes ? [p, exact.point] : []};
+    return [{id: exact.id, minutes, points: minutes ? [p, exact.point] : []}];
   }
   const maxAccess = 15 * WALK_UNITS_PER_MINUTE;
   const options=tokyoTramStops.flatMap(s=>{
@@ -271,11 +271,10 @@ function access(id:string): {id:TokyoTramStopId; minutes:number; points:Point[]}
     const distance=route.distance+len(p,route.points[0]);
     return distance<=maxAccess ? [{id:s.id,distance,minutes:Math.ceil(distance/WALK_UNITS_PER_MINUTE),points:[p,...route.points]}] : [];
   }).sort((a,b)=>a.distance-b.distance || a.id.localeCompare(b.id));
-  const choice=options[0] ?? null; accessCache.set(id,choice); return choice;
+  accessCache.set(id,options); return options;
 }
-export function planTokyoTram(from:string,to:string) {
-  const a=access(from), b=access(to);
-  if (!a || !b || a.id===b.id || from===to) return null;
+function railJourney(a:RailAccess,b:RailAccess) {
+  if (a.id===b.id) return null;
   const queue: {id:TokyoTramStopId;line:string;time:number;legs:RailLeg[]}[]=[{id:a.id,line:'',time:0,legs:[]}], settled=new Set<string>();
   while (queue.length) {
     queue.sort((x,y)=>x.time-y.time);
@@ -291,4 +290,19 @@ export function planTokyoTram(from:string,to:string) {
       time:next.time+l.minutes+(next.line&&next.line!==l.line?TOKYO_TRAM_TRANSFER_MINUTES:0)});
   }
   return null;
+}
+
+// The closest stop may require a long detour. Compare the full journey, including
+// transfers, and retain the geometry of the winning pair for the map preview.
+export function planTokyoTram(from:string,to:string) {
+  if (from === to) return null;
+  const starts = access(from), ends = access(to);
+  if (!starts.length || !ends.length || starts[0].id === ends[0].id) return null;
+  let best: ReturnType<typeof railJourney> = null;
+  for (const start of starts) for (const end of ends) {
+    const trip = railJourney(start,end);
+    if (trip && (!best || trip.minutes < best.minutes ||
+        (trip.minutes === best.minutes && trip.walkMinutes < best.walkMinutes))) best = trip;
+  }
+  return best;
 }

@@ -21,6 +21,18 @@ const expected = [
 const own = () => enableProtagonists(createInitialState());
 
 describe('短信连发与私聊表情包', () => {
+  it('合并立希的独立表情字段，保留三句话和图片，禁止伪造与超额', () => {
+    const messages = ['……六点。你还真是不睡觉。','下午两点前不行，我要把谱子过一遍。三点，RiNG那边能腾出练习室。','迟到一分钟就多加二十遍。'];
+    const stickers = ['[椎名立希_啧]'];
+    const parse = (data: object) => parsePhoneReplyWithScene(envelope(data), 'six', true).text;
+    const text = parse({messages, stickers})!;
+    expect(phoneMessageBubbles(text)).toMatchObject([{text:messages[0]}, {text:messages.slice(1).join('\n')}, {kind:'sticker', label:'椎名立希 · 啧'}]);
+    expect(parse({messages:[], stickers})).toBe(stickers[0]);
+    expect(parse({messages:stickers, stickers})).toBe(stickers[0]);
+    expect(parseAutonomousSmsReply('<autonomous_sms>'+JSON.stringify({messages, stickers})+'</autonomous_sms>')).toBe(text);
+    for (const bad of [{text:null,stickers}, {messages,stickers:['[未知]']}, {messages,stickers:'x'},
+      {messages:['a'.repeat(999)],stickers}, {messages,stickers:[sticker,sticker,sticker]}]) expect(()=>parse(bad)).toThrow();
+  });
   it('接收 1–3 项并保留邀约、离屏剧情、旧文本和 NPC 静默', () => {
     const parsed = parsePhoneReplyWithScene(envelope({messages:modelReply,inviteDecision:'accepted'})+'<story>灯亮了。</story>', 'test', true);
     expect(phoneMessageBubbles(parsed.text!)).toEqual(expected);

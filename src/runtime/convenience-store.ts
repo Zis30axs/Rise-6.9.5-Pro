@@ -234,6 +234,10 @@ export function getConvenienceShelfItem(itemId: string) {
 
 function storeBlockedReason(state: WorldState, itemId: string): string | null {
   const availability = getStoreAvailability(state);
+  if (!availability.shop) {
+    const sellers = shopFronts.filter(shop => shop.items.some(item => item.id === itemId));
+    if (sellers.length) return '请先前往' + sellers.map(shop => shop.label).join('或') + '购买。';
+  }
   if (!availability.available) return availability.blockedReason;
   return availability.shop!.items.some(item => item.id === itemId) ? null : `${availability.shop!.label}不卖这件商品。`;
 }

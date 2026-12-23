@@ -203,10 +203,10 @@ describe('千早家门牌与二楼访客', () => {
       search.dispatchEvent(new Event('input'));
       await nextTick();
       await click('[data-place="' + chihaya + '"]');
-      expect(root.querySelector('.fm-go')?.textContent).toContain('前往门口');
+      expect(root.querySelector('.fm-detail-cta [data-mode="direct"] .fm-go')?.textContent).toContain('前往门口');
       const minutes = getNovelTravelQuote(state, chihaya).minutes;
-      expect(root.querySelector('.fm-quote')?.textContent).toContain(minutes + ' 分钟');
-      await click('.fm-go');
+      expect(root.querySelector('.fm-detail-cta [data-mode="direct"] .fm-mode-line strong')?.textContent).toContain(minutes + ' 分钟');
+      await click('.fm-detail-cta [data-mode="direct"] .fm-go');
       expect(gameMinute(model.state) - gameMinute(state)).toBe(minutes);
       expect(model.state.interior).toBeNull();
       await click('[data-home-door="' + chihaya + '"]');

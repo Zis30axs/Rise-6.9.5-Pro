@@ -113,7 +113,7 @@ export class AgentSession {
     this.steps.push({ op: 'say', text });
     const box = this.page.getByRole('textbox', { name: '接下来，你想做什么？' });
     await box.fill(text);
-    await this.page.getByRole('button', { name: /继续故事/ }).click();
+    await this.page.locator('form.composer button[type="submit"]').click();
   }
   async click(selector: string) {
     this.steps.push({ op: 'click', selector });

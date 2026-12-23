@@ -46,7 +46,7 @@ describe('自然输入与面板操作共用真实状态', () => {
   it('每位主角各自有住所，不把回家误解成共同的 home 区域', () => {
     expect(protagonistHomeRooms).toEqual({
       soyo: 'soyo-house', sakiko: 'toyokawa-house',
-      emma: 'emma-yuki-home', renako: 'amaori-family-home',
+      emma: 'emma-yuki-home', renako: 'amaori-family-home', custom: 'majo-studio',
     });
   });
 
@@ -207,7 +207,11 @@ describe('自然输入与面板操作共用真实状态', () => {
       'soyo-sofa-rest',
     ]);
 
-    let current = { ...home, clock: { ...home.clock, hour: 18, minute: 0 } };
+    let current = home;
+    while (current.clock.hour < 18) {
+      const remaining = (18 - current.clock.hour) * 60 - current.clock.minute;
+      current = reduceState(current, { type: 'wait', minutes: Math.min(120, remaining) });
+    }
     for (const item of room!.interactions) {
       current = reduceState(current, { type: 'novel_approach', interactionId: item.id });
       current = reduceState(current, { type: 'interior_interact', interactionId: item.id });

@@ -142,7 +142,6 @@ export function validateGeneratedStory(value: unknown, state: WorldState, replay
   });
   const parsed: GeneratedStory = { text: story, phoneMessages };
   if (Object.hasOwn(result, 'notebookPages')) parsed.notebookPages = validateNotebookDrafts(result.notebookPages, state);
-  if (Object.hasOwn(result, 'wardrobeUpdates')) parsed.wardrobeUpdates = validateWardrobeUpdates(result.wardrobeUpdates, state);
   if (Object.hasOwn(result, 'otherSide')) parsed.otherSide = validateOtherSideEvents(result.otherSide, state);
   if (Object.hasOwn(result, 'returnStory')) {
     if (!parsed.otherSide?.length) return invalid('story_continue 只能在真实旁线事件后使用');
@@ -159,6 +158,10 @@ export function validateGeneratedStory(value: unknown, state: WorldState, replay
   }
   if (Object.hasOwn(result, 'contactRequests')) parsed.contactRequests = validateContactProposals(result.contactRequests);
   if (Object.prototype.hasOwnProperty.call(result, 'worldActions')) parsed.worldActions = validateStoryActions(result.worldActions, state, replayTurnId);
+  if (Object.hasOwn(result, 'wardrobeUpdates')) {
+    const updates = validateWardrobeUpdates(result.wardrobeUpdates, state, parsed.worldActions, true);
+    if (updates.length) parsed.wardrobeUpdates = updates;
+  }
   if (Object.prototype.hasOwnProperty.call(result, 'weeklySummary')) {
     const week = record(result.weeklySummary, ['week', 'text'], '七日摘要');
     if (typeof week.week !== 'number' || !Number.isSafeInteger(week.week) || week.week < 1) return invalid('七日摘要周次');
@@ -231,7 +234,9 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
   const phone = readJson('phone_messages', 'array');
   const contacts = readJson('contact_requests', 'array');
   const otherSide = readJson('otherside', 'array');
-  const actions = readJson('world_actions', 'array');
+  // A truncated checkout must not save "paid and went home" with an unchanged
+  // wallet, bag and location. Recover only an intact, unambiguous array.
+  const actions = readActionBlock(tail);
   const weekly = readJson('weekly_summary', 'object');
   const notebookPages = readJson('notebook_pages', 'array');
   const wardrobeUpdates = readJson('wardrobe_updates', 'array');
@@ -251,6 +256,23 @@ function parseTaggedStory(source: string): Record<string, unknown> | null {
     ...(innerThoughts !== undefined ? { inner_thoughts: innerThoughts } : {}),
     ...(turnSummary !== undefined ? { turn_summary: turnSummary } : {}),
   };
+}
+
+function readActionBlock(tail: string): unknown[] | undefined {
+  const openings = [...tail.matchAll(/<world_actions>/gi)];
+  if (!openings.length) return undefined;
+  if (openings.length > 1) return invalid('出现多份 world_actions，请合并为一个行动数组');
+  const open = openings[0]!;
+  const rest = tail.slice(open.index! + open[0].length);
+  const end = rest.search(/<\/world_actions>|<(?:phone_messages|weekly_summary|contact_requests|otherside|story_continue|notebook_pages|wardrobe_updates|inner_thoughts|turn_summary|IzumiEdit)>/i);
+  const raw = (end < 0 ? rest : rest.slice(0, end)).trim();
+  const fence = String.fromCharCode(96).repeat(3);
+  const fenced = new RegExp('^' + fence + '(?:json)?\\s*\\n([\\s\\S]*?)\\n' + fence + '$', 'i').exec(raw);
+  try {
+    const actions: unknown = JSON.parse(fenced?.[1] ?? raw);
+    if (Array.isArray(actions)) return actions;
+  } catch { /* Leave the whole turn available for correction. */ }
+  return invalid('world_actions 行动数组不完整或格式错误');
 }
 
 /** Both legacy JSON and tagged narrative share one strict validation path. */

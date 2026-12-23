@@ -27,7 +27,8 @@ it('uses its own opening boundaries without blocking ordinary streets or forcing
   expect(getNovelTravelQuote(at(2), 'commercial').blockedReason).toBeNull();
   const arrived = reduceState(at(17), { type: 'novel_travel', locationId: id });
   expect(parseState(arrived).locationId).toBe(id);
-  const afterClosing = reduceState(arrived, { type: 'wait', minutes: 7 * 60 });
+  let afterClosing = arrived;
+  for (let hour=0; hour<7; hour++) afterClosing = reduceState(afterClosing, { type: 'wait', minutes: 60 });
   expect(afterClosing.locationId).toBe(id);
   expect(getNovelTravelQuote(afterClosing, id).alreadyThere).toBe(true);
   expect(reduceState(afterClosing, { type: 'novel_travel', locationId: 'bus-stop' }).locationId).toBe('bus-stop');

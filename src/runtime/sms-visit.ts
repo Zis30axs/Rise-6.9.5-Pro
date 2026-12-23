@@ -8,7 +8,7 @@ import { enabledProtagonists, personState } from './protagonist-world';
 import { streetOrigin } from './residential-doors';
 import { agendaTargetProtagonist, agendaTargetResident, agreedMinute, socialMinute, startSmsJourney } from './social-agenda';
 import { planTokyoTram, tokyoStreetWalkMinutes, tokyoWalkRestriction } from './tokyo-mobility';
-import { nearbyTokyoBusStop, planTokyoBus } from './transit';
+import { nearbyTokyoBusStop, planBusJourney } from './transit';
 import { residentCurrentLocationId } from './world-presence';
 
 export const DEFAULT_VISIT_MINUTES = 60;
@@ -34,12 +34,8 @@ export function journeyMinutes(from: string, to: string): number | undefined {
   let best = Math.min(walk ?? Infinity, rail?.minutes ?? Infinity);
   const a = nearbyTokyoBusStop(from), b = nearbyTokyoBusStop(to);
   if (a && b && a.id !== b.id) {
-    const legs = planTokyoBus(a, b, 'btr82a');
-    const first = from === a.locationId ? 0 : tokyoStreetWalkMinutes(from, a.locationId);
-    const last = to === b.locationId ? 0 : tokyoStreetWalkMinutes(b.locationId, to);
-    if (legs.length && first !== undefined && last !== undefined) {
-      best = Math.min(best, first + last + legs.reduce((sum, leg) => sum + leg.minutes, 0));
-    }
+    const trip = planBusJourney(from, to, a, b, 'btr82a');
+    if (trip) best = Math.min(best, trip.minutes);
   }
   if (Number.isFinite(best)) return Math.max(1, best);
 }

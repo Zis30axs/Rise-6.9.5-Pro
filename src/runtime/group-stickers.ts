@@ -1,4 +1,4 @@
-import { PHONE_BUBBLE_BREAK } from './phone-message-body';
+import { PHONE_BUBBLE_BREAK, PHONE_REPLY_MAX_PARTS, readPhoneReplyBody } from './phone-message-body';
 import { EXTRA_GROUP_STICKER_PACKS } from './group-sticker-packs';
 
 interface GroupStickerSet {
@@ -90,6 +90,31 @@ export function groupMessageParts(text: string): MessagePart[] {
 
 export function phoneMessageBubbles(text: string): MessagePart[] {
   return text.split(PHONE_BUBBLE_BREAK).filter(part => part.trim()).flatMap(groupMessageParts);
+}
+
+/** Some senders return a separate stickers array. Keep one receipt and the existing bubble limit. */
+export function readReplyWithStickers(fields: Record<string, unknown>, max: number, allowSilence: boolean): string | null {
+  if (!Object.hasOwn(fields, 'stickers')) return readPhoneReplyBody(fields, max, allowSilence);
+  const stickers = fields.stickers;
+  if (!Array.isArray(stickers) || stickers.length > PHONE_REPLY_MAX_PARTS ||
+      stickers.some(s => typeof s !== 'string' || !GROUP_STICKER_TOKENS.includes(s))) {
+    throw new Error('短信表情包无效。');
+  }
+  if (!stickers.length) return readPhoneReplyBody(fields, max, allowSilence);
+  const imageOnly = !Object.hasOwn(fields, 'text') && (!Object.hasOwn(fields, 'messages') ||
+    (Array.isArray(fields.messages) && fields.messages.length === 0));
+  const text = imageOnly ? '' : readPhoneReplyBody(fields, max, false)!;
+  const parts = text ? text.split(PHONE_BUBBLE_BREAK) : [];
+  const lines = new Set(text.split(/\r?\n/).map(line => line.trim()));
+  parts.push(...stickers.filter(token => !lines.has(token)));
+  // Three text messages plus a sticker: join adjacent prose, never hide an image in prose.
+  const prose = (part: string) => groupMessageParts(part).every(p => p.kind === 'text');
+  for (let i = parts.length - 1; i > 0 && parts.length > PHONE_REPLY_MAX_PARTS; --i) {
+    if (prose(parts[i]!) && prose(parts[i-1]!)) parts.splice(i-1, 2, parts[i-1]! + '\n' + parts[i]!);
+  }
+  const body = readPhoneReplyBody({ messages: parts }, max, false)!;
+  if (phoneMessageBubbles(body).length > PHONE_REPLY_MAX_PARTS) throw new Error('短信气泡过多。');
+  return body;
 }
 
 export function groupMessagePreview(text: string): string {

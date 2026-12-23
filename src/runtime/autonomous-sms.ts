@@ -10,8 +10,7 @@ import { gameCalendar } from './game-calendar';
 import bandoriProfiles from '../worldbook/bang-dream-canon.json';
 
 /** A game-clock-driven isolated model task; no native Agent service is assumed. */
-import { phoneStickerSuggestions } from './group-stickers';
-import { readPhoneReplyBody } from './phone-message-body';
+import { phoneStickerSuggestions, readReplyWithStickers } from './group-stickers';
 
 export const AUTONOMOUS_SMS_CHECK_MINUTES = 90;
 export const AUTONOMOUS_SMS_CHANCE = 0.25;
@@ -266,11 +265,11 @@ export function parseAutonomousSmsReply(raw: unknown, _id?: string): string | nu
   let result: unknown;
   try { result = JSON.parse(match[1]!); } catch { throw new Error('自动短信JSON无效'); }
   // The request is bound to a saved ticket by the caller; tolerate obsolete echoed IDs.
-  if (!(exact(result, ['text']) || exact(result, ['id', 'text']) ||
-      exact(result, ['messages']) || exact(result, ['id', 'messages']))) {
+  if (!result || typeof result !== 'object' || Array.isArray(result) ||
+      Object.keys(result).some(key => !['id', 'text', 'messages', 'stickers'].includes(key))) {
     throw new Error('自动短信内容无效');
   }
-  return readPhoneReplyBody(result, 500, true);
+  return readReplyWithStickers(result as Record<string, unknown>, 500, true);
 }
 
 /** World authority alone may deliver; an LLM can only propose a text or silence. */
@@ -318,7 +317,8 @@ export function applyAutonomousSms(state: WorldState, id: string, proposedText: 
   const at = '第 ' + (Math.floor(task.at / 1440) + 1) + ' 天 ' + String(Math.floor(minuteOfDay / 60)).padStart(2, '0') + ':' + String(minuteOfDay % 60).padStart(2, '0');
   const npcId = contact.id;
   person.phone.push({ id, npcId, text, read: false, at });
-  notifications.push({ id: 'message:' + id, at: task.at, text: contact.name + '发来新消息。', read: false });
+  // Keep the mirror out of the device badge. The actual SMS above remains unread.
+  notifications.push({ id: 'message:' + id, at: task.at, text: contact.name + '发来新消息。', read: true });
   if (task.kind === 'npc') {
     const social = p.npcPhone ??= { version: 1, meetings: [], evidence: [], requests: [], turns: [], relationships: [], groups: [], messages: [] };
     social.messages.push({ id, owner: task.owner, channel: 'npc', targetId: task.peerId,

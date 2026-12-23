@@ -8,7 +8,8 @@ import { BICYCLE_ITEM_ID } from '../src/runtime/online-shop';
 
 it('counts cardio and strength once per completed day but excludes stretching', () => {
   const initial = createInitialState();
-  const outside = { ...initial, locationId: GYM_PARENT_ID, scene: null, interior: null, clock: { day: 5, hour: 10, minute: 0 } };
+  initial.clock = { day: 5, hour: 10, minute: 0 };
+  const outside = reduceState(initial, { type:'novel_travel', locationId:GYM_PARENT_ID });
   let state = reduceState(outside, { type: 'novel_travel', locationId: GYM_ID });
   state = reduceState(state, { type: 'location_service', serviceId: 'gym-stretch' });
   expect(state.gymTraining).toBeUndefined();

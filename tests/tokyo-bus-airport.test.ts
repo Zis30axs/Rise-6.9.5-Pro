@@ -43,7 +43,9 @@ it.each([['koko-old-house',12],['haga-residence',13]] as const)('lets %s walk to
   expect(arrived.interior).toBeNull();
   expect(arrived.player.balance).toBe(nearby.player.balance);
   expect(arrived.transit).toEqual(nearby.transit);
-  const outside = reduceState(nearby,{type:'leave_interior'});
+  const inside = reduceState(nearby,{type:'enter_interior',roomId:id});
+  const outside = reduceState(inside,{type:'leave_interior'});
+  expect(getAdjacentLocations(outside)).toContainEqual(expect.objectContaining({id:'haneda-airport',kind:'nearby'}));
   expect(getNovelTravelQuote(outside,'haneda-airport')).toMatchObject({blockedReason:null,airportWalk:true,minutes});
 });
 

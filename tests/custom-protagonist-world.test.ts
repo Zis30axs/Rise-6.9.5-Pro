@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGameState, parseState, reduceState } from '../src/runtime/model';
+import { commitStoryTurn, createNewGameState, parseState, reduceState } from '../src/runtime/model';
+import { wardrobeStoryContext } from '../src/runtime/wardrobe-state';
 import { activeProtagonist, enabledProtagonists, gameMinute, personState, protagonistName } from '../src/runtime/protagonist-world';
 import { ownsResidentialDoor } from '../src/runtime/residential-doors';
 import { CUSTOM_PROTAGONIST_HOME } from '../src/runtime/custom-protagonist-start';
@@ -10,6 +11,17 @@ const add = (state = createNewGameState()) => reduceState(state, { type: 'add_cu
 const reload = (state: ReturnType<typeof createNewGameState>) => parseState(JSON.parse(JSON.stringify(state)));
 
 describe('同一存档的第五主角', () => {
+  it('以自定义名字给出衣着上下文，叙事换装后切人和读档保留个人衣着', () => {
+    const initial = add();
+    expect(wardrobeStoryContext(initial, [])).toContainEqual({ person: 'custom', name: profile.name });
+    const changed = reload(commitStoryTurn(initial, '换装', { text: '换了衬衫。', phoneMessages: [],
+      wardrobeUpdates: [{ person: 'custom', details: { top: '白衬衫' } }] },
+      { userId: 'custom-user-1', assistantId: 'custom-story-1' }));
+    const other = reload(reduceState(changed, { type: 'switch_protagonist', target: 'soyo' }));
+    const back = reload(reduceState(other, { type: 'switch_protagonist', target: 'custom' }));
+    expect(back.wardrobe?.custom?.details?.top).toBe('白衬衫');
+  });
+
   it('旧档默认四人；在任一原主角视角加入时只增加一份独立个人状态', () => {
     const stock = reload(reduceState(createNewGameState(), { type: 'switch_protagonist', target: 'emma' }));
     expect(enabledProtagonists(stock)).toEqual(builtIn);

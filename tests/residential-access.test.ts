@@ -50,8 +50,8 @@ const scheduled = privateRooms.filter(row => !protectedRooms.includes(row) &&
   !playable.some(([, id]) => id === row.room.id) && row.room.owner !== 'toyokawa-mizuho');
 
 describe('全住宅 · 新开局逐址核对', () => {
-  it('38 处独立门牌：地图落点、可用交通、实际耗时、进门按钮与结算一致', async () => {
-    expect(homes).toHaveLength(38);
+  it('47 处独立门牌：地图落点、可用交通、实际耗时、进门按钮与结算一致', async () => {
+    expect(homes).toHaveLength(47);
     const start = fresh();
     const current = shallowRef(start);
     const root = document.createElement('div');
@@ -126,8 +126,8 @@ describe('全住宅 · 新开局逐址核对', () => {
   it('逐间检查平面图按钮、相邻门、报价、实际移动、地图定位和无条件退路，包括宿舍与受限旧档', async () => {
     const start = fresh();
     const addresses = new Set([...homeRooms.values()].map(place => place.plan.address));
-    expect(addresses.size).toBe(39);
-    expect(homeRooms.size).toBe(427);
+    expect(addresses.size).toBe(48);
+    expect(homeRooms.size).toBe(528);
     let checked = 0;
     for (const address of addresses) {
       const startRoom = residentialDoor(address) ? inside(start, address) : go(start, address);
@@ -188,13 +188,18 @@ describe('全住宅 · 新开局逐址核对', () => {
 });
 
 describe('全住宅 · 权限按实际房主分开判断', () => {
-  it('31 间定期可接待房：按真实日程开放，夜间关闭，不允许借用床铺，已在里面仍能离开', () => {
-    expect(scheduled).toHaveLength(31);
+  it('37 间定期可接待房：按真实日程开放，夜间关闭，不允许借用床铺，已在里面仍能离开', () => {
+    expect(scheduled).toHaveLength(37);
     const start = fresh();
     for (const { plan, room } of scheduled) {
       const initial = inside(start, plan.address);
       const id = room.id;
-      const home = waitUntil(initial, room.owner === 'majo-koko' ? 19 : 22);
+      let home = waitUntil(initial, room.owner === 'majo-koko' ? 19 : 22);
+      if (!sameHome(npcAt(home, room.owner)?.locationId, id)) {
+        // Late outings can last until 22:30. The guest cannot enter ahead of the host.
+        expect(getNovelTravelQuote(home, id).blockedReason, id).toBeTruthy();
+        home = waitUntil(home, 22, 40);
+      }
       const host = npcAt(home, room.owner);
       expect(sameHome(host?.locationId, id), id).toBe(true);
       expect(getNovelTravelQuote(home, id).blockedReason, id).toBeNull();
@@ -234,8 +239,8 @@ describe('全住宅 · 权限按实际房主分开判断', () => {
   });
 
   it('同一户室友的房间独立、不向本户主角开放父母房，背景人物及办公空间不替代可接待房主', () => {
-    expect(privateRooms).toHaveLength(62);
-    expect(protectedRooms).toHaveLength(25);
+    expect(privateRooms).toHaveLength(73);
+    expect(protectedRooms).toHaveLength(30);
     const start = fresh();
     for (const { room, plan } of protectedRooms) {
       const visitor = plan.address === 'amaori-family-home' ? 'renako' : 'soyo';

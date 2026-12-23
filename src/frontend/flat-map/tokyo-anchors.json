@@ -1,4 +1,13 @@
 {
+  "residential-mashiro": [376, 580, 5, 3, ""],
+  "residential-aya": [674, -115, 5, 3, ""],
+  "residential-himari": [469, 545, 5, 3, ""],
+  "residential-nanami": [874, 546, 5, 3, ""],
+  "residential-yukina": [944, 593, 5, 3, ""],
+  "residential-arale": [728, -17, 5, 3, ""],
+  "residential-rokka": [758, 621, 5, 3, ""],
+  "residential-viola": [-195, 1751, 5, 3, ""],
+  "residential-nonoka": [789, -85, 5, 3, ""],
   "star-cinema": [310, -45, 2, 9, ""],
   "star-net": [522, 172, 3, 8, ""],
   "hotel-lune-lobby": [-240, 111, 5, 8, ""],

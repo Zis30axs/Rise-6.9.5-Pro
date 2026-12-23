@@ -277,7 +277,7 @@ const additionalHousings: readonly MajoHousing[] = [
     id: 'residential-rokka', interiorId: 'residential-rokka', label: '旭汤', type: 'old-family-house',
     parentLocationId: 'downtown', district: 'traditional-downtown', districtArt: true,
     description: '暖帘后飘着淡淡的柏木与皂角香。澡堂后侧的寄住小间里靠墙立着电吉他和小型音箱，书桌前贴满了 Poppin’Party 的演出票根。',
-    visit: { x: -124, z: 148, feature: '暖帘后的电吉他与票根' },
+    visit: { x: -103, z: 157, feature: '暖帘后的电吉他与票根' },
   },
   {
     id: 'residential-viola', interiorId: 'residential-viola', label: '薇欧拉的公寓', type: 'riverfront-highrise',

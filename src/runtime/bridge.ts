@@ -188,18 +188,18 @@ const STORY_PROTOCOL_PARTS = [
   COURT_PROMPT_RULES.resolution,
 
   MANDATORY_CHARACTER_SPEECH_RULE,
-  '【衣着记录】characterWardrobe 列出可写入的在场人物 ID 和已存衣着。当人物尚无衣着记录且没有给出初始 Live2D 衣着，可结合人物性格、场景和天气自然写出第一次可见的穿搭。之后沿用已有记录，只更新本轮确实变化的字段。首次建立或实际变化时可附加 <wardrobe_updates>[{"person":"emma","details":{"top":"浅色针织衫","bottom":"深色长裤"}}]</wardrobe_updates>，最多四人，每人一次。details 支持 hair/top/bottom/layer/bra/underwear/accessories/appearance，避免推测未观察到的贴身衣物；个人记录不代表人物相互知情。只有本轮提供可切换 Live2D 大类且实际换装时才建议提交可选 category。穿搭文字可自由创作，禁止填写资源 ID 和文件路径，省略未改变的字段。',
+  '【衣着记录】characterWardrobe 列出可写入的在场人物 ID 和已存衣着。同轮新建人物可直接用 create_npc 的 npcId 填 person。当人物尚无衣着记录且没有给出初始 Live2D 衣着，可结合人物性格、场景和天气自然写出第一次可见的穿搭。之后沿用已有记录，只更新本轮确实变化的字段。首次建立或实际变化时可附加 <wardrobe_updates>[{"person":"emma","details":{"top":"浅色针织衫","bottom":"深色长裤"}}]</wardrobe_updates>，最多四人，每人一次。details 支持 hair/top/bottom/layer/bra/underwear/accessories/appearance，避免推测未观察到的贴身衣物；个人记录不代表人物相互知情。只有本轮提供可切换 Live2D 大类且实际换装时才建议提交可选 category。穿搭文字可自由创作，禁止填写资源 ID 和文件路径，省略未改变的字段。',
   INNER_THOUGHT_INSTRUCTION,
   TURN_SUMMARY_INSTRUCTION,
   "【世界行动】根据玩家明确表达的行动意图提交 world_actions，按顺序结算；询问、假设、否定、回顾和单纯观察不触发实体行动；实际交谈可以按关系变化规则记录好感。尊重玩家指定的时长，不替玩家决定未表达的选择；缺少关键选择时自然询问。",
   `world_actions 为数组，每轮最多 ${STORY_ACTION_LIMITS.actions} 项，无行动可省略。使用下列行动格式及目录中的真实 ID；create_item 和 create_npc 可首次定义原创 ID。目录文本每行 ID=名称，@ 后为归属地点或专业（逗号分隔），| 后为附加属性：商品价格|类别|每包件数，文具价格，人物活动，职业的专业ID|职业ID|资格|经验。rooms 是相关房间，destinations 另列其他可见地点，roomInteractions 是可用室内互动。按前序行动后的状态选择后续行动。`,
   "【出行】{\"type\":\"travel\",\"locationId\":\"地点ID\"}；按可达路线移动，mode 可省略或选 walk（东京市内步行）、tram（东京轻轨）、bike（已装备自行车时骑行至东京室外地点），或 taxi（玩家明确叫车、东京可停车道路之间、Appie Pay 自动结算；只送到路边）。高尾山登山道、飞鸟山园内及月之森正门过桥段仅可步行，跨区须经过步道入口；跨城不得全程步行。",
   '限时地点按 timedDestinations 所列时段与预计抵达时间判断；到达时未开放就不写成已经到达。',
-  "{\"type\":\"go_home\"} 到本人住宅门口，已在家或家门口无需移动。前往私人住宅先到门口，玩家明确进门才进入，拜访他人须符合住户意愿；进入或离开房间用 travel 指向实际房间或父地点。",
+  "{\"type\":\"go_home\"} 到本人住宅门口，已在家或家门口无需移动。本人住宅在 home.district，玩家明确进家门时在门口追加 {\"type\":\"enter_interior\",\"roomId\":\"home.roomId的实际值\"}，素世先进入玄关。屋内移动或离开用 travel 指向实际房间或父地点。拜访他人先到门口，须符合住户意愿。",
   "【时间】{\"type\":\"rest\",\"kind\":\"sleep\",\"minutes\":480}。sleep 是在当前有可用床铺的房间睡觉，按玩家选择的 15–540 整数分钟结算，不超过旅馆退房时间；地点不合适或时长未确定时先询问，不编写已入睡。rest（一般短休）与 wait（原地等待）仍用整数 1–10080 分钟。",
   COURT_PROMPT_RULES.observation,
   "【购物与服务】{\"type\":\"buy\",\"itemId\":\"商品ID\",\"quantity\":1} 购买货架、文具或 cafeMenu 杯装商品并入包，quantity 是包装数量（整数1–20）；{\"type\":\"service\",\"serviceId\":\"服务ID\"} 在场接受服务或堂食，不入包；{\"type\":\"takeaway\",\"serviceId\":\"餐饮服务ID\",\"quantity\":1} 外带现制餐饮（整数1–20），含包装费、入包但不立即享用。货架商品带走仍用 buy。",
-  "购买和服务须实际到场；营业、价格、菜单、可用性以对应地点的 venue、store、stationeryCounter、cafeMenu 和 locationServices 为准。已打烊或 blockedReason 表明服务不可用时，不执行该消费或服务，可说明原因、建议去处；除非玩家有出行意图，不擅自换店。到达门外不受营业限制。serviceAlternatives 仅表示其他地点当前状态，actionCatalog.services 供规划，未列出不等于别处没有服务。",
+  "购买和服务须实际到场。先购物再回家须顺序提交 travel 到店、逐项 buy、go_home，按到店后的状态判断购物资格。营业、价格、菜单、可用性以对应地点的 venue、store、stationeryCounter、cafeMenu 和 locationServices 为准。已打烊或 blockedReason 表明服务不可用时，不执行该消费或服务，可说明原因、建议去处；除非玩家有出行意图，不擅自换店。到达门外不受营业限制。serviceAlternatives 仅表示其他地点当前状态，actionCatalog.services 供规划，未列出不等于别处没有服务。",
   "{\"type\":\"use\",\"itemId\":\"背包物品ID\"} 使用持有的食饮或一次性物品，原创 tool 使用后保留；烹饪食材、可装备文具不用 use。购买与使用是独立行动。",
   SOCIAL_CONTACT_RULE,
   GROUP_CHAT_RULE,
@@ -806,6 +806,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         || (row.id === 'court-hearing' && courtTurn)
         || [...requestBigrams].some(pair => row.label.includes(pair))).map(row => row.id));
       const atDoor = hereResidentialDoor(snapshot);
+      const ownRoom = campusInteriors.find(room => room.id === protagonistHomeRooms[activeProtagonist(snapshot)]);
+      const district = locations.find(place => place.id === ownRoom?.parentLocationId);
       const nearbyRooms = campusInteriors.filter(row => listedRoom(row.id)).filter(row => pointedRooms.has(row.id)
         || reachable.has(row.id) || (row.privateHome ? row.id === atDoor?.id : reachable.has(row.parentLocationId)));
       const summary = {
@@ -816,7 +818,9 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         protagonist: { id: activeProtagonist(snapshot), name: protagonistName(snapshot, activeProtagonist(snapshot)),
           ...(activeProtagonist(snapshot) === 'custom' && snapshot.protagonists?.customProfile
             ? { authoredPersona: snapshot.protagonists.customProfile.description } : {}) },
-        home: { roomId: protagonistHomeRooms[activeProtagonist(snapshot)], ...(atDoor ? { atDoor: { roomId: atDoor.id, label: residentialDoorLabel(atDoor) } } : {}) },
+        home: { roomId: protagonistHomeRooms[activeProtagonist(snapshot)],
+          ...(district ? { district: { id: district.id, name: district.name } } : {}),
+          ...(atDoor ? { atDoor: { roomId: atDoor.id, label: residentialDoorLabel(atDoor) } } : {}) },
         socialAgendas: socialAgendaContext(snapshot),
         socialInvitations: (snapshot.protagonists?.socialInvitations ?? [])
           .filter(row => row.owner === activeProtagonist(snapshot)).slice(-18),
@@ -1074,7 +1078,8 @@ export function createTavernBridge(scriptWindow: Window): Bridge | null {
         ? '\n【本轮手账可用人物ID】' + notebookAuthors +
           '。仅在角色经历了真实事件且自愿记录时，才使用对应人物ID；否则不输出手账。可选附带贴纸等装饰（' + COMPACT_SCRAPBOOK_LEGEND + '）。' : '') +
         (memoryNarrative
-        ? '\n【记忆查询独立响应例外】当必须查阅历史时，允许只输出 <memory_lookup>JSON</memory_lookup>，此时无需 story 标签；查询结果返回后的下一次生成必须恢复原有完整剧情标签协议。\n' + MEMORY_TAG_INSTRUCTION : '');
+        ? '\n【记忆查询独立响应例外】当必须查阅历史时，允许只输出 <memory_lookup>JSON</memory_lookup>，此时无需 story 标签；查询结果返回后的下一次生成必须恢复原有完整剧情标签协议。\n' + MEMORY_TAG_INSTRUCTION : '') +
+        (wardrobeTurn ? '\n提交剧情前核对正文已包在 <story>...</story> 内。实际移动、消费或发信必须有对应的完整行动数组，只写在正文里不会结算。' : '');
       let smsTimeout: ReturnType<typeof setTimeout> | undefined;
       try {
         if (options?.kind === 'autonomous_sms') {

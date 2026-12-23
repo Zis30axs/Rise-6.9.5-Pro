@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
-import { createInitialState, getNovelTravelQuote, getNovelWalkQuote, isWalkableTrip, reduceState, WALK_ENERGY_MULTIPLIER } from '../src/runtime/model';
+import { createInitialState, getNovelTravelQuote, getNovelWalkQuote, isWalkableTrip, reduceState, STREET_WALK_ENERGY } from '../src/runtime/model';
 import { tokyoStreetWalkMinutes } from '../src/runtime/tokyo-mobility';
 import { validateStoryActions } from '../src/runtime/story-actions';
 import { mapTrip, mapWalk, submitMapTrip } from '../src/frontend/map-travel';
@@ -17,10 +17,11 @@ it('walks to an Ikebukuro stop for free using the street distance', () => {
   const walk = getNovelWalkQuote(start, 'commercial');
   expect(walk).toMatchObject({ blockedReason: null, fare: 0, rides: [] });
   expect(walk.minutes).toBe(tokyoStreetWalkMinutes(start.locationId, 'commercial'));
-  expect(walk.energyCost).toBeCloseTo(ride.calculatedEnergyCost * WALK_ENERGY_MULTIPLIER, 2);
+  expect(walk.baseEnergyCost * walk.baseEnergyMultiplier).toBeCloseTo(walk.minutes * STREET_WALK_ENERGY, 2);
 
   const arrived = reduceState(start, { type: 'novel_travel', locationId: 'commercial', mode: 'walk' });
   expect(arrived.locationId).toBe('commercial');
+  expect(start.player.energy-arrived.player.energy).toBeCloseTo(walk.energyCost,2);
   expect(arrived.player.balance).toBe(start.player.balance);
   expect(minuteOf(arrived) - minuteOf(start)).toBe(walk.minutes);
   expect(arrived.transit).toEqual(start.transit);
@@ -75,7 +76,9 @@ it('lets the story ask for the same walk and rejects unsupported travel modes', 
   const start = createInitialState();
   const walk = { type: 'travel', locationId: 'commercial', mode: 'walk' };
   expect(validateStoryActions([walk], start)).toEqual([walk]);
-  expect(() => validateStoryActions([{ type: 'travel', locationId: 'commercial', mode: 'taxi' }], start)).toThrow();
+  const taxi = { type:'travel', locationId:'commercial', mode:'taxi' };
+  expect(validateStoryActions([taxi],start)).toEqual([taxi]);
+  expect(() => validateStoryActions([{ ...taxi, mode:'plane' }], start)).toThrow();
   expect(validateStoryActions([{ type: 'travel', locationId: 'commercial' }], start)).toEqual([{ type: 'travel', locationId: 'commercial' }]);
 });
 
@@ -92,7 +95,9 @@ it('shows 步行前往 beside 前往此地, greyed out with a reason when energy
       input.value = 'commercial'; input.dispatchEvent(new Event('input')); await nextTick();
       el.querySelector<HTMLButtonElement>('[data-place="commercial"]')!.click(); await nextTick();
       const buttons = [...el.querySelectorAll<HTMLButtonElement>('.fm-detail-cta .fm-go')];
-      expect(buttons.map(b => b.textContent?.replace('→', '').trim())).toEqual(['前往此地', '步行前往']);
+      expect(buttons.map(b => b.textContent?.trim()).sort()).toEqual(['前往此地', '步行前往','搭轻轨'].sort());
+      const minutes = [...el.querySelectorAll('.fm-detail-cta .fm-mode-line strong')].map(n => parseInt(n.textContent!,10));
+      expect(minutes).toEqual([...minutes].sort((a,b)=>a-b));
       const walkButton = el.querySelector<HTMLButtonElement>('[data-walk]')!;
       expect(walkButton.disabled).toBe(disabled);
       expect(walkButton.parentElement?.getAttribute('title')).toBe(disabled ? '精力不足' : null);

@@ -239,7 +239,7 @@ describe('regional atlas and the existing travel ledger', () => {
       expect(el.querySelector('[data-atlas-preview]')).toBeNull();
       expect(el.querySelector('[data-atlas-route] path')).not.toBeNull();
       expect(el.querySelector('[data-trip-method]')?.textContent).toBe('城际铁路');
-      expect(el.querySelector('.fm-quote')?.textContent).toMatch(/125 分钟.*¥4200/);
+      expect(el.querySelector('.fm-option[data-mode="direct"] .fm-estimate')?.textContent).toMatch(/125 分钟.*¥4200/);
       expect(JSON.stringify(model.state)).toBe(before);
       expect(interact).not.toHaveBeenCalled();
       await click('.fm-go');

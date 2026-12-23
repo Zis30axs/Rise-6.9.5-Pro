@@ -324,6 +324,7 @@ export type StoryAction =
   | import('../runtime/talent-world').TalentUse
   | import('../runtime/leisure').LeisureAction
   | { type: 'go_home' }
+  | { type: 'enter_interior'; roomId: string }
   /** Walk up to a present person and start talking face to face; same settlement as the talk button. */
   | { type: 'talk'; personId: string }
   | { type: 'exchange_contact'; npcId: string; consentQuote: string }

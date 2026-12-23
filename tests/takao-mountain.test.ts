@@ -59,8 +59,8 @@ describe('takao mountain sandbox & activities', () => {
     expect(takaoRoute!.fare).toBe(260);
 
     const routesFromTakao = getTransitRoutes('takao-mountain');
-    expect(routesFromTakao.length).toBe(1);
-    expect(routesFromTakao[0].stop.id).toBe('campus');
+    expect(routesFromTakao.map(route => route.stop.id).sort()).toEqual(['campus', 'grand-commercial']);
+    expect(routesFromTakao.find(route => route.stop.id === 'grand-commercial')).toMatchObject({ minutes: 18, fare: 230 });
 
     const state = createInitialState();
     const quote = getNovelTravelQuote(state, 'takao-mountain');

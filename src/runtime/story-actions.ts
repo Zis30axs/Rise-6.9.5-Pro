@@ -114,6 +114,10 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         if (slot !== null && (!isEquipmentSlot(slot) || !canEquipItem(itemId, slot))) return invalid(path + '.slot');
         return { type: 'equip', itemId, slot: slot as import('./equipment').EquipmentSlot | null };
       }
+      case 'enter_interior': {
+        const item = record(raw, ['type', 'roomId'], path);
+        return { type: 'enter_interior', roomId: destination(item.roomId, path + ' 住宅') };
+      }
       case 'go_home': {
         record(raw, ['type'], path);
         return { type: 'go_home' };
@@ -124,7 +128,7 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const personId = text(item.personId, 100, `${path} 搭话对象`);
         // After a move in the same turn, presence is checked when the actions settle in order.
         const movedFirst = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
-          ['travel', 'go_home', 'create_npc'].includes(String((prior as Record<string, unknown>).type)));
+          ['travel', 'go_home', 'enter_interior', 'create_npc'].includes(String((prior as Record<string, unknown>).type)));
         if (replayTurnId || movedFirst) return { type: 'talk', personId };
         const scene = worldScenePresence(state);
         const encounterState = scene ? { ...state, scene: { ...scene, encounterId: personId } } : state;
@@ -326,7 +330,7 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const itemId = text(item.itemId, 100, `${path} 物品`);
         const quantity = number(item.quantity, 1, STORY_ACTION_LIMITS.quantity, `${path} 数量`);
         const settledLater = !!replayTurnId || value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
-          ['travel', 'go_home', 'create_npc', 'gift'].includes(String((prior as Record<string, unknown>).type)));
+          ['travel', 'go_home', 'enter_interior', 'create_npc', 'gift'].includes(String((prior as Record<string, unknown>).type)));
         if (!settledLater) {
           const person = worldSceneRoster(state).find(row => row.person.id === npcId && row.canTalk && !row.person.protagonistId)?.person;
           if (!person) return invalid(`${path} 赠送人必须此刻在身边`);

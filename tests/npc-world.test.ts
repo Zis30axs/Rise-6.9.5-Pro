@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorldState } from '../src/frontend/types';
 import { createTavernBridge } from '../src/runtime/bridge';
-import { createInitialState, commitStoryTurn, parseState } from '../src/runtime/model';
+import { createInitialState, commitStoryTurn, parseState, reduceState } from '../src/runtime/model';
 import { addToNpcBag, adoptNpcStoryItem, knownStoryNpcs, npcBag, STORY_NPC_PRESENCE_MINUTES, takeFromNpcBag } from '../src/runtime/npc-world';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { parseGeneratedStory } from '../src/runtime/story-protocol';
@@ -33,6 +33,24 @@ const held = (s: WorldState, itemId: string) => s.inventory.find(row => row.item
 afterEach(() => { localStorage.clear(); sessionStorage.clear(); vi.restoreAllMocks(); });
 
 describe('原创人物与人物背包', () => {
+  it('在口袋公园创建柊真奈、搭话、观察、记录穿搭，同轮提交后可读档', () => {
+    const state = reduceState(enableProtagonists(createInitialState()), {type:'novel_travel', locationId:'pocket-park'});
+    const npcId = 'npc-kii-shina';
+    const actions = [{ type:'create_npc', npcId, reason:'正在弹琴', definition:{
+      name:'柊真奈', identity:'附近街区的高中应届毕业生', description:'正在照着视频练琴。', npcType:'teene',
+    } }, {type:'talk',personId:npcId}, {type:'social_skill',skillId:'perception',deviation:0,reason:'听出相同的旋律'}];
+    const details = {top:'卷起袖子的浅色T恤',bottom:'深色运动短裤',accessories:'脑后扎成一团的头发'};
+    const outfits = '<wardrobe_updates>'+JSON.stringify([{person:'npc-ghost',details},{person:npcId,details}])+'</wardrobe_updates>';
+    const draft = parseGeneratedStory(envelope(actions).replace('白石加奈','柊真奈')+outfits, state);
+    const saved = restore(commitStoryTurn(state, '看看那件不寻常的事', draft, ids('park')));
+    expect(saved.wardrobe?.[npcId]).toEqual({details,changedTurnId:'a-park'});
+    expect(saved.scene?.encounterId).toBe(npcId);
+    expect(saved.wardrobe?.['npc-ghost']).toBeUndefined();
+    expect(()=>restore({...saved,wardrobe:{'npc-ghost':{details}}})).toThrow();
+    const later = restore(turn(saved, [{type:'rest',kind:'wait',minutes:STORY_NPC_PRESENCE_MINUTES+1}], 'later'));
+    expect(parseGeneratedStory(envelope([])+outfits,later).wardrobeUpdates).toBeUndefined();
+    expect(later.wardrobe?.[npcId]).toEqual(saved.wardrobe?.[npcId]);
+  });
   it('新人物出现在身边，可同轮搭话、交换号码，送礼进入对方背包，对方再当面递回', () => {
     const base = enableProtagonists(createInitialState());
     const met = restore(turn(base, [clerk, talk, exchange], 'meet'));

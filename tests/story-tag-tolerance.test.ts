@@ -31,13 +31,24 @@ describe('forgiving story tag extraction', () => {
       '<story>剧情正常继续。</story>',
       '<phone_messages>bad json</phone_messages>',
       '<phone_messages>[]</phone_messages>',
-      '<world_actions>{invalid}</world_actions>',
+      '<inner_thoughts>{invalid}</inner_thoughts>',
       '<story_continue>错误的多余旁线后文。</story_continue>',
     ].join(''), createInitialState());
     expect(reply.text).toBe('剧情正常继续。');
     expect(reply.phoneMessages).toEqual([]);
     expect(reply.worldActions).toBeUndefined();
+    expect(reply.innerThoughts).toBeUndefined();
     expect(reply.returnStory).toBeUndefined();
+  });
+
+  it('recovers an intact action array but never silently drops a broken transaction', () => {
+    const parse = (tail: string) => parseGeneratedStory('<story>回家了。</story><world_actions>'+tail,createInitialState());
+    for (const end of ['', '<turn_summary>回家。</turn_summary>', '</world_actions>']) {
+      expect(parse('[{"type":"go_home"}]'+end).worldActions).toEqual([{type:'go_home'}]);
+    }
+    for (const broken of ['{invalid}</world_actions>', '[{"type":"buy"', '[]</world_actions><world_actions>[]</world_actions>']) {
+      expect(()=>parse(broken)).toThrow(/world_actions/);
+    }
   });
 
   it('accepts missing phone tags and recovers a missing story closer', () => {

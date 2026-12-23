@@ -91,8 +91,9 @@ describe('native Tokyo street atlas', () => {
       expect(el.querySelectorAll('[data-tokyo-school]')).toHaveLength(4);
       expect(el.querySelectorAll('[data-tokyo-rail]')).toHaveLength(8);
       await choose('takao-summit');
-      expect(el.querySelector<HTMLButtonElement>('.fm-go')?.disabled).toBe(true);
-      expect(el.querySelector('[data-atlas-route]')).toBeNull();
+      expect(el.querySelector<HTMLButtonElement>('[data-quick-transfer]')?.disabled).toBe(false);
+      expect(el.querySelector('[data-transfer-via]')?.textContent).toContain('高尾山');
+      expect(el.querySelector('[data-mode="direct"]')).toBeNull();
       await choose('ring-entrance');
       const pin = el.querySelector('[data-pin="ring-entrance"]')!;
       expect(pin.querySelector('image')?.getAttribute('href')).toMatch(/^data:image\/svg\+xml/);
@@ -106,7 +107,7 @@ describe('native Tokyo street atlas', () => {
       expect(el.querySelector('.fm-go')).toBeNull();
       await click('[data-route-origin-reset]');
       expect(el.querySelector('[data-atlas-preview]')).toBeNull();
-      expect(el.querySelector('.fm-quote')?.textContent).toContain(mapTrip(model, 'library').minutes + ' 分钟');
+      expect(el.querySelector('.fm-detail-cta .fm-mode-line strong')?.textContent).toContain(mapTrip(model, 'library').minutes + ' 分钟');
       expect(JSON.stringify(model.state)).toBe(before);
       expect(interact).not.toHaveBeenCalled();
       await click('.fm-go');

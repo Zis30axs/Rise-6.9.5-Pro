@@ -551,3 +551,30 @@
 凑家,residential-yukina,residential-yukina,2F,楼梯,st2,residential-yukina-st2,可共用,shared/stairs-day.webp,二楼楼梯口正对着一扇高窗，傍晚的光斜落在木扶手上。
 凑家,residential-yukina,residential-yukina,2F,梯厅,landing,residential-yukina-landing,可共用,shared/landing-day.webp,梯厅小桌上放着一叠归还给父亲的唱片，最上面那张夹着手写曲目表。
 凑家,residential-yukina,residential-yukina,2F,友希那的卧室,bed2,residential-yukina-bed2,住宅专用,residential-yukina/bed2-day.webp,谱架和练声笔记
+仲町阿拉蕾的公寓,residential-arale,residential-arale,1F,阳台,bal,residential-arale-bal,可共用,studio/bal-day.webp,晾衣架旁留着一小片空地，晚上可以架起手机拍夜景。
+仲町阿拉蕾的公寓,residential-arale,residential-arale,1F,起居兼卧室,main,residential-arale,可共用,studio/main-day.webp,书桌旁架着带防喷网的电容麦与环形补光灯，墙面贴着梦限大Mewtype 的手写歌单与彩色贴纸，角落堆着拆了一半的快递箱。
+仲町阿拉蕾的公寓,residential-arale,residential-arale,1F,浴室,bath,residential-arale-bath,可共用,shared/bath-day.webp,架子上摆着两瓶护发素，瓶盖贴了不同颜色的圆点。
+仲町阿拉蕾的公寓,residential-arale,residential-arale,1F,卫生间,wc,residential-arale-wc,可共用,shared/wc-day.webp,窄柜里放着备用的卷纸和清洁刷。
+仲町阿拉蕾的公寓,residential-arale,residential-arale,1F,厨房,kit,residential-arale-kit,可共用,studio/kit-day.webp,水池边倒扣着一只带盖的马克杯，吸管在架子上沥水。
+仲町阿拉蕾的公寓,residential-arale,residential-arale,1F,玄关,entry,residential-arale-entry,可共用,studio/entry-day.webp,鞋柜顶层摆着一卷封箱胶带和拆包的小剪刀。
+旭汤,residential-rokka,residential-rokka,1F,阳台,bal,residential-rokka-bal,可共用,studio/bal-day.webp,小阳台朝向澡堂后院，竹竿上晾着叠洗过的白毛巾。
+旭汤,residential-rokka,residential-rokka,1F,寄住小间,main,residential-rokka,可共用,studio/main-day.webp,暖帘后飘着淡淡的柏木与皂角香。澡堂后侧的寄住小间里靠墙立着电吉他和小型音箱，书桌前贴满了 Poppin’Party 的演出票根。
+旭汤,residential-rokka,residential-rokka,1F,浴室,bath,residential-rokka-bath,可共用,shared/bath-day.webp,小浴室紧挨着热水管，门口放着一只蓝色的脸盆。
+旭汤,residential-rokka,residential-rokka,1F,卫生间,wc,residential-rokka-wc,可共用,shared/wc-day.webp,墙上留着一张手写的换纸提醒。
+旭汤,residential-rokka,residential-rokka,1F,厨房,kit,residential-rokka-kit,可共用,studio/kit-day.webp,小灶旁边放着一个搪瓷锅，架子上码着几只饭碗。
+旭汤,residential-rokka,residential-rokka,1F,玄关,entry,residential-rokka-entry,可共用,studio/entry-day.webp,木台阶通向澡堂后院，门后挂着一把长柄扫帚。
+薇欧拉的公寓,residential-viola,residential-viola,1F,阳台,bal,residential-viola-bal,可共用,family/bal-day.webp,栏杆旁的小桌上搁着一只收好的遮阳伞。
+薇欧拉的公寓,residential-viola,residential-viola,1F,客餐厅,living,residential-viola,可共用,family/living-day.webp,室内整洁得近乎挑不出瑕疵，茶几上摆着精致红茶具与几册心理学随笔，笔记本电脑旁整齐码着记录演出与舆情走势的便签本。
+薇欧拉的公寓,residential-viola,residential-viola,1F,薇欧拉的卧室,bed1,residential-viola-bed1,可共用,family/bed1-day.webp,窗边的矮柜上放着眼罩和一本读到一半的书。
+薇欧拉的公寓,residential-viola,residential-viola,1F,厨房,kit,residential-viola-kit,可共用,family/kit-day.webp,茶柜里按产地排着几罐茶叶，抽屉里收着滤网和量匙。
+薇欧拉的公寓,residential-viola,residential-viola,1F,过厅,hall,residential-viola-hall,可共用,shared/hall-day.webp,过厅的长镜正对玄关，墙边挂着几件外套。
+薇欧拉的公寓,residential-viola,residential-viola,1F,洗面浴室,bath,residential-viola-bath,可共用,shared/wash-bath-day.webp,洗面镜旁的玻璃架上放着折好的毛巾。
+薇欧拉的公寓,residential-viola,residential-viola,1F,卫生间,wc,residential-viola-wc,可共用,shared/wc-day.webp,灰色石面保持干燥，角落放着细长的清洁瓶。
+薇欧拉的公寓,residential-viola,residential-viola,1F,玄关,entry,residential-viola-entry,可共用,family/entry-day.webp,玄关有一整面嵌入式鞋柜和一张细腿换鞋凳。
+薇欧拉的公寓,residential-viola,residential-viola,1F,次卧,bed2,residential-viola-bed2,可共用,family/bed2-day.webp,房门平时关着，备用床品收在柜子里。
+宫永野乃花的公寓,residential-nonoka,residential-nonoka,1F,阳台,bal,residential-nonoka-bal,可共用,studio/bal-day.webp,晾衣绳下扣着一只盛衣夹的网篮。
+宫永野乃花的公寓,residential-nonoka,residential-nonoka,1F,起居兼卧室,main,residential-nonoka,可共用,studio/main-day.webp,床头挤着一排毛绒玩偶，墙边歪歪斜斜靠着新手电吉他和贴满彩色贴纸的和弦表，地毯上散着几只没拆封的发箍包装。
+宫永野乃花的公寓,residential-nonoka,residential-nonoka,1F,浴室,bath,residential-nonoka-bath,可共用,shared/bath-day.webp,门后的挂钩按颜色挂了几条擦头发的毛巾。
+宫永野乃花的公寓,residential-nonoka,residential-nonoka,1F,卫生间,wc,residential-nonoka-wc,可共用,shared/wc-day.webp,架子上摆着小小的香薰瓶。
+宫永野乃花的公寓,residential-nonoka,residential-nonoka,1F,厨房,kit,residential-nonoka-kit,可共用,studio/kit-day.webp,磁贴把一张食谱固定在冰箱侧面，做过的菜旁边画了小星星。
+宫永野乃花的公寓,residential-nonoka,residential-nonoka,1F,玄关,entry,residential-nonoka-entry,可共用,studio/entry-day.webp,门边的收纳盘里放着几枚彩色发夹和一把折伞。

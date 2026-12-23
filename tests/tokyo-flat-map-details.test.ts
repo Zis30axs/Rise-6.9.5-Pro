@@ -2,12 +2,17 @@ import { expect, it } from 'vitest';
 import { sheets } from '../src/frontend/flat-map/maps';
 import { takaoContourLines, takaoSlopeBands, tokyoBuildings, withoutDetailedParcels } from '../src/frontend/flat-map/tokyo-detail';
 
-it('anchors 23 residences and 3 storefronts to distinct existing Tokyo parcels', () => {
-  expect(tokyoBuildings).toHaveLength(26);
-  expect(new Set(tokyoBuildings.map(row => row.original)).size).toBe(26);
-  expect(tokyoBuildings.filter(row => row.roof !== row.original)).toHaveLength(6);
+it('anchors 23 residences, 3 storefronts and the Budokan to distinct existing Tokyo parcels', () => {
+  expect(tokyoBuildings).toHaveLength(27);
+  const lots = tokyoBuildings.filter(row => row.original);
+  expect(new Set(lots.map(row => row.original)).size).toBe(26);
+  expect(lots.filter(row => row.roof !== row.original)).toHaveLength(6);
   for (const row of tokyoBuildings) {
     expect(sheets.tokyo.pins.some(pin => pin.id === row.id)).toBe(true);
+    if (!row.original) {
+      expect(row).toMatchObject({id:'nippon-budokan', layer:'landmark', roof:expect.stringMatching(/^M.+Z$/)});
+      continue;
+    }
     expect(sheets.tokyo.layers[row.layer]).toContain(row.original);
     expect(withoutDetailedParcels(sheets.tokyo.layers[row.layer],row.layer)).not.toContain(row.original);
   }

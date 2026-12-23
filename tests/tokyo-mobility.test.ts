@@ -8,7 +8,7 @@ import { gameMinute } from '../src/runtime/protagonist-world';
 import { validateStoryActions } from '../src/runtime/story-actions';
 import { TOKYO_TRAM_TRANSFER_MINUTES, TOKYO_TRAM_WAIT_MINUTES, planTokyoTram, tokyoRailGeometry, tokyoWalkGeometry, tokyoWalkRestriction } from '../src/runtime/tokyo-mobility';
 
-const make = (locationId = 'gate') => ({ ...createInitialState(), locationId });
+const make = (locationId = 'gate') => locationId === 'gate' ? createInitialState() : reduceState(createInitialState(), {type:'novel_travel',locationId});
 const model = (state = make()) => ({ state, busy: false, notice: '' } as ShellModel);
 const move = (locationId:string,mode?:'tram'|'walk'|'bike') => ({type:'novel_travel' as const,locationId,...(mode?{mode}:{})});
 

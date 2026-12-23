@@ -80,15 +80,18 @@
     newGame: () => bridge().newGame(),
     saveScenario: name => bridge().saveScenario(name),
     restoreScenario: name => bridge().restoreScenario(name),
-    playerSay(text) {
+    async playerSay(text) {
       const root = shellRoot();
       const area = root.querySelector('#uc-action-input');
       if (!area) throw new Error('找不到行动输入框');
       const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
       setter.call(area, text);
       area.dispatchEvent(new Event('input', { bubbles: true }));
+      // Vue enables the submit button on the next render after updating v-model.
+      await Promise.resolve();
       const button = root.querySelector('form.composer button[type="submit"]');
       if (!button) throw new Error('找不到继续故事按钮');
+      if (button.disabled) throw new Error('此刻无法发送行动，请检查输入和当前回合状态。');
       button.click();
     },
     click(selector) {

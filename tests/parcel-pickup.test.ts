@@ -31,6 +31,20 @@ function deliveryAtHome() {
 }
 
 describe('到货现场', () => {
+  it('长崎家包裹在玄关出现，只能领一次，不把外卖或同一街区当成同一位置', () => {
+    const placed = order(fresh(), 'shop', home);
+    const active = waiting(placed, placed.protagonists!.orders[0].due - gameMinute(placed));
+    const door = walk(active, home);
+    expect(pickupOrders(door)).toEqual([]);
+    const foyer = reduceState(door,{type:'enter_interior',roomId:home});
+    expect(pickupOrders(foyer).map(row=>row.order.id)).toEqual(['shop-1']);
+    const taken = parseState(take(foyer,'shop-1','front'));
+    expect(pickupOrders(taken)).toEqual([]);
+    expect(take(walk(taken, home),'shop-1','second').inventory).toEqual(taken.inventory);
+    const food = waiting(order(deliveryAtHome(),'delivery',home),30);
+    expect(pickupOrders(walk(food,'soyo-house-foyer'))).toEqual([]);
+  });
+
   it('依订单送达时间与精确收货地点出现；失效、在途和他人的订单不可领取', () => {
     const placed = order(deliveryAtHome(), 'delivery', home);
     const early = waiting(placed, 29);

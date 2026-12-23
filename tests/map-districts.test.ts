@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { campusInteriors } from '../src/runtime/campus-interiors';
+import { isHiddenHomeRoom, homeRoom } from '../src/runtime/home-floor-plan';
+import { islandAddress } from '../src/runtime/shikine';
 import { hotelForRoom } from '../src/runtime/hotels';
 import { createCampusMapProjection, mapLocationPoint, visibleMapBuildings } from '../src/frontend/campus-map-layout';
 import { districtBounds, districtMapPlaces, locationDistrict, MAP_DISTRICT_IDS } from '../src/frontend/map-districts';
@@ -7,6 +9,10 @@ import { districtBounds, districtMapPlaces, locationDistrict, MAP_DISTRICT_IDS }
 describe('district sandtables', () => {
   it('assigns every existing room to its outdoor parent and contains its entrance', () => {
     for (const room of campusInteriors) {
+      if (islandAddress(room.id)) {
+        expect(districtMapPlaces(locationDistrict(room.id)).some(place=>place.id===room.id)).toBe(false);
+        continue;
+      }
       if (hotelForRoom(room.id)) {
         expect(mapLocationPoint(room.id)).toBeUndefined();
         expect(MAP_DISTRICT_IDS.some(id => districtMapPlaces(id).some(p => p.id === room.id))).toBe(false);
@@ -16,10 +22,10 @@ describe('district sandtables', () => {
       expect(district).toBe(locationDistrict(room.parentLocationId));
       // The new courthouse is one navigable exterior marker: the public room
       // is entered from its door, never exposed as a duplicate map destination.
-      const destination = room.id === 'court-hearing' ? 'courthouse' : room.id;
-      expect(districtMapPlaces(district).some(place => place.id === destination)).toBe(true);
-      expect(room.entrance.x).toBeGreaterThanOrEqual(bounds.minX); expect(room.entrance.x).toBeLessThanOrEqual(bounds.maxX);
-      expect(room.entrance.z).toBeGreaterThanOrEqual(bounds.minZ); expect(room.entrance.z).toBeLessThanOrEqual(bounds.maxZ);
+      const destination = room.id === 'court-hearing' ? 'courthouse' : isHiddenHomeRoom(room.id) ? homeRoom(room.id)!.plan.address : room.id;
+      expect(districtMapPlaces(district).some(place => place.id === destination), room.id).toBe(true);
+      expect(room.entrance.x, room.id).toBeGreaterThanOrEqual(bounds.minX); expect(room.entrance.x, room.id).toBeLessThanOrEqual(bounds.maxX);
+      expect(room.entrance.z, room.id).toBeGreaterThanOrEqual(bounds.minZ); expect(room.entrance.z, room.id).toBeLessThanOrEqual(bounds.maxZ);
     }
   });
 

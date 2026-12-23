@@ -1,8 +1,16 @@
+import { SOYO_FOYER, SOYO_HOME } from './home-floor-plan';
 import type { WorldState } from '../frontend/types';
 import { isCaliforniaLocalLocation } from './california';
 import { getServiceTakeawayItem, goodsCatalog, stationeryCatalog, storeCatalog, type StoreItem } from './convenience-store';
 import { getLocationStatus, locationServiceCatalog } from './location-services';
 import { onlineShopGoods } from './online-shop';
+
+// Parcels addressed to the apartment can be collected immediately inside
+// its front door. Takeout keeps the precise delivery location the buyer chose.
+export function atOrderAddress(locationId: string, order: {kind: 'shop' | 'delivery'; address: string}) {
+  return order.address === locationId ||
+    (order.kind === 'shop' && order.address === SOYO_HOME && locationId === SOYO_FOYER);
+}
 
 /**
  * The phone's two stores. Shopping sells goods shipped to the owner's home the next

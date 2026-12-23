@@ -11,6 +11,7 @@ import { highland, highlandStop } from './highland';
 import { asukayamaPark } from './asukayama';
 import type { InteriorPresence, ScenePresence, TransitState } from '../frontend/types';
 import { hereResidentialDoor } from './residential-doors';
+import { tokyoStreetWalkMinutes } from './tokyo-mobility';
 
 export type TransitVehicleId = 'btr82a' | 'zbd04a';
 
@@ -135,6 +136,34 @@ export function planTokyoBus(from: TransitStop, to: TransitStop, vehicleId: Tran
     .filter(second => second.stop.id === to.id).map(second => [first,second]))
     .sort((a,b) => a[0].minutes + a[1].minutes - b[0].minutes - b[1].minutes
       || a[0].fare + a[1].fare - b[0].fare - b[1].fare)[0] ?? [];
+}
+
+// Include both walks when choosing a bus. Keep authored stations, school gates
+// and outlying stops, and only consider nearby alternatives on mapped streets.
+function busAccess(address: string, primary: TransitStop) {
+  const first = { stop: primary, minutes: address === primary.locationId ? 0 : tokyoStreetWalkMinutes(address, primary.locationId) };
+  if (!first.minutes || highSchoolAt(address) || universityStreetId(address) !== address) return [first];
+  const candidates = transitStops.flatMap(stop => {
+    if (stop === primary || stop.id === 'takao-mountain' || stop.id === shiomi.id ||
+        busMapDistance(address, stop.locationId) > 90) return [];
+    const minutes = tokyoStreetWalkMinutes(address, stop.locationId);
+    return minutes !== undefined && minutes <= 15 ? [{stop, minutes}] : [];
+  });
+  return [first, ...candidates];
+}
+
+export function planBusJourney(from: string, to: string, start: TransitStop, end: TransitStop, vehicle: TransitVehicleId) {
+  if (start.id === end.id) return undefined;
+  const starts = busAccess(from, start), ends = busAccess(to, end);
+  const options = starts.flatMap(a => ends.flatMap(b => {
+    const legs = planTokyoBus(a.stop, b.stop, vehicle);
+    if (!legs.length) return [];
+    const walking = (a.minutes ?? 15) + (b.minutes ?? 15);
+    return [{ start: a.stop, end: b.stop, legs, walking,
+      minutes: walking + legs.reduce((sum, leg) => sum + leg.minutes, 0),
+      fare: legs.reduce((sum, leg) => sum + leg.fare, 0) }];
+  }));
+  return options.sort((a,b) => a.minutes - b.minutes || a.walking - b.walking || a.fare - b.fare)[0];
 }
 
 /** Novel-mode route planning chooses the rail-linked journey for Mejiro. */

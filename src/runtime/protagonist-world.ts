@@ -34,7 +34,7 @@ import {networkPhoto, type NetworkPhotoId} from './network-media';
 import { changeNetworkFollow, networkOwnerId, parseInternetState, registerNetworkGuests, type InternetState } from './network-identities';
 import { appiePayBalance, applyCardTransaction, isProtagonistId, EMMA_START_CENTS, FICTIONAL_CARDS, makeDualLedger, PROTAGONISTS, PROTAGONIST_PERSON_IDS, PROTAGONIST_PERSON_ID_LIST, protagonistForPerson, recordPhoneAccess, RENAKO_START_CENTS, type DualProtagonistLedger, type FictionalCardId, type ProtagonistId } from './dual-protagonists';
 import { initialPlayerNeeds, INVENTORY_ITEM_LIMIT, type StoreItem } from './convenience-store';
-import { DELIVERY_MINUTES, deliveryStoreStatus, phoneOrderItem, shopArrivalMinute } from './phone-commerce';
+import { atOrderAddress, DELIVERY_MINUTES, deliveryStoreStatus, phoneOrderItem, shopArrivalMinute } from './phone-commerce';
 import { legacyCookingIngredientPrices } from './cooking-catalog';
 import { emmaInitialFriendContacts, knownProtagonistContact, renakoInitialFriendContacts, sakikoInitialBandContacts, sakikoInitialFamilyContacts } from './initial-contacts';
 import { protagonistOpening, protagonistOpeningJournal } from './viewpoint-openings';
@@ -1245,7 +1245,7 @@ export function reduceProtagonistAction(state: WorldState, action: Extract<World
     }
     case 'receive_order': {
       const order=p.orders.find(x=>x.id===command.id&&x.owner===owner);if(!order) fail('订单不存在');if(order.status==='received') break;
-      if(order.status!=='delivered'||order.due>gameMinute(s)||s.locationId!==order.address) fail('请在配送完成后到收货地点领取');
+      if(order.status!=='delivered'||order.due>gameMinute(s)||!atOrderAddress(s.locationId, order)) fail('请在配送完成后到收货地点领取');
       const item=phoneOrderItem(order.kind,order.itemId,order.storeId)!,existing=s.inventory.find(x=>x.itemId===item.id),quantity=(existing?.quantity??0)+orderPackSize(item,order)*order.quantity;
       if(quantity>INVENTORY_ITEM_LIMIT) fail('背包容量不足');if(existing) existing.quantity=quantity;else s.inventory.push({itemId:item.id,quantity});
       order.status='received';notify(s,owner,`order:${order.id}:received`,`${protagonistName(s, who)}已领取订单。`);break;
