@@ -1,6 +1,5 @@
 import type { WorldState } from '../frontend/types';
 import type { ProtagonistId } from './dual-protagonists';
-import { gameCalendar } from './game-calendar';
 import { openingPhoneText as phone } from './viewpoint-opening-messages';
 
 type Clock = WorldState['clock'];
@@ -16,14 +15,6 @@ function openingPeriod(clock: Clock): OpeningPeriod {
 
 // Each opening belongs to one character's personal story; these are not
 // shared memories or automatically witnessed events.
-const openingPlaces: Record<ProtagonistId, string> = {
-  custom: '神田川沿岸的单身公寓',
-  soyo: '校园南门',
-  sakiko: '目白台',
-  emma: '杂司谷住宅区',
-  renako: '杂司谷住宅区',
-};
-
 const openingProse: Record<ProtagonistId, (period: OpeningPeriod) => string> = {
   custom: () => '门钥匙放在小桌上，窗外是神田川沿岸的街景。',
   soyo: period => [
@@ -136,8 +127,7 @@ const openingJournalText: Record<ProtagonistId, string> = {
 const clockTime = (clock: Clock) => `${String(clock.hour).padStart(2, '0')}:${String(clock.minute).padStart(2, '0')}`;
 
 export function protagonistOpening(owner: ProtagonistId, clock: Clock): string {
-  const date = gameCalendar(clock.day);
-  return `${date.year}年${date.month}月${date.date}日，${date.weekdayLabel}，${clockTime(clock)}。${openingPlaces[owner]}。\n\n${openingProse[owner](openingPeriod(clock))}`;
+  return openingProse[owner](openingPeriod(clock));
 }
 
 export function protagonistOpeningJournal(owner: ProtagonistId, clock: Clock) {

@@ -34,16 +34,14 @@ describe('third protagonist accounts and timeline', () => {
     expect(openings[0]).toContain('长崎素世');
     expect(openings[1]).toContain('丰川祥子');
     expect(openings[2]).toContain('樱羽艾玛');
-    expect(openings[0]).toContain('校园南门');
-    expect(openings[1]).toContain('目白台');
-    expect(openings[2]).toContain('杂司谷住宅区');
+    expect([soyo.locationId, sakiko.locationId, emma.locationId]).toEqual(['gate','downtown','home']);
     expect(openings[0]).not.toMatch(/月代雪|牢屋敷/);
     expect(openings[1]).not.toMatch(/月代雪|魔女裁判/);
     expect(openings[2]).not.toMatch(/CRYCHIC|Ave Mujica/);
     for (const personal of [soyo, sakiko, emma]) {
       expect(personal.journal[0].at).toBe('第 1 天 17:20');
       expect(personal.story[0].role).toBe('assistant');
-      expect(personal.story[0].text).toContain('2025年8月28日，周四，17:20');
+      expect(personal.story[0].text).not.toMatch(/^\d{4}年\d{1,2}月\d{1,2}日/);
     }
     const switched = reduceState(state, { type: 'switch_protagonist', target: 'emma' });
     expect(switched.story[0].text).toBe(emma.story[0].text);
@@ -71,7 +69,7 @@ describe('third protagonist accounts and timeline', () => {
     expect(state.journal).toEqual(savedSoyo.journal);
     for (const owner of ['sakiko', 'emma'] as const) {
       const personal = personState(state, owner);
-      expect(personal.story[0].text).toContain(`2025年9月5日，周五，${time}`);
+      expect(personal.story[0].text).not.toContain(`2025年9月5日，周五，${time}`);
       expect(personal.story[0].text).toMatch(scene);
       if (hour !== 17) expect(personal.story[0].text).not.toMatch(/傍晚|晚风|街灯渐次亮起/);
       expect(personal.journal[0].at).toBe(`第 9 天 ${time}`);
@@ -308,23 +306,22 @@ describe('viewpoint opening time-of-day prose', () => {
   ] as const;
   const cues = { morning: /清晨/, day: /白日|阳光/, evening: /傍晚|天色彻底暗下来|晚风/, night: /夜色/ };
   const characters = {
-    soyo: { place: '校园南门', memory: '那些东西早就烂在某场没完没了的雨里了', privateToOthers: /月代雪|牢屋敷/ },
-    sakiko: { place: '目白台', memory: '就给自己留出这一小段空当', privateToOthers: /月代雪|牢屋敷/ },
-    emma: { place: '杂司谷住宅区', memory: '从牢屋敷里走出来之后', privateToOthers: /CRYCHIC|Ave Mujica/ },
-    renako: { place: '杂司谷住宅区', memory: '五人组的群聊', privateToOthers: /CRYCHIC|Ave Mujica|牢屋敷/ },
+    soyo: { memory: '那些东西早就烂在某场没完没了的雨里了', privateToOthers: /月代雪|牢屋敷/ },
+    sakiko: { memory: '就给自己留出这一小段空当', privateToOthers: /月代雪|牢屋敷/ },
+    emma: { memory: '从牢屋敷里走出来之后', privateToOthers: /CRYCHIC|Ave Mujica/ },
+    renako: { memory: '芦谷五人组', privateToOthers: /CRYCHIC|Ave Mujica|牢屋敷/ },
   };
   for (const owner of ['soyo', 'sakiko', 'emma', 'renako'] as const) {
     it.each(times)(`${owner} matches $period at $hour:$minute without changing the clock`, ({ hour, minute, period }) => {
       const clock = Object.freeze({ day: 9, hour, minute });
       const opening = protagonistOpening(owner, clock);
       const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-      expect(opening).toContain(`2025年9月5日，周五，${time}`);
-      const prose = opening.split('\n\n').slice(1).join('\n\n');
+      expect(opening).not.toContain(`2025年9月5日，周五，${time}`);
+      const prose = opening;
       expect(prose).toMatch(cues[period]);
       if (period !== 'evening') expect(prose).not.toMatch(/傍晚|晚风|街灯渐次亮起/);
       if (period === 'night') expect(prose).not.toMatch(/清晨|白日|阳光|无论做什么都还来得及|站在喧嚣的路边/);
       expect(opening).toContain(protagonistNames[owner]);
-      expect(opening).toContain(characters[owner].place);
       expect(prose).toContain(characters[owner].memory);
       expect(prose).not.toMatch(characters[owner].privateToOthers);
       expect(clock).toEqual({ day: 9, hour, minute });
