@@ -55,13 +55,28 @@ function destination(value: unknown, path: string): string {
   return value;
 }
 
+/** A previous speaker stays in this conversation only until the next move.
+ * Project just that participant for the ordinary roster check without changing the UI focus. */
+export function storyParticipant(state: WorldState, actions: readonly unknown[], index: number, targetId: string) {
+  const personId = state.contacts.find(c => c.id === targetId)?.sourcePersonId ?? targetId;
+  let view = state;
+  for (let i = index - 1; i >= 0; i--) {
+    const prior = actions[i] as StoryAction; // Earlier entries have already passed validation.
+    if (prior.type === 'travel' || prior.type === 'go_home' || prior.type === 'enter_interior') break;
+    if (prior.type !== 'talk' || prior.personId !== personId) continue;
+    const scene = worldScenePresence(state);
+    if (scene) view = { ...state, scene: { ...scene, encounterId: personId } };
+    break;
+  }
+  return worldSceneRoster(view).find(row => row.canTalk &&
+    (row.person.id === personId || row.person.contactId === targetId))?.person;
+}
+
 /** A narrow action language; no dynamic keys, arbitrary object patches, or executable model data. */
 export function validateStoryActions(value: unknown, state: WorldState, replayTurnId?: string): StoryAction[] {
   if (!Array.isArray(value) || value.length > STORY_ACTION_LIMITS.actions) return invalid('每轮最多 12 项行动');
   if (value.filter(item => !!item && typeof item === 'object' && ((item as Record<string, unknown>).type === 'social_skill' || (item.type === 'leisure' && item.kind === 'reflect'))).length > 1)
     return invalid('每轮最多一次社交技能练习');
-  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'talk').length > 1)
-    return invalid('每轮最多当面搭话一位人物');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'exchange_contact').length > 1)
     return invalid('每轮最多直接交换一位新联系人的号码');
   if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_invite').length > 3)
@@ -142,18 +157,11 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
       case 'exchange_contact': {
         const item = record(raw, ['type', 'npcId', 'consentQuote'], path);
         if (typeof item.npcId !== 'string') return invalid(`${path} 新联系人身份`);
-        // A person created earlier this turn is checked when the actions settle in order.
-        if (createdThisTurn(item.npcId, index) && !state.contacts.some(contact => contact.id === item.npcId || contact.sourcePersonId === item.npcId))
+        // The receipt checks replayed actions. New arrivals are checked at the actual exchange.
+        if (replayTurnId || (createdThisTurn(item.npcId, index) && !state.contacts.some(contact => contact.id === item.npcId || contact.sourcePersonId === item.npcId)))
           return { type: 'exchange_contact', npcId: item.npcId, consentQuote: text(item.consentQuote, 300, `${path} 对方的确认`) };
-        const talkedBefore = value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
-          (prior as Record<string, unknown>).type === 'talk' &&
-          (prior as Record<string, unknown>).personId === item.npcId);
-        const scene = worldScenePresence(state);
-        const encounterState = talkedBefore && scene
-          ? { ...state, scene: { ...scene, encounterId: item.npcId } }
-          : state;
-        const person = worldSceneRoster(encounterState).find(row => row.person.id === item.npcId && !row.person.protagonistId && row.canTalk)?.person;
-        if (!person)
+        const person = storyParticipant(state, value, index, item.npcId);
+        if (!person || person.protagonistId || person.id !== item.npcId)
           return invalid(`${path} 双方必须实际见面`);
         if (state.contacts.some(contact => contact.id === person.id || contact.sourcePersonId === person.id))
           return invalid(`${path} 已经交换过联系方式`);
@@ -192,7 +200,7 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         if (item.source === 'sms') {
           if ((!contact && !justExchanged) || item.outcome !== 'pending' || hasResponse) return invalid(`${path} 短信邀约先等待对方回复`);
         } else {
-          const person = worldSceneRoster(state).find(row => (row.person.id === (contact?.sourcePersonId ?? targetId) || row.person.contactId === targetId) && row.canTalk)?.person;
+          const person = storyParticipant(state, value, index, targetId);
           const counterpart = person?.protagonistId ? personState(state, person.protagonistId) : null;
           if (!person || (counterpart && (counterpart.locationId !== state.locationId || counterpart.interior?.roomId !== state.interior?.roomId)))
             return invalid(`${path} 当面邀约必须双方实际在场`);
@@ -332,8 +340,8 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const settledLater = !!replayTurnId || value.slice(0, index).some(prior => !!prior && typeof prior === 'object' &&
           ['travel', 'go_home', 'enter_interior', 'create_npc', 'gift'].includes(String((prior as Record<string, unknown>).type)));
         if (!settledLater) {
-          const person = worldSceneRoster(state).find(row => row.person.id === npcId && row.canTalk && !row.person.protagonistId)?.person;
-          if (!person) return invalid(`${path} 赠送人必须此刻在身边`);
+          const person = storyParticipant(state, value, index, npcId);
+          if (!person || person.protagonistId || person.id !== npcId) return invalid(`${path} 赠送人必须此刻在身边`);
           const contact = state.contacts.find(row => row.id === person.id || row.sourcePersonId === person.id);
           const held = state.npcWorld?.bags[contact?.sourcePersonId ?? contact?.id ?? person.id]?.find(row => row.itemId === itemId)?.quantity ?? 0;
           if (held < quantity) return invalid(`${path} 对方没有这么多该物品`);

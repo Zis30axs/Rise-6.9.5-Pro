@@ -229,7 +229,7 @@ const STORY_PROTOCOL_PARTS = [
   OVERSEAS_TRAVEL_RULE,
   '【剧情与位置】正文中已成立的剧情事实优先；locationDetails、scene 和日常日程用于承接本轮初始状态与判断时空合理性。按发生顺序承接最新正文及之后已结算的移动。正文发生移动或进出房间时提交相应 travel 记录；scene.outdoors 区分室内外，门前与室内是不同地点。',
   'scene.nearbyPeople 与 residentPositionHints 是日常位置及默认现场参考；同城人物可依正文合理地临时到场，不限于默认名单。scene.encounter 记录实际遭遇。跨城出场须有合理行程，mainCharacters 和 summary 记录已经确定的人物身份。',
-  '【当面搭话】正文发生新的面对面相遇时，在 world_actions 提交 {"type":"talk","personId":"稳定人物ID"}，ID 取 scene.nearbyPeople、residentPositionHints 或 knownStoryNpcs。同城人物可在合理情节中临时到场；跨城需先有实际行程。talk 将人物投影到当前遭遇，日常日程保持不变。若主角先移动则 travel 在前；每轮最多一次，已在 scene.encounter、远远看见或电话短信交流时省略。',
+  '【当面搭话】正文发生新的面对面相遇时，在 world_actions 提交 {"type":"talk","personId":"稳定人物ID"}，ID 取 scene.nearbyPeople、residentPositionHints 或 knownStoryNpcs。同轮可与多人搭话，按相遇顺序逐人提交，同一场景每人写一次，最后一位成为当前交谈对象。先移动则 travel 在前。同城人物可在合理情节中临时到场，日常日程保持不变。跨城需先有实际行程。已在 scene.encounter、远远看见或电话短信交流时省略。',
   '陌生人先实际相遇、当面交流。若 NPC 主动申请联系人或群聊，contactProposal 非空时，可由该现场人物在竖线对白里提出加好友或群聊邀请，再输出 <contact_requests>[{"kind":"contact或group","npcId":"现场稳定ID","evidenceId":"current或已给出的对白记录ID","quote":"该NPC逐字说出的联系请求"}]</contact_requests>。每轮最多4项；没有申请时省略。只能引用现场人物及真实对白，不能填写姓名、立绘、亲密度、玩家同意或任意状态字段。群邀请仅由已保存、且属于固定群的联系人提出，包括魔裁、芦谷五人组、MyGO!!!!! 与 Ave Mujica。申请等待玩家在手机确认，尚未接受的对象不能写入 phone_messages。不要自动相识、默认加好友、默认入群或替玩家决定重大剧情。',
   `story 为 1–${STATE_LIMITS.storyText} 字纯文本。phone_messages 为数组，最多 ${STATE_LIMITS.phoneEvents} 条，每条仅含 npcId 和 text；text 为 1–${STATE_LIMITS.messageText} 字纯文本，npcId 必须逐字使用状态 contacts 中已有的 id。`,
   '同一联系人连续发来的新短信可按顺序记录，最多三条；text 可用 phoneStickers 中的原样表情包记号。',

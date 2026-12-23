@@ -23,7 +23,7 @@ export interface ContactProposal {
   evidenceId: string;
   quote: string;
 }
-interface Meeting {
+export interface NpcMeeting {
   id: string; owner: ProtagonistId; npcId: string; name: string;
   portraitId: CharacterPortraitId; summary: string; at: number; locationId: string;
 }
@@ -58,7 +58,7 @@ export interface NpcTextMessage {
   responsePlan?: { id: string; status: 'pending' | 'answered' | 'silent' }[];
 }
 export interface NpcPhoneState {
-  version: 1; meetings: Meeting[]; evidence: SpokenEvidence[]; requests: ContactRequest[];
+  version: 1; meetings: NpcMeeting[]; evidence: SpokenEvidence[]; requests: ContactRequest[];
   turns: {id: string; owner: ProtagonistId; proposals: string}[];
   relationships: Relationship[]; groups: PhoneGroup[]; messages: NpcTextMessage[];
   peeks?: { owner:ProtagonistId; npcId:string; pages:NpcPeekPages }[];
@@ -370,52 +370,85 @@ function nearbyEncounterPerson(state: WorldState, npcId: string) {
     ?? (residentEncounterCityBlock(state, npcId) ? null : residentEncounterPerson(npcId, state.scene, state.interior, state.contacts));
 }
 
-/** Called only after the controlled, distance-checked encounter action. */
-export function recordNpcEncounter(state: WorldState, npcId: string): WorldState {
-  if (!state.scene) return state;
+/** Capture the checked encounter before a later talk or trip replaces the scene. */
+export function npcMeetingAtEncounter(state: WorldState, npcId: string): NpcMeeting {
   const person = nearbyEncounterPerson(state, npcId);
   if (!person) return fail('没有发生有效的相遇');
-  const s = enableProtagonists(state), who = activeProtagonist(s), social = ensure(s);
-  if (!social.meetings.some(m => m.owner === who && m.npcId === npcId)) {
+  const who = activeProtagonist(state);
+  return { id: 'met:' + who + ':' + npcId, owner: who, npcId, name: person.candidateName,
+    portraitId: person.portraitId, summary: residentById(npcId)?.publicProfile ?? person.description,
+    at: gameMinute(state), locationId: state.locationId };
+}
+
+export function recordNpcMeetings(state: WorldState, meetings: Iterable<NpcMeeting>): WorldState {
+  let s = state;
+  for (const meeting of meetings) {
+    if (s.protagonists?.npcPhone?.meetings.some(m => m.owner === meeting.owner && m.npcId === meeting.npcId)) continue;
+    if (s === state) s = enableProtagonists(state);
+    const social = ensure(s);
     if (social.meetings.length >= 500) return fail('相遇记录已满');
-    social.meetings.push({ id: 'met:' + who + ':' + npcId, owner: who, npcId, name: person.candidateName,
-      portraitId: person.portraitId, summary: residentById(npcId)?.publicProfile ?? person.description, at: gameMinute(s), locationId: s.locationId });
+    social.meetings.push(meeting);
     s.protagonists!.revision++;
   }
   return s;
 }
 
 /** Save only explicit spoken dialogue, never player thoughts or omniscient prose. */
-export function commitNpcDialogue(before: WorldState, after: WorldState, input: string, reply: GeneratedStory, turnId: string): WorldState {
+export function commitNpcDialogue(before: WorldState, after: WorldState, input: string, reply: GeneratedStory, turnId: string,
+  talks: ReadonlyMap<string, NpcMeeting>): WorldState {
   const who = activeProtagonist(before), metId = before.scene?.encounterId;
-  const meeting = before.protagonists?.npcPhone?.meetings.find(m => m.owner === who && m.npcId === metId);
   const proposals = validateContactProposals(reply.contactRequests ?? []);
   const receipt = before.protagonists?.npcPhone?.turns.find(r => r.owner === who && r.id === turnId);
   if (before.story.some(row => row.id === turnId)) {
     if (receipt ? receipt.proposals !== JSON.stringify(proposals) : proposals.length > 0) return fail('重复剧情的联系申请不一致');
     return after;
   }
-  if (!meeting || before.locationId !== after.locationId || before.interior?.roomId !== after.interior?.roomId ||
-      !nearbyEncounterPerson(before, meeting.npcId) || !nearbyEncounterPerson(after, meeting.npcId)) {
+  const participants = new Map(talks);
+  // An ongoing button encounter does not require another talk. It must still be local.
+  const stayed = before.locationId === after.locationId && before.interior?.roomId === after.interior?.roomId &&
+    !reply.worldActions?.some(a => a.type === 'travel' || a.type === 'go_home' || a.type === 'enter_interior');
+  if (stayed && metId && !participants.has(metId) && nearbyEncounterPerson(before, metId)) {
+    const meeting = before.protagonists?.npcPhone?.meetings.find(m => m.owner === who && m.npcId === metId);
+    const scene = after.scene;
+    const view = talks.size && scene ? { ...after, scene: { ...scene, encounterId: metId } } : after;
+    if (meeting && nearbyEncounterPerson(view, metId)) participants.set(metId, meeting);
+  }
+  if (!participants.size) {
     if (proposals.length) return fail('申请必须基于当面相遇及真实对白');
     return after;
   }
   const s = enableProtagonists(after), social = ensure(s);
   if (social.turns.length >= 2000) return fail('对白回执已满，请导出存档');
   social.turns.push({id:turnId,owner:who,proposals:JSON.stringify(proposals)});
-  const aliases = new Set([meeting.npcId, meeting.name, contactFor(before, who, meeting.npcId)?.name, ...(residentById(meeting.npcId)?.aliases ?? [])]);
-  const utterances = [
-    ...parseNovelDialogue(input).filter(line => [who, protagonistNames[who], '我', '玩家'].includes(line.speaker)).map(line => ({ speaker: 'player' as const, text: line.text })),
-    ...parseNovelDialogue(reply.text).filter(line => aliases.has(line.speaker)).map(line => ({ speaker: 'npc' as const, text: line.text })),
-  ];
-  const rows: SpokenEvidence[] = utterances.map((line, index) => ({ ...line, id: turnId + ':said:' + index, owner: who, npcId: meeting.npcId, turnId, at: gameMinute(s) }));
+  const aliases = new Map<string, string | null>();
+  for (const { npcId, name } of participants.values()) {
+    for (const alias of [name, contactFor(before, who, npcId)?.name, ...(residentById(npcId)?.aliases ?? [])]) {
+      if (alias) aliases.set(alias, aliases.has(alias) && aliases.get(alias) !== npcId ? null : npcId);
+    }
+  }
+  const rows: SpokenEvidence[] = [];
+  function add(npcId: string, speaker: SpokenEvidence['speaker'], text: string) {
+    rows.push({ id: turnId + ':said:' + rows.length, owner: who, npcId, turnId, speaker, text,
+      at: talks.get(npcId)?.at ?? gameMinute(s) });
+  }
+  // Do not copy private player lines into every participant's phone history.
+  const listener = metId ?? talks.keys().next().value;
+  if (stayed && listener && participants.has(listener)) {
+    for (const line of parseNovelDialogue(input)) {
+      if ([who, protagonistNames[who], '我', '玩家'].includes(line.speaker)) add(listener, 'player', line.text);
+    }
+  }
+  for (const line of parseNovelDialogue(reply.text)) {
+    const npcId = participants.has(line.speaker) ? line.speaker : aliases.get(line.speaker);
+    if (npcId) add(npcId, 'npc', line.text);
+  }
   for (const row of rows) {
     const existing = social.evidence.find(e => e.id === row.id);
     if (existing) { if (JSON.stringify(existing) !== JSON.stringify(row)) return fail('重复对白内容不一致'); }
     else { if (social.evidence.length >= 4000) return fail('对白记录已满，请导出存档'); social.evidence.push(row); }
   }
   for (const [index, proposal] of proposals.entries()) {
-    if (proposal.npcId !== meeting.npcId) return fail('不能代替未在场人物提出申请');
+    if (!participants.has(proposal.npcId)) return fail('不能代替未在场人物提出申请');
     const evidenceId = proposal.evidenceId === 'current' ? turnId : proposal.evidenceId;
     if (!social.evidence.some(e => e.owner === who && e.npcId === proposal.npcId && e.turnId === evidenceId && e.speaker === 'npc' && e.text === proposal.quote)) return fail('申请引用的对白不存在');
     if (proposal.kind === 'contact' ? !/(联系|手机|号码|好友|短信|账号|連絡|電話|contact|phone)/i.test(proposal.quote)

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { GeneratedStory } from '../src/frontend/types';
-import { commitStoryTurn, createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { applyStoryActions, commitStoryTurn, createInitialState, parseState, reduceState } from '../src/runtime/model';
+import { parseGeneratedStory } from '../src/runtime/story-protocol';
 import { enableProtagonists } from '../src/runtime/protagonist-world';
 import { otherSideOpportunity } from '../src/runtime/other-side';
 import { worldSceneRoster } from '../src/runtime/world-presence';
 
 const ids = { userId: 'talk-user', assistantId: 'talk-reply' };
+const kasumi = { type: 'talk', personId: 'poppin-kasumi' } as const;
+const arisa = { type: 'talk', personId: 'poppin-arisa' } as const;
 
 function arrive(locationId = 'sports') {
   const state = reduceState(enableProtagonists(createInitialState()), { type: 'novel_travel', locationId });
@@ -72,13 +75,94 @@ describe('typed talk settles like the talk button', () => {
     expect(arrived).toEqual(original);
   });
 
-  it('allows only one talk per turn', () => {
+  it('does not duplicate a meeting or its dialogue when a talk is repeated', () => {
     const { state: arrived, npc } = arrive();
     const reply: GeneratedStory = {
       text: `|${npc.name}|happy|你好呀。|`, phoneMessages: [],
       worldActions: [{ type: 'talk', personId: npc.id }, { type: 'talk', personId: npc.id }],
     };
-    expect(() => commitStoryTurn(arrived, '我和那位同学打招呼。', reply, ids)).toThrow();
+    const saved = commitStoryTurn(arrived, '我和那位同学打招呼。', reply, ids);
+    expect(saved.protagonists!.npcPhone!.meetings.filter(m => m.npcId === npc.id)).toHaveLength(1);
+    expect(saved.protagonists!.npcPhone!.evidence.filter(e => e.turnId === ids.assistantId)).toHaveLength(1);
+    expect(commitStoryTurn(saved, '我和那位同学打招呼。', reply, ids)).toEqual(saved);
+  });
+
+  it('saves both speakers, one incoming message and a single dialogue receipt on replay', () => {
+    const { state } = arrive();
+    const contact = state.contacts.find(c => !c.id.startsWith('protagonist-'))!;
+    const actions = [kasumi, arisa, kasumi];
+    const input = '|长崎素世|平静|学姐好。|';
+    const draft = parseGeneratedStory('<story>|户山香澄|开心|一起去吃刨冰吧！|\n|市谷有咲|平静|先把东西送到。|</story>' +
+      '<phone_messages>' + JSON.stringify([{ npcId: contact.id, text: '排练时间没变。' }]) + '</phone_messages>' +
+      '<world_actions>' + JSON.stringify(actions) + '</world_actions>', state);
+    const saved = parseState(JSON.parse(JSON.stringify(commitStoryTurn(state, input, draft, ids))));
+    const social = saved.protagonists!.npcPhone!;
+    expect(saved.scene?.encounterId).toBe(kasumi.personId);
+    expect(saved.story.find(row => row.id === ids.assistantId)?.text).toBe(draft.text);
+    expect(saved.phone.filter(m => m.id === ids.assistantId + ':phone:0')).toHaveLength(1);
+    expect(social.meetings.map(m => m.npcId)).toEqual([kasumi.personId, arisa.personId]);
+    expect(social.turns.filter(r => r.id === ids.assistantId)).toHaveLength(1);
+    expect(social.evidence.filter(e => e.turnId === ids.assistantId).map(e => [e.npcId, e.speaker, e.text])).toEqual([
+      [kasumi.personId, 'player', '学姐好。'],
+      [kasumi.personId, 'npc', '一起去吃刨冰吧！'],
+      [arisa.personId, 'npc', '先把东西送到。'],
+    ]);
+    expect(commitStoryTurn(saved, input, draft, ids)).toEqual(saved);
+  });
+
+  it('keeps an ongoing speaker when another joins, and rejects borrowed contact quotes', () => {
+    const { state } = arrive();
+    const met = reduceState(state, { type: 'encounter', personId: kasumi.personId });
+    const quote = '交换手机号码吧。';
+    const reply: GeneratedStory = {
+      text: '|户山香澄|开心|交换手机号码吧。|\n|市谷有咲|平静|你们先聊。|', phoneMessages: [],
+      worldActions: [arisa], contactRequests: [{ kind: 'contact', npcId: kasumi.personId, evidenceId: 'current', quote }],
+    };
+    const saved = commitStoryTurn(met, '和两人打招呼。', reply, ids);
+    expect(saved.scene?.encounterId).toBe(arisa.personId);
+    expect(saved.protagonists!.npcPhone!.evidence.map(e => e.npcId)).toEqual([kasumi.personId, arisa.personId]);
+    expect(() => commitStoryTurn(met, '和两人打招呼。', { ...reply,
+      contactRequests: [{ kind: 'contact', npcId: arisa.personId, evidenceId: 'current', quote }],
+    }, ids)).toThrow(/对白不存在/);
+  });
+
+  it('checks consent against the requested speaker even after the focus changes', () => {
+    const { state } = arrive();
+    const quote = '可以，加我吧。';
+    const reply: GeneratedStory = {
+      text: '|户山香澄|开心|可以，加我吧。|\n|市谷有咲|平静|等一下。|', phoneMessages: [],
+      worldActions: [kasumi, arisa, { type: 'exchange_contact', npcId: kasumi.personId, consentQuote: quote }],
+    };
+    const saved = commitStoryTurn(state, '和香澄交换号码。', reply, ids);
+    expect(saved.contacts.some(c => c.sourcePersonId === kasumi.personId)).toBe(true);
+    expect(saved.scene?.encounterId).toBe(arisa.personId);
+    expect(commitStoryTurn(saved, '和香澄交换号码。', reply, ids)).toEqual(saved);
+    expect(() => commitStoryTurn(state, '和香澄交换号码。', { ...reply,
+      text: '|市谷有咲|开心|可以，加我吧。|',
+    }, ids)).toThrow(/缺少/);
+  });
+
+  it('records each meeting at its actual stop and validates later people before saving', () => {
+    const { state } = arrive();
+    const original = structuredClone(state);
+    const move = { type: 'travel', locationId: 'convenience' } as const;
+    const preview = applyStoryActions(state, [kasumi, move, arisa]);
+    const reply: GeneratedStory = {
+      text: '|户山香澄|开心|回头见！|\n|市谷有咲|平静|来买东西吗？|', phoneMessages: [],
+      worldActions: [kasumi, move, arisa],
+    };
+    const saved = commitStoryTurn(state, '打过招呼再去便利店。', reply, ids);
+    const meetings = saved.protagonists!.npcPhone!.meetings;
+    expect(meetings).toEqual(preview.protagonists!.npcPhone!.meetings);
+    expect(meetings.map(m => [m.npcId, m.locationId])).toEqual([
+      [kasumi.personId, 'sports'], [arisa.personId, 'convenience'],
+    ]);
+    expect(meetings[1].at).toBeGreaterThan(meetings[0].at);
+    expect(saved.scene?.encounterId).toBe(arisa.personId);
+    expect(() => commitStoryTurn(state, '打过招呼再去便利店。', { ...reply,
+      worldActions: [kasumi, move, { type: 'talk', personId: 'nobody-here' }],
+    }, ids)).toThrow();
+    expect(state).toEqual(original);
   });
 
   it('ends the conversation without moving anyone or forgetting the meeting', () => {

@@ -33,7 +33,7 @@ import { GYM_ID, TRAINING_DAYS_REQUIRED, TRAINING_EXPOSURE_MULTIPLIER, TRAINING_
 import { academicEquipment, bicycleEquipped, canEquipItem, equipmentCatalog, equipmentProfile, ensurePersonalBelongings, getEquipmentItem, historicalAcademicMultiplier, isEquipmentSlot, r27et1Equipped, setEquipment, setEquipmentSlot, studyPointsWithEquipment, R27ET1_STUDY_BONUS, validatePersonalEquipment } from './equipment';
 import type { ProtagonistId } from './dual-protagonists';
 import { createInitialLivehouse, reconcileEstablishedBands, parseLivehouseState, validateLivehouseLinks, prepareLivehouseInteraction, syncPerformanceCalendars, livehouseReceipt } from './livehouse';
-import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, recordNpcEncounter, recordStoryTexts, seedOpeningPhone } from './npc-phone';
+import { applyNpcPhoneCommand, groupUnread, commitNpcDialogue, ownPhoneGroups, npcMeetingAtEncounter, recordNpcMeetings, recordStoryTexts, seedOpeningPhone, type NpcMeeting } from './npc-phone';
 import { openingNetworkPosts } from './network-posts';
 import { addCustomProtagonist, enabledProtagonists, protagonistSlots, protagonistName, activeProtagonist, enableProtagonists, settleEquippedReading, applyPartyTransfer, applyStoryTransferLegs, finishPersonalChange, notifyNewPersonalSpirits, gameMinute, legacyView, otherProtagonists, parseProtagonists, personState, protagonistNames, reduceProtagonistAction } from './protagonist-world';
 import { applyCardTransaction, FICTIONAL_CARDS, PROTAGONISTS, isProtagonistId } from './dual-protagonists';
@@ -81,7 +81,7 @@ import { internationalPlaces, travelLocalClock, isOverseasLocation, hanedaWalkAp
 import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
   secondMysteryVisitorPresent, completeMysteryOfficeVisit, MAX20X_ITEM_ID, KYC_ITEM_ID, LAST_DECISION_ITEM_ID } from './mystery-visitor';
-import { storyActionFingerprint, validateStoryActions } from './story-actions';
+import { storyActionFingerprint, storyParticipant, validateStoryActions } from './story-actions';
 import { emptyNpcWorld, addToNpcBag, adoptNpcStoryItem, npcBagItem, npcBagOwner, parseNpcWorld, placeStoryNpc, takeFromNpcBag } from './npc-world';
 import { CONTACT_PROFILE_LIMITS, isCharacterPortraitId, legacyCharacterProfile, validateContactProfileInput } from './characters';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
@@ -1537,8 +1537,15 @@ function npcPersonBag(state: WorldState, personId: string): string | null {
  * Callers enqueue their collected views only after the whole turn has been saved. */
 export type StoryTravelObserver = (before: WorldState, after: WorldState, action: Extract<WorldAction, { type: 'novel_travel' }>) => void;
 
+interface StoryActionContext {
+  talks: Map<string, NpcMeeting>;
+  evidence?: { input: string; reply: GeneratedStory };
+  onTravel?: StoryTravelObserver;
+}
+
 /** Apply a validated sequence on a private clone; the caller alone persists it. */
-function applyLegacyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', worldAuthority?: WorldState, ownerOverride?: ProtagonistId, evidence?: { input: string; reply: GeneratedStory; onTravel?: StoryTravelObserver }, facultyPracticeId?: string, lessonKind?: string): WorldState {
+function applyLegacyStoryActions(state: WorldState, actions: readonly StoryAction[], turnId = 'preview', worldAuthority?: WorldState, ownerOverride?: ProtagonistId, context?: StoryActionContext, facultyPracticeId?: string, lessonKind?: string): WorldState {
+  const evidence = context?.evidence;
   const owner = worldAuthority?.protagonists?.accounts.active ?? ownerOverride ?? activeProtagonist(state);
   let next = parseStateCore(state, true);
   // The legacy view omits the four-protagonist account owner. The court's
@@ -1559,7 +1566,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
   function travel(move: Extract<WorldAction, { type: 'novel_travel' }>, traveler = ownerOverride) {
     const start = next;
     next = reduceLegacyState(start, move, worldAuthority, traveler);
-    evidence?.onTravel?.(courtView(start), courtView(next), move);
+    context?.onTravel?.(courtView(start), courtView(next), move);
   }
   for (const [index, action] of validated.entries()) {
     const energyAtStart = next.player.energy, actionStart = gameMinute(next);
@@ -1591,16 +1598,18 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'talk': {
-        // A leading talk was already opened through the button's encounter path; after a move it settles here, in order.
+        // Only the focus is singular. Keep the first checked meeting for each NPC in action order.
         if (next.scene?.encounterId !== action.personId)
           next = reduceLegacyState(next, { type: 'encounter', personId: action.personId }, worldAuthority);
+        if (context && !isProtagonistEncounter(action.personId) && !context.talks.has(action.personId))
+          context.talks.set(action.personId, npcMeetingAtEncounter(courtView(next), action.personId));
         break;
       }
       case 'exchange_contact': {
-        const person = worldSceneRoster({ ...next, protagonists: worldAuthority?.protagonists })
-          .find(({ person, canTalk }) => canTalk && person.id === action.npcId)?.person;
-        if (!person)
+        const person = storyParticipant(courtView(next), validated, index, action.npcId);
+        if (!person || person.id !== action.npcId || person.protagonistId)
           throw new Error('必须与对方实际相遇并获得同意才能交换联系方式。');
+        if (evidence) verifySocialConsentEvidence(person, action.consentQuote, evidence.reply);
         const contactId = person.protagonistId ? 'protagonist-' + person.protagonistId : person.id;
         if (next.contacts.some(contact => contact.id === contactId || contact.id === person.id || contact.sourcePersonId === person.id))
           throw new Error('双方已经交换联系方式。');
@@ -1612,9 +1621,16 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         note(next, `与${person.name}交换联系方式。`);
         break;
       }
+      case 'social_invite': {
+        if (action.source !== 'meeting') break;
+        const person = storyParticipant(courtView(next), validated, index, action.targetId);
+        if (!person) throw new Error('当面邀约必须双方实际在场。');
+        if (evidence && action.outcome !== 'pending')
+          verifySocialConsentEvidence(person, action.responseQuote, evidence.reply);
+        break;
+      }
       case 'send_sms':
       case 'group_chat':
-      case 'social_invite':
       case 'social_agenda': break;
       case 'court_docket':
       case 'court_special':
@@ -1703,10 +1719,8 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
         break;
       }
       case 'npc_give': {
-        const authorityState: WorldState = { ...next, protagonists: worldAuthority?.protagonists };
-        const person = worldSceneRoster(authorityState)
-          .find(({ person, canTalk }) => canTalk && !person.protagonistId && person.id === action.npcId)?.person;
-        if (!person) throw new Error('对方必须在身边才能当面递东西。');
+        const person = storyParticipant(courtView(next), validated, index, action.npcId);
+        if (!person || person.protagonistId || person.id !== action.npcId) throw new Error('对方必须在身边才能当面递东西。');
         const holder = npcPersonBag(next, person.id);
         if (!holder) throw new Error('主角之间请使用各自的背包。');
         const item = npcBagItem(next, action.itemId);
@@ -1913,6 +1927,7 @@ function commitLegacyStoryTurn(
   input: string,
   result: GeneratedStory,
   ids: { userId: string; assistantId: string },
+  talks: Map<string, NpcMeeting>,
   now = Date.now(),
   worldAuthority?: WorldState,
   onTravel?: StoryTravelObserver,
@@ -1931,7 +1946,6 @@ function commitLegacyStoryTurn(
     worldAuthority?.protagonists ? { ...next, protagonists: worldAuthority.protagonists } : next,
     existingAssistant?.role === 'assistant' ? ids.assistantId : undefined,
   );
-  verifySocialConsentEvidence(worldAuthority ?? next, reply);
   const inputText = input.trim();
   const worldActions = reply.worldActions ?? [];
   const actionPrefix = `${ids.assistantId}:wa:`;
@@ -1950,7 +1964,7 @@ function commitLegacyStoryTurn(
     throw new Error('剧情记录 ID 冲突；本轮未写入。');
   }
   if (recordedActions.length) throw new Error('剧情行动 ID 冲突；本轮未写入。');
-  next = applyLegacyStoryActions(next, worldActions, ids.assistantId, worldAuthority, undefined, { input: inputText, reply, onTravel });
+  next = applyLegacyStoryActions(next, worldActions, ids.assistantId, worldAuthority, undefined, { talks, evidence: { input: inputText, reply }, onTravel });
   const at = `第 ${next.clock.day} 天 ${String(next.clock.hour).padStart(2, '0')}:${String(next.clock.minute).padStart(2, '0')}`;
   const messages = reply.phoneMessages.map((message, index) => ({
     id: `${ids.assistantId}:phone:${index}`, npcId: message.npcId, text: message.text, read: false, at,
@@ -3263,31 +3277,13 @@ function reduceWorldAction(state: WorldState, action: WorldAction, ownerOverride
   if (action.type === 'gift_item') deliverInstruments(candidate, [action]);
   if (action.type === 'interior_interact' && action.booking) syncPerformanceCalendars(candidate, action.booking.id);
   return parseState(action.type === 'encounter' && !(candidate.protagonists && isProtagonistEncounter(action.personId))
-    ? recordNpcEncounter(candidate, action.personId) : candidate, ownerOverride);
+    ? recordNpcMeetings(candidate, [npcMeetingAtEncounter(candidate, action.personId)]) : candidate, ownerOverride);
 }
 /** Verify the actual NPC reply by identity and exact spoken line, not a text keyword heuristic. */
-function verifySocialConsentEvidence(state: WorldState, reply: GeneratedStory): void {
-  const proofActions = (reply.worldActions ?? []).filter(action => action.type === 'exchange_contact' ||
-    action.type === 'social_invite' && action.source === 'meeting' && action.outcome !== 'pending');
-  if (!proofActions.length) return;
-  const people = worldScenePeople(state);
-  const dialogue = parseNovelDialogue(reply.text);
-  for (const action of proofActions) {
-    if (action.type !== 'exchange_contact' && action.type !== 'social_invite') continue;
-    const who = action.type === 'exchange_contact' ? action.npcId : action.targetId;
-    const contact = state.contacts.find(row => row.id === who || row.sourcePersonId === who);
-    const person = people.find(row => row.id === (contact?.sourcePersonId ?? who) || row.contactId === who);
-    // A person created earlier in this same reply speaks under the name the reply gave her.
-    const created = (reply.worldActions ?? []).find((row): row is Extract<StoryAction, { type: 'create_npc' }> =>
-      row.type === 'create_npc' && row.npcId === who);
-    const names = person ? [person.name, person.candidateName]
-      : created ? [created.definition?.name ?? state.npcWorld?.npcs.find(row => row.npcId === who)?.definition.name] : [];
-    const statement = action.type === 'exchange_contact' ? action.consentQuote : action.responseQuote;
-    if (!names.length || !statement || !dialogue.some(line =>
-      names.includes(line.speaker) && line.text.trim() === statement.trim())) {
-      throw new Error('交换联系方式或当面邀约缺少对方本轮明确说出的回应；本轮没有修改状态。');
-    }
-  }
+function verifySocialConsentEvidence(person: { name: string; candidateName: string }, statement: string | undefined, reply: GeneratedStory): void {
+  if (!statement || !parseNovelDialogue(reply.text).some(line =>
+    (line.speaker === person.name || line.speaker === person.candidateName) && line.text.trim() === statement.trim()))
+    throw new Error('交换联系方式或当面邀约缺少对方本轮明确说出的回应；本轮没有修改状态。');
 }
 
 /** Free-text messages use the same canonical phone actions as the manual phone UI. */
@@ -3347,13 +3343,6 @@ function openStoryTalk(state: WorldState, actions: readonly StoryAction[], owner
   const personId = leadingTalk(actions);
   return personId && state.scene?.encounterId !== personId ? reduceState(state, { type: 'encounter', personId }, ownerOverride) : state;
 }
-/** A talk after a move settled in order; remember the meeting if the two are still face to face at the end. */
-function recordLateStoryTalk(state: WorldState, actions: readonly StoryAction[]): WorldState {
-  if (leadingTalk(actions)) return state;
-  const talk = actions.find((action): action is Extract<StoryAction, { type: 'talk' }> => action.type === 'talk');
-  if (!talk || isProtagonistEncounter(talk.personId) || state.scene?.encounterId !== talk.personId) return state;
-  return recordNpcEncounter(state, talk.personId);
-}
 
 function storyUsesLodgingOrLeisure(actions: readonly StoryAction[]): boolean {
   return actions.some(action => action.type === 'leisure' || action.type === 'service' && hotelForService(action.serviceId));
@@ -3399,9 +3388,10 @@ export function applyStoryActions(state: WorldState, actions: readonly StoryActi
   const parsed = parseState(state, ownerOverride);
   const needsWorld = (!parsed.protagonists && (storyUsesLodgingOrLeisure(actions) || (!ownerOverride && storyUsesBooks(parsed, actions)) || giftNeedsPersonalInventory(parsed, actions))) || actions.some(action => ['social_skill','social_invite','social_agenda','send_sms','group_chat','exchange_contact','talk','talent_use','talent_award'].includes(action.type));
   const before = openStoryTalk(needsWorld ? enableProtagonists(parsed) : parsed, actions, ownerOverride);
-  const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride), '剧情行动', undefined, ownerOverride);
+  const talks = new Map<string, NpcMeeting>();
+  const after = finishPersonalChange(before, applyLegacyStoryActions(legacyView(before), actions, turnId, before, ownerOverride, { talks }), '剧情行动', undefined, ownerOverride);
   deliverInstruments(after, actions);
-  const withSkills = applySocialSkillTurn(recordLateStoryTalk(clearDepartedProtagonistEncounters(after), actions), actions, turnId, before);
+  const withSkills = applySocialSkillTurn(recordNpcMeetings(clearDepartedProtagonistEncounters(after), talks.values()), actions, turnId, before);
   const sent = commitNarrativeMessaging(withSkills, actions, turnId);
   const invited = recordSocialInvitations(sent, actions, turnId,
     id => worldScenePeople(sent).find(person => person.id === id)?.name ?? null);
@@ -3441,9 +3431,10 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   // Saying "I go and talk to her" settles like pressing the talk button: a leading talk opens
   // the turn so this turn's dialogue is already face to face; replays keep the saved state.
   const turnStart = alreadyCommitted ? before : openStoryTalk(before, narrativeActions);
-  const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, now, turnStart, onTravel), '剧情结算', reservedOtherSide));
+  const talks = new Map<string, NpcMeeting>();
+  const committed = clearDepartedProtagonistEncounters(finishPersonalChange(turnStart, commitLegacyStoryTurn(legacyView(turnStart), input, legacyResult, ids, talks, now, turnStart, onTravel), '剧情结算', reservedOtherSide));
   if (!alreadyCommitted) deliverInstruments(committed, narrativeActions);
-  const finished = alreadyCommitted ? committed : recordLateStoryTalk(committed, narrativeActions);
+  const finished = recordNpcMeetings(committed, talks.values());
   const withSkills = applySocialSkillTurn(finished, narrativeActions, ids.assistantId, turnStart);
   // The player's own texts this turn come first; texts the story delivers follow them in the thread.
   const sent = recordStoryTexts(commitNarrativeMessaging(withSkills, narrativeActions, ids.assistantId), ids.assistantId, validated.phoneMessages);
@@ -3453,7 +3444,7 @@ export function commitStoryTurn(state: WorldState, input: string, result: Genera
   const settled = acknowledgeCourtTransfers(applyStoryTransferLegs(withAgenda, narrativeActions, ids.assistantId), narrativeActions, ids.assistantId, withAgenda);
   // A leading talk may bump the revision. Use the same pre-action state that authorized the side story.
   const sideCommitted = commitOtherSideEvents(before, settled, otherSide ?? [], ids.assistantId, returnStory);
-  const next = commitNpcDialogue(turnStart, recordProtagonistNarrative(turnStart, sideCommitted, validated, ids.assistantId), input, validated, ids.assistantId);
+  const next = commitNpcDialogue(before, recordProtagonistNarrative(turnStart, sideCommitted, validated, ids.assistantId), input, validated, ids.assistantId, talks);
   recordWeeklyStory(next, activeProtagonist(next), ids.assistantId, validated.text + (returnStory ? '\n' + returnStory : ''));
   captureNewJournalEvidence(finished, next);
   applyWeeklySummary(next, result.weeklySummary);
