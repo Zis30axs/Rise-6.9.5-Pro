@@ -93,11 +93,36 @@ export interface ParsedPhoneReply {
   inviteAgenda?: VisitPreference;
 }
 
+// Only unwrap a complete fence. Never hunt for an arbitrary JSON example in prose.
+function unfenceReply(text: string): string {
+  const trimmed = text.trim();
+  return /^\x60{3}(?:json|xml|text)?[ \t]*\r?\n([\s\S]*?)\r?\n\x60{3}$/i.exec(trimmed)?.[1]?.trim() ?? trimmed;
+}
+
+const perspectiveKeys = ['sceneText', 'phoneSceneText', 'story', 'scene'];
+const replyKeys = new Set(['messageId', 'text', 'messages', 'stickers', 'inviteDecision', 'inviteAgenda', ...perspectiveKeys]);
+
+function optionalPerspective(source: unknown): string | undefined {
+  if (typeof source !== 'string') return;
+  const tail = unfenceReply(source);
+  // A closed story has an explicit boundary. Summaries and action blocks after it
+  // belong to neither the perspective nor the SMS. Never execute those blocks.
+  const wrapped = /^<story>([\s\S]*?)<\/story>(?=\s*(?:$|<[a-z]))/i.exec(tail);
+  const text = wrapped ? wrapped[1]!.trim() : tail;
+  if (!text || text.length > 6000 ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text) ||
+      /<\/?[a-z][\w-]*\b|^\s*(?:\x60{3}|\[(?:assistant|reasoning|analysis|content)\])/im.test(
+        text.replace(/<tts>[^<>]*<\/tts>/gi, '')
+      )) return;
+  return text;
+}
+
 export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allowSilence = false): ParsedPhoneReply {
   if (typeof raw !== 'string' || raw.length > 256_000) throw new Error('短信回复格式无效。');
   // Model reasoning/presets may precede the payload, including quoted protocol examples.
   // Use the final closing boundary, never falling back to an earlier complete example.
-  const matches = [...raw.matchAll(/<phone_reply>([\s\S]*?)<\/phone_reply>/gi)];
+  const response = unfenceReply(raw);
+  const matches = [...response.matchAll(/<phone_reply>([\s\S]*?)<\/phone_reply>/gi)];
   const matched = matches.at(-1);
   if (!matched) throw new Error('短信回复缺少正确的 phone_reply 标签。');
   let parsed: unknown = undefined;
@@ -110,7 +135,7 @@ export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allow
   for (const start of starts) {
     if (body.length - start > 20_000) continue;
     withinLimit = true;
-    try { parsed = JSON.parse(body.slice(start)); break; }
+    try { parsed = JSON.parse(unfenceReply(body.slice(start))); break; }
     catch { /* Try the next opening tag before the same closing boundary. */ }
   }
   if (!withinLimit) throw new Error('短信回复格式无效。');
@@ -119,22 +144,18 @@ export function parsePhoneReplyWithScene(raw: unknown, _messageId: string, allow
   const value = parsed as Record<string, unknown>;
   const hasInviteDecision = Object.hasOwn(value, 'inviteDecision');
   const hasInviteAgenda = Object.hasOwn(value, 'inviteAgenda');
-  if (Object.keys(value).some(key=>!['messageId','text','messages','stickers','inviteDecision','inviteAgenda'].includes(key)) ||
-      hasInviteDecision && (typeof value.inviteDecision !== 'string' || !['accepted','declined','deferred'].includes(value.inviteDecision)) ||
+  const unsupported = Object.keys(value).find(key => !replyKeys.has(key));
+  if (unsupported !== undefined) {
+    const label = /^[a-z_][\w-]{0,39}$/i.test(unsupported) ? '「' + unsupported + '」' : '';
+    throw new Error('短信回复含有不支持的字段' + label + '。请从 phone_reply 中移除该字段。');
+  }
+  if (hasInviteDecision && (typeof value.inviteDecision !== 'string' || !['accepted','declined','deferred'].includes(value.inviteDecision)) ||
       hasInviteAgenda && value.inviteDecision !== 'accepted') {
-    throw new Error('短信回复字段不正确。');
+    throw new Error('短信邀约字段不正确。inviteDecision 只接受 accepted、declined 或 deferred，仅同意时可附 inviteAgenda。');
   }
   const message = readReplyWithStickers(value, 1000, allowSilence);
-  let sceneText = raw.slice((matched.index ?? 0) + matched[0].length).trim();
-  const wrapped = /^<story>([\s\S]*?)<\/story>$/i.exec(sceneText);
-  if (wrapped) sceneText = wrapped[1]!.trim();
-  // A broken optional perspective must not invalidate an otherwise valid SMS.
-  // Drop tagged commentary and protocol payloads; keep only prose and legacy TTS.
-  if (sceneText && (sceneText.length > 6000 ||
-      /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(sceneText) ||
-      /<\/?[a-z][\w-]*\b|^\s*\[(?:assistant|reasoning|analysis|content)\]/im.test(
-        sceneText.replace(/<tts>[^<>]*<\/tts>/gi, '')
-      ))) sceneText = '';
+  const sceneText = optionalPerspective(response.slice((matched.index ?? 0) + matched[0].length))
+    ?? perspectiveKeys.map(key => optionalPerspective(value[key])).find(Boolean);
   if (hasInviteDecision && message === null) throw new Error('邀约决定必须附带实际回复短信。');
   // Only a duration is advisory. Never forward model-provided places or clock steps.
   const preference = readVisitPreference(value.inviteAgenda);
@@ -165,7 +186,7 @@ export function phoneReplyProtocol(options: { npc: boolean; group?: boolean; inv
       `仅在答应且想指定停留时长时可加 "inviteAgenda":{"stayMinutes":45}，分钟数为 1–${MAX_VISIT_MINUTES} 的整数，省略默认 ${DEFAULT_VISIT_MINUTES} 分钟。`,
       '遇到 scheduleConflict 应婉拒或协商改期。约好稍后见面时由系统按路程倒推出发时间。路程、到场和离开由系统计算。无需交代出发地点、编写行程步骤或声称已经到场。',
     ].join('') : '',
-    '通常到 </phone_reply> 就结束。只有值得呈现收件人反应时，才在标签后补一小段简体中文第三人称侧写（可用 |人物|情绪|台词|）。它仅供查看对方视角，不进入主线，不执行行动。',
+    '需要展示对方视角时，在 </phone_reply> 后另起一行写 <story>收件人当下的动作或反应</story>。用简体中文第三人称写一小段，可用 |人物|情绪|台词|。侧写只供查看，不进入主线，不执行行动。没有侧写时到 </phone_reply> 结束。不要输出代码围栏、总结或行动标签。',
   ].filter(Boolean).join('\n');
 }
 // Keep the exported base protocols for callers that do not supply capabilities.

@@ -15,6 +15,7 @@ describe('optional manual SMS off-screen narrative', () => {
   it('includes group and invitation rules only when applicable',()=>{
     const plain=phoneReplyProtocol({npc:true});
     expect(plain).not.toContain('group.stickers');expect(plain).not.toContain('inviteAgenda');
+    expect(plain).toContain('</phone_reply> 后另起一行写 <story>');
     expect(phoneReplyProtocol({npc:true,group:true})).toContain('group.stickers');
     expect(phoneReplyProtocol({npc:false,invitation:true})).toContain('inviteAgenda');
   });
@@ -63,6 +64,36 @@ describe('optional manual SMS off-screen narrative', () => {
       .toBe('字面写作 <phone_reply>');
     const raw = '<phone_reply>{"text":"示例"}</phone_reply>\n格式：<phone_reply>\n<phone_reply>{bad}</phone_reply>';
     expect(() => parsePhoneReply(raw, id)).toThrow('不是有效 JSON');
+  });
+
+  it('accepts a complete JSON fence with a sticker, retaining the closed scene before unrelated tags', () => {
+    const body = JSON.stringify({messages:['六点。','三点见。','别迟到。'], stickers:['[椎名立希_啧]']});
+    const story = '<story>立希抬头看了一眼挂钟。</story>';
+    const trailing = '<turn_summary>不属于侧写</turn_summary><world_actions>[{"type":"go_home"}]</world_actions>';
+    const fence = '\x60\x60\x60';
+    const wrapped = '<phone_reply>\r\n' + fence + 'json\r\n' + body + '\r\n' + fence + '\r\n</phone_reply>';
+    const plain = '<phone_reply>' + body + '</phone_reply>';
+    for (const raw of [wrapped + story + trailing, fence + 'xml\n' + plain + '\n' + story + '\n' + fence]) {
+      expect(parsePhoneReplyWithScene(raw, id, true)).toEqual({
+        text:'六点。\n\n三点见。\n别迟到。\n\n[椎名立希_啧]', sceneText:'立希抬头看了一眼挂钟。',
+      });
+    }
+    expect(() => parsePhoneReplyWithScene(wrapped.replace(fence + '\r\n</phone_reply>', '</phone_reply>'), id)).toThrow('JSON');
+  });
+
+  it('reads optional inline prose once, preferring a separate story and dropping malformed scenes', () => {
+    const raw = (fields: Record<string, unknown>) => '<phone_reply>' + JSON.stringify({messages:['好。'], ...fields}) + '</phone_reply>';
+    for (const key of ['sceneText','phoneSceneText','story','scene']) {
+      expect(parsePhoneReplyWithScene(raw({[key]:'她放下手机。'}),id)).toEqual({text:'好。',sceneText:'她放下手机。'});
+    }
+    expect(parsePhoneReplyWithScene(raw({sceneText:'重复侧写'}) + '<story>她抬起头。</story>',id))
+      .toEqual({text:'好。',sceneText:'她抬起头。'});
+    for (const sceneText of [null, {text:'备注'}, '<story>截断', '<world_actions>[]</world_actions>', '[analysis] 备注', '字'.repeat(6001)]) {
+      expect(parsePhoneReplyWithScene(raw({sceneText}),id)).toEqual({text:'好。'});
+    }
+    expect(() => parsePhoneReplyWithScene(raw({sceneText:'她抬起头。',locationId:'home'}),id)).toThrow('字段「locationId」');
+    expect(() => parsePhoneReplyWithScene(raw({world_actions:[]}),id)).toThrow('字段「world_actions」');
+    expect(() => parsePhoneReplyWithScene(raw({'<story>':[]}),id)).toThrow('不支持的字段。');
   });
 
   it('rejects missing SMS tags, but discards invalid side scenes and obsolete echoed IDs', () => {
