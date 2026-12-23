@@ -87,6 +87,8 @@ watch(selected,(id,previous) => {
   });
 });
 const group=computed(()=>!!thread.value?.id.startsWith('group:'));
+const typingLabel=computed(()=>group.value?'有群成员正在输入':'对方正在输入');
+const replyLabel=computed(()=>group.value?'让群成员回复':'让对方回复');
 const showStickers=ref(false), stickerPack=ref('classic'), stickerSet=ref('anon');
 const selectedPack=computed(()=>GROUP_STICKER_PACKS.find(pack=>pack.id===stickerPack.value) ?? GROUP_STICKER_PACKS[0]!);
 const selectedStickers=computed(()=>selectedPack.value.sets.find(set=>set.id===stickerSet.value) ?? selectedPack.value.sets[0]!);
@@ -172,7 +174,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
 </form>
 
 <template v-else-if="thread">
-  <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)" :class="{'ms-avatar-sprite':usesFullSprite(thread)}"/><div class="ms-title"><h3>{{thread.name}}</h3><small v-if="typing">正在输入…</small><small v-else-if="currentGroup">{{currentGroup.memberCount}} 位成员</small></div>
+  <header class="ms-head"><Avatar :name="thread.name" :src="avatarOf(thread)" :class="{'ms-avatar-sprite':usesFullSprite(thread)}"/><div class="ms-title"><h3>{{thread.name}}</h3><small v-if="typing">{{group ? typingLabel : '正在输入'}}…</small><small v-else-if="currentGroup">{{currentGroup.memberCount}} 位成员</small></div>
     <button v-if="state.contacts.some(c=>c.id===thread!.contactId)" class="hs-chip" @click="startEditor(thread.contactId)">编辑名片</button>
     <button v-if="currentGroup" class="hs-chip" @click="openGroupForm(currentGroup.id)">群设置</button></header>
   <div ref="box" class="hs-conversation" role="log">
@@ -194,11 +196,11 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
         </template>
       </article>
     </template>
-    <article v-if="typing" class="hs-bubble ms-typing" role="status" aria-label="对方正在输入"><p><i/><i/><i/></p></article>
+    <article v-if="typing" class="hs-bubble ms-typing" role="status" :aria-label="typingLabel"><p><i/><i/><i/></p></article>
     <p v-if="!rows.length" class="hs-empty">暂无消息</p>
   </div>
   <form v-if="thread.send" class="ms-composer" @submit.prevent="send">
-    <div v-if="!showStickers" class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>让对方回复</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
+    <div v-if="!showStickers" class="ms-quick"><button type="button" class="hs-chip" :disabled="!latest||working||model.busy" @click="run(()=>api.retryReply(latest!.id))"><Glyph name="reply"/>{{replyLabel}}</button><button type="button" class="hs-chip" :disabled="working||model.busy" @click="run(()=>api.waitForRead({binding,revision:state.protagonists?.revision??0,now:gameMinute(state),minutes:5}))"><Glyph name="clock"/>等五分钟</button></div>
     <section v-if="showStickers" class="ms-sticker-picker" aria-label="表情包">
       <div class="ms-sticker-tabs" role="group" aria-label="选择表情包">
         <button v-for="pack in GROUP_STICKER_PACKS" :key="pack.id" type="button" class="hs-chip" :aria-pressed="stickerPack===pack.id" @click="chooseStickerPack(pack.id)">{{pack.name}}</button>
@@ -214,7 +216,7 @@ onBeforeUnmount(()=>{doc?.removeEventListener('visibilitychange',markVisible);fa
         </button>
       </div>
     </section>
-    <div class="ms-input"><button class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?'对方正在输入…':group?'发到群聊':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
+    <div class="ms-input"><button class="ms-sticker-toggle" type="button" aria-label="表情包" title="表情包" :aria-expanded="showStickers" @click="showStickers=!showStickers"><Glyph name="sticker"/></button><textarea v-model="drafts[thread.id]" aria-label="消息" :placeholder="typing?typingLabel+'…':group?'发到群聊':'发消息…'" :disabled="typing" maxlength="1000" rows="1"/><button class="ms-send" aria-label="发送" title="发送" :disabled="typing||working||model.busy||!drafts[thread.id]?.trim()"><Glyph name="send"/></button></div>
   </form>
 </template>
 
