@@ -36,7 +36,8 @@ def verify():
         from collections import Counter
         counts = dict(Counter(model['person'] for model in manifest['models']))
         assert counts == descriptor['counts'] and core_reused == 1
-        assert sum(v for k,v in counts.items() if not k.startswith('poppin-')) == 94
+        assert sum(v for k,v in counts.items() if not k.startswith('poppin-') and k!='sumimi-mana') == 94
+        assert counts.get('sumimi-mana') == 1
         assert len({model['id'] for model in manifest['models']}) == len(manifest['models'])
         pp = {k:v for k,v in counts.items() if k.startswith('poppin-')}
         if pp:

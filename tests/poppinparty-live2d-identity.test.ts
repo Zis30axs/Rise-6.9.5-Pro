@@ -17,7 +17,7 @@ describe('Poppin Party Live2D identities', () => {
     expect(live2dIdentity('多惠')).toBe('poppin-tae');
     expect(live2dIdentity('bang-rana')).toBe('raana');
     expect(live2dIdentity('户山明日香')).toBeNull();
-    expect(live2dIdentity('纯田真奈')).toBeNull();
+    expect(live2dIdentity('纯田真奈')).toBe('sumimi-mana');
     expect(live2dIdentity('香澄的朋友')).toBeNull();
   });
 });

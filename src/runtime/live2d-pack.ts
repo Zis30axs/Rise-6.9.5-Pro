@@ -1,5 +1,5 @@
 /** The bootstrap exposes data access, never a source-repository plugin. */
-export const live2dPeople = ['soyo','anon','tomori','raana','taki','sakiko','mutsumi','uika','umiri','nyamu','poppin-kasumi','poppin-tae','poppin-rimi','poppin-saya','poppin-arisa'] as const;
+export const live2dPeople = ['soyo','anon','tomori','raana','taki','sakiko','mutsumi','uika','umiri','nyamu','poppin-kasumi','poppin-tae','poppin-rimi','poppin-saya','poppin-arisa','sumimi-mana'] as const;
 export type Live2dPerson = typeof live2dPeople[number];
 export interface Live2dOutfit {
   id: string; person: Live2dPerson; label: string; description: string; tags: string[];

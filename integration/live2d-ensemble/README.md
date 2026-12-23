@@ -66,3 +66,12 @@ python scripts/verify_live2d_extension.py
 - 基线对比：必需 ZIP 的 236 项资源逐项完全相同，前后均为 96,849,821 字节；只因源脚本哈希改变导致清单/ZIP 哈希改变。当前脚本文件增加 29,049 字节。完整 PNG 增加 39,812 字节；Tauri 压缩 PNG 增加 8,747 字节。见 `base-comparison.json`。
 
 未运行真实 SillyTavern 端到端对话、真实 LLM、物理 TauriTavern/iPhone、GitHub Actions/CI 或 Agent Edition；受控父页面/iframe 检查不冒充完整原生酒馆验收。模型逐套静态显示与开心表情已验证，不宣称穷举每套所有动作/表情或长时间 GPU 压力测试。
+
+
+## 纯田真奈追加（2026-12-23）
+
+从原 Ave Mujica 上游固定提交 `5da138eee99d87854181e78cc75fd9394894b5dc` 的 `assets/model/018_sumimi` 追加纯田真奈的 sumimi 演出服，不执行任何上游代码。2 张原始贴图、Cubism 2 模型、物理、27 组动作及 9 个表情均完整保留；仅将表情索引中的 `mana_` 前缀规范化为当前衣橱可识别的表情名。上游未给出明确素材再分发许可，继续标明来源。
+
+基于已包含 Poppin’Party 的 124 套素材追加，原素材按 SHA-256 保持不变。可选 ZIP 现含 16 人、125 套衣装、2490 项资源，大小 68,100,341 字节；本次更新需匹配新卡的 Live2D 清单重新安装可选包。
+
+复现：`python scripts/import_mana_live2d.py <固定版本 Ave 上游 checkout>`，然后 `python scripts/verify_live2d_extension.py`。

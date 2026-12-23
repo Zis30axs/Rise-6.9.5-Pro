@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { unzipSync } from 'fflate';
 import { live2dIdentity, live2dNames } from '../src/runtime/live2d-identity';
 import { chooseLive2dOutfit, confirmLive2dOutfit, confirmedWardrobeBootstrap, live2dAppearancePrompt, outfitEnvironment, outfitWeight, selectOutfit, visibleLive2dOutfit, visibleLive2dPeople } from '../src/runtime/live2d-wardrobe';
 import { ensembleEmotion } from '../src/frontend/live2d-ensemble-assets';
@@ -13,10 +15,23 @@ let status:Live2dPackStatus;
 beforeEach(()=>{localStorage.clear();sessionStorage.clear();status={installed:true,enabled:true,generation:1,pack:'test-pack',models};vi.stubGlobal('__UC_LIVE2D__',{status:()=>status});});
 afterEach(()=>vi.unstubAllGlobals());
 describe('optional ensemble wardrobe',()=>{
-  it('matches all ten identities exactly and excludes narration and ambiguous text',()=>{
+  it('includes Mana and resolves her real imported emotion names',()=>{
+    const mana=models.filter(row=>row.person==='sumimi-mana');
+    expect(mana).toHaveLength(1);
+    expect(mana[0]).toMatchObject({id:'018_sumimi',tags:['performance'],bundledSoyo:false});
+    const path='assets/'+mana[0].definitionSha;
+    const archive=unzipSync(readFileSync('assets/live2d-ensemble/unread-city-live2d.zip'),{filter:row=>row.name===path});
+    const definition=JSON.parse(new TextDecoder().decode(archive[path])).definition;
+    expect(Object.keys(definition.motions)).toHaveLength(27);
+    expect(definition.expressions).toHaveLength(9);
+    expect(ensembleEmotion(definition,'开心')).toMatchObject({expression:'smile01',motion:'smile01'});
+    expect(ensembleEmotion(definition,'生气')).toMatchObject({expression:'angry01',motion:'angry01'});
+    expect(selectOutfit(models,'sumimi-mana',outfitEnvironment(createInitialState(),'sumimi-mana'),'mana')).toEqual(mana[0]);
+  });
+  it('matches all supported identities exactly and excludes narration and ambiguous text',()=>{
     for(const [id,name] of Object.entries(live2dNames)){expect(live2dIdentity(id)).toBe(id);expect(live2dIdentity(name)).toBe(id);}
     for(const name of ['','旁白','我想见素世','初华的朋友','Unknown'])expect(live2dIdentity(name)).toBeNull();
-    expect(live2dIdentity('bang-rana')).toBe('raana');expect(live2dIdentity('protagonist-sakiko')).toBe('sakiko');
+    expect(live2dIdentity('bang-rana')).toBe('raana');expect(live2dIdentity('純田まな')).toBe('sumimi-mana');expect(live2dIdentity('真奈')).toBe('sumimi-mana');expect(live2dIdentity('真奈的朋友')).toBeNull();expect(live2dIdentity('protagonist-sakiko')).toBe('sakiko');
   });
   it('does nothing when absent/disabled, including no local clothing save',()=>{
     const state=createInitialState();status.enabled=false;

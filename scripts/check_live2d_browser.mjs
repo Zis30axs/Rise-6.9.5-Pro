@@ -80,12 +80,12 @@ try{
     report.models.push({id,person:result.person,rendered:true,opaquePixels:result.opaque});
     console.log(`rendered ${report.models.length}/${ids.length} ${id}`);
   }
-  assert(report.models.length===94,'all 94 real models loaded and rendered');
+  assert(report.models.length===Object.values(descriptor.counts).reduce((a,b)=>a+b,0),'all real models loaded and rendered');
   // Reentry verifies real IndexedDB data, without another ZIP selection.
   await page.reload();await page.waitForFunction(()=>!!window.live2dFixture);
   await page.waitForFunction(()=>window.__UC_LIVE2D__?.status().enabled,{},{timeout:180000});
   await page.evaluate(()=>window.live2dFixture.refresh());await page.waitForSelector('[data-live2d-status="ready"]');
-  assert(await page.evaluate(()=>window.__UC_LIVE2D__.status().models.length)===94,'installed pack survives reload');
+  assert(await page.evaluate(()=>window.__UC_LIVE2D__.status().models.length)===Object.values(descriptor.counts).reduce((a,b)=>a+b,0),'installed pack survives reload');
   await settings(true);
   await panel.getByRole('button', {name:'停用'}).click();
   await panel.getByRole('button', {name:'启用'}).waitFor();
