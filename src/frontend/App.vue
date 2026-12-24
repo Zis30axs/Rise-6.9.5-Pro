@@ -330,7 +330,12 @@ const graphicsRevision = ref(0);
 const novelHistory = ref(false);
 const live2dReady = ref(false);
 let cancelLive2dStartup: (() => void) | undefined;
-provide(live2dContext,()=>({session:props.model.memoryScope,state:props.model.state,enabled:true}));
+const novelSegment = ref<NovelSegment & { entryId?: string; viewpoint?: string }>({ speaker: '', emotion: '平静', text: '' });
+provide(live2dContext, () => ({
+  session: props.model.memoryScope, state: props.model.state, enabled: true,
+  dialogueEntryId: novelSegment.value.viewpoint === nameOf(currentProtagonist.value)
+    ? novelSegment.value.entryId : undefined,
+}));
 const live2dCache = createLive2dPortraitCache();
 provide(live2dPortraitCacheKey, live2dCache);
 let trackedLive2dPack = live2dPack()?.status()?.pack;
@@ -344,7 +349,6 @@ const stopLive2dPackCacheSync = live2dPack()?.subscribe(() => {
   trackedLive2dGeneration = status?.generation;
 });
 watch(graphicsRevision, () => live2dCache.clear());
-const novelSegment = ref<NovelSegment>({ speaker: '', emotion: '平静', text: '' });
 const segmentSpeaker = computed(() => standingSpeaker(novelSegment.value.speaker, nameOf(currentProtagonist.value)));
 const novelDialogue = ref<InstanceType<typeof NovelDialogue>>();
 const { preferences: readingPrefs, sessionOnly } = useReadingPreferences();

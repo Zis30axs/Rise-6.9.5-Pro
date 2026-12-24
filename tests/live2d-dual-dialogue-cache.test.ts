@@ -47,8 +47,8 @@ import NovelLive2DPortrait from '../src/frontend/NovelLive2DPortrait.vue';
 import SoyoLive2D from '../src/frontend/SoyoLive2D.vue';
 import { live2dContext } from '../src/frontend/live2d-context';
 import { createLive2dPortraitCache, live2dPortraitCacheKey } from '../src/frontend/live2d-portrait-cache';
-import { clearNovelReadingProgressCache } from '../src/frontend/novel-reading-progress';
-import { createInitialState } from '../src/runtime/model';
+import { clearNovelReadingProgressCache, saveNovelReadingProgress } from '../src/frontend/novel-reading-progress';
+import { createInitialState, createNewGameState, commitStoryTurn, reduceState, parseState } from '../src/runtime/model';
 import { enableProtagonists, gameMinute } from '../src/runtime/protagonist-world';
 import { MARGO_CAFE_LOCATION_ID, MARGO_CAFE_ROOM_ID } from '../src/runtime/margo-cafe-venue';
 import { worldScenePresence } from '../src/runtime/world-presence';
@@ -59,8 +59,14 @@ function makeOutfit(person: Live2dOutfit['person'], id: string, label: string): 
   return { id, person, label, description: '', tags: ['casual'], definitionSha: `${person}-${id}-sha`, bundledSoyo: false };
 }
 
+function bookmarkStart(entryId: string) {
+  saveNovelReadingProgress('fresh', 'soyo', {
+    entryId, segmentId: entryId + ':0', segmentIndex: 0, completed: false, updatedAt: Date.now(),
+  });
+}
+
 function createSceneWithCast() {
-  const base = createInitialState();
+  const base = reduceState(createInitialState(), { type: 'choose_academics', majorId: 'mathematics' });
   base.locationId = MARGO_CAFE_LOCATION_ID;
   const presence = worldScenePresence(base)!;
   base.scene = { ...presence, encounterId: null };
@@ -175,6 +181,7 @@ describe('live2d dual dialogue standby cache', () => {
     ]);
 
     const state = createSceneWithCast();
+    bookmarkStart('turn-1');
     state.story = [{
       id: 'turn-1',
       role: 'assistant',
@@ -240,6 +247,8 @@ describe('live2d dual dialogue standby cache', () => {
     }
 
     // Manual refresh clears cache and forces reload on next appearance
+    root.querySelector<HTMLButtonElement>('button.tb-more')!.click();
+    await nextTick();
     root.querySelector<HTMLButtonElement>('.graphics-refresh-button')!.click();
     await flushUi();
     expect(runtimeMocks.createSoyoPortrait).toHaveBeenCalledTimes(3);
@@ -259,6 +268,7 @@ describe('live2d dual dialogue standby cache', () => {
     ]);
 
     const state = createSceneWithCast();
+    bookmarkStart('turn-npc');
     state.story = [{
       id: 'turn-npc',
       role: 'assistant',
@@ -317,6 +327,46 @@ describe('live2d dual dialogue standby cache', () => {
     await flushUi();
     expect(runtimeMocks.createSoyoPortrait).toHaveBeenCalledTimes(2);
     expect(root.querySelector('[data-live2d-person="mutsumi"][data-live2d-status="ready"]')).not.toBeNull();
+  });
+
+  it.each(['friends', 'residents'])('renders all five recorded speakers as the cursor moves: %s', async group => {
+    const speakers = group === 'friends' ? [
+      ['anon','bang-anon','千早爱音'], ['tomori','bang-tomori','高松灯'], ['taki','bang-taki','椎名立希'],
+      ['raana','bang-rana','要乐奈'], ['mutsumi','bang-mutsumi','若叶睦'],
+    ] as const : [
+      ['poppin-kasumi','poppin-kasumi','户山香澄'], ['poppin-arisa','poppin-arisa','市谷有咲'],
+      ['poppin-saya','poppin-saya','山吹沙绫'], ['poppin-tae','poppin-tae','花园多惠'],
+      ['poppin-rimi','poppin-rimi','牛込里美'],
+    ] as const;
+    installFakePack(speakers.map(([person]) => makeOutfit(person, person + '-day', '常服')));
+    const start = reduceState(createNewGameState(), { type: 'choose_academics', majorId: 'mathematics' });
+    const before = reduceState(start, { type: 'novel_travel', locationId: 'sports' });
+    const state = parseState(JSON.parse(JSON.stringify(commitStoryTurn(before, '和大家问好。', {
+      text: speakers.map(([, , name]) => '|' + name + '|开心|早上好。|').join('\n'),
+      phoneMessages: [], worldActions: speakers.map(([, personId]) => ({ type: 'talk' as const, personId })),
+    }, {userId: 'hello', assistantId: 'five'}))));
+    expect(state.scene?.encounterId).toBe(speakers[4][1]);
+    bookmarkStart('five');
+    const model = reactive<ShellModel>({
+      mode: 'tavern', memoryScope: 'fresh', state, busy: false, notice: '', connection: 'ready',
+      externalPhoneAvailable: false, externalPhoneOpen: false, phoneStatus: 'idle', phoneError: '',
+      phoneSource: 'none', phoneLinkStatus: 'idle', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [],
+    });
+    const actions: ShellActions = {
+      dispatch() {}, send: async () => undefined, exit() {}, switchChat() {}, openPhone() {}, closePhone() {},
+      openPhoneContact: async () => undefined, retryPhoneSync: async () => undefined,
+    };
+    const root = mountRoot(createApp(RootApp, {model, actions}));
+    await flushPortraitStartup();
+    for (const [index, [person]] of speakers.entries()) {
+      if (index) {
+        root.querySelector<HTMLButtonElement>('button[aria-label="点击推进剧情"]')!.click();
+        await flushUi();
+      }
+      expect(root.querySelector('[data-live2d-status="ready"][data-live2d-person]')?.getAttribute('data-live2d-person')).toBe(person);
+      expect(root.querySelector('[data-npc-portrait]')).toBeNull();
+    }
+    expect(model.state.scene?.encounterId).toBe(speakers[4][1]);
   });
 
   it('hands off single <-> paired invitation stage Live2D and survives bystander interruptions', async () => {

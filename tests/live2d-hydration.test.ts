@@ -5,14 +5,17 @@ import { runInNewContext } from 'node:vm';
 import type { Live2dPackApi } from '../src/runtime/live2d-pack';
 import { expect, it, vi } from 'vitest';
 
-const source = readFileSync('scripts/live2d_asset_loader.js', 'utf8');
+const shared = readFileSync('scripts/lite_asset_loader.js', 'utf8');
+const source = shared.slice(shared.indexOf('function __ucLocalBuffer'), shared.indexOf('function __ucLiteRequest'))
+  + shared.slice(shared.indexOf('async function __ucHostLoad'), shared.indexOf('async function __ucPackImport'))
+  + readFileSync('scripts/live2d_asset_loader.js', 'utf8');
 const sha256 = (bytes: Uint8Array | ArrayBuffer) =>
   createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
 const portrait = new TextEncoder().encode('portrait');
 const portraitSha = sha256(portrait);
 const manifest = new TextEncoder().encode(JSON.stringify({
   schema: 'unread-city-live2d-v1',
-  assets: [{ sha256: portraitSha, bytes: portrait.byteLength }],
+  assets: [{ mime: '', sha256: portraitSha, bytes: portrait.byteLength }],
   models: [{ id: 'portrait' }],
 }));
 const descriptor = { sha: sha256(manifest), manifestBytes: manifest.byteLength, entries: 1 };
@@ -56,5 +59,5 @@ it('restores the installed index once and verifies blobs only when requested', a
   await expect(api.getAsset(portraitSha)).resolves.toBe(blob);
   expect(read).toHaveBeenLastCalledWith(db, 'assets', portraitSha);
   read.mockResolvedValueOnce(new Blob(['x'.repeat(portrait.byteLength)]));
-  await expect(api.getAsset(portraitSha)).rejects.toThrow('Live2D 素材缺失或损坏');
+  await expect(api.getAsset(portraitSha)).rejects.toThrow(/Live2D\s*素材缺失或损坏/);
 });

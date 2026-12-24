@@ -34,8 +34,9 @@ beforeEach(() => {
 afterEach(() => { app?.unmount(); app = undefined; document.body.replaceChildren(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('keeps Sakiko Live2D during switch ascent, then shows only the target outfit without legacy Soyo', async () => {
-  let initial = enableProtagonists(createInitialState());
+  let initial = reduceState(enableProtagonists(createInitialState()), { type: 'choose_academics', majorId: 'mathematics' });
   initial = reduceState(initial, { type: 'switch_protagonist', target: 'sakiko' });
+  if (!initial.academics) initial = reduceState(initial, { type: 'choose_academics', majorId: 'mathematics' });
   const model = reactive<ShellModel>({ state: initial, mode: 'demo', memoryScope: 'switch-view', busy: false,
     notice: '', connection: '', externalPhoneAvailable: false, externalPhoneOpen: false,
     phoneStatus: 'idle', phoneError: '', phoneSource: 'none', phoneLinkStatus: 'idle', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [] });

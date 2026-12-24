@@ -135,3 +135,31 @@ it('invalidates the optional model when the pack is disabled and restores the au
   expect(root.querySelector('[data-legacy-portrait="长崎素世"]')).not.toBeNull();
   expect(live2dAppearancePrompt(context.session, context.state)).toBe('');
 });
+
+it('recovers a lost canvas once, without flashing a fallback or retrying a failing GPU forever', async () => {
+  const { root, props } = mount(); await ready(root);
+  const first = root.querySelector('canvas')!;
+  first.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+  await nextTick();
+  expect(root.querySelector('[data-legacy-portrait]')).toBeNull();
+  await ready(root);
+  const replacement = root.querySelector('canvas')!;
+  expect(replacement).not.toBe(first);
+  expect(fake.loads).toHaveBeenCalledTimes(2);
+  replacement.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+  await nextTick();
+  expect(root.querySelector('[data-legacy-portrait]')).not.toBeNull();
+  expect(fake.loads).toHaveBeenCalledTimes(2);
+  props.refreshToken++; await ready(root);
+  expect(fake.loads).toHaveBeenCalledTimes(3);
+});
+
+it('waits for the hidden portrait to be needed again after context loss', async () => {
+  const { root, props } = mount(); await ready(root);
+  props.active = false; await nextTick();
+  root.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+  await nextTick();
+  expect(fake.loads).toHaveBeenCalledTimes(1);
+  props.active = true; await ready(root);
+  expect(fake.loads).toHaveBeenCalledTimes(2);
+});

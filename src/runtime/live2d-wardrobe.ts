@@ -97,8 +97,18 @@ function outfitTrigger(state: WorldState, person: Live2dPerson): string {
     return 'saved:' + JSON.stringify([current.outfitId ?? null, current.category ?? null]);
   return JSON.stringify(outfitEnvironment(state, person));
 }
-export function chooseLive2dOutfit(session:string|undefined,state:WorldState,person:Live2dPerson,status=live2dPack()?.status()):{outfit:Live2dOutfit;choice:OutfitChoice}|null {
-  if(!session||!status?.enabled||!visibleLive2dPeople(state).has(person))return null;
+// A turn may record several face-to-face speakers but only the last encounter
+// stays on the map. This exception is for reading that entry, never for prompts.
+function spokeInEntry(state: WorldState, person: Live2dPerson, entryId?: string): boolean {
+  if (!entryId || !state.story.some(row => row.id === entryId && row.role === 'assistant')) return false;
+  const owner = activeProtagonist(state);
+  return state.protagonists?.npcPhone?.evidence.some(row =>
+    row.turnId === entryId && row.owner === owner && row.speaker === 'npc' && live2dIdentity(row.npcId) === person
+  ) ?? false;
+}
+export function chooseLive2dOutfit(session:string|undefined,state:WorldState,person:Live2dPerson,status=live2dPack()?.status(),dialogueEntryId?:string):{outfit:Live2dOutfit;choice:OutfitChoice}|null {
+  if (!session || !status?.enabled) return null;
+  if (!visibleLive2dPeople(state).has(person) && !spokeInEntry(state, person, dialogueEntryId)) return null;
   const env=outfitEnvironment(state,person), trigger=outfitTrigger(state,person);
   const current=state.wardrobe?.[person];
   const previous=choices(session)[person];

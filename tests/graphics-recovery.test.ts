@@ -28,9 +28,8 @@ describe('graphics failure and recovery', () => {
     props.active=true; await vi.waitFor(()=>expect(fake.portraits).toHaveLength(1));
     const before=el.querySelector('canvas')!;
     before.dispatchEvent(new Event('webglcontextlost',{cancelable:true})); await nextTick();
-    expect(el.querySelector('[data-live2d-status]')?.getAttribute('data-live2d-status')).toBe('error');
     expect(fake.portraits[0].destroy).toHaveBeenCalledTimes(1);
-    props.refreshToken++; await vi.waitFor(()=>{ expect(fake.portraits).toHaveLength(2); expect(el.querySelector('[data-live2d-status]')?.getAttribute('data-live2d-status')).toBe('ready'); });
+    await vi.waitFor(()=>{ expect(fake.portraits).toHaveLength(2); expect(el.querySelector('[data-live2d-status]')?.getAttribute('data-live2d-status')).toBe('ready'); });
     expect(el.querySelector('canvas')).not.toBe(before);
   });
   it('discards a late Live2D load after the view was covered', async () => {

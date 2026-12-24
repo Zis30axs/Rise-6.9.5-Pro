@@ -8,7 +8,8 @@ mkdirSync(output,{recursive:true});
 const descriptor=JSON.parse(readFileSync(resolve(root,'assets/live2d-ensemble/pack.json'),'utf8'));
 const core=readFileSync(resolve(root,'scripts/lite_asset_loader.js'),'utf8').replace('__UC_LITE_ASSET_LIST__','[]').replace('__UC_LITE_PACK_DIGEST__','"test"');
 const optional=readFileSync(resolve(root,'scripts/live2d_asset_loader.js'),'utf8').replace('__UC_LIVE2D_DESCRIPTOR__',JSON.stringify(descriptor));
-const shared=core.slice(core.indexOf('function __ucLiteRequest'),core.indexOf('async function __ucPackImport'));
+const shared=core.slice(core.indexOf('function __ucLocalBuffer'),core.indexOf('async function __ucPackImport'))
+  .replace('/* __UC_INSERT_OFFLINE_CODECS__ */', () => readFileSync(resolve(root,'scripts/lite_offline_codecs.js'),'utf8'));
 const hostScript=`(function(){${shared}\n${optional}\n})();`;
 const loader=`(function(){let host=window;try{if(window.parent.document.body)host=window.parent;}catch{}
   if(host.__UC_LIVE2D__?.status().pack!==${JSON.stringify(descriptor.sha)}){const script=host.document.createElement('script');script.textContent=${JSON.stringify(hostScript)};(host.document.head||host.document.body).append(script);script.remove();}
@@ -22,7 +23,10 @@ try{
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   page.on('request',request=>{if(!/^(http:\/\/127\.0\.0\.1:5186\/|blob:|data:)/.test(request.url()))report.externalRequests.push(request.url());});
   page.on('pageerror',error=>report.errors.push(error.message));
-  page.on('console',message=>{if(message.type()==='warning'||message.type()==='error')console.log(message.text());});
+  page.on('console',message=>{
+    if (/WebGL: INVALID_OPERATION|does not belong to this context/.test(message.text())) report.errors.push(message.text());
+    if (message.type()==='warning'||message.type()==='error') console.log(message.text());
+  });
   // The packaged loader publishes its API before mounting the card.
   await page.addInitScript({content:`if (window === window.top) { ${hostScript} void window.__UC_LIVE2D__.restore(); }`});
   await page.goto('http://127.0.0.1:5186/tests/e2e/live2d-ensemble.html');

@@ -67,6 +67,28 @@ describe('optional ensemble wardrobe',()=>{
     confirmLive2dOutfit(session,'soyo',chosen.choice,status);
     state.clock.hour=(state.clock.hour+6)%24;expect(live2dAppearancePrompt(session,state)).toBe('');
   });
+  it('limits off-map portraits to their own conversation without exposing them in prompts', () => {
+    const before = reduceState(enableProtagonists(createInitialState()), { type:'novel_travel', locationId:'sports' });
+    const state = commitStoryTurn(before, '打招呼。', {
+      text: '|户山香澄|开心|早。|\n|市谷有咲|平静|早安。|', phoneMessages: [],
+      worldActions: [{type:'talk',personId:'poppin-kasumi'}, {type:'talk',personId:'poppin-arisa'}],
+    }, {userId:'greeting',assistantId:'reply'});
+    const session = 'group-dialogue', person = 'poppin-kasumi';
+    expect(visibleLive2dPeople(state).has(person)).toBe(false);
+    expect(chooseLive2dOutfit(session, state, person, status)).toBeNull();
+    expect(chooseLive2dOutfit(session, state, person, status, 'greeting')).toBeNull();
+    const look = chooseLive2dOutfit(session, state, person, status, 'reply')!;
+    expect(look.outfit.person).toBe(person);
+    const release = confirmLive2dOutfit(session, person, look.choice, status);
+    expect(confirmedWardrobeBootstrap(session, state)[person]).toBeUndefined();
+    expect(live2dAppearancePrompt(session, state)).not.toContain('户山香澄');
+    release();
+    const evidence = state.protagonists!.npcPhone!.evidence.find(row => row.npcId === person)!;
+    evidence.owner = 'sakiko';
+    expect(chooseLive2dOutfit(session, state, person, status, 'reply')).toBeNull();
+    evidence.owner = 'soyo'; evidence.speaker = 'player';
+    expect(chooseLive2dOutfit(session, state, person, status, 'reply')).toBeNull();
+  });
   it('restores a persisted choice on a fresh session read, without restoring render confirmation',()=>{
     const state=createInitialState(),session='persisted-reentry';
     const outfit=models.find(row=>row.person==='soyo')!;

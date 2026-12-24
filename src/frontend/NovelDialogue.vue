@@ -37,7 +37,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  segment: [segment: NovelSegment];
+  segment: [segment: ViewingRow];
   focus: [focus: { speaker: string; emotion: string; dimmed: boolean }];
   invitationFocus: [focus: NovelInvitationPortraitFocus | null];
   history: [];

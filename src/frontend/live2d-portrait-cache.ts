@@ -44,6 +44,18 @@ export const live2dPortraitCacheKey: InjectionKey<Live2dPortraitCache> = Symbol(
 
 const DEFAULT_MAX_PARKED = 3;
 
+// A device under sustained GPU pressure can immediately evict a replacement
+// context too. Allow one automatic rebuild per portrait in a short interval.
+export function createContextRecovery() {
+  let retryAfter = 0;
+  return () => {
+    const now = performance.now();
+    if (now < retryAfter) return false;
+    retryAfter = now + 10_000;
+    return true;
+  };
+}
+
 function destroyEntry(entry: ParkedEntry) {
   clearTimeout(entry.timer);
   entry.canvas.removeEventListener('webglcontextlost', entry.onContextLost, true);

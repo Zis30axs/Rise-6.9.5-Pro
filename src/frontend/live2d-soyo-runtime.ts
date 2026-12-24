@@ -26,6 +26,35 @@ function loadModernRuntime(){
     return runtime;
   })().catch(error=>{modernRuntime=undefined;throw error;});
 }
+// pixi-live2d-display 0.4 exports this Cubism 4 singleton at runtime only.
+// Its GL binding and compiled programs belong to a single canvas. Pixi updates
+// them on first use, but not when another already-initialized canvas draws.
+interface CubismShader {
+  gl: WebGLRenderingContext;
+  _shaderSets: unknown[];
+  setGl(gl: WebGLRenderingContext): void;
+}
+function isolateCubismShaders(model: Live2DModel, runtime: typeof import('pixi-live2d-display/cubism4')) {
+  const { CubismShader_WebGL } = runtime as typeof runtime & {
+    CubismShader_WebGL: { getInstance(): CubismShader };
+  };
+  const internal = model.internalModel;
+  const draw = internal.draw.bind(internal);
+  let context: WebGLRenderingContext | undefined;
+  let programs: unknown[] = [];
+  internal.draw = gl => {
+    if (context !== gl) { context = gl; programs = []; }
+    const shader = CubismShader_WebGL.getInstance();
+    const previousGL = shader.gl, previousPrograms = shader._shaderSets;
+    shader.setGl(gl);
+    shader._shaderSets = programs;
+    try { draw(gl); }
+    finally {
+      shader._shaderSets = previousPrograms;
+      shader.setGl(previousGL);
+    }
+  };
+}
 export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: AbortSignal, source?: PortraitSource) {
   const lease = source?.lease ?? await createSoyoAssetLease(signal);
   let application: Application | undefined;
@@ -39,6 +68,11 @@ export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: Abo
     signal?.removeEventListener('abort', destroy);
     try {
       application?.stop();
+      // Pixi normally requests context loss on teardown, even inside the loss event.
+      const renderer = application?.renderer;
+      if (renderer && 'context' in renderer && renderer.context.isLost) {
+        delete renderer.context.extensions.loseContext;
+      }
       application?.destroy(false, { children: true, texture: true, baseTexture: true });
     } finally {
       // The loader does not accept AbortSignal. Let a pending local load settle
@@ -63,6 +97,7 @@ export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: Abo
         idleMotionGroup: source?.emotion('平静').motion ?? '默认', motionPreload: MotionPreloadStrategy.NONE });
     } finally { modelLoading = false; if (disposed) lease.release(); }
     if (disposed) { model.destroy({ children: true, texture: true, baseTexture: true }); throw new Error('立绘已关闭。'); }
+    if (modern) isolateCubismShaders(model, modern);
     model.anchor.set(0.5, 1);
     app.stage.addChild(model);
     app.ticker.maxFPS = 30;

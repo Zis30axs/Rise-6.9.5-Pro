@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { live2dContext } from './live2d-context';
 import {
+  createContextRecovery,
   createLive2dPortraitCache,
   live2dPortraitCacheKey,
   type Live2dCachedInstance,
@@ -16,6 +17,7 @@ const context = inject(live2dContext, undefined);
 const injectedCache = inject(live2dPortraitCacheKey, undefined);
 const localCache = injectedCache ? undefined : createLive2dPortraitCache();
 const cache = injectedCache ?? localCache!;
+const canRecover = createContextRecovery();
 const revision = ref(0), host = ref<HTMLElement>();
 const phase = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const loadedKey = ref(''), failedKey = ref('');
@@ -23,7 +25,7 @@ const packStatus = computed(() => { void revision.value; return live2dPack()?.st
 const selection = computed(() => {
   const value = context?.(), person = live2dIdentity(props.speaker), status = packStatus.value;
   if (!value?.enabled || !person || !status?.enabled) return null;
-  const selected = chooseLive2dOutfit(value.session, value.state, person, status);
+  const selected = chooseLive2dOutfit(value.session, value.state, person, status, value.dialogueEntryId);
   return selected && value.session ? { ...selected, session: value.session, person, status } : null;
 });
 // A new weather/time trigger may confirm the same outfit. It does not require
@@ -123,7 +125,14 @@ function fail() {
   failedKey.value = key;
   phase.value = 'error';
 }
-function lost(event: Event) { event.preventDefault(); event.stopImmediatePropagation(); fail(); }
+function lost(event: Event) {
+  event.preventDefault(); event.stopImmediatePropagation();
+  if (dead || event.target !== canvasEl) return;
+  if (!canRecover()) { fail(); return; }
+  release(true);
+  cache.clear();
+  void nextTick(activity);
+}
 function resize() {
   if (!props.active || document.hidden) return;
   const box = host.value?.getBoundingClientRect();

@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { isSoyoSpeaker, resolveSoyoEmotion } from './live2d-soyo-assets';
 import {
+  createContextRecovery,
   createLive2dPortraitCache,
   live2dPortraitCacheKey,
   type Live2dCachedInstance,
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{ emotion: string; speaker: string; activ
 const injectedCache = inject(live2dPortraitCacheKey, undefined);
 const localCache = injectedCache ? undefined : createLive2dPortraitCache();
 const cache = injectedCache ?? localCache!;
+const canRecover = createContextRecovery();
 const host = ref<HTMLElement>();
 const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 const displayedEmotion = ref('平静');
@@ -100,9 +102,12 @@ function release(forceDestroy = false) {
 }
 function contextLost(event: Event) {
   event.preventDefault(); event.stopImmediatePropagation();
-  if (event.target !== canvasEl) return;
+  if (dead || event.target !== canvasEl) return;
   cache.invalidate(loadedKey || currentCacheKey());
-  release(true); status.value = 'error';
+  release(true);
+  if (!canRecover()) { status.value = 'error'; return; }
+  cache.clear();
+  void nextTick(activity);
 }
 function refresh(previousToken?: number) {
   if (typeof previousToken === 'number') cache.invalidate(`bundled-soyo:${previousToken}`);
@@ -199,6 +204,7 @@ async function load() {
     if (dead || request !== epoch || !host.value || canvasEl !== nextCanvas) { nextCanvas.remove(); ready.destroy(); return; }
     loading = undefined;
     portrait = ready;
+    if (!visible()) { release(true); return; }
     loadedKey = key;
     resize(); await expression();
     if (dead || request !== epoch) return;
