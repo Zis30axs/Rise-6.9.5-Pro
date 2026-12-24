@@ -5,7 +5,7 @@ import { mapLocationPoint } from '../src/frontend/campus-map-layout';
 import { mapDistricts } from '../src/frontend/map-districts';
 import sandboxData from '../assets/models/unread-city-tokyo-sandbox-data.json';
 
-describe('Tokyo GLB scenic-coordinate migration', () => {
+describe('Tokyo map coordinate migration', () => {
   it('maps each legacy district anchor onto the corresponding new map anchor', () => {
     for (const former of mapDistricts) {
       const current = tokyoDistricts.find(d => d.id === former.id)!;
@@ -35,10 +35,11 @@ describe('Tokyo GLB scenic-coordinate migration', () => {
     expect(tokyoCityBounds.minX).toBeLessThan(0);
     expect(tokyoCityBounds.maxX).toBeGreaterThan(200);
   });
-  it('retires old maps from the real map and protagonist switching entrypoints', () => {
-    for (const [file, scene] of [['WorldMap.vue', '<CitySandboxScene'], ['ProtagonistSwitchOverlay.vue', '<SandboxCity']] as const) {
+  it('uses the flat map in both real map and protagonist switching entrypoints', () => {
+    for (const [file, scene] of [['MapView.vue', '<FlatMap'], ['ProtagonistSwitchOverlay.vue', '<SwitchFlatMap']] as const) {
       const text = readFileSync('src/frontend/' + file, 'utf8');
       expect(text).toContain(scene);
+      expect(text).not.toContain('<CitySandboxScene');
       expect(text).not.toContain('<CampusMapScene');
       expect(text).not.toContain('<LocalMapGeometry');
       expect(text).not.toContain(':preview-only="true"');

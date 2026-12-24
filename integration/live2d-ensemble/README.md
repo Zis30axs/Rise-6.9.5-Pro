@@ -1,16 +1,16 @@
-# 可选 MyGO + Ave Mujica Live2D 扩展包
+# 可选 Live2D 扩展包
 
 对应 issue #86，开发基线 `c58239e`，目标分支 `lite`。2026-11-10 的本地实现与验证记录；Draft PR，不自动合并。
 
-## 安装与回退
+## 当前安装与回退
 
 `assets/live2d-ensemble/unread-city-live2d.zip` 是独立、可选的素材包。角色卡仍使用原来的必需 `unread-city-lite-assets.zip`。运行时代码随新卡提供，新模型字节仅位于可选 ZIP。
 
-进入《未读之城》后，打开“更多选项 → 叙事与界面设置”，点击“安装 Live2D 素材 ZIP”并选择本分支提供的扩展 ZIP。安装后可在同处更换、停用、启用或移除。关闭设置会收起这些控件，已开始的导入由父页面继续处理。
+进入《未读之城》后，打开“更多选项 → 叙事与界面设置”，打开「Live2D 素材」，点击“安装 Live2D 素材 ZIP”并选择本分支提供的扩展 ZIP。安装后可在同处更换、停用、启用或移除。关闭设置会收起这些控件，已开始的导入由父页面继续处理。
 
 未安装、停用、移除或当前模型失败时，保留原 PNG/表情差分和原有素世 Live2D；不增加衣着提示词。全包先逐项验证 SHA-256，再写入唯一激活记录；失败不替换旧激活记录。未激活的暂存内容以内容哈希存储，不能覆盖不同内容。重进逐项验证持久化数据；渲染前再次验证当前模型数据。只为当前服装创建 Blob URL，卸载释放其纹理和 URL，沿用 30 FPS、隐藏暂停/释放。
 
-## 实有服装
+## 旧版 MyGO + Ave Mujica 服装（历史）
 
 | 人物 | 有效服装 |
 | --- | ---: |
@@ -75,3 +75,25 @@ python scripts/verify_live2d_extension.py
 基于已包含 Poppin’Party 的 124 套素材追加，原素材按 SHA-256 保持不变。可选 ZIP 现含 16 人、125 套衣装、2490 项资源，大小 68,100,341 字节；本次更新需匹配新卡的 Live2D 清单重新安装可选包。
 
 复现：`python scripts/import_mana_live2d.py <固定版本 Ave 上游 checkout>`，然后 `python scripts/verify_live2d_extension.py`。
+
+
+## 邦多利居民补齐（2026-12-24，历史中间构建）
+
+保留原 125 套模型及 2490 个原资源的逐字节内容；新增弦卷心、仓田真白、广町七深、丸山彩、上原绯玛丽、凑友希那、朝日六花、户山明日香、仲町阿拉蕾、宫永野乃花和薇欧拉 11 人共 12 套常服/校服，现为 27 人 137 套衣装。具体源提交、PET 模型包 SHA-256、选取衣装及实际计数见 `assets/live2d-ensemble/residents-import.json`。
+
+- 七位手游成员取自原 DSH 同作者固定提交。明日香、阿拉蕾、野乃花、薇欧拉取自 [BANDORI-PET-REV](https://github.com/HELPMEEADICE/BANDORI-PET-REV) 文档指向的 [ModelScope 模型仓库](https://modelscope.cn/datasets/HELPMEEADICE/BanG-Dream-Live2D) 的对应 zst 包，只读取已核验哈希的模型数据。此中间构建未包含月岛麻里奈和家属。
+- 三位 Our Notes 角色是 Cubism 5 MOC3，复用项目辉夜舞台既有的 Cubism Core 5.1.0 与 Pixi Cubism4 适配器。保留原 MOC、动作、表情、物理；新版 2048px 贴图等比缩至 1536px，减少移动设备显存与包大小。新增纹理优先以无损 WebP 存储（像素逐一比较），旧 125 套未重新编码。既有 Cubism2 路径不变。
+- ZIP 84,034,596 字节，3,193 项资源；实际沙盘包 10,160,373 字节。即使所有 7 个阅读字体进入附属包，合计仍在 100,000,000 字节以内。
+- 复现：固定版本 DSH checkout 保持 `hhw`、`morfonica`、`pastelpalettes`、`afterglow`、`roselia`、`ras` 子目录；PET 四个已核验的 zst 保持原名，运行 `python scripts/import_bandori_residents_live2d.py <sources>`（需要 Pillow、zstandard）。然后 `python scripts/verify_live2d_extension.py`。上游模型版权仍归原权利人，项目未提供素材再分发授权，不用于商业用途。
+- 定向 22 项测试、相关 TypeScript 检查、单文件 IIFE 打包、三套真实 MOC3 经 Cubism Core 初始化及几何数据检查通过。未完成真实 WebGL/TauriTavern 渲染或正式发布构建。
+
+
+## Our Notes 新版与附属包改革（2026-12-24）
+
+当前衣橱有 32 人、62 个衣装模型条目，2,482 项去重资源，ZIP 90,758,916 字节。MyGO 和 Ave Mujica 十人的 94 个旧模型条目由 12 个已核实的 Our Notes 新版条目替换（并非把全部 107 个上游条目都收入当前包）。旧资源的版本记录仍见 Git 历史，初始无附属素材时的素世核心回退不受影响。丰川祥子有春季常服、夏季校服和演出服；其余九位各有春季常服。纯田真奈既保留旧版 sumimi 演出服，也有新版春季常服。清告两套（正装、休闲），瑞穗、美奈美、定治、诗船各一套真实 still 模型，仅有原始待机动作、无独立表情。三位已经登记的新邦人物和其他已加入的手游成员保留原模型。
+
+来源为 [Haneoka Live2D 查看器](https://live2d.haneoka.org/) 直接提供的模型数据 ZIP。每个文件的 SHA-256、大小、源动作与表情数见 `assets/live2d-ensemble/ournotes-upgrade.json`。新版贴图按比例缩至 1536px（瑞穗保留 2048px），MOC3、原始物理、动作、表情不重绘，不包含上游代码和音频。当前 22 套 MOC3 经 Cubism Core 5.1.0 实例化，可读原始画布、网格与参数，全部 62 套模型引用与 SHA-256 校验通过。22 项衣橱定向测试通过；TauriTavern 真机渲染尚未测试。
+
+唯一可选附属包只包含 Live2D；不再发行沙盘、附属整合 ZIP 或溢出字体 ZIP。核心素材保留全部 7 种阅读字体。旧档不迁移，重新安装当前配套核心包与 Live2D 包。
+
+复现：基于上节的历史中间模型包，先运行 `python scripts/import_mizuho_live2d.py <瑞穗源 ZIP>`，再准备 Our Notes 源 ZIP 和哈希清单 `sources.json`，运行 `python scripts/upgrade_ournotes_live2d.py <sources>`，最后执行 `python scripts/verify_live2d_extension.py`。

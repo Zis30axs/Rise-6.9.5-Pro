@@ -6,17 +6,13 @@ import { personState } from '../../src/runtime/protagonist-world';
 import { getScenePeople } from '../../src/runtime/scene-context';
 import type { CharacterContact } from '../../src/frontend/types';
 import { mountSwitchHost as mountBaseHost, switchState, viewports, readState, noOverflow } from './switch-map-fixture';
-import { enableSandbox } from './sandbox-pack';
-
-// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
-test.beforeEach(({ page }) => enableSandbox(page));
 
 const out = 'outputs/protagonist-presence-qa';
 const tool = (page: Page, name: string) => ({ click: () => selectDockAction(page, name) });
 
 async function mountSwitchHost(page: Page, options: Parameters<typeof mountBaseHost>[1]) {
   // The production IIFE is under test. Vite's demo bootstrap/HMR must not replace the controlled host.
-  await page.route('http://127.0.0.1:5188/', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' }));
+  await page.route(url => url.pathname === '/' && url.hostname === '127.0.0.1', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' }));
   return mountBaseHost(page, options);
 }
 
@@ -31,12 +27,15 @@ function sportsState() {
   return state;
 }
 
-async function campusMap(page: Page) {
+async function campusMap(page: Page, id = 'sports') {
   await tool(page, '地图').click();
-  await page.locator('[data-map-plane="city"] [data-map-target="city:campus"]').click();
-  await expect(page.locator('.world-map')).toHaveAttribute('data-map-district', 'campus');
+  const map = page.locator('.fm');
+  await map.getByRole('searchbox', { name: '搜索当前地图地点' }).fill(id);
+  await map.locator(`[data-place="${id}"]`).click();
+  await expect(map).toHaveAttribute('data-flat-region', 'tokyo');
 }
-
+const mapPerson = (page:Page,name:string) =>
+  page.locator('[data-here-people] li').filter({hasText:name});
 test.beforeEach(() => mkdirSync(out, { recursive: true }));
 
 for (const viewport of viewports) {
@@ -53,11 +52,9 @@ for (const viewport of viewports) {
     await expect(sakikoRow.getByRole('button', { name: '交流', exact: true })).toBeEnabled();
     await noOverflow(page);
     await campusMap(page);
-    const avatar = page.getByRole('button', { name: '查看人物：丰川祥子', exact: true });
+    const avatar = mapPerson(page, '丰川祥子');
     await expect(avatar).toBeVisible();
-    await avatar.click();
-    await expect(page.locator('.tokyo-sandbox-person-detail')).toContainText('丰川祥子');
-    await expect(avatar.locator('[data-map-avatar-kind="sprite"] img')).toBeVisible();
+    await expect(avatar.locator('[data-map-avatar-kind] img')).toBeVisible();
     await page.screenshot({ path: `${out}/${size}-sports-map.png` });
     await noOverflow(page);
     await tool(page, '地点').click();
@@ -99,11 +96,9 @@ test('same room protagonist appears on map and can be selected for conversation'
     person.interior = { roomId: room.id, ...room.spawn, activityId: null, lastRest: null, lastStudy: null };
   }
   const { errors } = await mountSwitchHost(page, { state });
-  await campusMap(page);
-  const avatar = page.getByRole('button', { name: '查看人物：丰川祥子', exact: true });
+  await campusMap(page, 'dorm-room');
+  const avatar = mapPerson(page, '丰川祥子');
   await expect(avatar).toBeVisible();
-  await avatar.click();
-  await expect(page.locator('.tokyo-sandbox-person-detail')).toContainText('丰川祥子');
   await page.screenshot({ path: `${out}/same-room-map.png` });
   await tool(page, '地点').click();
   const row = page.locator('[data-nearby-people] > div').filter({ hasText: '丰川祥子' });
@@ -124,16 +119,16 @@ test('visible people remain present across viewpoints regardless of affinity', a
   personState(state, 'sakiko').contacts = [contact(people[0]!, 10), contact(people[1]!, 9)];
   const { errors } = await mountSwitchHost(page, { state });
   await campusMap(page);
-  await expect(page.getByRole('button', { name: `查看人物：${people[0]!.name}`, exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: `查看人物：${people[1]!.name}`, exact: true })).toBeVisible();
-  expect(await page.locator('[data-map-person-id]').count()).toBeGreaterThanOrEqual(3);
+  await expect(mapPerson(page, people[0]!.name)).toBeVisible();
+  await expect(mapPerson(page, people[1]!.name)).toBeVisible();
+  expect(await page.locator('[data-here-people] li').count()).toBeGreaterThanOrEqual(3);
   await page.keyboard.press('Escape');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[data-protagonist-select]').selectOption('sakiko');
   await expect(page.locator('.uc-shell')).toHaveAttribute('data-current-protagonist', 'sakiko');
   await campusMap(page);
-  await expect(page.getByRole('button', { name: `查看人物：${people[0]!.name}`, exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: `查看人物：${people[1]!.name}`, exact: true })).toBeVisible();
-  expect(await page.locator('[data-map-person-id]').count()).toBeGreaterThanOrEqual(3);
+  await expect(mapPerson(page, people[0]!.name)).toBeVisible();
+  await expect(mapPerson(page, people[1]!.name)).toBeVisible();
+  expect(await page.locator('[data-here-people] li').count()).toBeGreaterThanOrEqual(3);
   expect(errors).toEqual([]);
 });

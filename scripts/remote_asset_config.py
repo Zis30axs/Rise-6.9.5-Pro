@@ -10,7 +10,7 @@ _TAG = re.compile(r'lite-v\d+\.\d+\.\d+(?:-rc\d+(?:\.\d+)?)?\Z')
 _REPO = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z')
 
 
-def remote_offers(core_bytes: int, live2d_bytes: int, sandbox_bytes: int) -> dict:
+def remote_offers(core_bytes: int, live2d_bytes: int) -> dict:
     tag = os.environ.get('UNREAD_CITY_ASSET_RELEASE_TAG', '').strip()
     mirror = os.environ.get('UNREAD_CITY_ASSET_MIRROR_ROOT', '').strip()
     if not tag and not mirror:
@@ -34,7 +34,6 @@ def remote_offers(core_bytes: int, live2d_bytes: int, sandbox_bytes: int) -> dic
     artifacts = {
         'core': (f'unread-city-{tag}-assets.zip', core_bytes),
         'live2d': ('unread-city-live2d.zip', live2d_bytes),
-        'sandbox': ('unread-city-sandbox.zip', sandbox_bytes),
     }
     return {
         key: {'filename': name, 'bytes': size, 'releaseUrl': release_base + name,

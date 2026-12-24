@@ -16,7 +16,8 @@ describe('Poppin Party Live2D identities', () => {
   it('keeps Tae separate from Raana and excludes unsupported identities', () => {
     expect(live2dIdentity('多惠')).toBe('poppin-tae');
     expect(live2dIdentity('bang-rana')).toBe('raana');
-    expect(live2dIdentity('户山明日香')).toBeNull();
+    expect(live2dIdentity('户山明日香')).toBe('toyama-asuka');
+    expect(live2dIdentity('月岛麻里奈')).toBeNull();
     expect(live2dIdentity('纯田真奈')).toBe('sumimi-mana');
     expect(live2dIdentity('香澄的朋友')).toBeNull();
   });

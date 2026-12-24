@@ -12,7 +12,7 @@ test('Lite exposes Live2D installation inside the card settings and clears it on
   await page.goto('/');
 
   const core = page.locator('#unread-city-lite-import');
-  const section = page.getByRole('region', { name: '附属素材' });
+  const section = page.getByRole('region', { name: 'Live2D 素材' });
   const legacy = page.locator('#unread-city-live2d-import');
   await expect(core).toBeVisible();
   await expect(legacy).toHaveCount(0);
@@ -29,16 +29,16 @@ test('Lite exposes Live2D installation inside the card settings and clears it on
     await expect(section).toHaveCount(0);
     await page.getByRole('button', { name: '更多选项' }).click();
     await page.getByRole('button', { name: /叙事与界面设置/ }).click();
-    const install = section.getByRole('button', { name: '安装附属素材 ZIP' });
+    const install = section.getByRole('button', { name: '安装 Live2D 素材 ZIP' });
     await expect(install).toBeInViewport({ ratio: 1 });
     if (viewport.width === 320) {
       const picker = page.waitForEvent('filechooser');
       await install.click();
-      await (await picker).setFiles('dist/unread-city-extras.zip');
-      await expect(section.getByRole('status')).toHaveText('素材已就绪', { timeout: 120_000 });
-      for (const name of ['Live2D 素材', '立体沙盘']) {
-        await expect(page.getByRole('region', {name}).getByRole('button', {name: '停用'})).toBeEnabled();
-      }
+      await (await picker).setFiles('dist/unread-city-live2d.zip');
+      await expect(section.getByRole('status')).toHaveText('已完成', { timeout: 120_000 });
+      await expect(section.getByRole('button', {name: '停用'})).toBeEnabled();
+      await expect(section.getByRole('button', {name: '安装 Live2D 素材 ZIP'})).toHaveCount(0);
+      await expect(page.getByRole('region', {name: '立体沙盘'})).toHaveCount(0);
     }
     await page.getByRole('button', { name: '关闭叙事与界面设置窗口' }).click();
     await expect(section).toHaveCount(0);

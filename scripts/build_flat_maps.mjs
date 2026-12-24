@@ -1,7 +1,6 @@
 // Offline compilation only. Ship paths and marker positions, never meshes, camera frames or tiles.
 import { createServer } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { californiaLand } from './california-flat-map.mjs';
 const server = await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});
 try {
@@ -30,18 +29,14 @@ for(const [id,site] of plan.byId) if(names.has(id))pin(t,id,site.title,site.x,si
 const rawTokyo=load('assets/models/unread-city-tokyo-sandbox-data.json');
 for(const p of rawTokyo.landmarks)if(!t.pins.some(pin=>pin.id===p.id))pin(t,p.id,p.name,p.x,p.z,rawTokyo.districts.find(d=>d.id===p.district)?.shortName||'观景点','sight');
 const b=load('assets/beijing-sandbox/sandbox.json'),bj=area('beijing','北京',[b.bounds.minX,b.bounds.minZ,b.bounds.maxX,b.bounds.maxZ]);
-const bg=JSON.parse(execFileSync('python3',['-c',`import ast,json
-tree=ast.parse(open('assets/beijing-sandbox/source/model.py').read()); out={}
-for stmt in tree.body:
- if isinstance(stmt,ast.Assign) and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id in ('PARKS','LAKES','roads') and isinstance(stmt.value,ast.List): out[stmt.targets[0].id]=ast.literal_eval(stmt.value)
-print(json.dumps(out))`],{encoding:'utf8'}));
+const bg=load('assets/beijing-sandbox/planar-geometry.json');
 for(const p of bg.PARKS)draw(bj,'green',box(...p),true);
 for(const [p] of bg.LAKES)draw(bj,'water',p,true);
 for(const [p] of bg.roads)draw(bj,'major',p);
 for(const r of b.routes)draw(bj,'trail',r.points);
 for(const p of b.places)pin(bj,p.id,p.name,p.x,p.z,b.categories[p.category]?.name);
 const c=load('assets/california-sandbox/sandbox.json'),ca=area('california','加州',[-216,-240,216,245]);
-for(const ring of californiaLand(c,readFileSync('assets/california-sandbox/sandbox.glb')))draw(ca,'land',ring,true);
+for(const ring of californiaLand())draw(ca,'land',ring,true);
 for(const r of c.routes)draw(ca,'major',r.points.filter((_,i,a)=>i%5===0||i===a.length-1).map(p=>[p.x,p.z]));
 for(const p of c.landmarks)pin(ca,p.id,p.name,p.x,p.z,c.districts.find(d=>d.id===p.district)?.name);
 for(const p of c.sights)pin(ca,p.id,p.name,p.x,p.z,'观景点','sight');
@@ -66,7 +61,7 @@ airDraw('major',[[-10,8.7],[-4,12.8],[6,13.4],[15,9],[25,9]]);airDraw('road',[[-
 draw(pa,'rail',[[32,1.4],[34,-12],[37,-26],[50,-38],[66,-48],[84,-58],[98,-65],air([12,13])]);
 for(const p of load('assets/paris-sandbox/airport.json'))pin(pa,p.id,p.name,...air([p.target[0],p.target[2]]),p.area);
 const world=area('world','世界',[-180,-85,180,85]);
-const {withAntarcticaCountry}=await server.ssrLoadModule('/src/frontend/atlas-globe.ts');
+const {withAntarcticaCountry}=await server.ssrLoadModule('/src/frontend/flat-map/antarctica.ts');
 for(const f of withAntarcticaCountry(load('src/frontend/atlas-data.json').countries.features)){
  const g=f.geometry;if(!g)continue;
  for(const poly of g.type==='MultiPolygon'?g.coordinates:g.type==='Polygon'?[g.coordinates]:[]){
@@ -80,7 +75,14 @@ for(const l of ATLAS_LANDMARKS)pin(world,'atlas-'+l.id,l.name,l.lon,-l.lat,'世�
 const seen=new Map();for(const [region,m] of Object.entries(maps))for(const p of m.pins.filter(p=>p.kind==='place')){
  if(seen.has(p.id))throw Error('Duplicate destination '+p.id+' in '+region+'/'+seen.get(p.id));seen.set(p.id,region)
 }
-for(const id of names.keys())if(!seen.has(id))throw Error('Missing destination '+id);
+// Later, hand-authored map sheets and interior aliases need not exist in the historical
+// source coordinate frame. Validate those against the actual maintained map, without
+// copying independent coordinates onto the source geometry.
+const {positionOf}=await server.ssrLoadModule('/src/frontend/flat-map/maps.ts');
+for(const location of novelDestinations){
+ if(!seen.has(location.id)&&!positionOf(location.id)&&
+   (!location.parentLocationId||!positionOf(location.parentLocationId)))throw Error('Missing destination '+location.id);
+}
 // Source geometry for comparison with the hand-edited navigation sheets.
 mkdirSync('dist/flat-maps', { recursive: true });
 writeFileSync('dist/flat-maps/source-geometry.json',JSON.stringify(maps)+'\n');

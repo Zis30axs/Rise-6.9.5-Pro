@@ -3,10 +3,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { getCampusInterior } from '../../src/runtime/campus-interiors';
 import { personState } from '../../src/runtime/protagonist-world';
 import { mountSwitchHost, switchState, viewports, counts, readState, failSave, resolveGeneration, changeChat, noOverflow } from './switch-map-fixture';
-import { enableSandbox } from './sandbox-pack';
-
-// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
-test.beforeEach(({ page }) => enableSandbox(page));
 
 const out = 'outputs/switch-map-qa';
 const overlay = (page: Page) => page.locator('[data-protagonist-switch]');
@@ -15,7 +11,7 @@ test.beforeEach(() => { mkdirSync(out, { recursive: true }); test.setTimeout(150
 
 for (const viewport of viewports) {
   const size = `${viewport.width}x${viewport.height}`;
-  test(`${size} progressive novel switch and five district sandtables`, async ({ page }) => {
+  test(`${size} progressive novel switch and five Tokyo locations`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const { helper, errors } = await mountSwitchHost(page);
     const before = await readState(helper), baseline = await counts(helper);
@@ -53,64 +49,31 @@ for (const viewport of viewports) {
     await page.screenshot({ path: `${out}/${size}-arrived.png` });
 
     await page.locator('.tool-dock button').filter({ hasText: '地图' }).click();
-    const map = page.locator('.world-map[data-map-layer]');
-    const viewportMap = page.locator('[data-world-map-viewport]');
-    await expect(map).toHaveAttribute('data-map-layer', 'city');
-    await expect(page.locator('.wm-layers button')).toHaveText(['城市', '所在区域', '世界']);
-    await page.screenshot({ path: `${out}/${size}-city.png` });
+    const map = page.locator('.fm');
+    await expect(map).toHaveAttribute('data-flat-region', 'tokyo');
+    await expect(map.locator('canvas')).toHaveCount(0);
     const mapSaves = (await counts(helper)).saves;
-    for (const id of ['campus', 'home', 'commercial', 'downtown', 'city-park']) {
-      const tokyo = page.locator('.world-map[data-map-layer] .tokyo-sandbox-scene');
-      const canvas = await tokyo.locator('canvas').elementHandle();
-      const before = await tokyo.getAttribute('data-tokyo-camera');
-      await page.locator(`[data-map-plane="city"] [data-map-target="city:${id}"]`).click();
-      await expect(map).toHaveAttribute('data-map-layer', 'district');
-      await expect(map).toHaveAttribute('data-map-district', id);
-      await expect(viewportMap).toHaveAttribute('data-map-depth', '0.000');
-      await expect(tokyo).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-      expect(await tokyo.getAttribute('data-tokyo-camera')).not.toBe(before);
-      expect(await tokyo.locator('canvas').evaluate((node, original) => node === original, canvas)).toBe(true);
-      await expect(page.locator('[data-map-back]')).toBeVisible();
-      if (id !== 'campus') await expect(page.locator('[data-destination="library"]')).toHaveCount(0);
+    const choose = async (id: string) => {
+      await map.getByRole('searchbox', { name: '搜索当前地图地点' }).fill(id);
+      await map.locator(`[data-place="${id}"]`).click();
+      await expect(map.locator('.fm-mark.is-chosen')).toHaveAttribute('data-pin', id);
       await noOverflow(page);
+    };
+    for (const id of ['library', 'soyo-house', 'aquarium', 'courthouse', 'minami-ikebukuro-park']) {
+      await choose(id);
       await page.screenshot({ path: `${out}/${size}-${id}.png` });
-      const last = page.locator('.wm-destination').last();
-      await last.scrollIntoViewIfNeeded(); await expect(last).toBeVisible();
-      await page.locator('[data-map-back]').click();
-      await expect(map).toHaveAttribute('data-map-layer', 'city');
-      await expect(tokyo).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-      await expect(tokyo).toHaveAttribute('data-tokyo-camera', before!);
+    }
+    await map.getByRole('button', { name: '放大地图' }).click();
+    await map.getByRole('button', { name: '缩小地图' }).click();
+    for (const [region,label] of [['london','伦敦'],['paris','巴黎'],['tokyo','东京']]) {
+      await map.locator('.fm-fold-trigger').click();
+      await map.locator('.fm-region-opt').filter({ hasText: label }).click();
+      await expect(map).toHaveAttribute('data-flat-region', region);
     }
     expect((await counts(helper)).saves).toBe(mapSaves);
-
-    // A district visit must return to the user's city camera, including pan.
-    await page.getByRole('button', { name: '放大地图', exact: true }).click();
-    await page.getByRole('button', { name: '向右旋转地图' }).click();
-    const box = (await viewportMap.boundingBox())!;
-    const beforeCamera = await page.locator('.world-map[data-map-layer] .tokyo-sandbox-scene').getAttribute('data-tokyo-camera');
-    await page.mouse.move(box.x + box.width * .45, box.y + box.height * .75);
-    await page.mouse.down(); await page.mouse.move(box.x + box.width * .45 + 18, box.y + box.height * .75 - 15, { steps: 4 }); await page.mouse.up();
-    const camera = await page.locator('.world-map[data-map-layer] .tokyo-sandbox-scene').getAttribute('data-tokyo-camera');
-    expect(camera).not.toBe(beforeCamera);
-    const scale = await viewportMap.getAttribute('data-map-scale');
-    await page.locator('.wm-district-list button').filter({ hasText: '杂司谷' }).click();
-    await expect(viewportMap).toHaveAttribute('data-map-depth', '0.000');
-    await page.getByRole('button', { name: '向左旋转地图' }).click();
-    await page.getByRole('button', { name: '缩小地图', exact: true }).click();
-    await page.locator('[data-map-back]').click();
-    await expect(page.locator('.world-map[data-map-layer] .tokyo-sandbox-scene'))
-      .toHaveAttribute('data-tokyo-camera-flight', 'idle');
-    await expect(viewportMap).toHaveAttribute('data-map-bearing', '30.000');
-    await expect(viewportMap).toHaveAttribute('data-map-scale', scale!);
-    await expect(page.locator('.world-map[data-map-layer] .tokyo-sandbox-scene')).toHaveAttribute('data-tokyo-camera', camera!);
-    await page.locator('.wm-layers button').filter({ hasText: '所在区域' }).click();
-    await expect(map).toHaveAttribute('data-map-layer', 'province');
-    await page.locator('.wm-layers button').filter({ hasText: '世界' }).click();
-    await expect(map).toHaveAttribute('data-map-layer', 'world');
-    await page.locator('.wm-layers button').filter({ hasText: '城市' }).click();
-    await expect(map).toHaveAttribute('data-map-layer', 'city');
+    expect((await readState(helper)).unread_city).toEqual(after.unread_city);
     expect(errors).toEqual([]);
-    writeFileSync(`${out}/${size}.json`, JSON.stringify({ viewport, elapsed, switchSaves: 1, districtIds: ['campus', 'home', 'commercial', 'downtown', 'city-park'], cameraRestored: true, overflow: false, errors }, null, 2));
+    writeFileSync(`${out}/${size}.json`, JSON.stringify({ viewport, elapsed, switchSaves: 1, flatLocationIds: ['library', 'soyo-house', 'aquarium', 'courthouse', 'minami-ikebukuro-park'], browseOnly: true, overflow: false, errors }, null, 2));
   });
 }
 
@@ -203,7 +166,7 @@ for (const { fallback, viewport } of [
   { fallback: true, viewport: { width: 390, height: 844 } },
 ]) {
   const size = `${viewport.width}x${viewport.height}`;
-  test(`${fallback ? 'fallback' : 'WebGL'} ${size} outdoor to indoor and back preserves world poses`, async ({ page }) => {
+  test(`${fallback ? 'WebGL unavailable' : '2D'} ${size} outdoor to indoor and back preserves world poses`, async ({ page }) => {
     const state = switchState(), room = getCampusInterior('toyokawa-house')!;
     const target = personState(state, 'sakiko');
     target.locationId = room.id;
@@ -214,16 +177,16 @@ for (const { fallback, viewport } of [
     const before = await readState(helper);
     await page.locator('[data-protagonist-select]').selectOption('sakiko');
     await expect(overlay(page)).toHaveAttribute('data-switch-progress', /0\.[4-8]/);
-    await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-ascent.png` });
+    await page.screenshot({ path: `${out}/${size}-${fallback ? 'no-webgl' : 'flat'}-ascent.png` });
     await expect(overlay(page)).toHaveAttribute('data-switch-phase', 'traverse');
-    await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-bridge.png` });
+    await page.screenshot({ path: `${out}/${size}-${fallback ? 'no-webgl' : 'flat'}-bridge.png` });
     await expect(overlay(page)).toHaveCount(0);
     await expect(shell(page)).toHaveAttribute('data-current-protagonist', 'sakiko');
     expect((await readState(helper)).unread_city.interior).toEqual(target.interior);
-    await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-indoor.png` });
+    await page.screenshot({ path: `${out}/${size}-${fallback ? 'no-webgl' : 'flat'}-indoor.png` });
     await page.locator('[data-protagonist-select]').selectOption('soyo');
     await expect(overlay(page)).toHaveAttribute('data-switch-phase', 'descent');
-    await page.screenshot({ path: `${out}/${size}-${fallback ? 'fallback' : 'webgl'}-descent.png` });
+    await page.screenshot({ path: `${out}/${size}-${fallback ? 'no-webgl' : 'flat'}-descent.png` });
     await expect(overlay(page)).toHaveCount(0);
     const after = (await readState(helper)).unread_city;
     expect(after.scene).toEqual(before.unread_city.scene);
@@ -237,36 +200,21 @@ for (const { fallback, viewport } of [
 test.describe('Tokyo map native HiDPI resolution', () => {
   test.use({ deviceScaleFactor: 2 });
 
-  test('preserves full pixel density at default zoom, close-up and district fly-in', async ({ page }) => {
+  test('uses vector map surfaces at default zoom and close-up on HiDPI', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { errors } = await mountSwitchHost(page);
     await page.locator('.tool-dock button').filter({ hasText: '地图' }).click();
-    const scene = page.locator('.world-map[data-map-layer] .tokyo-sandbox-scene');
-    await expect(scene).toHaveAttribute('data-tokyo-sandbox-status', 'ready');
-    const canvas = scene.locator('canvas');
-    const resolution = async () => canvas.evaluate(element => {
-      const rect = element.getBoundingClientRect();
-      const ratio = element.ownerDocument.defaultView?.devicePixelRatio ?? 1;
-      return { width: (element as HTMLCanvasElement).width, height: (element as HTMLCanvasElement).height,
-        cssWidth: rect.width, cssHeight: rect.height, ratio };
-    });
-    const normal = await resolution();
-    expect(normal.ratio).toBe(2);
-    expect(normal.width).toBeGreaterThanOrEqual(Math.floor(normal.cssWidth * normal.ratio));
-    expect(normal.height).toBeGreaterThanOrEqual(Math.floor(normal.cssHeight * normal.ratio));
-
-    await page.getByRole('button', { name: '放大地图', exact: true }).click();
-    const zoomed = await resolution();
-    expect([zoomed.width, zoomed.height]).toEqual([normal.width, normal.height]);
-
-    await scene.locator('[data-map-target="city:campus"]').click();
-    await expect(scene).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-    const closeUp = await resolution();
-    expect([closeUp.width, closeUp.height]).toEqual([normal.width, normal.height]);
-    await page.locator('[data-map-back]').click();
-    await expect(scene).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-    const returned = await resolution();
-    expect([returned.width, returned.height]).toEqual([normal.width, normal.height]);
+    const map = page.locator('.fm');
+    const svg = map.locator('.fm-svg');
+    expect(await page.evaluate(() => devicePixelRatio)).toBe(2);
+    await expect(svg).toBeVisible();
+    await expect(map.locator('canvas')).toHaveCount(0);
+    await map.getByRole('button', { name: '放大地图' }).click();
+    await expect(svg).toBeVisible();
+    await map.getByRole('searchbox', { name:'搜索当前地图地点' }).fill('library');
+    await map.locator('[data-place="library"]').click();
+    await expect(svg.locator('[data-pin="library"].is-chosen')).toBeVisible();
+    await expect(map.locator('canvas')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

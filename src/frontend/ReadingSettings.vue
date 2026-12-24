@@ -9,10 +9,9 @@ defineProps<{ sessionOnly: boolean }>();
 const prefs = inject(readingKey)!;
 const dialog = ref<HTMLDialogElement>();
 const controls = ref<HTMLDivElement>();
-const { busy, fileName, message, needsPack, supported, selectFile, removeFile } = useReadingFonts(dialog, prefs);
+const { busy, fileName, message, supported, selectFile, removeFile } = useReadingFonts(dialog, prefs);
 const paper = ref(false);
 const customPicker = ref<HTMLInputElement>();
-const packPicker = ref<HTMLInputElement>();
 const faceLabels = computed(() => {
   const [a, b] = readingFaces(prefs.value);
   return a === b ? typeFaces[a] : '旁白用思源宋体，对白用霞鹜文楷屏幕阅读版';
@@ -111,11 +110,6 @@ defineExpose({ show, close });
             <input ref="customPicker" type="file" accept=".ttf,.otf,.woff2" aria-label="本地字体文件" hidden @change="selectFile($event)" />
             <p v-if="fileName" class="rs-file">{{ fileName }}</p>
             <p v-else-if="prefs.dialogue === 'local' || prefs.narration === 'local'">未找到本地字体，暂用系统字体。</p>
-          </div>
-          <div v-if="needsPack && supported" class="rs-pack">
-            <p>使用附属素材 ZIP 可以单独补全字库。</p>
-            <button type="button" :disabled="busy" @click="packPicker?.click()">补全字库</button>
-            <input ref="packPicker" type="file" accept=".zip,application/zip" aria-label="附属字库" hidden @change="selectFile($event, true)" />
           </div>
           <p v-if="!supported" role="status">当前环境仅支持系统字体。</p>
           <p v-else-if="busy || message" role="status">{{ busy ? '正在读取字体…' : message }}</p>

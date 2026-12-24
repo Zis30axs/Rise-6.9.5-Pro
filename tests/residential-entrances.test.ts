@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 import { districtMapPlaces, locationDistrict } from '../src/frontend/map-districts';
@@ -96,13 +95,7 @@ describe('居民住宅入口', () => {
     expect(reduceState(state,{type:'enter_interior',roomId:home}).interior?.roomId).toBe(home);
   });
 
-  it('总裁楼离线模型与小说昼夜背景均已打包', () => {
-    const file = readFileSync('assets/models/toyokawa-executive-tower.glb');
-    expect(file.toString('ascii', 0, 4)).toBe('glTF');
-    expect(file.readUInt32LE(8)).toBe(file.length);
-    const gltf = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
-    expect(gltf.buffers[0].uri).toBeUndefined();
-    expect(gltf.meshes.length).toBeGreaterThan(5);
+  it('总裁楼保留独立的小说昼夜背景', () => {
     const day = getNovelBackground('toyokawa-executive-tower', 12);
     const night = getNovelBackground('toyokawa-executive-tower', 23);
     expect(day.src).toMatch(/^data:image\/webp;base64,/);

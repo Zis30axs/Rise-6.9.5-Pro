@@ -13,14 +13,14 @@ def build(lite_script: Path, output: Path) -> None:
     data['creator_notes'] += ('\n\n【Lite 离线素材版】完整世界书、玩法与内嵌手机代码保留；'
                               '大体积图像等素材由配套离线 ZIP 安装。'
                               '第一次进入请点击右上角“安装 Lite 素材 ZIP”，安装完成后刷新酒馆页面。'
-                              '乐队角色的 Live2D 衣橱和立体沙盘收在同一个可选附属素材 ZIP。进入“更多选项 → 叙事与界面设置 → 附属素材”即可一起安装。'
+                              '可选的 Live2D 衣橱在“更多选项 → 叙事与界面设置 → Live2D 素材”中安装。阅读字体无需另行下载。'
                               '支持手动离线安装，尚未进行 iPhone 真机验收。')
     data['extensions']['unread_city']['immersive'].update({
         'bundle': 'lite-offline-zip-v1', 'requires_external_assets': True,
         'resources': 'verified ZIP + IndexedDB; remote download when configured', 'real_import_verified': False,
         'assetPacks': [
             {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
-            {'id': 'extras', 'archive': 'unread-city-extras.zip', 'required': False},
+            {'id': 'live2d', 'archive': 'unread-city-live2d.zip', 'required': False},
         ],
     })
     scripts = data['extensions']['tavern_helper']['scripts']

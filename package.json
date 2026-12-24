@@ -21,7 +21,6 @@
     "test:e2e": "npm run build && playwright test",
     "kaguya:model": "node scripts/prepare_kaguya_live_model.mjs",
     "kaguya:demo": "node scripts/prepare_kaguya_live_model.mjs --check && node scripts/build_kaguya_live_demo.mjs",
-    "prebuild": "python scripts/verify_tokyo_model.py && python scripts/verify_california_model.py && python scripts/verify_beijing_model.py",
     "postbuild": "python scripts/build_lite_release.py && python scripts/build_lite_card.py",
     "lite:build": "python scripts/build_tokyo_lite.py"
   },
@@ -37,7 +36,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
-    "@types/d3-geo": "^3.1.1",
     "@types/node": "^24.9.1",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-vue": "^6.0.1",

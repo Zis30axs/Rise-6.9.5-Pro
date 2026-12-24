@@ -10,12 +10,6 @@ import type { ReadingPreferences } from './reading-preferences';
 
 const sources = { screen, 'screen-more': screenMore, serif, 'serif-more': serifMore, names, pen, sans };
 type FaceKey = keyof typeof sources;
-type Supplement = {
-  install(file: File): Promise<void>;
-  restore(): Promise<void>;
-  subscribe(listener: (fonts: Partial<Record<FaceKey, Blob>>) => void): () => void;
-};
-const supplement = (globalThis as typeof globalThis & { __UC_FONT_PACK__?: Supplement }).__UC_FONT_PACK__;
 const maxBytes = 40 * 1024 * 1024;
 
 // Store the validated file alone, outside the story, localStorage and exported preferences.
@@ -42,14 +36,11 @@ export function useReadingFonts(element: Ref<HTMLElement | undefined>, prefs: Re
   const busy = ref(false);
   const message = ref('');
   const fileName = ref('');
-  const needsPack = ref(!!supplement);
   const supported = ref(true);
   const faces = new Set<FontFace>();
-  const urls: string[] = [];
   let doc: Document;
   let host: Window & typeof globalThis;
   let active: FontFace | undefined;
-  let unsubscribe: (() => void) | undefined;
   let disposed = false;
   let restored = false;
   let revision = 0;
@@ -96,27 +87,15 @@ export function useReadingFonts(element: Ref<HTMLElement | undefined>, prefs: Re
     host = doc.defaultView!;
     if (!host?.FontFace || !doc.fonts?.add) { supported.value = false; return; }
     for (const key of Object.keys(sources) as FaceKey[]) register(key, sources[key]);
-    unsubscribe = supplement?.subscribe(blobs => {
-      if (disposed) return;
-      for (const key of Object.keys(blobs) as FaceKey[]) {
-        const url = host.URL.createObjectURL(blobs[key]!);
-        urls.push(url);
-        register(key, url);
-      }
-      needsPack.value = false;
-    });
-    void supplement?.restore().catch(() => {});
     void restoreLocal();
   });
   onBeforeUnmount(() => {
     disposed = true;
-    unsubscribe?.();
     for (const face of faces) doc?.fonts?.delete(face);
     if (active) doc.fonts.delete(active);
-    for (const url of urls) host.URL.revokeObjectURL(url);
   });
 
-  async function selectFile(event: Event, pack = false) {
+  async function selectFile(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -124,11 +103,6 @@ export function useReadingFonts(element: Ref<HTMLElement | undefined>, prefs: Re
     busy.value = true;
     message.value = '';
     try {
-      if (pack) {
-        await supplement!.install(file);
-        message.value = '阅读字库已补全。';
-        return;
-      }
       if (!/\.(ttf|otf|woff2)$/i.test(file.name) || !file.size || file.size > maxBytes) {
         message.value = '请选择 40 MiB 以内的 TTF、OTF 或 WOFF2 字体。';
         return;
@@ -147,7 +121,7 @@ export function useReadingFonts(element: Ref<HTMLElement | undefined>, prefs: Re
       try { await localFile(data); }
       catch { message.value = '字体已启用，设备无法保存，仅本次有效。'; }
     } catch {
-      message.value = pack ? '无法补全字库，请检查附属素材包版本和可用空间。' : '无法读取这个字体，已保留原来的字样。';
+      message.value = '无法读取这个字体，已保留原来的字样。';
     } finally { busy.value = false; }
   }
   async function removeFile() {
@@ -165,5 +139,5 @@ export function useReadingFonts(element: Ref<HTMLElement | undefined>, prefs: Re
     }
     busy.value = false;
   }
-  return { busy, message, needsPack, fileName, supported, selectFile, removeFile };
+  return { busy, message, fileName, supported, selectFile, removeFile };
 }

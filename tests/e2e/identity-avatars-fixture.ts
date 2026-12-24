@@ -9,7 +9,7 @@ import '../../src/frontend/credential-cards.css';
 import '../../src/frontend/student-credential.css';
 import '../../src/frontend/live-house-pass.css';
 import '../../src/frontend/civil-credential.css';
-import '../../src/frontend/campus-map.css';
+import '../../src/frontend/flat-map/map.css';
 import { createInitialState } from '../../src/runtime/model';
 import type { ShellActions, ShellModel } from '../../src/frontend/types';
 
@@ -23,7 +23,7 @@ const people = [
 ];
 createApp({
   render: () => h('main', [
-    h('div', { class: 'world-map avatar-samples' }, people.map(person =>
+    h('div', { class: 'fm-here-people avatar-samples' }, people.map(person =>
       h('div', { 'data-avatar-sample': person.personId }, [h(MapCharacterAvatar, person), h('p', person.name)]))),
     showRelations ? h(PersonRelationsPanel, { model, actions }) : h(IdentityCardPanel, { model, actions }),
   ]),

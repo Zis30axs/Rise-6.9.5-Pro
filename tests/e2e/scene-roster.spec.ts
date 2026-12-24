@@ -2,19 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { mountSwitchHost } from './phone-peek-host';
 import { selectDockAction } from './tool-dock-helpers';
-import { enableSandbox } from './sandbox-pack';
-
-// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
-test.beforeEach(({ page }) => enableSandbox(page));
 
 const output = 'outputs/scene-roster';
-const release = `${output}/release`;
+const release = 'dist';
 const bundle = readFileSync(`${release}/immersive-shell-lite.js`, 'utf8');
 const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 800 },
   { width: 390, height: 844 }, { width: 320, height: 568 }];
 
 async function fixture(page: Page) {
-  await page.route('http://127.0.0.1:5198/', route => route.fulfill({
+  await page.route(url => url.pathname === '/' && url.hostname === '127.0.0.1', route => route.fulfill({
     contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>',
   }));
   await page.goto('/');
@@ -37,26 +33,6 @@ async function fixture(page: Page) {
   });
 }
 
-async function labelGeometry(page: Page) {
-  return page.locator('.tokyo-sandbox-scene').evaluate(element => {
-    const bounds = element.getBoundingClientRect();
-    const boxes = [...element.querySelectorAll<HTMLElement>('.tokyo-sandbox-pin,.tokyo-sandbox-caption,.tokyo-sandbox-avatar,.tokyo-sandbox-event')]
-      .map(node => ({ id: node.dataset.mapPersonId ?? node.dataset.mapTarget ?? node.className,
-        rect: node.getBoundingClientRect() })).filter(box => box.rect.width > 0);
-    const collisions: string[][] = [], outside: string[] = [];
-    for (const [i, box] of boxes.entries()) {
-      if (box.rect.left < bounds.left - 1 || box.rect.right > bounds.right + 1 ||
-        box.rect.top < bounds.top - 1 || box.rect.bottom > bounds.bottom + 1) outside.push(box.id);
-      for (const other of boxes.slice(i + 1)) {
-        if (Math.min(box.rect.right, other.rect.right) - Math.max(box.rect.left, other.rect.left) > 1 &&
-          Math.min(box.rect.bottom, other.rect.bottom) - Math.max(box.rect.top, other.rect.top) > 1)
-          collisions.push([box.id, other.id]);
-      }
-    }
-    return { count: boxes.length, collisions, outside };
-  });
-}
-
 for (const viewport of viewports) test(`shared scene roster and labels ${viewport.width}x${viewport.height}`, async ({ page }) => {
   mkdirSync(output, { recursive: true });
   await page.setViewportSize(viewport);
@@ -71,40 +47,33 @@ for (const viewport of viewports) test(`shared scene roster and labels ${viewpor
   await present.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/people-${viewport.width}.png` });
   await selectDockAction(page, '地图');
-  await expect(page.locator('[data-tokyo-sandbox-status]')).toHaveAttribute('data-tokyo-sandbox-status', 'ready', { timeout: 45_000 });
-  await page.getByRole('navigation', { name: '城市片区' }).getByRole('button', { name: '高田／西早稻田校园', exact: true }).click();
-  await expect(page.locator('[data-tokyo-sandbox-scope]')).toHaveAttribute('data-tokyo-sandbox-scope', 'campus');
-  await expect(page.locator('[data-tokyo-camera-flight]')).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-  const map = page.locator('.world-map');
-  await expect(map.locator('.wm-people-summary')).toContainText('丰川祥子');
-  await expect(page.getByRole('button', { name: '查看人物：丰川祥子', exact: true })).toBeVisible();
-  const first = await labelGeometry(page);
+  const map = page.locator('.fm');
+  async function choose(id:string) {
+    await map.getByRole('searchbox', {name:'搜索当前地图地点'}).fill(id);
+    await map.locator(`[data-place="${id}"]`).click();
+  }
+  await choose('sports');
+  const people = map.locator('[data-here-people]');
+  const sakiko = people.locator('li').filter({hasText:'丰川祥子'});
+  await expect(sakiko).toBeVisible();
+  const first = await people.locator('li').evaluateAll(rows => {
+    const boxes=rows.map(row=>row.getBoundingClientRect());
+    return {count:boxes.length, collisions:boxes.flatMap((box,i)=>boxes.slice(i+1).filter(other=>
+      Math.min(box.right,other.right)-Math.max(box.left,other.left)>1 &&
+      Math.min(box.bottom,other.bottom)-Math.max(box.top,other.top)>1))};
+  });
   expect(first.count).toBeGreaterThan(2);
-  expect(first.collisions).toEqual([]); expect(first.outside).toEqual([]);
-  await page.locator('[data-world-map-viewport]').scrollIntoViewIfNeeded();
+  expect(first.collisions).toEqual([]);
   await page.screenshot({ path: `${output}/map-${viewport.width}.png` });
-  const filters = page.getByRole('group', { name: '沙盘标签分类' });
-  await filters.getByRole('checkbox', { name: '行人', exact: true }).uncheck();
-  await expect(page.locator('[data-map-person-kind="passerby"]')).toHaveCount(0);
-  await filters.getByRole('checkbox', { name: '地点', exact: true }).uncheck();
-  await expect(page.locator('[data-map-location]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '查看人物：丰川祥子', exact: true })).toBeVisible();
-  await filters.getByRole('checkbox', { name: '行人', exact: true }).check();
-  await filters.getByRole('checkbox', { name: '地点', exact: true }).check();
-  await page.getByRole('button', { name: '向右旋转地图', exact: true }).click();
-  await page.getByRole('button', { name: '放大地图', exact: true }).click();
-  await expect.poll(async () => (await labelGeometry(page)).collisions).toEqual([]);
-  await page.getByRole('button', { name: '复位地图视图', exact: true }).click();
-  await expect.poll(async () => (await labelGeometry(page)).collisions).toEqual([]);
-  await expect(map).not.toContainText(/演示定位|场景存档|模型|LLM/);
-  const overflow = await page.locator('.uc-shell').evaluate(e => e.scrollWidth - e.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(1);
+  await map.getByRole('button', { name: '放大地图', exact: true }).click();
+  await map.getByRole('button', { name: '缩小地图', exact: true }).click();
+  await expect(map.locator('canvas')).toHaveCount(0);
+  await expect(map).not.toContainText(/演示定位|场景存档|LLM/);
+  expect(await page.locator('.uc-shell').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
   expect(await helper.evaluate(() => (window as any).fixtureCounts().generations)).toBe(0);
-  await page.getByRole('button', { name: '返回城市总览', exact: true }).click();
-  await page.getByRole('navigation', { name: '城市片区' }).getByRole('button', { name: '杂司谷住宅区', exact: true }).click();
-  await expect(page.locator('[data-tokyo-camera-flight]')).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-  await expect(page.locator('[data-map-person-id]')).toHaveCount(0);
-  await expect(map.locator('.wm-people-summary')).toHaveCount(0);
+  await choose('soyo-house');
+  await expect(map.locator('[data-here-people] li').filter({hasText:'丰川祥子'})).toHaveCount(0);
+  await map.getByRole('button',{name:'关闭地图',exact:true}).click();
   await helper.evaluate(() => {
     (window as any).rosterRequests = [];
     (window as any).generate = async (config: unknown) => {

@@ -7,7 +7,7 @@ from zipfile import ZipFile
 from lite_archive import pack_core
 
 FONT_ROOT = Path(__file__).resolve().parents[1] / 'assets/fonts/reading'
-# Keep the most visible glyphs in the main pack first. Each face carries its OFL notice.
+# Prefer the most visible glyphs in the core ZIP; overflow faces stay inline in the card.
 ORDER = ('screen', 'serif', 'names', 'screen-more', 'serif-more', 'pen', 'sans')
 
 
@@ -41,6 +41,6 @@ def pack_with_fonts(assets, fonts, source_sha, limit):
                 remaining -= sizes[sha]
             else:
                 del all_assets[sha]
-                pending.append({'key': key, 'path': 'fonts/' + key + '.woff2', 'sha256': sha, 'bytes': len(data)})
+                pending.append({'key': key, 'sha256': sha, 'bytes': len(data)})
         packed = pack_core(all_assets, source_sha)
     return packed, pending

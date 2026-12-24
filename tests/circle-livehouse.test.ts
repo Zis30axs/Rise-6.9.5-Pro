@@ -1,16 +1,11 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import source from '../assets/circle-livehouse/circle-sandbox.json';
 import sandbox from '../assets/models/unread-city-tokyo-sandbox-data.json';
-import pack from '../integration/circle-livehouse/pack.json';
 import worldbook from '../src/worldbook/circle-livehouse.json';
 import { visibleMapBuildings } from '../src/frontend/campus-map-layout';
 import { getNovelBackground } from '../src/frontend/novel-backgrounds';
 import { getSceneArea } from '../src/runtime/scene-context';
-import {
-  CIRCLE_PACK_PAYLOAD_SHA256, CIRCLE_PACK_ZIP_BYTES, CIRCLE_PACK_ZIP_SHA256, circleSandboxOverlay, sha256Hex,
-} from '../src/frontend/circle-sandbox-pack';
 import { MAP_DISTRICT_IDS, districtBounds, locationDistrict } from '../src/frontend/map-districts';
 import { tokyoLocationPosition } from '../src/frontend/tokyo-sandbox-map';
 import { getCampusInterior } from '../src/runtime/campus-interiors';
@@ -38,23 +33,11 @@ function atCircle(state = createInitialState(), roomId: 'circle' | 'circle-cafe'
 }
 
 describe('CiRCLE live house', () => {
-  it('loads the scenic district from the offline STORE pack', () => {
-    expect(sha256Hex(new Uint8Array())).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-    expect(sha256Hex(new TextEncoder().encode('abc'))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    const zip = readFileSync(pack.archive);
-    expect(zip.byteLength).toBe(CIRCLE_PACK_ZIP_BYTES);
-    expect(zip.byteLength).toBe(pack.zipBytes);
-    expect(createHash('sha256').update(zip).digest('hex')).toBe(CIRCLE_PACK_ZIP_SHA256);
-    expect(pack.payloadSha256).toBe(CIRCLE_PACK_PAYLOAD_SHA256);
-    expect(pack.compression).toBe('STORE');
-    expect(pack.manifestSchema).toBe('unread-city-lite-assets-v1');
-    expect(circleSandboxOverlay).toEqual(source);
+  it('integrates the authored CiRCLE district into map metadata', () => {
     expect(sandbox.buildings.some(building => building.id.includes('circle'))).toBe(false);
     expect(sandbox.districts.find(district => district.id === 'circle')).toEqual(source.districts[0]);
     expect(sandbox.landmarks.find(landmark => landmark.id === 'circle')).toEqual(source.landmarks[0]);
     expect(tokyoLocationPosition('circle')).toEqual({ x: source.landmarks[0]!.x, z: source.landmarks[0]!.z });
-    const loader = readFileSync('src/frontend/circle-sandbox-pack.ts', 'utf8');
-    expect(loader).not.toMatch(/https?:\/\//);
     expect(readFileSync('scripts/build_card.py', 'utf8')).toContain('src/worldbook');
   });
 

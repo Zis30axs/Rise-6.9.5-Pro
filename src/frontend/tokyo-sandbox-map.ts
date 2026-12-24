@@ -1,27 +1,13 @@
-/** Display-only bridge between existing saved world positions and the new Tokyo GLB.
- * Do not write these scenic coordinates into MVU, transit, schedules or save data.
- */
+/** Offline cartography: project saved Tokyo coordinates onto the 2D map. */
 import { highland, highlandStop, wakabaEntrance } from '../runtime/highland';
 import { asukayamaPark } from '../runtime/asukayama';
 import sandboxData from '../../assets/models/unread-city-tokyo-sandbox-data.json';
-import { circleSandboxOverlay } from './circle-sandbox-pack';
+import circleSandboxOverlay from '../../assets/circle-livehouse/circle-sandbox.json';
 import { airportDistrict, airportLandmark } from './airport-sandbox-layout';
 import { mapLocationPoint } from './campus-map-layout';
 import { districtBounds, mapDistricts, type MapDistrictId } from './map-districts';
-import {
-  buildOutlineCornerPaths,
-  clipViewPolygonToNearPlane,
-  estimateFloatingLabelWidth,
-  type CameraPoint3,
-  type ScreenPoint2,
-} from './sandbox-zone-overlay';
-
 export type TokyoPoint = { x: number; z: number };
 export type TokyoScope = 'city' | MapDistrictId;
-export type { CameraPoint3, ScreenPoint2 };
-export { buildOutlineCornerPaths, clipViewPolygonToNearPlane, estimateFloatingLabelWidth };
-
-export const TOKYO_SANDBOX_MODEL_SHA256 = '89071cb15d5f53e999c437abc038e1484fc26dc074b195a514e8c91345d67956';
 function withCirclePack<T extends { id: string }>(rows: readonly T[], extra: readonly T[]): T[] {
   const ids = new Set(extra.map(row => row.id));
   return [...rows.filter(row => !ids.has(row.id)), ...extra];
@@ -39,7 +25,7 @@ const districtById = new Map(tokyoDistricts.map(d => [d.id, d]));
 const landmarkById = new Map(tokyoLandmarks.map(p => [p.id, p]));
 const districtAnchors = mapDistricts.map(old => {
   const current = districtById.get(old.id);
-  if (!current) throw new Error('东京沙盘缺少既有城区：' + old.id);
+  if (!current) throw new Error('东京底图缺少既有城区：' + old.id);
   const previous = districtBounds(old.id);
   return {
     id: old.id,
@@ -68,8 +54,6 @@ export function projectOldTokyoPosition(position: TokyoPoint, hint?: MapDistrict
   };
 }
 
-/** Place, person, protagonist and route-event pins share this height above the ground. */
-export const TOKYO_PIN_ELEVATION = 8;
 
 const LEGACY_LANDMARK_EPSILON = 0.6;
 
@@ -78,9 +62,9 @@ function sameScenicPoint(a: TokyoPoint, b: TokyoPoint) {
 }
 
 /**
- * Location pins on the new sand table.
+ * Location pins used to generate the flat Tokyo sheet.
  * A landmark that still sits on its old flat-map coordinate is projected into
- * the district frame so it meets the 3D building. A landmark authored on the
+ * the district frame so it meets its footprint. A landmark authored on the
  * new map (it no longer matches that old point) stays at the saved coordinate.
  */
 export function tokyoLocationPosition(locationId: string, hint?: MapDistrictId): TokyoPoint | undefined {
@@ -92,16 +76,6 @@ export function tokyoLocationPosition(locationId: string, hint?: MapDistrictId):
   const landmark = landmarkById.get(locationId);
   if (landmark && !(old && sameScenicPoint(landmark, old))) return { x: landmark.x, z: landmark.z };
   return old ? projectOldTokyoPosition(old, hint) : undefined;
-}
-
-/** One tap opens or closes a route-event description. A gesture and its follow-up click must not both toggle. */
-export function applyRouteEventGesture(activeId: string, eventId: string): { activeId: string; gestureAlreadyToggled: true } {
-  return { activeId: activeId === eventId ? '' : eventId, gestureAlreadyToggled: true };
-}
-
-export function applyRouteEventTap(activeId: string, eventId: string, gestureAlreadyToggled: boolean): { activeId: string; gestureAlreadyToggled: false } {
-  if (gestureAlreadyToggled) return { activeId, gestureAlreadyToggled: false };
-  return { activeId: activeId === eventId ? '' : eventId, gestureAlreadyToggled: false };
 }
 
 export function tokyoDistrictBounds(scope: TokyoScope) {

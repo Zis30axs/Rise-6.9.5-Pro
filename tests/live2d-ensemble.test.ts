@@ -17,7 +17,7 @@ afterEach(()=>vi.unstubAllGlobals());
 describe('optional ensemble wardrobe',()=>{
   it('includes Mana and resolves her real imported emotion names',()=>{
     const mana=models.filter(row=>row.person==='sumimi-mana');
-    expect(mana).toHaveLength(1);
+    expect(mana).toHaveLength(2);
     expect(mana[0]).toMatchObject({id:'018_sumimi',tags:['performance'],bundledSoyo:false});
     const path='assets/'+mana[0].definitionSha;
     const archive=unzipSync(readFileSync('assets/live2d-ensemble/unread-city-live2d.zip'),{filter:row=>row.name===path});
@@ -26,7 +26,7 @@ describe('optional ensemble wardrobe',()=>{
     expect(definition.expressions).toHaveLength(9);
     expect(ensembleEmotion(definition,'开心')).toMatchObject({expression:'smile01',motion:'smile01'});
     expect(ensembleEmotion(definition,'生气')).toMatchObject({expression:'angry01',motion:'angry01'});
-    expect(selectOutfit(models,'sumimi-mana',outfitEnvironment(createInitialState(),'sumimi-mana'),'mana')).toEqual(mana[0]);
+    expect(mana).toContainEqual(selectOutfit(models,'sumimi-mana',outfitEnvironment(createInitialState(),'sumimi-mana'),'mana'));
   });
   it('matches all supported identities exactly and excludes narration and ambiguous text',()=>{
     for(const [id,name] of Object.entries(live2dNames)){expect(live2dIdentity(id)).toBe(id);expect(live2dIdentity(name)).toBe(id);}
@@ -69,7 +69,7 @@ describe('optional ensemble wardrobe',()=>{
   });
   it('restores a persisted choice on a fresh session read, without restoring render confirmation',()=>{
     const state=createInitialState(),session='persisted-reentry';
-    const outfit=models.find(row=>row.person==='soyo'&&row.tags.includes('school'))!;
+    const outfit=models.find(row=>row.person==='soyo')!;
     const choice={id:outfit.id,pack:status.pack,trigger:JSON.stringify(outfitEnvironment(state,'soyo'))};
     localStorage.setItem(`unread-city-live2d-wardrobe-v1:${session}`,JSON.stringify({soyo:choice}));
     expect(chooseLive2dOutfit(session,state,'soyo')?.choice).toEqual(choice);
@@ -108,15 +108,15 @@ describe('optional ensemble wardrobe',()=>{
   });
   it('weights genuine environment facts and produces deterministic varied choices',()=>{
     const env=outfitEnvironment(createInitialState(),'soyo');
-    const summer=models.find(row=>row.person==='soyo'&&row.tags.includes('summer'))!,winter=models.find(row=>row.person==='soyo'&&row.tags.includes('warm'))!;
+    const summer=models.find(row=>row.person==='poppin-kasumi'&&row.tags.includes('summer'))!,winter=models.find(row=>row.person==='poppin-kasumi'&&row.tags.includes('warm'))!;
     expect(outfitWeight(winter,{...env,month:1,weather:'snow'})).toBeGreaterThan(outfitWeight(summer,{...env,month:1,weather:'snow'}));
     expect(outfitWeight(summer,{...env,month:8,weather:'hot'})).toBeGreaterThan(outfitWeight(winter,{...env,month:8,weather:'hot'}));
-    const school=models.find(row=>row.person==='soyo'&&row.tags.includes('school'))!;
+    const school=models.find(row=>row.person==='sakiko'&&row.tags.includes('school'))!;
     expect(outfitWeight(school,{...env,activity:'study'})).toBeGreaterThan(outfitWeight(school,{...env,activity:'ordinary'}));
-    const stage=models.find(row=>row.person==='soyo'&&row.tags.includes('performance'))!;
+    const stage=models.find(row=>row.person==='sakiko'&&row.tags.includes('performance'))!;
     expect(outfitWeight(stage,{...env,activity:'performance'})).toBeGreaterThan(outfitWeight(stage,env)*100);
     expect(selectOutfit(models,'soyo',env,'stable')).toEqual(selectOutfit([...models].reverse(),'soyo',env,'stable'));
-    expect(new Set(Array.from({length:100},(_,day)=>selectOutfit(models,'soyo',{...env,day},'varied')!.id)).size).toBeGreaterThan(2);
+    expect(new Set(Array.from({length:100},(_,day)=>selectOutfit(models,'poppin-kasumi',{...env,day},'varied')!.id)).size).toBeGreaterThan(2);
   });
   it('falls back only to expression and motion names present in the current model',()=>{
     const def={model:'x',textures:[],expressions:[{name:'mts_default',file:'x'},{name:'mts_smile01',file:'x'}],motions:{idle01:[{file:'x'}],smile01:[{file:'x'}]}};

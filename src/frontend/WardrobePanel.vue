@@ -56,8 +56,8 @@ const switching = computed(() => props.model.busy || !!props.model.switchingProt
 const emptyLabel = computed(() => {
   if (!supported.value) return '这位主角还没有可选套装。';
   if (pack.value?.hydrating) return '正在整理衣装…';
-  if (!pack.value?.installed) return '可在设置的「附属素材」中安装 Live2D 衣装。';
-  if (!pack.value.enabled) return '可在设置的「附属素材」中启用 Live2D 衣装。';
+  if (!pack.value?.installed) return '可在设置的「Live2D 素材」中安装 Live2D 衣装。';
+  if (!pack.value.enabled) return '可在设置的「Live2D 素材」中启用 Live2D 衣装。';
   return '这位主角还没有可选套装。';
 });
 const categoryLabels = (outfit: Live2dOutfit) =>

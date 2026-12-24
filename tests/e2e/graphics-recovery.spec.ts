@@ -1,16 +1,12 @@
 import { enrollStudent } from './enrollment-helpers';
 import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { enableSandbox } from './sandbox-pack';
-
-// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
-test.beforeEach(({ page }) => enableSandbox(page));
 
 const folder = 'outputs/graphics-recovery';
 const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 800 },
   { width: 390, height: 844 }, { width: 320, height: 568 }];
 const host = readFileSync('index.html', 'utf8').replace('<script type="module" src="/src/frontend/main.ts"></script>',
-  '<script src="/outputs/graphics-recovery/release/immersive-shell-lite.js"></script>');
+  '<script src="/dist/immersive-shell-lite.js"></script>');
 async function loseContext(canvas: Locator) {
   await canvas.evaluate(element => {
     const view = element as HTMLCanvasElement;
@@ -25,11 +21,11 @@ for (const viewport of viewports) {
     await page.setViewportSize(viewport);
     const errors: string[] = [], requests: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('http://127.0.0.1:5197/', route => route.fulfill({ contentType: 'text/html', body: host }));
+    await page.route(url => url.pathname === '/' && url.hostname === '127.0.0.1', route => route.fulfill({ contentType: 'text/html', body: host }));
     await page.route('**/api/**', route => { requests.push(route.request().url()); return route.abort(); });
     await page.route('https://**', route => { requests.push(route.request().url()); return route.abort(); });
     await page.goto('/');
-    await page.locator('input[type="file"]').setInputFiles(`${folder}/release/unread-city-lite-assets.zip`);
+    await page.locator('input[type="file"]').setInputFiles("dist/unread-city-lite-assets.zip");
     await expect(page.locator('#unread-city-lite-import')).toContainText('已安装', { timeout: 60_000 });
     await page.reload();
     await enrollStudent(page);
@@ -63,35 +59,23 @@ for (const viewport of viewports) {
     await page.screenshot({ path: `${folder}/portrait-${viewport.width}.png` });
 
     await page.getByRole('button', { name: '地图', exact: true }).click();
-    const map = page.locator('[data-tokyo-sandbox-status]');
-    await expect(map).toHaveAttribute('data-tokyo-sandbox-status', 'ready', { timeout: 30_000 });
-    await expect(map).toHaveAttribute('data-tokyo-sandbox-model', 'glb');
-    const camera = await map.getAttribute('data-tokyo-camera');
+    const map = page.locator('.fm');
+    await expect(map.locator('.fm-svg')).toBeVisible();
+    await expect(map.locator('canvas')).toHaveCount(0);
     await expect(portrait).toHaveAttribute('data-live2d-status', 'idle');
-    await loseContext(map.locator('canvas'));
-    await expect(map).toHaveAttribute('data-tokyo-sandbox-status', 'fallback');
-    for (let i = 0; i < 3; i++) {
-      const old = await map.locator('canvas').elementHandle();
-      await page.getByRole('button', { name: '刷新沙盘', exact: true }).click();
-      await expect(map).toHaveAttribute('data-tokyo-sandbox-status', 'ready', { timeout: 30_000 });
-      expect(await old!.evaluate(el => el.isConnected)).toBe(false);
-    }
-    const oldMap = await map.locator('canvas').elementHandle();
     await page.getByRole('button', { name: '刷新画面', exact: true }).click();
-    await expect(map).toHaveAttribute('data-tokyo-sandbox-status', 'ready', { timeout: 30_000 });
-    expect(await oldMap!.evaluate(el => el.isConnected)).toBe(false);
-    await expect(map).toHaveAttribute('data-tokyo-camera', camera!);
+    await expect(map.locator('.fm-svg')).toBeVisible();
+    await expect(map.locator('canvas')).toHaveCount(0);
     await noOverflow();
-    expect(await page.locator('.wm-map-actions').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: `${folder}/map-${viewport.width}.png` });
-    await page.locator('.window-heading button[aria-label^="关闭"]').click();
+    await map.getByRole('button', { name: '关闭地图', exact: true }).click();
     await expect(portrait).toHaveAttribute('data-live2d-status', 'ready', { timeout: 30_000 });
     expect(await page.evaluate(() => JSON.stringify(localStorage))).toEqual(initialState);
     expect(await page.locator('.topbar-world').textContent()).toEqual(initialClock);
     expect(requests).toEqual([]);
     expect(errors).toEqual([]);
     writeFileSync(`${folder}/browser-${viewport.width}.json`, JSON.stringify({ viewport, contextLossRecovery: true,
-      repeatedMapRefreshes: 3, globalMapRefresh: true, cameraUnchanged: true, headerOverlap: header.overlap,
+      flatMapGlobalRefresh: true, headerOverlap: header.overlap,
       localStorageAndClockUnchanged: true, noApiOrRemoteRequests: true, pageErrors: errors,
       physicalDevice: false }, null, 2));
   });

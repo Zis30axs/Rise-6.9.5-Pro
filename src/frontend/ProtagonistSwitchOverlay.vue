@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import {mapMode} from './flat-map/preference';
 import SwitchFlatMap from './flat-map/SwitchFlatMap.vue';
-import { SandboxCity } from './sandbox-loader';
 import { protagonistNames } from '../runtime/protagonist-world';
 import { getCampusInterior } from '../runtime/campus-interiors';
 import { getNovelBackground, novelBackgroundPhase } from './novel-backgrounds';
@@ -22,7 +20,6 @@ let pendingFrame: ((completed: boolean) => void) | undefined;
 let observer: ResizeObserver | undefined;
 let warmedImage: HTMLImageElement | undefined, imageReady = false;
 let media: MediaQueryList | undefined;
-const source = props.lease.source.mapAnchor, target = props.lease.target.mapAnchor;
 const targetName = protagonistNames[props.lease.target.protagonist];
 const blackoutOpacity = computed(() => phase.value === 'waiting' ? 1
   : phase.value === 'traverse' ? switchEase((progress.value - .88) / .12)
@@ -31,22 +28,6 @@ const blackoutOpacity = computed(() => phase.value === 'waiting' ? 1
 const mapOpacity = computed(() => phase.value === 'ascent' ? switchEase((progress.value - .2) / .6)
   : phase.value === 'descent' ? 1 - switchEase((progress.value - .35) / .65)
   : phase.value === 'fade' ? 1 - progress.value : 1);
-const switchBearing = computed(() => {
-  const t = switchEase(progress.value);
-  return phase.value === 'ascent' ? -10 + 10 * t
-    : phase.value === 'traverse' ? 16 * t
-    : phase.value === 'descent' ? 16 * (1 - t) : 0;
-});
-const cameraView = computed(() => {
-  const t = switchEase(progress.value);
-  const center = phase.value === 'ascent' ? source : phase.value === 'traverse'
-    ? { x: source.x + (target.x - source.x) * t, z: source.z + (target.z - source.z) * t } : committed.value ? target : source;
-  const zoom = phase.value === 'ascent' ? 5.6 - 3.8 * t : phase.value === 'descent' ? 1.8 + 3.8 * t : 1.8;
-  const overhead = phase.value === 'ascent' ? -0.12 + 0.50 * t
-    : phase.value === 'descent' ? 0.38 - 0.50 * t : 0.38;
-  return { center, zoom, overhead };
-});
-
 function cancelFrame() {
   if (frame) win.cancelAnimationFrame(frame);
   frame = 0;
@@ -144,14 +125,9 @@ defineExpose({ skip });
 
 <template>
   <section ref="root" class="protagonist-switch-overlay" :class="{ 'is-night': hour < 6 || hour >= 20 }" data-protagonist-switch :data-switch-phase="phase" :data-switch-progress="progress.toFixed(3)" :data-switch-from="lease.source.protagonist" :data-switch-to="lease.target.protagonist" :data-switch-committed="committed" aria-label="角色切换">
-    <div class="protagonist-switch-map" :class="{ 'world-map': mapMode === '3d' }" :style="{ opacity: mapOpacity }">
-      <SwitchFlatMap v-if="mapMode === '2d'" :source="lease.source" :target="lease.target"
+    <div class="protagonist-switch-map" :style="{ opacity: mapOpacity }">
+      <SwitchFlatMap :source="lease.source" :target="lease.target"
         :phase="phase" :progress="progress" :committed="committed" :size="size" :day="hour >= 6 && hour < 20" />
-      <SandboxCity v-else scope="city" :active="true" :width="size.width" :height="size.height"
-        :bearing="switchBearing" :view-scale="1" :selected-id="''"
-        :location-id="lease.source.locationId" :busy="true"
-        :clock-minutes="hour * 60"
-        :decorative="true" :camera-view="cameraView" />
       <div class="protagonist-switch-reticle" aria-hidden="true"><i/><i/><i/></div>
     </div>
     <div class="protagonist-switch-blackout" aria-hidden="true" :style="{ opacity: blackoutOpacity }"></div>

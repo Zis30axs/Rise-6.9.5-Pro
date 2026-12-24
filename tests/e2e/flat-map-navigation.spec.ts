@@ -6,7 +6,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 568 
   test(`2D switch moves the camera before changing protagonist at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.addInitScript(() => localStorage.setItem('unread-city.map.view.v1', '2d'));
     await page.goto('/');
     await enrollStudent(page);
     const shell = page.locator('.uc-shell');

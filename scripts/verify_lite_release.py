@@ -5,6 +5,8 @@ Read the same final bytes as the installer, including deduplicated map portraits
 """
 from __future__ import annotations
 import hashlib
+import base64
+import filecmp
 import json
 import re
 from collections import Counter
@@ -12,11 +14,10 @@ from pathlib import Path
 from zipfile import ZipFile
 from build_card import ROOT, IMMERSIVE_SCRIPT_ID
 from card_codec import extract_card
-from build_lite_release import PNG_LIMIT
+from build_lite_release import MAX_ASSET_ZIP_BYTES, PNG_LIMIT
 from lite_archive import read_core_asset
 from reading_fonts import reading_fonts
-from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, MAX_EXTRAS_BYTES
-from build_sandbox_pack import PACK_PATH, SOURCES as SANDBOX_SOURCES
+from build_extras_pack import LIVE2D_SOURCE, MAX_ADDON_BYTES
 from verify_downtown_art import extract_v2
 
 
@@ -51,6 +52,11 @@ def verify() -> dict:
     if len(scripts) != 1 or scripts[0]['content'] != lite.read_text('utf-8'):
         raise ValueError('Lite script differs from the built Lite IIFE')
     verify_talent_overlay(scripts[0]['content'])
+    if any(token in scripts[0]['content'] for token in (
+        '__UC_INSTALL_EXTRAS__', '__UC_SANDBOX__', '__UC_FONT_PACK__',
+        '切换立体沙盘', 'unread-city-extras.zip', 'unread-city-sandbox.zip',
+    )):
+        raise ValueError('Lite 角色卡仍引用已移除的附属素材')
     if data['extensions']['unread_city']['immersive']['bundle'] != 'lite-offline-zip-v1':
         raise ValueError('Lite card has incorrect metadata')
     if not any('丰川祥子' in x.get('name','') for x in data['character_book']['entries']):
@@ -82,49 +88,38 @@ def verify() -> dict:
         for avatar in sorted((ROOT / 'assets/map-avatars').glob('*.svg')):
             if avatar.read_bytes() not in svg_payloads:
                 raise ValueError('Lite ZIP 缺少地图 SVG 头像：' + avatar.name)
-        sandbox_files = {hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path, _ in SANDBOX_SOURCES.values()}
-        if sandbox_files & {asset['sha256'] for asset in assets}:
-            raise ValueError('立体沙盘素材混进了主素材包')
-        with ZipFile(PACK_PATH) as sandbox:
-            sandbox_rows = json.loads(sandbox.read('manifest.json'))['assets']
-            if {row['id'] for row in sandbox_rows} != set(SANDBOX_SOURCES):
-                raise ValueError('立体沙盘素材包的内容与登记不一致')
-            if any(sandbox.getinfo(row['path']).file_size != row['bytes'] for row in sandbox_rows):
-                raise ValueError('立体沙盘素材包长度不正确')
-        if PACK_PATH.stat().st_size != report['sandboxPackBytes'] or report['sandboxPackSha256'] not in scripts[0]['content']:
-            raise ValueError('立体沙盘素材包与本次角色卡不匹配')
         zip_sizes = Counter(asset['bytes'] for asset in assets)
         missing_sizes = Counter(path.stat().st_size for path in art_files) - zip_sizes
         if missing_sizes:
             raise ValueError('市区立绘没有按清单数量进入素材包')
-    extras = archive.with_name(EXTRAS_NAME)
-    if extras.stat().st_size > MAX_EXTRAS_BYTES or extras.stat().st_size != report['extrasPackBytes']:
-        raise ValueError('附属整合包大小不正确')
-    with ZipFile(extras) as combined:
-        members = [LIVE2D_SOURCE, PACK_PATH]
-        fonts = report.get('fontExtras', [])
-        if sorted(combined.namelist()) != sorted([p.name for p in members] + [row['path'] for row in fonts]):
-            raise ValueError('附属整合包目录不正确')
-        for path in members:
-            if combined.getinfo(path.name).compress_type != 0 or combined.read(path.name) != path.read_bytes():
-                raise ValueError('附属素材与原包不一致：' + path.name)
-        expected = reading_fonts()
-        core_fonts = {row['sha256'] for row in assets if row['mime'] == 'font/woff2'}
-        seen = set(core_fonts)
-        for row in fonts:
-            raw = combined.read(row['path'])
-            sha = hashlib.sha256(raw).hexdigest()
-            if (sha in seen or sha != row['sha256'] or sha not in expected or expected[sha][0] != row['key']
-                    or row['path'] != 'fonts/' + row['key'] + '.woff2' or len(raw) != row['bytes']
-                    or combined.getinfo(row['path']).compress_type != 0):
-                raise ValueError('附属字库与本卡不匹配')
-            seen.add(sha)
-        if seen != set(expected):
-            raise ValueError('离线阅读字库不完整')
+    addon = archive.with_name(LIVE2D_SOURCE.name)
+    if not filecmp.cmp(addon, LIVE2D_SOURCE, shallow=False) or addon.stat().st_size != report['live2dPackBytes']:
+        raise ValueError('Live2D 附属包与衣橱源包不同')
+    if max(addon.stat().st_size, normal.stat().st_size) > MAX_ADDON_BYTES or archive.stat().st_size > MAX_ASSET_ZIP_BYTES:
+        raise ValueError('发行文件超过镜像的单文件限制')
+    with ZipFile(addon) as wardrobe:
+        index = wardrobe.read('manifest.json')
+        desc = json.loads((LIVE2D_SOURCE.parent / 'pack.json').read_text('utf-8'))
+        live = json.loads(index)
+        if (hashlib.sha256(index).hexdigest() != desc['sha'] or live['schema'] != 'unread-city-live2d-v1'
+                or sorted(wardrobe.namelist()) != sorted(['manifest.json', *(r['path'] for r in live['assets'])])):
+            raise ValueError('附属包并非本卡的独立衣橱')
+    expected = reading_fonts()
+    core_fonts = {r['sha256'] for r in assets if r['mime'] == 'font/woff2'}
+    inline = set()
+    for row in report['inlineFonts']:
+        sha = row['sha256']
+        key, raw = expected[sha]
+        if (sha in core_fonts or sha in inline or key != row['key'] or len(raw) != row['bytes']
+                or 'data:font/woff2;base64,' + base64.b64encode(raw).decode() not in scripts[0]['content']):
+            raise ValueError('内嵌阅读字体与本卡不符：' + key)
+        inline.add(sha)
+    if core_fonts | inline != set(expected):
+        raise ValueError('离线阅读字库不完整')
     packs = data['extensions']['unread_city']['immersive'].get('assetPacks')
     expected_packs = [
         {'id': 'lite-assets', 'archive': 'unread-city-lite-assets.zip', 'required': True},
-        {'id': 'extras', 'archive': 'unread-city-extras.zip', 'required': False},
+        {'id': 'live2d', 'archive': 'unread-city-live2d.zip', 'required': False},
     ]
     if packs != expected_packs:
         raise ValueError('Lite 角色卡素材包登记不正确')
@@ -135,8 +130,8 @@ def verify() -> dict:
             'externalAssets': report['assets'],
             'approvedNewArtExternalized': approved_count, 'offline': True,
             'physicalDeviceTested': False,
-            'sandboxArchive': PACK_PATH.name, 'sandboxPackBytes': PACK_PATH.stat().st_size,
-            'sandboxInCoreZip': False, 'extrasArchive': EXTRAS_NAME, 'extrasPackBytes': extras.stat().st_size}
+            'live2dArchive': addon.name, 'live2dPackBytes': addon.stat().st_size,
+            'readingFontsInCore': len(core_fonts), 'readingFontsInCard': len(inline)}
 
 if __name__ == '__main__':
     result = verify()

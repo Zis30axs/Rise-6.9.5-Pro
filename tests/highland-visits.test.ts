@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Box3 } from 'three';
-import { createHighlandModel } from '../src/frontend/highland-geometry';
 import { districtMapPlaces } from '../src/frontend/map-districts';
 import { createInitialState, getNovelTravelQuote, parseState, reduceState } from '../src/runtime/model';
 import { enableProtagonists, personState } from '../src/runtime/protagonist-world';
@@ -11,13 +9,7 @@ const home = 'residential-mutsumi';
 const prompt = (state: ReturnType<typeof createInitialState>) => affinityPersonaPrompt(state, worldSceneContext(state), '聊聊吧。');
 
 describe('高原住宅区与启航商贸探班', () => {
-  it('places the villa and its cucumber trellises on the district model', () => {
-    const model = createHighlandModel();
-    const house = model.getObjectByName('Wakaba-house-and-balcony')!;
-    const vines = model.getObjectByName('Cucumber-planters-and-trellises')!;
-    const bounds = new Box3().setFromObject(model);
-    expect(bounds.containsBox(new Box3().setFromObject(house))).toBe(true);
-    expect(new Box3().setFromObject(vines).min.y).toBeGreaterThan(6);
+  it('registers the villa in the highland district', () => {
     expect(districtMapPlaces('highland').map(place => place.id)).toEqual(['highland', home]);
   });
 

@@ -2,18 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { mountSwitchHost } from './phone-peek-host';
 import { selectDockAction } from './tool-dock-helpers';
-import { enableSandbox } from './sandbox-pack';
-
-// This suite exercises the optional 3D sandbox. Without its pack the map stays 2D.
-test.beforeEach(({ page }) => enableSandbox(page));
 
 const output = 'outputs/airport-district';
-const bundle = readFileSync(`${output}/build/immersive-shell-lite.js`, 'utf8');
+const bundle = readFileSync("dist/immersive-shell-lite.js", 'utf8');
 const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 800 },
   { width: 390, height: 844 }, { width: 320, height: 568 }];
 
 async function fixture(page: Page) {
-  await page.route('http://127.0.0.1:5199/', route => route.fulfill({
+  await page.route(url => url.pathname === '/' && url.hostname === '127.0.0.1', route => route.fulfill({
     contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>',
   }));
   await page.goto('/');
@@ -44,27 +40,26 @@ for (const viewport of viewports) test(`airport district ${viewport.width}x${vie
   mkdirSync(output, { recursive: true });
   await page.setViewportSize(viewport);
   const { helper, errors } = await mountSwitchHost(page, {
-    state: await fixture(page), bundle, installZip: `${output}/build/unread-city-lite-assets.zip`,
+    state: await fixture(page), bundle, installZip: "dist/unread-city-lite-assets.zip",
   });
   const saved = () => helper.evaluate(() => (window as any).fixtureRead().unread_city);
   const before = await saved();
   await selectDockAction(page, '地图');
-  const map = page.locator('.world-map');
-  await expect(page.locator('[data-tokyo-sandbox-status]')).toHaveAttribute('data-tokyo-sandbox-status', 'ready', { timeout: 45_000 });
-  await expect(page.locator('[data-tokyo-sandbox-model]')).toHaveAttribute('data-tokyo-sandbox-model', 'glb');
-  await page.getByRole('navigation', { name: '城市片区' }).getByRole('button', { name: '羽田机场区', exact: true }).click();
-  await expect(map).toHaveAttribute('data-map-district', 'haneda-airport');
-  await expect(page.locator('[data-tokyo-camera-flight]')).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-  const terminal = page.locator('[data-destination="haneda-airport"]');
-  await expect(terminal).toBeEnabled();
-  await expect(terminal).toContainText('国际航站楼');
+  const map = page.locator('.fm');
+  async function choose(id: string) {
+    await map.getByRole('searchbox', { name: '搜索当前地图地点' }).fill(id);
+    await map.locator(`[data-place="${id}"]`).click();
+  }
+  await expect(map).toHaveAttribute('data-flat-region', 'tokyo');
+  await choose('haneda-airport');
+  const terminal = map.locator('[data-mode="direct"]');
+  await expect(terminal.locator('.fm-go')).toBeEnabled();
   await expect(terminal).toContainText('50 分钟');
   await expect(terminal).toContainText('1200');
-  await expect(page.locator('[data-map-location="haneda-airport"]')).toBeVisible();
+  await expect(map.locator('.fm-mark.is-chosen')).toHaveAttribute('data-pin', 'haneda-airport');
   expect(await saved()).toEqual(before);
-  await page.locator('[data-world-map-viewport]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/airport-${viewport.width}.png` });
-  await terminal.click();
+  await terminal.locator('.fm-go').click();
   await settleTravel(page);
   await expect.poll(async () => (await saved()).locationId).toBe('haneda-airport');
   const arrived = await saved();
@@ -73,20 +68,16 @@ for (const viewport of viewports) test(`airport district ${viewport.width}x${vie
   const absolute = (clock: { day: number; hour: number; minute: number }) => clock.day * 1440 + clock.hour * 60 + clock.minute;
   expect(absolute(arrived.clock) - absolute(before.clock)).toBe(50);
   await selectDockAction(page, '地图');
-  await expect(map).toHaveAttribute('data-map-layer', 'city');
-  await page.getByRole('navigation', { name: '城市片区' }).getByRole('button', { name: '羽田机场区', exact: true }).click();
-  await expect(page.locator('[data-tokyo-camera-flight]')).toHaveAttribute('data-tokyo-camera-flight', 'idle');
-  await expect(terminal).toBeDisabled();
-  await expect(terminal).toContainText('当前');
-  await expect(page.locator('.tokyo-sandbox-player')).toBeVisible();
-  await expect(page.locator('[data-overseas-to="sfo-airport"]')).toContainText('600 分钟');
-  await expect(page.locator('[data-overseas-to="bus-stop"]')).toBeEnabled();
-  await page.getByRole('button', { name: '向右旋转地图', exact: true }).click();
-  await page.getByRole('button', { name: '复位地图视图', exact: true }).click();
+  await expect(map).toHaveAttribute('data-flat-region', 'tokyo');
+  await expect(map.locator('.fm-mark.is-here')).toHaveAttribute('data-pin', 'haneda-airport');
+  await expect(map.locator('[data-departure="sfo-airport"]')).toContainText('600 分钟');
+  await expect(map.locator('[data-departure="bus-stop"]')).toBeEnabled();
+  await map.getByRole('button', { name: '放大地图' }).click();
   expect(await saved()).toEqual(arrived);
-  await expect(map).not.toContainText(/LLM|world_actions|模型|协议|验收/);
+  await expect(map).not.toContainText(/LLM|world_actions|协议|验收/);
   expect(await page.locator('.uc-shell').evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-  await page.locator('[data-overseas-to="bus-stop"]').click();
+  await map.locator('[data-departure="bus-stop"]').click();
+  await map.locator('[data-mode="direct"] .fm-go').click();
   await settleTravel(page);
   await expect.poll(async () => (await saved()).locationId).toBe('bus-stop');
   expect((await saved()).player.balance).toBe(before.player.balance - 2400);

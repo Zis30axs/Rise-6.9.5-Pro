@@ -29,11 +29,8 @@ import { live2dContext } from './live2d-context';
 import { createLive2dPortraitCache, live2dPortraitCacheKey } from './live2d-portrait-cache';
 import { live2dIdentity, live2dNames } from '../runtime/live2d-identity';
 import { live2dPack } from '../runtime/live2d-pack';
-import { sandboxPack } from '../runtime/sandbox-pack';
-import { watchSandboxPack } from './flat-map/preference';
 import { visibleLive2dOutfit } from '../runtime/live2d-wardrobe';
 import { WARDROBE_DETAIL_LABELS, wardrobeCategoryLabel, wardrobeIdentity, type WardrobeDetailKey } from '../runtime/wardrobe-state';
-import { createSandboxCache, sandboxCacheKey } from './sandbox-cache';
 import NovelBackdrop from './NovelBackdrop.vue';
 import NovelDialogue from './NovelDialogue.vue';
 import ReadingSettings from './ReadingSettings.vue';
@@ -78,9 +75,7 @@ import RoutePanel from './RoutePanel.vue';
 import TalentTree from './TalentTree.vue';
 import { available as talentPoints, freshTalents } from '../runtime/talent-state';
 import MePanel, { type MeNoteView, type MeTab } from './MePanel.vue';
-import ExtrasPackSettings, {extrasBusy, installExtras} from './ExtrasPackSettings.vue';
 import Live2dPackSettings, { live2dPackBusy } from './Live2dPackSettings.vue';
-import SandboxPackSettings, { sandboxPackBusy } from './SandboxPackSettings.vue';
 import StoryEngineSettings from './StoryEngineSettings.vue';
 import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import { formatGameNumber } from './format-game-number';
@@ -157,9 +152,6 @@ import { getBoardingStop, residentialTransitStop, transitStops, transitVehicles 
 
 const props = defineProps<{ model: ShellModel; actions: ShellActions }>();
 const isDev = Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
-const sandboxCache = createSandboxCache();
-watchSandboxPack();
-provide(sandboxCacheKey, sandboxCache);
 const currentProtagonist = computed(() => activeProtagonist(props.model.state));
 const playableCast = computed(() => enabledProtagonists(props.model.state));
 const nameOf = (id: ProtagonistId) => protagonistName(props.model.state, id);
@@ -439,7 +431,7 @@ const encounterPerson = computed(() => {
 const portraitSpeaker = computed(() => heldPortrait.value?.speaker ?? segmentSpeaker.value);
 // Keep the portrait cached behind a full-screen talent tree, but pause the hidden renderer.
 const portraitStageActive = computed(() => !talentsOpen.value && !novelHistory.value && activeWindow.value !== 'phone' && activeWindow.value !== 'map'
-  && !(activeWindow.value === 'settings' && (extrasBusy.value || live2dPackBusy.value || sandboxPackBusy.value)));
+  && !(activeWindow.value === 'settings' && live2dPackBusy.value));
 const portraitActive = computed(() => portraitStageActive.value
   || (!talentsOpen.value && !novelHistory.value && activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
 const novelNpcContext = computed(() => ({
@@ -1761,7 +1753,6 @@ onMounted(async () => {
     frame = host.requestAnimationFrame(() => {
       cancelLive2dStartup = undefined;
       void live2dPack()?.restore?.().catch(error => console.warn('[UnreadCity Live2D]', error));
-      void sandboxPack()?.restore?.().catch(error => console.warn('[UnreadCity Sandbox]', error));
       live2dReady.value = true;
     });
   });
@@ -1769,7 +1760,6 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
   cancelLive2dStartup?.();
-  sandboxCache.close();
   stopLive2dPackCacheSync?.();
   live2dCache.dispose();
   switchingLease.value?.release();
@@ -2287,9 +2277,7 @@ onBeforeUnmount(() => {
           </header>
           <RingStage v-if="activeWindow === 'ring' && atRing" :model="model" :actions="actions" @more="openWindow('location')" />
           <div v-else-if="activeWindow === 'settings'" class="window-content">
-            <ExtrasPackSettings v-if="installExtras" :locked="live2dPackBusy || sandboxPackBusy" />
-            <Live2dPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
-            <SandboxPackSettings :integrated="!!installExtras" :locked="extrasBusy" />
+            <Live2dPackSettings />
             <div class="me-kv">
               <span class="k">信纸与对白</span>
               <button type="button" class="fp-btn-line" aria-haspopup="dialog" @click="showReadingSettings">阅读设置</button>

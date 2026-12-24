@@ -4,7 +4,6 @@ import { estatePin } from '../../runtime/tsurumaki-estate';
 import { wakabaEntrance } from '../../runtime/highland';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { clamp, glyph, labels, pinColor, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
-import { sandboxReady, setMapMode } from './preference';
 import { positionOfMapAddress as positionOf, positionOfMapPresence } from './presence';
 import { mapTransfer, submitMapTransfer } from '../map-transfer';
 import { mapDepartures, mapTrip, mapWalk, mapBike, mapTram, submitMapTrip } from '../map-travel';
@@ -671,7 +670,6 @@ const visibleChips = computed(() => {
           </button>
           <button v-if="island" type="button" class="fm-bar-btn fm-transit-desktop" @click="locatePlace('takeshiba-pier')">{{ actual?.region==='shikine' ? '返回竹芝' : '竹芝码头' }}</button>
           <button v-else-if="!tokyoOnly" type="button" class="fm-bar-btn fm-transit-desktop" @click="emit('transit')">公交</button>
-          <button v-if="sandboxReady" type="button" class="fm-bar-btn" aria-label="切换立体沙盘" @click="setMapMode('3d')">立体</button>
           <button v-if="closable" type="button" class="fm-bar-close" aria-label="关闭地图" @click="emit('close')">×</button>
         </div>
 

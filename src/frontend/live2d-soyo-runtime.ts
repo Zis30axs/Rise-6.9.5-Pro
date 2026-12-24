@@ -1,4 +1,5 @@
 import '../../vendor/live2d/cubism2-runtime.js';
+import {readyModernCore} from './live2d-modern-core';
 import { Application } from 'pixi.js';
 import { Cubism2ModelSettings, Live2DModel, MotionPreloadStrategy, MotionPriority, config } from 'pixi-live2d-display/cubism2';
 import { createSoyoAssetLease, getSoyoDefinition } from './live2d-soyo-assets';
@@ -7,10 +8,23 @@ import { fitSoyoPortrait } from './live2d-soyo-fit';
 
 config.sound = false;
 
-export interface PortraitSource {
-  definition: ConstructorParameters<typeof Cubism2ModelSettings>[0];
+type LegacyDefinition=ConstructorParameters<typeof Cubism2ModelSettings>[0];
+type ModernDefinition=ConstructorParameters<typeof import('pixi-live2d-display/cubism4').Cubism4ModelSettings>[0];
+export type PortraitSource = ({definition:LegacyDefinition;modernDefinition?:never}|{definition?:never;modernDefinition:ModernDefinition}) & {
+
   lease: {resolve(file:string):string;release():void};
   emotion(value:string):{expression?:string;motion?:string};
+};
+let modernRuntime:Promise<typeof import('pixi-live2d-display/cubism4')>|undefined;
+function loadModernRuntime(){
+  return modernRuntime??=(async()=>{
+    // The project already includes the official Redistributable Core used by
+    // the Kaguya channel. Give the standard Cubism4 adapter its own shared core.
+    await readyModernCore();
+    const runtime=await import('pixi-live2d-display/cubism4');
+    runtime.config.sound=false;
+    return runtime;
+  })().catch(error=>{modernRuntime=undefined;throw error;});
 }
 export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: AbortSignal, source?: PortraitSource) {
   const lease = source?.lease ?? await createSoyoAssetLease(signal);
@@ -35,13 +49,17 @@ export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: Abo
   try {
     signal?.addEventListener('abort', destroy, { once: true });
     if (signal?.aborted) { destroy(); throw new Error('立绘已关闭。'); }
+    const modern=source?.modernDefinition ? await loadModernRuntime() : undefined;
+    if(disposed||signal?.aborted)throw Error('立绘已关闭。');
     const app = application = new Application({ view: canvas, width: 1, height: 1, backgroundAlpha: 0, antialias: true,
       autoStart: false, sharedTicker: false, autoDensity: true, resolution: Math.min(window.devicePixelRatio || 1, 2), powerPreference: 'low-power' });
-    const definition = new Cubism2ModelSettings(source?.definition ?? { ...getSoyoDefinition(), url: 'soyo.model.json' });
+    const definition = modern && source?.modernDefinition
+      ? new modern.Cubism4ModelSettings(source.modernDefinition)
+      : new Cubism2ModelSettings(source?.definition ?? { ...getSoyoDefinition(), url: 'soyo.model.json' });
     definition.resolveURL = file => lease.resolve(file);
     modelLoading = true;
     try {
-      model = await Live2DModel.from(definition, { autoInteract: false, autoUpdate: false,
+      model = await (modern?.Live2DModel??Live2DModel).from(definition, { autoInteract: false, autoUpdate: false,
         idleMotionGroup: source?.emotion('平静').motion ?? '默认', motionPreload: MotionPreloadStrategy.NONE });
     } finally { modelLoading = false; if (disposed) lease.release(); }
     if (disposed) { model.destroy({ children: true, texture: true, baseTexture: true }); throw new Error('立绘已关闭。'); }

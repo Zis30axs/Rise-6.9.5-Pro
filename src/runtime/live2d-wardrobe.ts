@@ -41,7 +41,7 @@ export function visibleLive2dPeople(state: WorldState): Map<Live2dPerson,string>
   const active=live2dIdentity(activeProtagonist(state));
   if (active) result.set(active,live2dNames[active]);
   for (const row of worldSceneContext(state)?.nearbyPeople ?? []) {
-    const person=live2dIdentity(row.id);
+    const person=live2dIdentity(row.id) ?? live2dIdentity(row.name);
     if (!person) continue;
     const knowledge=(row as typeof row & {knownToPlayer?:boolean}).knownToPlayer;
     // A source name is not proof of player knowledge. Older rosters use a

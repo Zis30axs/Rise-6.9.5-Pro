@@ -11,7 +11,6 @@ const cancelling = shallowRef<AbortController>();
 </script>
 
 <script setup lang="ts">
-const props = defineProps<{integrated?: boolean; locked?: boolean}>();
 const api = live2dPack();
 const remote = remoteAssetPacks();
 const offer = remote?.offers.live2d;
@@ -36,7 +35,7 @@ async function perform(operation: () => Promise<void>) {
   }
 }
 function downloadPack() {
-  if (!api || !offer?.mirrorUrl || !remote || props.locked || state.value?.hydrating || state.value?.installed) return;
+  if (!api || !offer?.mirrorUrl || !remote || state.value?.hydrating || state.value?.installed) return;
   void perform(async () => {
     const controller = new AbortController();
     cancelling.value = controller;
@@ -55,20 +54,20 @@ function selectFile(event: Event) {
 </script>
 
 <template>
-  <section v-if="api && state && (!integrated || state.installed || offer)" class="uc-narrative-settings" aria-label="Live2D 素材">
+  <section v-if="api && state" class="uc-narrative-settings" aria-label="Live2D 素材">
     <div class="uc-narrative-heading"><h2>Live2D 素材</h2></div>
-    <input v-if="!integrated" ref="input" type="file" accept=".zip,application/zip" style="display:none" @change="selectFile">
+    <input v-if="!state.installed" ref="input" type="file" accept=".zip,application/zip" style="display:none" @change="selectFile">
     <div class="uc-narrative-buttons">
       <button v-if="offer?.mirrorUrl && !state.installed" type="button" data-pack-download="live2d"
-        :disabled="live2dPackBusy || state.hydrating || locked" @click="downloadPack">
+        :disabled="live2dPackBusy || state.hydrating" @click="downloadPack">
         下载并安装 · {{ (offer.bytes / 1_000_000).toFixed(1) }} MB
       </button>
       <button v-if="cancelling" type="button" @click="cancelling.abort()">取消下载</button>
       <a v-if="offer?.releaseUrl && !state.installed" :href="offer.releaseUrl" target="_blank" rel="noopener noreferrer">用浏览器下载 ZIP</a>
-      <button v-if="!integrated" type="button" :disabled="live2dPackBusy || state.hydrating" @click="input?.click()">{{ state.installed ? '更换' : '安装' }} Live2D 素材 ZIP</button>
+      <button v-if="!state.installed" type="button" :disabled="live2dPackBusy || state.hydrating" @click="input?.click()">安装 Live2D 素材 ZIP</button>
       <template v-if="state.installed">
-        <button type="button" :disabled="live2dPackBusy || locked" @click="perform(() => api!.setEnabled(!state!.enabled))">{{ state.enabled ? '停用' : '启用' }}</button>
-        <button type="button" :disabled="live2dPackBusy || locked" @click="perform(() => api!.remove())">移除</button>
+        <button type="button" :disabled="live2dPackBusy" @click="perform(() => api!.setEnabled(!state!.enabled))">{{ state.enabled ? '停用' : '启用' }}</button>
+        <button type="button" :disabled="live2dPackBusy" @click="perform(() => api!.remove())">移除</button>
       </template>
     </div>
     <p v-if="notice" class="uc-narrative-notice" role="status" :title="errorDetail || undefined">{{ notice }}</p>

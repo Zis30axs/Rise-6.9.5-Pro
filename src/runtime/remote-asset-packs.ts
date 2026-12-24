@@ -1,4 +1,4 @@
-export type RemoteAssetKind = 'core' | 'live2d' | 'sandbox';
+export type RemoteAssetKind = 'core' | 'live2d';
 interface RemoteAssetOffer { filename: string; bytes: number; releaseUrl: string; mirrorUrl?: string }
 interface RemoteAssetApi {
   offers: Partial<Record<RemoteAssetKind, RemoteAssetOffer>>;

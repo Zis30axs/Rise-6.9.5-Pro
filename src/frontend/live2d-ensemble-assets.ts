@@ -1,12 +1,13 @@
 import { live2dPack, type Live2dOutfit } from '../runtime/live2d-pack';
 import type { PortraitSource } from './live2d-soyo-runtime';
 export interface EnsembleDefinition {
-  model:string; textures:string[]; physics?:string;
+  format?:'cubism4'; model:string; textures:string[]; physics?:string; pose?:string;
+  groups?:{Target:'Parameter';Name:'EyeBlink'|'LipSync';Ids:string[]}[];
   motions:Record<string,{file:string}[]>; expressions:{name:string;file:string}[];
   layout?:Record<string,number>;
 }
 const emotionNames:Record<string,string[]> = {
-  平静:['default','idle01','normal','默认'],开心:['smile01','smile','笑容01'],难过:['sad01','cry01','难过01'],
+  平静:['default','idle01','normal','默认'],开心:['smile01','bsmile01','smile','笑容01'],难过:['sad01','cry01','难过01'],
   生气:['angry01','angry','生气01'],惊讶:['surprised01','surprise01','惊讶01'],害羞:['shame01','shame','羞耻01'],
   思考:['thinking01','thinking','思考01'],严肃:['serious01','serious','严肃01'],安心:['ando01','smile01','安心'],
 };
@@ -31,13 +32,25 @@ export async function createEnsembleSource(outfit:Live2dOutfit,signal:AbortSigna
   try{
     for(const [name,row] of Object.entries(payload.files)){
       if(signal.aborted||api.status().generation!==revision)throw Error('立绘已关闭');
-      if(!/^[0-9a-f]{64}\.(moc|png|mtn|exp\.json|physics\.json)$/.test(name))throw Error('立绘引用无效');
+      if(!/^[0-9a-f]{64}\.(moc3?|png|webp|mtn|exp3?\.json|physics3?\.json|motion3\.json|pose3\.json)$/.test(name))throw Error('立绘引用无效');
       const blob=await api.getAsset(row.sha256);
       if(signal.aborted)throw Error('立绘已关闭');
       // Each portrait owns texture URLs, avoiding Pixi's shared cache teardown.
       allowed.set(name,URL.createObjectURL(blob));
     }
     if(signal.aborted||api.status().generation!==revision)throw Error('立绘已关闭');
-    return {definition:{...payload.definition,url:'ensemble.model.json'},lease,emotion:value=>ensembleEmotion(payload.definition,value)};
+    const d=payload.definition;
+    // Both formats share the same data-only resource lease and emotion selector.
+    if(d.format==='cubism4'){
+      const modernDefinition={
+        Version:3, FileReferences:{
+          Moc:d.model,Textures:d.textures,Physics:d.physics,Pose:d.pose,
+          Motions:Object.fromEntries(Object.entries(d.motions).map(([key,items])=>[key,items.map(item=>({File:item.file}))])),
+          Expressions:d.expressions.map(item=>({Name:item.name,File:item.file})),
+        },Groups:d.groups as unknown as NonNullable<PortraitSource['modernDefinition']>['Groups'],url:'ensemble.model3.json',
+      };
+      return {modernDefinition,lease,emotion:value=>ensembleEmotion(d,value)};
+    }
+    return {definition:{...d,url:'ensemble.model.json'},lease,emotion:value=>ensembleEmotion(d,value)};
   }catch(error){lease.release();throw error;}
 }

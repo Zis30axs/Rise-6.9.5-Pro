@@ -13,9 +13,6 @@ const __UC_CORE_PACK__ = {
 function __UC_LITE_ASSET__(sha, mime) {
   return __UC_LITE_URLS__.get(sha) || (mime.startsWith('image/') ? __UC_LITE_FALLBACK_IMAGE__ : 'data:application/octet-stream;base64,');
 }
-function __UC_TOKYO_SANDBOX_ASSET__(sha, mime) {
-  return __UC_LITE_ASSET__(sha, mime);
-}
 // Always hand the host the exact byte range in an ArrayBuffer from its own realm.
 function __ucLocalBuffer(value) {
   if (value instanceof ArrayBuffer) return value;

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Split a production IIFE into a Lite IIFE plus a verified data-only offline ZIP.
 
-The optional 3D sandbox ships as its own ZIP (scripts/build_sandbox_pack.py). Neither the
-card nor unread-city-lite-assets.zip contains its models.
+Only the checked Live2D wardrobe is published as an add-on.
 """
 from __future__ import annotations
 
@@ -13,9 +12,8 @@ import json
 from pathlib import Path
 import re
 
-from build_extras_pack import EXTRAS_NAME, LIVE2D_SOURCE, build_extras
+from build_extras_pack import LIVE2D_SOURCE, publish_live2d
 from remote_asset_config import remote_offers
-from build_sandbox_pack import SOURCES as SANDBOX_SOURCES, build_pack as build_sandbox_pack
 from reading_fonts import pack_with_fonts, reading_fonts
 from lossy_webp import compact_background, compact_core_png, lossless_payload
 
@@ -35,7 +33,7 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
+def externalize(source: str, bootstrap: str) -> tuple[str, bytes, dict]:
     if 'UNREAD_CITY_IMMERSIVE_BUNDLE' not in source[:512]:
         raise ValueError('Not a known production IIFE')
     assets: dict[str, tuple[str, bytes]] = {}
@@ -119,10 +117,6 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
                              if (sakiko_indoor_dir / f'{pose}.webp').read_bytes() not in payloads]
     if sakiko_indoor_missing:
         raise ValueError('祥子室内私服未被拆进 Lite ZIP：' + ','.join(sakiko_indoor_missing))
-    sandbox_shas = {digest((ROOT / path).read_bytes()) for path, _ in SANDBOX_SOURCES.values()}
-    leaked = sorted(sandbox_shas & set(assets))
-    if leaked:
-        raise ValueError('立体沙盘素材混进了主素材包：' + ','.join(leaked))
     lossless = sorted(sha for sha, (mime, raw) in assets.items() if lossless_payload(mime, raw))
     if lossless:
         raise ValueError('主素材包里还有无损 WebP，先用 scripts/lossy_webp.py 的设置转成有损：' + ','.join(lossless))
@@ -131,8 +125,16 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         raise ValueError(f'Lite resource extraction too small: {len(assets)} resources, {total} bytes')
     if used_fonts != set(fonts):
         raise ValueError('阅读字体未完整拆出，请检查前端字体引用')
-    packed, font_extras = pack_with_fonts(assets, fonts, digest(source.encode('utf-8')), MAX_ASSET_ZIP_BYTES)
+    packed, inline_fonts = pack_with_fonts(assets, fonts, digest(source.encode('utf-8')), MAX_ASSET_ZIP_BYTES)
     entries, manifest_sha, archive_bytes, zip_stats = packed
+    # Overflow WOFF2 faces stay inside the card, not in a second download.
+    # Only rewrite references emitted above; fonts in the core keep Blob URLs.
+    for row in inline_fonts:
+        sha = row['sha256']
+        token = f'__UC_LITE_ASSET__("{sha}","font/woff2")'
+        if token not in compact:
+            raise ValueError('缺少阅读字体引用：' + row['key'])
+        compact = compact.replace(token, json.dumps('data:font/woff2;base64,' + base64.b64encode(fonts[sha][1]).decode('ascii')))
     if len(entries) >= 1024:
         raise ValueError('核心素材条目超过安装器上限')
     if bootstrap.count('__UC_LITE_ASSET_LIST__') != 1 or bootstrap.count('__UC_LITE_PACK_DIGEST__') != 1:
@@ -163,15 +165,9 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
         'live2d_asset_loader.js', '__UC_LIVE2D_DESCRIPTOR__', '__UC_LIVE2D__',
         json.loads((ROOT / 'assets/live2d-ensemble/pack.json').read_text(encoding='utf-8')),
         'const legacy=host.document.getElementById("unread-city-live2d-import");legacy?.__ucDispose?.();legacy?.remove();\n')
-    sandbox_zip, sandbox_descriptor = build_sandbox_pack()
-    loader += host_bootstrap('sandbox_asset_loader.js', '__UC_SANDBOX_DESCRIPTOR__', '__UC_SANDBOX__', sandbox_descriptor)
-    if font_extras:
-        font_loader = (ROOT / 'scripts/reading_font_loader.js').read_text(encoding='utf-8')
-        loader += font_loader.replace('__UC_FONT_EXTRAS__', json.dumps(font_extras, separators=(',', ':')))
-    loader += (ROOT / 'scripts/extras_asset_loader.js').read_text(encoding='utf-8')
     if len(archive_bytes) > MAX_ASSET_ZIP_BYTES:
         raise ValueError(f'主素材包 {len(archive_bytes):,} 字节，超过 {MAX_ASSET_ZIP_BYTES:,} 字节上限（蓝奏云单文件 100 MB）')
-    offers = remote_offers(len(archive_bytes), LIVE2D_SOURCE.stat().st_size, len(sandbox_zip))
+    offers = remote_offers(len(archive_bytes), LIVE2D_SOURCE.stat().st_size)
     remote = (ROOT / 'scripts/remote_asset_download.js').read_text(encoding='utf-8')
     loader += '\n' + remote.replace('__UC_REMOTE_OFFERS__', json.dumps(offers, separators=(',', ':')))
     script = ('/* UNREAD_CITY_IMMERSIVE_BUNDLE LITE; extracted assets are data-only. */\n'
@@ -179,17 +175,16 @@ def externalize(source: str, bootstrap: str) -> tuple[str, bytes, bytes, dict]:
               '\n})().catch(error => console.error("[UnreadCity Lite] launch failed",error));\n')
     report = {'status': 'offline-assets-extracted', 'fullScriptBytes': len(source.encode('utf-8')),
               'liteScriptBytes': len(script.encode('utf-8')), 'assets': len(entries),
-              'fontExtras': font_extras, 'extractedBytes': sum(row['bytes'] for row in entries), 'replacedLiteralOccurrences': occurrences,
+              'inlineFonts': inline_fonts, 'extractedBytes': sum(row['bytes'] for row in entries), 'replacedLiteralOccurrences': occurrences,
               **counts, **zip_stats,
               'manifestSha256': manifest_sha, 'zipBytes': len(archive_bytes),
               'zipSha256': digest(archive_bytes), 'reconstructionMode': 'IndexedDB Blob URLs after pack verification',
               'remotePackMode': 'mirror' if offers.get('core', {}).get('mirrorUrl') else 'release-link' if offers else 'local-only',
               'deviceTested': False, 'sha256Verification': 'not-required',
-              'sandboxPackSha256': sandbox_descriptor['sha'], 'sandboxPackBytes': len(sandbox_zip),
               'marinaPortraitsExternalized': 4,
               'uikaCasualPortraitsExternalized': 5, 'umiriCasualPortraitsExternalized': 5,
               'nyamuCasualPortraitsExternalized': 5, 'sakikoUniformPortraitsExternalized': 9, 'sakikoIndoorPortraitsExternalized': 5}
-    return script, archive_bytes, sandbox_zip, report
+    return script, archive_bytes, report
 
 
 def main() -> None:
@@ -198,20 +193,17 @@ def main() -> None:
     parser.add_argument('--loader', type=Path, default=ROOT / 'scripts/lite_asset_loader.js')
     parser.add_argument('--lite', type=Path, default=ROOT / 'dist/immersive-shell-lite.js')
     parser.add_argument('--zip', type=Path, default=ROOT / 'dist/unread-city-lite-assets.zip')
-    parser.add_argument('--sandbox-zip', type=Path, default=ROOT / 'dist/unread-city-sandbox.zip')
     parser.add_argument('--report', type=Path, default=ROOT / 'dist/lite-assets-report.json')
     args = parser.parse_args()
-    script, archive, sandbox_zip, report = externalize(args.full.read_text('utf-8'), args.loader.read_text('utf-8'))
-    for path in (args.lite, args.zip, args.sandbox_zip, args.report):
+    script, archive, report = externalize(args.full.read_text('utf-8'), args.loader.read_text('utf-8'))
+    for path in (args.lite, args.zip, args.report):
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.resolve() == args.full.resolve():
             raise ValueError('Never overwrite the original production IIFE')
     args.lite.write_text(script, encoding='utf-8')
     args.zip.write_bytes(archive)
-    args.sandbox_zip.write_bytes(sandbox_zip)
-    extras_path = args.zip.with_name(EXTRAS_NAME)
-    build_extras(extras_path, sandbox_zip, report['fontExtras'])
-    report['extrasPackBytes'] = extras_path.stat().st_size
+    extras_path = publish_live2d(args.zip.parent)
+    report['live2dPackBytes'] = extras_path.stat().st_size
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, ensure_ascii=False))
 

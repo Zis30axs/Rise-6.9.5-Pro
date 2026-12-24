@@ -34,10 +34,10 @@ test('startup is offline; click requests exactly the selected standalone archive
 });
 
 test('missing mirror / unknown keys and non-HTTPS sources are rejected without a request', async () => {
-  const api = init({core: {...offer,mirrorUrl:undefined}, sandbox:{...offer,mirrorUrl:'http://assets.example.test/pack.zip'}},()=>assert.fail());
+  const api = init({core: {...offer,mirrorUrl:undefined}, live2d:{...offer,mirrorUrl:'http://assets.example.test/pack.zip'}},()=>assert.fail());
   await assert.rejects(api.download('core'),/未配置/);
   await assert.rejects(api.download('toString'),/未配置/);
-  await assert.rejects(api.download('sandbox'),/地址无效/);
+  await assert.rejects(api.download('live2d'),/地址无效/);
 });
 
 test('rejected HTTP, truncated stream, wrong length and streamed overflow never return an installable File', async () => {

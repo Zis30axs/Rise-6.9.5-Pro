@@ -3,18 +3,18 @@
 ## 仅构建 Lite 与 Tauri 角色卡（2026-11-29）
 
 - **不再构建 200 MB+ 的全量内嵌完整角色卡**（不再运行 `npm run card` 或 `python scripts/build_card.py --frontend dist/immersive-shell.js` 生成全量 `dist/unread-city.png`）。
-- 构建与交付只提供 **Lite 规范版**（`dist/unread-city-lite.png`，标准 `tEXt` 元数据，适配桌面 SillyTavern）和 **Tauri 压缩版**（`dist/unread-city-lite-tauri.png`，无损 `zTXt` 元数据，适配 TauriTavern / 移动端），配套必装核心离线素材包 `dist/unread-city-lite-assets.zip` 及可选附属整合包 `dist/unread-city-extras.zip`（Live2D 衣橱和立体沙盘合计不超过 100,000,000 字节）。
+- 构建与交付只提供 **Lite 规范版**（`dist/unread-city-lite.png`，标准 `tEXt` 元数据，适配桌面 SillyTavern）和 **Tauri 压缩版**（`dist/unread-city-lite-tauri.png`，无损 `zTXt` 元数据，适配 TauriTavern / 移动端），配套必装核心离线素材包 `dist/unread-city-lite-assets.zip` 及唯一可选 Live2D 附属包 `dist/unread-city-live2d.zip`（不超过 100,000,000 字节）；核心包保留阅读字体，沙盘已移除。
 - `dist/immersive-shell.js` 仅作为 `vite build` → `scripts/build_lite_release.py` 拆包的中间产物；统一通过 `npm run lite:build`（内部执行 `npm run build`、`build_tauri_import_card.py` 与 `verify_lite_release.py`）产出并校验 Lite 与 Tauri 双版本。
 
-## 沙盘缓存与 Live2D 切换（2026-11-11）
+## Live2D 切换（2026-11-11，2026-12-24 更新）
 
-- 普通收起沙盘保留一个暂停的完整模型与 GPU 实例，Shell 内独占复用；只缓存 GLB 字节不能避免重开卡顿。后台隐藏、上下文丢失、手动刷新与 Shell 退出才回收。并发地图不共用活动实例。
+- 3D 沙盘功能及其专属资源已移除；二维地图继续承担移动、地点与人物交互。
 - Live2D 素材恢复与加载期间不显示默认校服或静态回退；切换动画保留本人 Live2D，身份切换清空旧说话人。相同服装不因环境触发变化重建，短暂遮挡只暂停。
 - 实现、单脚本样式要求和验证边界见 `integration/render-retention/README.md`。现有 Edge 与本地酒馆已检查，不代表 Tauri 手机真机验收；未运行 CI/Agent Edition。
 
-## 沙盘与叙事在场名单（2026-11-08）
+## 地图与叙事在场名单（2026-11-08）
 
-- `worldScenePeople` 仍是实际位置来源；`selectSceneRoster` / `worldSceneRoster` 统一沙盘、地点列表与 `scene.nearbyPeople`。室外固定人物与联系人 35 米内优先，随机行人 18 米内最多 8 人；固定人物不再被随机行人截断。好感不决定实际可见性，身份知情、同房间、赴约执行、离场和限制仍遵从原存档。
+- `worldScenePeople` 仍是实际位置来源；`selectSceneRoster` / `worldSceneRoster` 统一地图、地点列表与 `scene.nearbyPeople`。室外固定人物与联系人 35 米内优先，随机行人 18 米内最多 8 人；固定人物不再被随机行人截断。好感不决定实际可见性，身份知情、同房间、赴约执行、离场和限制仍遵从原存档。
 - 7 米交流、原有手机接触权限不变；地点列表标出远处人物，模型收到 `canTalk` 与 `knownToPlayer`，不能把远望写成已经交谈或得知秘密。地图标签筛选不改变模型名单，不增加请求，不修改时钟或存档。
 - 人物、行人、地点、路况标签共用避让，移动头像有引线，短画布整齐排列；收起标签保留完整列表。说明与验证边界见 `integration/scene-roster/README.md`，优先于历史的地图好感筛选和最近 8 人规则。
 
