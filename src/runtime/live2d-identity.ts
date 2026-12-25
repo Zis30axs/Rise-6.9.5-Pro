@@ -30,7 +30,7 @@ const aliases: Partial<Record<Live2dPerson,readonly string[]>> = {
   'poppin-rimi':['poppin-rimi','rimi','牛込里美','里美','ushigome rimi'],
   'poppin-saya':['poppin-saya','saya','山吹沙绫','山吹沙綾','沙绫','沙綾','yamabuki saya','yamabuki saaya'],
   'poppin-arisa':['poppin-arisa','arisa','市谷有咲','有咲','ichigaya arisa'],
-  'sumimi-mana':['sumimi-mana','mana','sumita mana','mana sumita','sumita-mana','纯田真奈','純田真奈','纯田まな','純田まな','真奈','まな'],
+  'sumimi-mana':['sumimi-mana','mana','sumita mana','mana sumita','sumita-mana','纯田真奈','純田真奈','纯田\u307e\u306a','純田\u307e\u306a','真奈','\u307e\u306a'],
   soyo:['soyo','长崎素世','素世','protagonist-soyo'],
   sakiko:['protagonist-sakiko'], raana:['bang-rana','bang-raana','rana','raana'],
   uika:['uika','misumi uika','uika misumi','misumi-uika','bang-uika','三角初华','初华','doloris'],

@@ -19,7 +19,9 @@ export function speakerCoverKey(speaker: MapAvatarIdentity): string {
   if (normalized === '花园学姐') return 'poppin-tae';
   const person = live2dIdentity(normalized.replace(/^bang-/, ''));
   if (!person) return 'default';
-  return person === 'raana' ? 'rana' : person;
+  // A Live2D wardrobe entry does not imply a dedicated dialogue backdrop.
+  const key = person === 'raana' ? 'rana' : person;
+  return covers[`../../assets/speaker-covers/${key}.webp`] ? key : 'default';
 }
 
 export function speakerCover(speaker: MapAvatarIdentity) {

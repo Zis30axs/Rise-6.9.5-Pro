@@ -1,3 +1,4 @@
+import { live2dNames } from '../src/runtime/live2d-identity';
 import { speakerKey } from '../src/frontend/reading-preferences';
 import { describe, expect, it } from 'vitest';
 import { speakerCover, speakerCoverKey } from '../src/frontend/novel-speaker-cover';
@@ -20,6 +21,15 @@ describe('speaking character cover', () => {
       sources.add(cover.src);
     }
     expect(sources.size).toBe(names.size);
+  });
+
+  it('resolves an installed backdrop for every Live2D speaker, including renamed contacts', () => {
+    for (const [personId, name] of Object.entries(live2dNames)) {
+      const cover = speakerCover({ name });
+      expect(cover.src, name).toBeTruthy();
+      expect(speakerCover({ name: '备注', personId }), personId).toEqual(cover);
+    }
+    expect(speakerCover({ name: '弦卷心' })).toEqual(speakerCover({ name: '街上的人' }));
   });
 
   it('uses the same imported name for dialogue ink and character details', () => {

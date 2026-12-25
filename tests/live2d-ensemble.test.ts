@@ -31,7 +31,7 @@ describe('optional ensemble wardrobe',()=>{
   it('matches all supported identities exactly and excludes narration and ambiguous text',()=>{
     for(const [id,name] of Object.entries(live2dNames)){expect(live2dIdentity(id)).toBe(id);expect(live2dIdentity(name)).toBe(id);}
     for(const name of ['','旁白','我想见素世','初华的朋友','Unknown'])expect(live2dIdentity(name)).toBeNull();
-    expect(live2dIdentity('bang-rana')).toBe('raana');expect(live2dIdentity('純田まな')).toBe('sumimi-mana');expect(live2dIdentity('真奈')).toBe('sumimi-mana');expect(live2dIdentity('真奈的朋友')).toBeNull();expect(live2dIdentity('protagonist-sakiko')).toBe('sakiko');
+    expect(live2dIdentity('bang-rana')).toBe('raana');expect(live2dIdentity('純田\u307e\u306a')).toBe('sumimi-mana');expect(live2dIdentity('真奈')).toBe('sumimi-mana');expect(live2dIdentity('真奈的朋友')).toBeNull();expect(live2dIdentity('protagonist-sakiko')).toBe('sakiko');
   });
   it('does nothing when absent/disabled, including no local clothing save',()=>{
     const state=createInitialState();status.enabled=false;
