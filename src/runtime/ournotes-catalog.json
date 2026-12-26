@@ -140,6 +140,17 @@
    "offline": true
   },
   {
+   "key": "002_casual_spring_01_glasses",
+   "id": "ournotes-anon-casual_spring_01_glasses",
+   "person": "anon",
+   "label": "春季常服（眼镜）",
+   "tags": [
+    "casual"
+   ],
+   "auto": true,
+   "offline": false
+  },
+  {
    "key": "002_casual_winter_01",
    "id": "ournotes-anon-casual_winter_01",
    "person": "anon",
@@ -186,6 +197,17 @@
    "offline": false
   },
   {
+   "key": "002_roomwear_01_glasses",
+   "id": "ournotes-anon-roomwear_01_glasses",
+   "person": "anon",
+   "label": "家居服（眼镜）",
+   "tags": [
+    "casual"
+   ],
+   "auto": true,
+   "offline": false
+  },
+  {
    "key": "002_school_summer_hs_1st",
    "id": "ournotes-anon-school_summer_hs_1st",
    "person": "anon",
@@ -202,6 +224,18 @@
    "id": "ournotes-anon-school_winter_hs_1st",
    "person": "anon",
    "label": "高中冬季校服（一年级）",
+   "tags": [
+    "school",
+    "warm"
+   ],
+   "auto": true,
+   "offline": false
+  },
+  {
+   "key": "002_school_winter_hs_1st_glasses",
+   "id": "ournotes-anon-school_winter_hs_1st_glasses",
+   "person": "anon",
+   "label": "高中冬季校服（一年级、眼镜）",
    "tags": [
     "school",
     "warm"

@@ -33,9 +33,12 @@ def source_folder(row):
  assert key.startswith(prefix+'_'),key
  return key[len(prefix)+1:]
 
+# User-approved ordinary glasses variants of Anon only.
+COMMON_EXCEPTIONS={'002_casual_spring_01_glasses','002_roomwear_01_glasses','002_school_winter_hs_1st_glasses'}
+
 def select_common(rows):
  """One normal uniform per season; preserve ordinary still-only supporting cast."""
- selected=set()
+ selected={row['key'] for row in rows if row['key'] in COMMON_EXCEPTIONS}
  for person in dict.fromkeys(row['person'] for row in rows):
   candidates=[row for row in rows if row['person']==person and COMMON.fullmatch(source_folder(row))]
   selected.update(row['key'] for row in candidates if not source_folder(row).startswith('school_') or row['offline'])

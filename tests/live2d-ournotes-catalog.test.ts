@@ -7,14 +7,17 @@ const key='004_school_summer_hs';
 const root='https://haneoka.org/runtime/intl/live2d/'+key+'/';
 afterEach(async()=>{vi.unstubAllGlobals();await clearOurNotesCache();});
 it('keeps common clothing, exact identities and six Soyo variants; keeps packaged entries',()=>{
-  expect(ourNotesCatalog).toHaveLength(152);expect(Object.keys(ourNotesPeople)).toHaveLength(55);
-  expect(new Set(ourNotesCatalog.map(row=>row.key)).size).toBe(152);
+  expect(ourNotesCatalog).toHaveLength(155);expect(Object.keys(ourNotesPeople)).toHaveLength(55);
+  expect(new Set(ourNotesCatalog.map(row=>row.key)).size).toBe(155);
   expect(ourNotesCatalog.filter(row=>row.person==='soyo')).toHaveLength(6);
   expect(ourNotesCatalog.filter(row=>row.offline)).toHaveLength(22);
+  expect(ourNotesCatalog.filter(row=>row.key.endsWith('_glasses')).map(row=>row.key)).toEqual([
+    '002_casual_spring_01_glasses','002_roomwear_01_glasses','002_school_winter_hs_1st_glasses',
+  ]);
   expect(live2dIdentity('峰月律')).toBe('ournotes-person-013');expect(live2dIdentity('长崎素世')).toBe('soyo');
   const offline:Live2dOutfit={id:'ournotes-soyo-casual_spring_01',person:'soyo',label:'春季常服',description:'',tags:['casual'],definitionSha:'a',bundledSoyo:false};
   const original={installed:true,enabled:true,generation:1,pack:'p',models:[offline]};
-  const merged=withOurNotes(original);expect(merged.models).toHaveLength(152);expect(merged.models[0]).toBe(offline);
+  const merged=withOurNotes(original);expect(merged.models).toHaveLength(155);expect(merged.models[0]).toBe(offline);
   expect(merged.models.find(row=>row.ourNotesKey==='004_live-mode_live_01_low')).toBeUndefined();
   expect(merged.models.some(row=>row.ourNotesKey==='004_halloween_01')).toBe(false);
   expect(ourNotesCatalog.every(row=>!/(?:live-mode|halloween|child_|silhouette|_mask|_low|virtual)/.test(row.key))).toBe(true);
