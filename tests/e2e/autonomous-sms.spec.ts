@@ -98,7 +98,20 @@ test('SMS perspective stays optional and opens above the phone in the same shell
   }
   await view.click();
   await expect(reader).toContainText('她读完短信，把手机轻轻搁在桌上。');
-  await expect(reader.locator('[data-novel-dialogue]')).toBeVisible();
+  const dialogue = reader.locator('[data-novel-dialogue]');
+  await expect(page.locator('[data-reading-layer]')).toBeHidden();
+  for (const size of viewports) {
+    await page.setViewportSize(size);
+    await expect(dialogue).toBeVisible();
+    await expect(dialogue.locator('.novel-dialogue-text')).toBeVisible();
+    await expect(dialogue.getByRole('button',{name:'全文回看'})).toBeInViewport();
+    await expect(reader.locator('.phone-perspective-book')).toHaveCSS('pointer-events','auto');
+    await expect(dialogue.locator('.novel-dialogue-text')).toContainText('她读完短信，把手机轻轻搁在桌上。');
+  }
+  await dialogue.getByRole('button',{name:'下一句剧情'}).click();
+  await expect(dialogue.locator('.novel-dialogue-text')).toContainText('明天去排练吧。');
+  await dialogue.getByRole('button',{name:'上一句剧情'}).click();
+  await expect(dialogue.locator('.novel-dialogue-text')).toContainText('她读完短信，把手机轻轻搁在桌上。');
   await expect(reader.locator('[data-perspective-location]')).toBeVisible();
   await expect(reader.locator('.story-turn-open')).toHaveCount(0);
   await reader.getByRole('button',{name:'全文回看'}).click();

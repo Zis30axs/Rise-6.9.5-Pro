@@ -9,6 +9,7 @@ import SoyoLive2D from './SoyoLive2D.vue';
 import { parseNovelDialogue, type NovelSegment } from './novel-dialogue';
 import { storyDisplayText } from './story-text';
 import { live2dContext } from './live2d-context';
+import { providePortraitViews } from './portrait-framing';
 import { live2dPortraitCacheKey, createLive2dPortraitCache } from './live2d-portrait-cache';
 import { live2dIdentity } from '../runtime/live2d-identity';
 import { choosePhoneStageOutfit, phoneStageClock, type PhoneStageSnapshot } from '../runtime/phone-stage';
@@ -35,6 +36,7 @@ const place=computed(()=>location.value?((door.value?residentialDoorLabel(door.v
 const clock=computed(()=>{const base=props.stage?phoneStageClock(props.stage):props.state.clock;return location.value?travelLocalClock(location.value,base):base;});
 const time=computed(()=>`${String(clock.value.hour).padStart(2,'0')}:${String(clock.value.minute).padStart(2,'0')}`);
 const portraitId=computed(()=>props.stage?characterForPerson(props.stage.actorId):null);
+providePortraitViews(speaker=>speaker?(live2dIdentity(speaker)??speaker):'', 'unread-city.phone-perspective-framing.v1');
 const cache=createLive2dPortraitCache();provide(live2dPortraitCacheKey,cache);onScopeDispose(()=>cache.dispose());
 provide(live2dContext,()=>({session:`${props.memoryScope??'local'}:phone:${props.entry.id}`,state:props.state,enabled:true,
   readOnlyOutfit:(person,status)=>props.stage&&person===viewPerson.value?choosePhoneStageOutfit(props.state,props.stage,person,status.models,props.entry.id):null}));

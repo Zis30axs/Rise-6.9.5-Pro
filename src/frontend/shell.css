@@ -468,7 +468,7 @@ button.mi:hover:not(:disabled) { background:rgba(255,255,255,.05); }
 .phone-controls svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
 .phone-slot { flex:1; min-height:0; position:relative; width:100%; overflow:hidden; border-radius:0; background:transparent; pointer-events:none; }
 .phone-window .phone-waiting, .phone-window .phone-sync-error, .phone-window > .window-content { pointer-events:auto; }
-.uc-shell[data-active-window=phone] .reading-layer { visibility:hidden; pointer-events:none; }
+.uc-shell[data-active-window=phone] [data-reading-layer] { visibility:hidden; pointer-events:none; }
 
 .phone-sync-error { flex-shrink:0; display:flex; align-items:center; gap:8px; max-height:110px; overflow:auto; padding:8px 12px; color:#f4d2a5; background:#3b2f1d; border-radius:10px; font-size:12px; }
 .phone-sync-error p { flex:1; min-width:0; }

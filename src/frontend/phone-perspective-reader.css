@@ -21,3 +21,27 @@
 .uc-shell .phone-perspective-book .novel-dialogue{flex:1;min-height:0;overflow:hidden;padding:10px clamp(12px,3vw,30px)}
 .uc-shell .phone-perspective-book .novel-dialogue-text{min-height:54px}.uc-shell .phone-perspective-book .phone-perspective-reader{min-height:0;flex:1;overflow:auto}
 @media(max-width:760px){.uc-shell .phone-perspective-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(120px,1fr) minmax(180px,40%)}.uc-shell .phone-perspective-header{grid-column:1;padding:8px 12px}.uc-shell .phone-perspective-header h2{font-size:16px}.uc-shell .phone-perspective-book .novel-dialogue{padding:6px 12px}.uc-shell .phone-perspective-book .novel-reader-head{margin-top:0;min-height:36px}.uc-shell .phone-perspective-book .novel-dialogue-controls{margin:0;padding-bottom:0}}
+
+/* A phone stays open behind the perspective; its native reader visibility and
+   drawer position must not affect this independent reader. */
+.uc-shell .phone-perspective-panel .phone-perspective-book {
+  visibility:visible;pointer-events:auto;transform:none;margin:0;flex-direction:column;
+  grid-column:2;grid-row:2;background:transparent;color:var(--text,#f5efdf);
+}
+.uc-shell .phone-perspective-book .phone-perspective-paper {
+  min-height:0;flex:1 1 0%;border-radius:18px;
+  background:var(--story-surface,#172334);
+}
+.uc-shell .phone-perspective-book .novel-dialogue {
+  display:flex;flex-direction:column;min-height:0!important;flex:1 1 0%;
+}
+.uc-shell .phone-perspective-book .novel-reader-head,
+.uc-shell .phone-perspective-book .novel-dialogue-controls {flex-shrink:0}
+.uc-shell .phone-perspective-book .novel-dialogue-text {flex:1 1 auto;overflow-y:auto}
+@media(max-width:760px){
+  .uc-shell .phone-perspective-panel {grid-template-rows:auto minmax(80px,1fr) minmax(196px,36%)}
+  .uc-shell .phone-perspective-stage {grid-row:2/4;grid-column:1}
+  .uc-shell .phone-perspective-panel .phone-perspective-book {grid-row:3;grid-column:1;padding:8px 8px max(8px,env(safe-area-inset-bottom,0px));background:transparent}
+  .uc-shell .phone-perspective-book .phone-perspective-paper {box-shadow:0 -8px 32px #0006}
+  .uc-shell .phone-perspective-stage :is(.novel-npc-portrait,.soyo-live2d) {top:clamp(8px,2.5vh,24px)!important;bottom:20%!important}
+}

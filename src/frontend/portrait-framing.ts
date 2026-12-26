@@ -15,10 +15,10 @@ export function portraitTop({ zoom, y }: PortraitFrame) {
   return y - .1 * (zoom - 1);
 }
 
-function loadFrames() {
+function loadFrames(storage: string) {
   const frames = new Map<string, PortraitFrame>();
   try {
-    for (const [key, frame] of JSON.parse(localStorage.getItem(storageKey) ?? '[]')) {
+    for (const [key, frame] of JSON.parse(localStorage.getItem(storage) ?? '[]')) {
       if (typeof key === 'string' && frame && [frame.x, frame.y, frame.zoom].every(Number.isFinite)) {
         frames.set(key, limitPortraitFrame(frame));
       }
@@ -41,10 +41,10 @@ interface ActorView {
 }
 export const actorViewKey: InjectionKey<ActorView> = Symbol('portrait-view');
 
-export function providePortraitViews(key: PortraitViews['key']) {
-  const frames = shallowReactive(loadFrames());
+export function providePortraitViews(key: PortraitViews['key'], storage = storageKey) {
+  const frames = shallowReactive(loadFrames(storage));
   function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify([...frames])); }
+    try { localStorage.setItem(storage, JSON.stringify([...frames])); }
     catch { /* Continue using the session's framing in private mode. */ }
   }
   provide(viewsKey, { key, frames, save });
