@@ -238,6 +238,8 @@ export interface WorldState {
   schedule: { id: string; title: string; locationId: string; time: string; done: boolean }[];
   journal: { id: string; text: string; at: string; tram?: JourneyDetails; bus?: JourneyDetails; taxi?: TaxiJourney }[];
   story: { id: string; role: 'user' | 'assistant'; text: string; participantIds?: string[];
+    /** Read-only SMS side-scene visual snapshot, captured by the simulation. */
+    phoneStage?: import('../runtime/phone-stage').PhoneStageSnapshot;
     /** Dedicated viewing beats; never mistaken for dialogue the current hero witnessed. */
     otherSideBeats?: { protagonists: import('../runtime/dual-protagonists').ProtagonistId[]; text: string }[];
     /** Continuation of the current viewpoint following the simultaneous beat. */

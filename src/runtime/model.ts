@@ -1427,10 +1427,11 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
       const hasSideBeats = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'otherSideBeats');
       const hasReturnStory = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'returnStory');
       const hasInnerThoughts = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'innerThoughts');
+      const hasPhoneStage = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'phoneStage');
       const hasSummary = version === '1.11.0' && !!value && typeof value === 'object' && Object.hasOwn(value, 'summary');
       const item = object(value, ['id', 'role', 'text', ...(hasParticipants ? ['participantIds'] : []),
         ...(hasSideBeats ? ['otherSideBeats'] : []), ...(hasReturnStory ? ['returnStory'] : []),
-        ...(hasInnerThoughts ? ['innerThoughts'] : []), ...(hasSummary ? ['summary'] : [])], path);
+        ...(hasInnerThoughts ? ['innerThoughts'] : []), ...(hasSummary ? ['summary'] : []), ...(hasPhoneStage ? ['phoneStage'] : [])], path);
       if (hasInnerThoughts && item.role !== 'assistant') return invalid(`${path}.innerThoughts`);
       if (hasSummary && item.role !== 'assistant') return invalid(`${path}.summary`);
       if (item.role !== 'user' && item.role !== 'assistant') return invalid(`${path}.role`);
@@ -1459,13 +1460,22 @@ function parseStateCore(value: unknown, deferProtagonists = false): WorldState {
         });
       }
       if (hasReturnStory && (!hasSideBeats || item.role !== 'assistant')) return invalid(`${path}.returnStory`);
+      let phoneStage: WorldState['story'][number]['phoneStage'];
+      if (hasPhoneStage) {
+        if (item.role !== 'assistant' || typeof item.id !== 'string' || !item.id.startsWith('phone-scene:')) return invalid(`${path}.phoneStage`);
+        const stage=object(item.phoneStage,['actorId','at','locationId','kind','coords','outfitId','category'],`${path}.phoneStage`);
+        if (!['room','outdoor','unknown'].includes(String(stage.kind)) || !(stage.category===null||['casual','school','work','performance','formal','warm','summer'].includes(String(stage.category)))) return invalid(`${path}.phoneStage`);
+        const coords=stage.coords===null?null:object(stage.coords,['x','z'],`${path}.phoneStage.coords`);
+        phoneStage={actorId:id(stage.actorId,`${path}.phoneStage.actorId`),at:number(stage.at,`${path}.phoneStage.at`,0,525600000),locationId:stage.locationId===null?null:id(stage.locationId,`${path}.phoneStage.locationId`),kind:stage.kind as NonNullable<typeof phoneStage>['kind'],coords:coords?{x:number(coords.x,`${path}.phoneStage.x`,-100000,100000,false),z:number(coords.z,`${path}.phoneStage.z`,-100000,100000,false)}:null,outfitId:stage.outfitId===null?null:id(stage.outfitId,`${path}.phoneStage.outfitId`),category:stage.category as NonNullable<typeof phoneStage>['category']};
+      }
       return { id: id(item.id, `${path}.id`), role: item.role,
         text: text(item.text, `${path}.text`, STATE_LIMITS.storyText),
         ...(participantIds ? { participantIds } : {}),
         ...(otherSideBeats ? { otherSideBeats } : {}),
         ...(hasReturnStory ? { returnStory: text(item.returnStory, `${path}.returnStory`, 2000) } : {}),
         ...(hasInnerThoughts ? { innerThoughts: parseSavedInnerThoughts(item.innerThoughts, `${path}.innerThoughts`) } : {}),
-        ...(hasSummary ? { summary: parseSavedTurnSummary(item.summary, `${path}.summary`) } : {}) };
+        ...(hasSummary ? { summary: parseSavedTurnSummary(item.summary, `${path}.summary`) } : {}),
+        ...(phoneStage ? { phoneStage } : {}) };
     })),
   };
   if (!result.interior && result.scene) {

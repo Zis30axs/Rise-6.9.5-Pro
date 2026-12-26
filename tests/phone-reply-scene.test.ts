@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState, parseState, reduceState } from '../src/runtime/model';
-import { applyPhoneReply, enableProtagonists } from '../src/runtime/protagonist-world';
+import { applyPhoneReply, enableProtagonists, personState } from '../src/runtime/protagonist-world';
 import { applyNpcPhoneReply } from '../src/runtime/npc-phone';
 import { parsePhoneReply, parseNpcPhoneReply, parsePhoneReplyWithScene, phoneReplyProtocol } from '../src/runtime/phone-reply';
-import { appendPhoneReplyScene, mainStoryEntries, phoneSceneId, withOptionalPhoneReplyScene } from '../src/runtime/phone-scene';
+import { appendPhoneReplyScene, mainStoryEntries, phoneSceneId, withOptionalPhoneReplyScene, phoneStageForEntry } from '../src/runtime/phone-scene';
 import { phoneThreads, threadBubbles } from '../src/frontend/phone/inbox';
 import { createWorldPhoneApi } from '../src/frontend/world-phone';
+import { selectPromptStory } from '../src/runtime/prompt-pruning';
+import { capturePhoneStage, phoneStageCategory, choosePhoneStageOutfit } from '../src/runtime/phone-stage';
 
 const id = 'npc:42bbbc3d-eac6-4e5c-91a4-1b9dd455abb7';
 const narrated = '目白台的房间里安静下来。\n“周六吗。”<tts>王冢真唯|confident|周六吗。</tts>';
@@ -176,7 +178,8 @@ describe('optional manual SMS off-screen narrative', () => {
     expect(added.protagonists!.npcPhone!.messages.at(-1)?.text).toBe('当然。');
     expect(added.story).toHaveLength(storyLength+1);
     expect(mainStoryEntries(added.story)).toHaveLength(storyLength);
-    expect(added.story.at(-1)).toMatchObject({id:phoneSceneId('npc:scene-npc:reply'),role:'assistant'});
+    expect(added.story.at(-1)).toMatchObject({id:phoneSceneId('npc:scene-npc:reply'),role:'assistant',phoneStage:{actorId:'majo-yuki'}});
+    expect(added.story.at(-1)!.phoneStage).toEqual(capturePhoneStage(reply,'majo-yuki'));
     expect(added.story.at(-1)!.text).toContain('|王冢真唯|开心|周六吗。|');
     expect(added.story.at(-1)!.text).not.toContain('<tts>');
     expect(added.story.at(-1)!.text).not.toContain('“周六吗。”');
@@ -189,6 +192,13 @@ describe('optional manual SMS off-screen narrative', () => {
     let state=enableProtagonists(createInitialState());
     state=reduceState(state,{type:'phone_app',requestId:'scene-pro',owner:'soyo',command:{type:'send_message',to:'sakiko',text:'你在吗？'}});
     state=appendPhoneReplyScene(applyPhoneReply(state,'dual:scene-pro','我在。'),'dual:scene-pro:reply','祥子放下了书。');
+    const staged=state.story.at(-1)!;
+    expect(staged.phoneStage?.actorId).toBe('sakiko');
+    expect(staged.phoneStage?.locationId).toBe(personState(state,'sakiko').interior?.roomId??personState(state,'sakiko').locationId);
+    expect(phoneStageForEntry(state,staged)).toEqual(staged.phoneStage);
+    expect(phoneStageForEntry({...state,clock:{...state.clock,day:state.clock.day+1}},staged)).toEqual(staged.phoneStage);
+    expect(selectPromptStory([staged])).toEqual(selectPromptStory([{...staged,phoneStage:undefined}]));
+    expect(phoneStageForEntry(state,{...staged,phoneStage:undefined})?.locationId).toBeNull();
     const opened:{id:string;viewpoint:string}[]=[];
     const api=createWorldPhoneApi({
       session:'scene-session',current:()=>true,busy:()=>false,state:()=>state,
@@ -202,5 +212,15 @@ describe('optional manual SMS off-screen narrative', () => {
     state=reduceState(state,{type:'switch_protagonist',target:'emma'});
     expect(api.read().phoneScenes).toEqual([]);
     expect(() => api.returnToStory({binding:api.read().binding,storyId:view.phoneScenes[0].storyId})).toThrow('已不可查看');
+  });
+});
+
+
+describe('read-only SMS stage outfits',()=>{
+  it('picks school clothing instead of the sender or saved casual outfit without mutating state',()=>{
+    const state=enableProtagonists(createInitialState());
+    const stage={...capturePhoneStage(state,'sakiko'), locationId:'haneoka-gate',kind:'outdoor' as const,outfitId:'casual'};
+    const models=[{id:'casual',person:'sakiko' as const,label:'便服',description:'',tags:['casual'],definitionSha:'x',bundledSoyo:false},{id:'school',person:'sakiko' as const,label:'制服',description:'',tags:['school'],definitionSha:'y',bundledSoyo:false}];
+    const before=JSON.stringify(state);expect(phoneStageCategory(stage)).toBe('school');expect(choosePhoneStageOutfit(state,stage,'sakiko',models,'phone')?.id).toBe('school');expect(JSON.stringify(state)).toBe(before);
   });
 });

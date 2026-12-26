@@ -3,6 +3,7 @@ import { STATE_LIMITS, parseState } from './model';
 import type { ProtagonistId } from './dual-protagonists';
 import { npcPhoneView, type NpcTextMessage } from './npc-phone';
 import { residentById } from './npc-cast';
+import { capturePhoneStage, type PhoneStageSnapshot } from './phone-stage';
 import { activeProtagonist, enableProtagonists, personState, protagonistNames } from './protagonist-world';
 
 export const PHONE_SCENE_PREFIX = 'phone-scene:';
@@ -70,6 +71,20 @@ function silentSceneId(sourceId: string, actorId: string): string {
 }
 
 export interface PhonePerspective { messageId: string; storyId: string; viewpoint: string }
+/** Old stories were saved without a location. Reuse the sender identity, but never invent a past room. */
+export function phoneStageForEntry(state:WorldState,entry:WorldState['story'][number]):PhoneStageSnapshot|null {
+  const owner=activeProtagonist(state);
+  if(!entry.id.startsWith(PHONE_SCENE_PREFIX)||entry.role!=='assistant')return null;
+  const unknown=(actorId:string,at:number):PhoneStageSnapshot=>entry.phoneStage?.actorId===actorId?entry.phoneStage:{actorId,at,locationId:null,kind:'unknown',coords:null,outfitId:null,category:null};
+  const dual=state.protagonists?.conversations?.find(row=>row.to===owner&&row.replyTo&&phoneSceneId(row.id)===entry.id);
+  if(dual)return unknown(dual.from,dual.at);
+  for(const row of state.protagonists?.npcPhone?.messages??[]){
+    if(row.owner!==owner)continue;
+    if(row.direction==='incoming'&&row.replyTo&&phoneSceneId(row.id)===entry.id)return unknown(row.speakerId,row.at);
+    if(row.direction==='outgoing')for(const actor of silentResponders(row))if(silentSceneId(row.id,actor)===entry.id)return unknown(actor,row.at);
+  }
+  return null;
+}
 
 export function savedPhonePerspectives(state: WorldState, owner: ProtagonistId, social = npcPhoneView(state, owner)): PhonePerspective[] {
   const saved = new Set(personState(state, owner).story
@@ -106,15 +121,17 @@ export function appendPhoneReplyScene(state: WorldState, messageId: string, rawS
   const next = enableProtagonists(state), owner = activeProtagonist(next);
   const npcMessage = next.protagonists?.npcPhone?.messages.find(row => row.id === messageId && row.owner === owner);
   let sceneId = phoneSceneId(messageId);
+  let actorId: string|undefined;
   if (silentActor !== undefined) {
     if (npcMessage?.direction !== 'outgoing' || !silentResponders(npcMessage).includes(silentActor))
       throw new Error('这段视角没有对应的人物或短信。');
-    sceneId = silentSceneId(messageId, silentActor);
+    sceneId = silentSceneId(messageId, silentActor); actorId=silentActor;
   } else {
-    const fromProtagonist = next.protagonists?.conversations?.some(row =>
+    const fromProtagonist = next.protagonists?.conversations?.find(row =>
       row.id === messageId && row.to === owner && row.replyTo !== null);
     if (!fromProtagonist && !(npcMessage?.direction === 'incoming' && npcMessage.replyTo))
       throw new Error('离屏剧情未对应当前主角真实收到的短信。');
+    actorId=fromProtagonist?.from??npcMessage?.speakerId;
   }
   const text = phoneSceneToNovel(rawScene);
   if (!text || text.length > STATE_LIMITS.storyText || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text))
@@ -124,7 +141,9 @@ export function appendPhoneReplyScene(state: WorldState, messageId: string, rawS
     if (previous.role !== 'assistant' || previous.text !== text) throw new Error('离屏剧情记录 ID 冲突。');
     return next;
   }
-  next.story.push({ id: sceneId, role: 'assistant', text });
+  // Captured at the moment of the reply, independently of the model text.
+  const phoneStage=actorId?capturePhoneStage(next,actorId):undefined;
+  next.story.push({ id: sceneId, role: 'assistant', text, ...(phoneStage?{phoneStage}:{}) });
   next.story = next.story.slice(-STATE_LIMITS.story);
   return parseState(next);
 }

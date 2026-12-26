@@ -19,6 +19,7 @@ import {
 
 const props = defineProps<{
   entries: WorldState['story'];
+  readOnly?: boolean;
   busy: boolean;
   rerollEntryId?: string;
   storyBranches?: boolean;
@@ -94,7 +95,7 @@ function openSpeakerDetails(event: MouseEvent) {
   const row = current.value;
   const speaker = speakerAvatar.value;
   const dialog = speakerDialog.value;
-  if (!row || !speaker || !props.active || !dialog || dialog.open) return;
+  if (props.readOnly || !row || !speaker || !props.active || !dialog || dialog.open) return;
   cover.value = speakerCover(speaker);
   cleanCover.value = false;
   dialog.scrollTop = 0;
@@ -209,7 +210,7 @@ watch(() => rows.value.length, count => {
 });
 function persistCurrentProgress() {
   const row = current.value;
-  if (!row) return;
+  if (!row || props.readOnly) return;
   saveNovelReadingProgress(props.memoryScope, currentProtagonistKey.value, {
     entryId: row.entryId,
     segmentId: row.id,
@@ -220,6 +221,7 @@ function persistCurrentProgress() {
 }
 
 function syncCursor() {
+  if (props.readOnly) { cursor.value=0;return; }
   const heroChanged = currentProtagonistKey.value !== lastKnownProtagonistKey;
   const scopeChanged = props.memoryScope !== lastKnownScope;
 
@@ -324,7 +326,7 @@ function onDialogueWheel(event: WheelEvent) {
     </svg>
     <div class="novel-reader-head">
       <div class="novel-speaker-line">
-        <button v-if="speakerAvatar" type="button" class="speaker-nameplate" :aria-label="`查看${current?.speaker}的人物详情`"
+        <button v-if="speakerAvatar && !readOnly" type="button" class="speaker-nameplate" :aria-label="`查看${current?.speaker}的人物详情`"
           aria-haspopup="dialog" @click.stop="openSpeakerDetails">
           <span class="novel-speaker-avatar"><MapCharacterAvatar v-bind="speakerAvatar" /></span>
           <span class="novel-speaker">{{ current?.speaker }}</span>
@@ -347,7 +349,7 @@ function onDialogueWheel(event: WheelEvent) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="auto ? 'M8 5v14m8-14v14' : 'M6 4v16l13-8z'" /></svg>
           <span>{{ auto ? '暂停' : '自动' }}</span>
         </button>
-        <button v-if="current" type="button" class="story-turn-open" aria-label="本轮操作" aria-haspopup="dialog" @click="openTurnSheet">
+        <button v-if="current && !readOnly" type="button" class="story-turn-open" aria-label="本轮操作" aria-haspopup="dialog" @click="openTurnSheet">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="4"/></svg>
         </button>
       </div>
@@ -370,7 +372,7 @@ function onDialogueWheel(event: WheelEvent) {
       </div>
       <button v-if="!sideChoice" type="button" :disabled="!canAdvance" aria-label="下一句剧情" @click="advance">{{ canAdvance ? '下一句' : busy ? '等待下一段…' : '本段已读完' }}</button>
     </div>
-    <dialog ref="turnSheet" class="story-sheet story-turn-sheet" aria-label="本轮操作"
+    <dialog v-if="!readOnly" ref="turnSheet" class="story-sheet story-turn-sheet" aria-label="本轮操作"
       @cancel.prevent="closeTurnSheet" @click.self="closeTurnSheet" @wheel.stop>
       <section>
         <header><strong>本轮操作</strong><button type="button" autofocus aria-label="关闭本轮操作" @click="closeTurnSheet">×</button></header>

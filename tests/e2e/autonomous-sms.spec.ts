@@ -98,6 +98,10 @@ test('SMS perspective stays optional and opens above the phone in the same shell
   }
   await view.click();
   await expect(reader).toContainText('她读完短信，把手机轻轻搁在桌上。');
+  await expect(reader.locator('[data-novel-dialogue]')).toBeVisible();
+  await expect(reader.locator('[data-perspective-location]')).toBeVisible();
+  await expect(reader.locator('.story-turn-open')).toHaveCount(0);
+  await reader.getByRole('button',{name:'全文回看'}).click();
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await expect(reader.locator('.rs-dialogue strong')).toHaveText('排练');

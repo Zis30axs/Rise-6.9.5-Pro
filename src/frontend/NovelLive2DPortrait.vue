@@ -28,7 +28,8 @@ const packStatus = computed(() => { void revision.value; return live2dPack()?.st
 const selection = computed(() => {
   const value = context?.(), person = live2dIdentity(props.speaker), status = packStatus.value;
   if (!value?.enabled || !person || !status?.enabled) return null;
-  const selected = chooseLive2dOutfit(value.session, value.state, person, status, value.dialogueEntryId);
+  const projected = value.readOnlyOutfit?.(person,status);
+  const selected = value.readOnlyOutfit ? (projected?{outfit:projected,choice:{id:projected.id,trigger:'phone-stage',pack:status.pack}}:null) : chooseLive2dOutfit(value.session, value.state, person, status, value.dialogueEntryId);
   return selected && value.session ? { ...selected, session: value.session, person, status } : null;
 });
 // A new weather/time trigger may confirm the same outfit. It does not require
@@ -157,7 +158,7 @@ async function emotion(initial = false) {
 function confirm() {
   unconfirm?.(); unconfirm = undefined;
   const selected = selection.value;
-  if (ready.value && props.active && !document.hidden && selected) {
+  if (ready.value && props.active && !document.hidden && selected && !context?.().readOnlyOutfit) {
     unconfirm = confirmLive2dOutfit(selected.session, selected.person, selected.choice, selected.status);
   }
 }

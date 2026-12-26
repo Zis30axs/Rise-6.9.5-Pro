@@ -50,7 +50,7 @@ import ProtagonistSwitchOverlay from './ProtagonistSwitchOverlay.vue';
 import type { ProtagonistSwitchLease } from './protagonist-switch';
 import { resolveNovelNpcPortrait, standingSpeaker } from './novel-npc-portraits';
 import { isSoyoSpeaker } from './live2d-soyo-assets';
-import { mainStoryEntries, PHONE_SCENE_PREFIX } from '../runtime/phone-scene';
+import { mainStoryEntries, PHONE_SCENE_PREFIX, phoneStageForEntry } from '../runtime/phone-scene';
 import { isSakikoSpeaker } from './sakiko-art-policy';
 import { isAnonSpeaker } from './anon-art-policy';
 import { isMutsumiSpeaker } from './mutsumi-art-policy';
@@ -378,12 +378,12 @@ const enrollmentDesk = computed(() => switchingLease.value || props.model.switch
   ? null : activeEnrollmentDesk(props.model.state));
 const parcelOpening = computed(() => !!enrollmentDesk.value);
 const shellBlocked = computed(() => parcelOpening.value || !props.model.state.academics || !!switchingLease.value || !!pendingCourtSwitch.value || debugOpen.value);
-const navigationBlocked = computed(() => shellBlocked.value || !!props.model.interaction || weekOpen.value);
+const navigationBlocked = computed(() => shellBlocked.value || !!props.model.interaction || weekOpen.value || !!props.model.phoneSceneJump);
 const sceneBlocked = computed(() => navigationBlocked.value || talentsOpen.value);
 // Table settlement lives inside the counter. Keep navigation inert, but its own choices interactive.
 const panelBlocked = computed(() => activeWindow.value==='counter' && props.model.interaction?.tableSettlement
   ? shellBlocked.value || weekOpen.value || talentsOpen.value : sceneBlocked.value);
-const readerBlocked = computed(() => talentsOpen.value || shellBlocked.value || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
+const readerBlocked = computed(() => talentsOpen.value || shellBlocked.value || !!props.model.phoneSceneJump || (!!props.model.interaction && soyoScene.value?.phase !== 'playing'));
 const bedRestPicker = ref<string | null>(null);
 const cookOpen = ref(false);
 const livehouseMode = ref<'register' | 'book' | null>(null);
@@ -436,10 +436,10 @@ const encounterPerson = computed(() => {
 // Click-selected dialogue is authoritative in the novel reader.
 const portraitSpeaker = computed(() => heldPortrait.value?.speaker ?? segmentSpeaker.value);
 // Keep the portrait cached behind a full-screen talent tree, but pause the hidden renderer.
-const portraitStageActive = computed(() => !talentsOpen.value && !novelHistory.value && activeWindow.value !== 'phone' && activeWindow.value !== 'map'
+const portraitStageActive = computed(() => !props.model.phoneSceneJump && !talentsOpen.value && !novelHistory.value && activeWindow.value !== 'phone' && activeWindow.value !== 'map'
   && !(activeWindow.value === 'settings' && live2dPackBusy.value));
 const portraitActive = computed(() => portraitStageActive.value
-  || (!talentsOpen.value && !novelHistory.value && activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
+  || (!props.model.phoneSceneJump && !talentsOpen.value && !novelHistory.value && activeWindow.value === 'phone' && !hasProtagonistPhonePose(currentProtagonist.value)));
 const novelNpcContext = computed(() => ({
   contacts: props.model.state.contacts,
   scenePeople: [...new Map([...portraitPeople.value, ...scenePeople.value].map(person => [person.id, person])).values()],
@@ -902,7 +902,7 @@ const phonePerspective = computed(() => {
   const target = props.model.phoneSceneJump;
   const entry = target && props.model.state.story.find(row =>
     row.role === 'assistant' && row.id === target.id && row.id.startsWith(PHONE_SCENE_PREFIX));
-  return entry && target?.viewpoint ? { entry, viewpoint: target.viewpoint } : null;
+  return entry && target?.viewpoint ? { entry, viewpoint: target.viewpoint, stage:phoneStageForEntry(props.model.state,entry) } : null;
 });
 function closePhonePerspective() { props.model.phoneSceneJump = undefined; }
 const editingStoryId = ref<string | null>(null);
@@ -2416,7 +2416,7 @@ onBeforeUnmount(() => {
       @close="closeTalents" @compose="text => { talentsOpen = false; void prepareAction(text); }" />
     <DebugPanel v-if="debugOpen" :model="model" :actions="actions" @close="debugOpen = false" @open-map="debugOpen = false; openWindow('map')" />
     <PhonePerspectiveReader v-if="phonePerspective" :key="phonePerspective.entry.id + ':' + model.phoneSceneJump?.token"
-      :text="phonePerspective.entry.text" :viewpoint="phonePerspective.viewpoint" @close="closePhonePerspective" />
+      :entry="phonePerspective.entry" :viewpoint="phonePerspective.viewpoint" :stage="phonePerspective.stage" :state="model.state" :memory-scope="model.memoryScope" :letter-home="letterHome" @close="closePhonePerspective" />
   </div>
 </template>
 
