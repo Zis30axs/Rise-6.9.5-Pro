@@ -61,8 +61,15 @@ for (const viewport of viewports) {
       const target = stage.locator('.portrait-gesture');
       const rect = (await target.boundingBox())!;
       const x = rect.x + rect.width / 2, y = rect.y + rect.height / 3;
+      // A swipe before the hold threshold must not move the character.
       await page.mouse.move(x, y);
       await page.mouse.down();
+      await page.mouse.move(x + 36, y + 18);
+      await page.mouse.up();
+      await expect.poll(async () => sprite.boundingBox()).toEqual(initial);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await expect(target.locator('.portrait-hold-ring')).toBeVisible();
       await page.mouse.move(x + 36, y + 18, { steps: 3 });
       await page.mouse.up();
       await expect.poll(async () => (await sprite.boundingBox())!.x).toBeCloseTo(initial!.x + 36, 0);

@@ -34,7 +34,12 @@
   position: absolute; top: 0; height: 100%; aspect-ratio: .68; max-width: 100%; transform: translateX(-50%);
   cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; pointer-events: none;
 }
-.portrait-gesture:active { cursor: grabbing; }
+.portrait-gesture.is-held { cursor: grabbing; }
+.portrait-hold-ring {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+  width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff;
+  box-shadow: 0 0 0 2px #387fc1b3, 0 2px 12px #0b2b5070, inset 0 0 12px #a8dcff80;
+}
 .uc-shell.letter-home:not([data-layout-edit=true], .scene-only) :is(.novel-npc-portrait, .soyo-live2d):not(.is-muted) > .portrait-gesture {
   pointer-events: auto;
 }
