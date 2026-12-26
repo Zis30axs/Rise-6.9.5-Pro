@@ -83,7 +83,11 @@ export function outfitWeight(outfit:Live2dOutfit, environment:OutfitEnvironment)
   return weight;
 }
 export function selectOutfit(models:readonly Live2dOutfit[], person:Live2dPerson, env:OutfitEnvironment, seed:string):Live2dOutfit|null {
-  const candidates=models.filter(row=>row.person===person).sort((a,b)=>a.id.localeCompare(b.id));
+  const eligible=models.filter(row=>row.person===person && row.automatic!==false);
+  // Existing offline clothing must work without a connection; new models
+  // are available explicitly, and for categories with no installed option.
+  const installed=eligible.filter(row=>!row.ourNotesKey);
+  const candidates=(installed.length?installed:eligible).sort((a,b)=>a.id.localeCompare(b.id));
   if(!candidates.length) return null;
   const category=(row:Live2dOutfit)=>row.tags.includes('performance')?'performance':row.tags.includes('school')?'school':row.tags.includes('work')?'work':'casual';
   const weights=candidates.map(row=>outfitWeight(row,env)/candidates.filter(other=>category(other)===category(row)).length);
@@ -115,8 +119,9 @@ export function chooseLive2dOutfit(session:string|undefined,state:WorldState,per
   let outfit=current?.outfitId?status.models.find(row=>row.id===current.outfitId&&row.person===person):undefined;
   const desiredCategory=current?.category;
   if (!outfit && desiredCategory) {
-    const candidates=status.models.filter(row=>row.person===person&&row.tags.includes(desiredCategory))
-      .sort((a,b)=>a.id.localeCompare(b.id));
+    const matching=status.models.filter(row=>row.person===person&&row.automatic!==false&&row.tags.includes(desiredCategory));
+    const installed=matching.filter(row=>!row.ourNotesKey);
+    const candidates=(installed.length?installed:matching).sort((a,b)=>a.id.localeCompare(b.id));
     if (candidates.length) {
       outfit=previous?.pack===status.pack&&previous.trigger===trigger
         ?candidates.find(row=>row.id===previous.id):undefined;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { live2dPack, type Live2dOutfit } from '../runtime/live2d-pack';
+import { downloadOurNotesModel } from './live2d-ournotes-assets';
 import { chooseLive2dOutfit } from '../runtime/live2d-wardrobe';
 import { activeProtagonist, protagonistName } from '../runtime/protagonist-world';
 import {
@@ -52,7 +53,12 @@ watch([person, categories], ([newPerson, options], [oldPerson]) => {
 });
 const visible = computed(() => filter.value === 'all' ? available.value :
   available.value.filter(outfit => outfit.tags.includes(filter.value)));
-const switching = computed(() => props.model.busy || !!props.model.switchingProtagonist);
+const pending = ref<string>();
+const wardrobeNotice = ref('');
+const switching = computed(() => props.model.busy || !!props.model.switchingProtagonist || !!pending.value);
+let downloadController:AbortController|undefined;
+onScopeDispose(()=>downloadController?.abort());
+watch(person,()=>downloadController?.abort());
 const emptyLabel = computed(() => {
   if (!supported.value) return '这位主角还没有可选套装。';
   if (pack.value?.hydrating) return '正在整理衣装…';
@@ -63,8 +69,17 @@ const emptyLabel = computed(() => {
 const categoryLabels = (outfit: Live2dOutfit) =>
   WARDROBE_CATEGORIES.filter(category => outfit.tags.includes(category.id)).map(category => category.label);
 
-function wear(outfit: Live2dOutfit) {
+async function wear(outfit: Live2dOutfit) {
   if (switching.value || worn.value?.id === outfit.id || !available.value.some(row => row.id === outfit.id)) return;
+  if (outfit.ourNotesKey) {
+    const current=person.value;pending.value=outfit.id;wardrobeNotice.value='正在下载衣装…';
+    const controller=downloadController=new AbortController();
+    try {await downloadOurNotesModel(outfit.ourNotesKey,controller.signal,(n,total)=>{wardrobeNotice.value=`正在下载衣装 ${n}/${total}`;});
+      if(controller.signal.aborted||person.value!==current||!available.value.some(row=>row.id===outfit.id))return;
+      wardrobeNotice.value='';
+    } catch(error){wardrobeNotice.value=controller.signal.aborted?'下载已取消':(error instanceof Error?error.message:'衣装下载失败');return;}
+    finally{pending.value=undefined;downloadController=undefined;}
+  }
   props.actions.dispatch({ type: 'wardrobe_choose', outfitId: outfit.id });
 }
 </script>
@@ -97,6 +112,7 @@ function wear(outfit: Live2dOutfit) {
 
     <div class="uc-wardrobe-shelf">
       <h3>可选衣装</h3>
+      <p v-if="wardrobeNotice" role="status">{{ wardrobeNotice }} <button v-if="pending" type="button" @click="downloadController?.abort()">取消</button></p>
       <template v-if="available.length">
         <div v-if="categories.length" class="uc-wardrobe-filters" role="group" aria-label="筛选衣装">
           <button type="button" :aria-pressed="filter === 'all'" data-wardrobe-filter="all" @click="filter = 'all'">全部 <small>{{ available.length }}</small></button>
@@ -109,6 +125,7 @@ function wear(outfit: Live2dOutfit) {
               <span v-for="label in categoryLabels(outfit)" :key="label">{{ label }}</span>
             </div>
             <h4>{{ outfit.label }}</h4>
+            <small v-if="outfit.ourNotesKey">Our Notes · 首次使用时下载</small>
             <p v-if="outfit.description" class="uc-wardrobe-description">{{ outfit.description }}</p>
             <div class="uc-wardrobe-item-action">
               <span v-if="worn?.id === outfit.id" class="uc-wardrobe-worn">当前款式</span>

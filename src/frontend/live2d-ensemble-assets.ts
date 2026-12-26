@@ -1,4 +1,5 @@
 import { live2dPack, type Live2dOutfit } from '../runtime/live2d-pack';
+import { downloadOurNotesModel } from './live2d-ournotes-assets';
 import type { PortraitSource } from './live2d-soyo-runtime';
 export interface EnsembleDefinition {
   format?:'cubism4'; model:string; textures:string[]; physics?:string; pose?:string;
@@ -23,17 +24,18 @@ export function ensembleEmotion(definition:EnsembleDefinition,value:string) {
 }
 export async function createEnsembleSource(outfit:Live2dOutfit,signal:AbortSignal):Promise<PortraitSource|undefined> {
   if(outfit.bundledSoyo)return undefined;
-  const api=live2dPack();if(!api||!outfit.definitionSha)throw Error('立绘素材不可用');
+  const api=live2dPack();if(!api||(!outfit.definitionSha&&!outfit.ourNotesKey))throw Error('立绘素材不可用');
   const revision=api.status().generation;
-  const payload=JSON.parse(await (await api.getAsset(outfit.definitionSha)).text()) as {definition:EnsembleDefinition;files:Record<string,{sha256:string;bytes:number;mime:string}>};
+  const remote=outfit.ourNotesKey ? (await downloadOurNotesModel(outfit.ourNotesKey,signal)).data : undefined;
+  const payload=remote??JSON.parse(await (await api.getAsset(outfit.definitionSha!)).text()) as {definition:EnsembleDefinition;files:Record<string,{sha256:string;bytes:number;mime:string}|Blob>};
   const allowed=new Map<string,string>();let released=false;
   const lease={resolve(file:string){const url=allowed.get(file);if(released||!url)throw Error('立绘素材不可用');return url;},
     release(){if(released)return;released=true;for(const url of allowed.values())URL.revokeObjectURL(url);allowed.clear();}};
   try{
     for(const [name,row] of Object.entries(payload.files)){
       if(signal.aborted||api.status().generation!==revision)throw Error('立绘已关闭');
-      if(!/^[0-9a-f]{64}\.(moc3?|png|webp|mtn|exp3?\.json|physics3?\.json|motion3\.json|pose3\.json)$/.test(name))throw Error('立绘引用无效');
-      const blob=await api.getAsset(row.sha256);
+      if(!remote&&!/^[0-9a-f]{64}\.(moc3?|png|webp|mtn|exp3?\.json|physics3?\.json|motion3\.json|pose3\.json)$/.test(name))throw Error('立绘引用无效');
+      const blob=row instanceof Blob?row:await api.getAsset(row.sha256);
       if(signal.aborted)throw Error('立绘已关闭');
       // Each portrait owns texture URLs, avoiding Pixi's shared cache teardown.
       allowed.set(name,URL.createObjectURL(blob));

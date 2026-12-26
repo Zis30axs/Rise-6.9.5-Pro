@@ -5,9 +5,9 @@ import { isRaanaSpeaker } from '../frontend/raana-art-policy';
 import { isTakiSpeaker } from '../frontend/taki-art-policy';
 import { isTomoriSpeaker } from '../frontend/tomori-art-policy';
 import { isSakikoSpeaker } from '../frontend/sakiko-art-policy';
-import type { Live2dPerson } from './live2d-pack';
+import { ourNotesPeople, type Live2dPerson } from './live2d-pack';
 
-export const live2dNames: Record<Live2dPerson,string> = {soyo:'长崎素世',anon:'千早爱音',tomori:'高松灯',raana:'要乐奈',taki:'椎名立希',sakiko:'丰川祥子',mutsumi:'若叶睦',uika:'三角初华',umiri:'八幡海铃',nyamu:'祐天寺若麦','poppin-kasumi':'户山香澄','poppin-tae':'花园多惠','poppin-rimi':'牛込里美','poppin-saya':'山吹沙绫','poppin-arisa':'市谷有咲','sumimi-mana':'纯田真奈','bang-kokoro':'弦卷心','bang-mashiro':'仓田真白','bang-aya':'丸山彩','bang-himari':'上原绯玛丽','bang-nanami':'广町七深','bang-yukina':'凑友希那','bang-rokka':'朝日六花','toyama-asuka':'户山明日香','bang-arale':'仲町阿拉蕾','bang-nonoka':'宫永野乃花','bang-viola':'薇欧拉','toyokawa-mizuho':'丰川瑞穗','toyokawa-kiyoaki':'丰川清告','toyokawa-sadaharu':'丰川定治','mori-minami':'森美奈美','tsuzuki-shifune':'都筑诗船'};
+export const live2dNames: Record<Live2dPerson,string> = {...ourNotesPeople,soyo:'长崎素世',anon:'千早爱音',tomori:'高松灯',raana:'要乐奈',taki:'椎名立希',sakiko:'丰川祥子',mutsumi:'若叶睦',uika:'三角初华',umiri:'八幡海铃',nyamu:'祐天寺若麦','poppin-kasumi':'户山香澄','poppin-tae':'花园多惠','poppin-rimi':'牛込里美','poppin-saya':'山吹沙绫','poppin-arisa':'市谷有咲','sumimi-mana':'纯田真奈','bang-kokoro':'弦卷心','bang-mashiro':'仓田真白','bang-aya':'丸山彩','bang-himari':'上原绯玛丽','bang-nanami':'广町七深','bang-yukina':'凑友希那','bang-rokka':'朝日六花','toyama-asuka':'户山明日香','bang-arale':'仲町阿拉蕾','bang-nonoka':'宫永野乃花','bang-viola':'薇欧拉','toyokawa-mizuho':'丰川瑞穗','toyokawa-kiyoaki':'丰川清告','toyokawa-sadaharu':'丰川定治','mori-minami':'森美奈美','tsuzuki-shifune':'都筑诗船'};
 const aliases: Partial<Record<Live2dPerson,readonly string[]>> = {
   'toyokawa-mizuho':['toyokawa-mizuho','丰川瑞穗','豊川瑞穂','mizuho'],
   'toyokawa-kiyoaki':['toyokawa-kiyoaki','丰川清告','豊川清告','kiyotsugu','kiyoaki'],
@@ -44,5 +44,8 @@ export function live2dIdentity(value: string): Live2dPerson | null {
   for (const [person, names] of Object.entries(aliases)) if (names.includes(text)) return person as Live2dPerson;
   const policies = {anon:isAnonSpeaker,mutsumi:isMutsumiSpeaker,raana:isRaanaSpeaker,taki:isTakiSpeaker,tomori:isTomoriSpeaker,sakiko:isSakikoSpeaker};
   for (const [person, matches] of Object.entries(policies)) if (matches(text)) return person as Live2dPerson;
+  for (const [person, name] of Object.entries(ourNotesPeople)) {
+    if (person === text || name.toLowerCase() === text) return person as Live2dPerson;
+  }
   return null;
 }
