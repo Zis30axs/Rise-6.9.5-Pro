@@ -86,6 +86,35 @@ it('hides the outgoing person and never shows Sakiko as a temporary static fallb
   expect(root.querySelector('[data-live2d-person]')?.getAttribute('data-live2d-person')).toBe('sakiko');
 });
 
+it.each(['resize', 'setEmotion'] as const)('rebuilds once without a static flash when cached %s fails', async method => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const first = portrait();
+  fake.loads.mockResolvedValueOnce(first);
+  const { root, props } = mount(); await ready(root);
+  const oldCanvas = root.querySelector('canvas')!;
+  props.speaker = '';
+  await nextTick();
+  expect(oldCanvas.isConnected).toBe(false);
+  expect(first.destroy).not.toHaveBeenCalled();
+  if (method === 'resize') vi.mocked(first.resize).mockImplementationOnce(() => { throw Error('stale renderer'); });
+  else vi.mocked(first.setEmotion).mockRejectedValueOnce(Error('stale expression'));
+  let finish!: (value: SoyoPortrait) => void;
+  fake.loads.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  props.speaker = '长崎素世';
+  props.emotion = method === 'setEmotion' ? '开心' : '平静';
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+  expect(first.destroy).toHaveBeenCalledTimes(1);
+  expect(root.querySelector('[data-legacy-portrait]')).toBeNull();
+  expect(root.querySelector('[data-live2d-status="ready"]')).toBeNull();
+  const replacement = portrait();
+  finish(replacement);
+  await ready(root);
+  expect(root.querySelector('canvas')).not.toBe(oldCanvas);
+  expect(replacement.setEmotion).toHaveBeenLastCalledWith(props.emotion);
+  expect(replacement.setActive).toHaveBeenLastCalledWith(true);
+  expect(fake.loads).toHaveBeenCalledTimes(2);
+});
+
 it('still falls back after a real load failure and retries after a manual refresh', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   fake.loads.mockRejectedValueOnce(Error('invalid texture'));

@@ -137,7 +137,10 @@ function lost(event: Event) {
   cache.clear();
   void nextTick(activity);
 }
-watch(framing, resize, { flush: 'post' });
+function resizeReadyPortrait() {
+  if (ready.value) resize();
+}
+watch(framing, resizeReadyPortrait, { flush: 'post' });
 function resize() {
   if (!props.active || document.hidden) return;
   const box = host.value?.getBoundingClientRect();
@@ -153,7 +156,11 @@ async function emotion(initial = false) {
     await portrait.setEmotion(target);
     if (!dead && request === epoch && sequence === emotionSequence) appliedEmotion = target;
   }
-  catch { if (request === epoch && sequence === emotionSequence) fail(); }
+  catch (error) {
+    if (request !== epoch || sequence !== emotionSequence) return;
+    if (initial) throw error;
+    fail();
+  }
 }
 function confirm() {
   unconfirm?.(); unconfirm = undefined;
@@ -178,7 +185,7 @@ async function adoptCached(
   key: string,
   request: number,
 ) {
-  if (!host.value) return;
+  if (!host.value) { cached.portrait.destroy(); return; }
   cached.canvas.className = 'soyo-live2d-canvas';
   host.value.appendChild(cached.canvas);
   canvasEl = cached.canvas;
@@ -186,14 +193,16 @@ async function adoptCached(
   portrait = cached.portrait;
   loadedMeta = { pack: selected.status.pack, generation: selected.status.generation, refreshToken: props.refreshToken };
   appliedEmotion = cached.emotion;
-  loadedKey.value = key; phase.value = 'ready';
+  // A parked canvas is not ready until the new host and expression are ready.
+  // In particular, don't start the same expression twice from the prop watcher.
+  if (appliedEmotion !== props.emotion) await emotion(true);
+  if (dead || request !== epoch || key !== selectionKey.value) return;
+  // The first draw after reattachment runs synchronously in resize(), before
+  // the ticker restarts. Give it a displayed canvas, even on a same-size hit.
+  cached.canvas.style.display = '';
   resize();
-  if (appliedEmotion !== props.emotion) {
-    cached.canvas.style.display = 'none';
-    await emotion(true);
-    if (dead || request !== epoch) return;
-  }
-  syncCanvasDisplay();
+  if (dead || request !== epoch) return;
+  loadedKey.value = key; phase.value = 'ready';
   registerActiveOwner(key);
   activity();
   await nextTick(); if (!dead && request === epoch) resize();
@@ -202,30 +211,32 @@ async function load() {
   release(false); failedKey.value = '';
   const selected = selection.value, key = selectionKey.value;
   if (dead || document.hidden || !props.active || !selected) return;
-  const request = epoch;
-  if (host.value) {
-    const immediate = cache.acquire(key);
-    if (immediate) {
-      try { await adoptCached(immediate, selected, key, request); return; }
-      catch (error) {
-        if (!dead && request === epoch) { fail(); console.warn('[UnreadCity Live2D] portrait fallback', error); }
-        return;
-      }
-    }
-  }
+  let request = epoch;
   phase.value = 'loading';
   let source: Awaited<ReturnType<typeof import('./live2d-ensemble-assets').createEnsembleSource>>;
   let transferred = false;
   try {
-    await nextTick();
-    if (dead || request !== epoch || !host.value) return;
-
-    const cached = cache.acquire(key);
+    let cached = host.value ? cache.acquire(key) : null;
+    if (!cached) {
+      await nextTick();
+      if (dead || request !== epoch || !host.value) return;
+      cached = cache.acquire(key);
+    }
     if (cached) {
-      await adoptCached(cached, selected, key, request);
-      return;
+      try { await adoptCached(cached, selected, key, request); return; }
+      catch (error) {
+        if (dead || request !== epoch || key !== selectionKey.value) return;
+        // A failed resume only invalidates this instance. Load the same outfit
+        // once from source without exposing the static slot or re-entering the pool.
+        release(true);
+        if (!props.active || document.hidden) return;
+        request = epoch;
+        phase.value = 'loading';
+        console.warn('[UnreadCity Live2D] rebuilding cached portrait', error);
+      }
     }
 
+    if (!host.value) return;
     const controller = new AbortController(); abort = controller;
     const nextCanvas = document.createElement('canvas');
     nextCanvas.className = 'soyo-live2d-canvas';
@@ -276,7 +287,7 @@ watch(host, node => {
 });
 onMounted(() => {
   unsubscribe = live2dPack()?.subscribe(() => revision.value++);
-  observer = new ResizeObserver(resize); if (host.value) observer.observe(host.value);
+  observer = new ResizeObserver(resizeReadyPortrait); if (host.value) observer.observe(host.value);
   document.addEventListener('visibilitychange', activity); void load();
 });
 onBeforeUnmount(() => {

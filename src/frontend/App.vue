@@ -445,14 +445,23 @@ const novelNpcContext = computed(() => ({
   scenePeople: [...new Map([...portraitPeople.value, ...scenePeople.value].map(person => [person.id, person])).values()],
   encounterId: props.model.state.scene?.encounterId,
 }));
-const npcPortraitId = computed(() => resolveNovelNpcPortrait(portraitSpeaker.value, novelNpcContext.value));
+// The nameplate, framing and Live2D selector already accept exact short names.
+// Keep the same actor when a later line uses the short form instead of the full name.
+function dialoguePortraitId(speaker: string) {
+  const direct = resolveNovelNpcPortrait(speaker, novelNpcContext.value);
+  if (direct !== null) return direct;
+  const person = live2dIdentity(speaker);
+  return person && live2dNames[person] !== speaker
+    ? resolveNovelNpcPortrait(live2dNames[person], novelNpcContext.value) : null;
+}
+const npcPortraitId = computed(() => dialoguePortraitId(portraitSpeaker.value));
 function personLabel(person: WorldScenePerson) { return person.id === MYSTERY_VISITOR_ID ? MYSTERY_VISITOR_NAME : person.id === SECOND_MYSTERY_VISITOR_ID ? SECOND_MYSTERY_VISITOR_NAME : person.protagonistId ? nameOf(person.protagonistId) : scenePersonLabel(person); }
 const portraitEmotion = computed(() => heldPortrait.value?.emotion ?? novelSegment.value.emotion);
 const portraitDimmed = computed(() => !!heldPortrait.value?.dimmed);
 function recognizesNovelSpeaker(speaker: string): boolean {
   return isSoyoSpeaker(speaker) || isSakikoSpeaker(speaker) || isMutsumiSpeaker(speaker) || isAnonSpeaker(speaker) || isRaanaSpeaker(speaker) || isTakiSpeaker(speaker) || isTomoriSpeaker(speaker) || isNagasakiMotherSpeaker(speaker) || !!resolveMajoSpeaker(speaker)
     || !!resolveWatanareSpeaker(speaker) || !!resolveFengjinSpeaker(speaker) || isUikaSpeaker(speaker) || isUmiriSpeaker(speaker) || isNyamuSpeaker(speaker) || isMarinaSpeaker(speaker)
-    || resolveNovelNpcPortrait(speaker, novelNpcContext.value) !== null;
+    || dialoguePortraitId(speaker) !== null;
 }
 
 function novelSpeakerAvatar(speaker: string, viewpoint: string): MapAvatarIdentity {

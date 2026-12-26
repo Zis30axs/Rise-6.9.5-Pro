@@ -125,6 +125,10 @@ export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: Abo
         if (resized) app.renderer.resize(width, height);
         portrait.scale.set(fit.scale);
         portrait.position.set(fit.x, fit.y);
+        // Context loss can precede the DOM event on a detached canvas. Don't
+        // accept a no-op render as a successful first frame on reattachment.
+        if (!app.ticker.started && 'context' in app.renderer && app.renderer.context.isLost)
+          throw new Error('Live2D 画布已失效');
         // While dragging, the running ticker already renders the latest position.
         if (resized || !app.ticker.started) app.render();
       },

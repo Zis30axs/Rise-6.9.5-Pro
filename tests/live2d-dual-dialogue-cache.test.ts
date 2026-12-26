@@ -329,6 +329,51 @@ describe('live2d dual dialogue standby cache', () => {
     expect(root.querySelector('[data-live2d-person="mutsumi"][data-live2d-status="ready"]')).not.toBeNull();
   });
 
+  it.each(['户山香澄', '香澄'])('returns to the same happy Kasumi canvas when the next line uses %s', async label => {
+    installFakePack([
+      makeOutfit('poppin-kasumi', 'kasumi-day', '常服'),
+      makeOutfit('poppin-arisa', 'arisa-day', '常服'),
+    ]);
+    const start = reduceState(createNewGameState(), { type: 'choose_academics', majorId: 'mathematics' });
+    const before = reduceState(start, { type: 'novel_travel', locationId: 'sports' });
+    const state = commitStoryTurn(before, '问大家好。', {
+      text: ['|户山香澄|开心|早呀。|', '|市谷有咲|平静|早。|', '|' + label + '|开心|走吧！|'].join('\n'),
+      phoneMessages: [], worldActions: [{ type: 'talk', personId: 'poppin-kasumi' }, { type: 'talk', personId: 'poppin-arisa' }],
+    }, { userId: 'greet', assistantId: 'return-to-kasumi' });
+    bookmarkStart('return-to-kasumi');
+    const model = reactive<ShellModel>({
+      mode: 'tavern', memoryScope: 'fresh', state, busy: false, notice: '', connection: 'ready',
+      externalPhoneAvailable: false, externalPhoneOpen: false, phoneStatus: 'idle', phoneError: '',
+      phoneSource: 'none', phoneLinkStatus: 'idle', phoneLinkError: '', phoneUnread: 0, phoneContactUnread: [],
+    });
+    const actions: ShellActions = {
+      dispatch() {}, send: async () => undefined, exit() {}, switchChat() {}, openPhone() {}, closePhone() {},
+      openPhoneContact: async () => undefined, retryPhoneSync: async () => undefined,
+    };
+    const root = mountRoot(createApp(RootApp, { model, actions }));
+    await flushPortraitStartup();
+    const canvas = () => root.querySelector<HTMLCanvasElement>('[data-live2d-person="poppin-kasumi"][data-live2d-status="ready"] canvas');
+    const first = canvas();
+    expect(first).not.toBeNull();
+    const advance = async () => {
+      root.querySelector<HTMLButtonElement>('button[aria-label="点击推进剧情"]')!.click();
+      await flushUi();
+    };
+    await advance();
+    expect(root.querySelector('[data-live2d-person="poppin-arisa"][data-live2d-status="ready"]')).not.toBeNull();
+    await advance();
+    await flushUi();
+    expect(canvas()).toBe(first);
+    expect(first!.style.display).not.toBe('none');
+    expect(first!.closest('.is-muted, .is-dimmed')).toBeNull();
+    expect(root.querySelector('[data-npc-portrait]')).toBeNull();
+    const kasumi = runtimeMocks.instances.find(instance => instance.personHint === 'poppin-kasumi')!;
+    expect(kasumi.setActive).toHaveBeenLastCalledWith(true);
+    expect(kasumi.setEmotion).toHaveBeenCalledExactlyOnceWith('开心');
+    expect(kasumi.destroy).not.toHaveBeenCalled();
+    expect(state.scene?.encounterId).toBe('poppin-arisa');
+  });
+
   it.each(['friends', 'residents'])('renders all five recorded speakers as the cursor moves: %s', async group => {
     const speakers = group === 'friends' ? [
       ['anon','bang-anon','千早爱音'], ['tomori','bang-tomori','高松灯'], ['taki','bang-taki','椎名立希'],
