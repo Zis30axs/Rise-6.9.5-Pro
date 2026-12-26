@@ -2,7 +2,7 @@
 import { onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { remoteAssetPacks } from '../runtime/remote-asset-packs';
 import { live2dPack, ourNotesCatalog, ourNotesPeople } from '../runtime/live2d-pack';
-import { clearOurNotesCache, downloadOurNotesModel, hasOurNotesModel } from './live2d-ournotes-assets';
+import { clearOurNotesCache, downloadOurNotesModel, hasOurNotesModel, pruneOurNotesCache } from './live2d-ournotes-assets';
 
 // Keep an ongoing import visible if the player closes and reopens settings.
 export const live2dPackBusy = ref(false);
@@ -17,6 +17,7 @@ const remote = remoteAssetPacks();
 const offer = remote?.offers.live2d;
 const state = shallowRef(api?.status());
 const input = ref<HTMLInputElement>();
+void pruneOurNotesCache();
 const selectedPerson = ref<keyof typeof ourNotesPeople>('soyo');
 const downloaded = ref(new Map<string,string>());
 const people = Object.entries(ourNotesPeople);
@@ -88,7 +89,7 @@ function selectFile(event: Event) {
       </template>
     </div>
     <details v-if="state.installed" class="uc-ournotes-catalog">
-      <summary>Our Notes 全部衣装 · {{ ourNotesCatalog.length }} 个模型</summary>
+      <summary>Our Notes 常用衣装 · {{ ourNotesCatalog.length }} 个模型</summary>
       <p>原素材包中的衣装保持离线可用。其余款式首次使用或在这里下载后缓存。</p>
       <label>角色 <select v-model="selectedPerson" aria-label="Our Notes 角色">
         <option v-for="[id,label] in people" :key="id" :value="id">{{ label }}</option>

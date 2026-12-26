@@ -6,16 +6,18 @@ import { clearOurNotesCache, downloadOurNotesModel, ourNotesAssetUrl } from '../
 const key='004_school_summer_hs';
 const root='https://haneoka.org/runtime/intl/live2d/'+key+'/';
 afterEach(async()=>{vi.unstubAllGlobals();await clearOurNotesCache();});
-it('has all 296 source entries, exact identities and all ten Soyo variants; keeps packaged entries',()=>{
-  expect(ourNotesCatalog).toHaveLength(296);expect(Object.keys(ourNotesPeople)).toHaveLength(57);
-  expect(new Set(ourNotesCatalog.map(row=>row.key)).size).toBe(296);
-  expect(ourNotesCatalog.filter(row=>row.person==='soyo')).toHaveLength(10);
+it('keeps common clothing, exact identities and six Soyo variants; keeps packaged entries',()=>{
+  expect(ourNotesCatalog).toHaveLength(152);expect(Object.keys(ourNotesPeople)).toHaveLength(55);
+  expect(new Set(ourNotesCatalog.map(row=>row.key)).size).toBe(152);
+  expect(ourNotesCatalog.filter(row=>row.person==='soyo')).toHaveLength(6);
   expect(ourNotesCatalog.filter(row=>row.offline)).toHaveLength(22);
   expect(live2dIdentity('峰月律')).toBe('ournotes-person-013');expect(live2dIdentity('长崎素世')).toBe('soyo');
   const offline:Live2dOutfit={id:'ournotes-soyo-casual_spring_01',person:'soyo',label:'春季常服',description:'',tags:['casual'],definitionSha:'a',bundledSoyo:false};
   const original={installed:true,enabled:true,generation:1,pack:'p',models:[offline]};
-  const merged=withOurNotes(original);expect(merged.models).toHaveLength(296);expect(merged.models[0]).toBe(offline);
-  expect(merged.models.find(row=>row.ourNotesKey==='004_live-mode_live_01_low')?.automatic).toBe(false);
+  const merged=withOurNotes(original);expect(merged.models).toHaveLength(152);expect(merged.models[0]).toBe(offline);
+  expect(merged.models.find(row=>row.ourNotesKey==='004_live-mode_live_01_low')).toBeUndefined();
+  expect(merged.models.some(row=>row.ourNotesKey==='004_halloween_01')).toBe(false);
+  expect(ourNotesCatalog.every(row=>!/(?:live-mode|halloween|child_|silhouette|_mask|_low|virtual)/.test(row.key))).toBe(true);
   expect(withOurNotes({...original,enabled:false}).models).toEqual([offline]);
 });
 it('permits only allowlisted model and texture data, never a sound or arbitrary host',()=>{
@@ -24,6 +26,7 @@ it('permits only allowlisted model and texture data, never a sound or arbitrary 
   expect(()=>ourNotesAssetUrl(key,'https://wrong.example/model.moc3','moc3')).toThrow();
   expect(()=>ourNotesAssetUrl(key,'sound.ogg','json')).toThrow();
   expect(()=>ourNotesAssetUrl('unlisted','model.moc3','moc3')).toThrow();
+  expect(()=>ourNotesAssetUrl('004_halloween_01','model.moc3','moc3')).toThrow();
 });
 it('downloads only referenced visual resources, normalizes action names and reuses the complete cache',async()=>{
   const descriptor={Version:3,FileReferences:{Moc:'model.moc3',Textures:['texture.png'],Motions:{Motion:[{File:'motions/mtn_idle01_C.motion3.json',Sound:'unwanted.ogg'}]},Expressions:[{Name:'exp_smile01',File:'expressions/smile.exp3.json'}]}};

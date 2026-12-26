@@ -1,4 +1,4 @@
-"""Import the public Our Notes Live2D index (data only; never audio or code).
+"""Import the common-clothing subset of the public Our Notes Live2D index (data only).
 Usage: python scripts/import_ournotes_catalog.py catalog.json characters.json
 The optional offline ZIP is deliberately unchanged. Matching source variants reuse it.
 """
@@ -23,6 +23,30 @@ def costume(key,label,mode):
  if 'summer' in label:tags.append('summer')
  if 'winter' in label or 'outer' in label:tags.append('warm')
  return name,tags,not (child or mode=='live' or any(x in label for x in ('silhouette','soundonly','virtual','halloween','knight','detective','princess','servant','sister')))
+COMMON=re.compile(r'(?:casual_(?:spring|summer|winter)_01(?:_outer|_twintails|_still)?|school_(?:summer|winter)_(?:hs|jhs)(?:_[123](?:st|nd|rd))?|live_01|roomwear_01|arbeit_(?:livehouse|ring)_01|suits_01(?:_still)?|sweat_01(?:_still)?|tracksuit_01|01_still)\Z')
+
+def source_folder(row):
+ key=row['key']; person=row['person']
+ if re.match(r'^\d{3}_',key):return key.split('_',1)[1]
+ prefix=next((source for source,value in KNOWN.items() if value==person),None)
+ if prefix is None:prefix=person.removeprefix('ournotes-person-').replace('-','_')
+ assert key.startswith(prefix+'_'),key
+ return key[len(prefix)+1:]
+
+def select_common(rows):
+ """One normal uniform per season; preserve ordinary still-only supporting cast."""
+ selected=set()
+ for person in dict.fromkeys(row['person'] for row in rows):
+  candidates=[row for row in rows if row['person']==person and COMMON.fullmatch(source_folder(row))]
+  selected.update(row['key'] for row in candidates if not source_folder(row).startswith('school_') or row['offline'])
+  for season in ('summer','winter'):
+   options=[row for row in candidates if source_folder(row).startswith('school_'+season+'_')]
+   def rank(row):
+    folder=source_folder(row);grade=re.search(r'_([123])(?:st|nd|rd)$',folder)
+    return -(100 if '_hs' in folder else 0)-(int(grade.group(1)) if grade else 0),row['key']
+   if options:selected.add(min(options,key=rank)['key'])
+ return [row for row in rows if row['key'] in selected]
+
 def main():
  index=json.loads(pathlib.Path(sys.argv[1]).read_bytes()); characters=json.loads(pathlib.Path(sys.argv[2]).read_bytes())['characters']
  names={}
@@ -41,6 +65,8 @@ def main():
   # source variants (including Mizuho) already have usable offline resources.
   candidates=['ournotes-'+person+'-'+folder,person+'-'+folder]; old=next((c for c in candidates if c in local),None)
   rows.append(dict(key=k,id=old or 'ournotes-'+person+'-'+folder,person=person,label=label,tags=tags,auto=auto,offline=bool(old)))
+ rows=select_common(rows)
+ kept={row['person'] for row in rows};people={key:name for key,name in people.items() if key in kept}
  assert len({r['id'] for r in rows})==len(rows)
  result={'source':'https://haneoka.org/api/v1/live2d?server=intl','people':people,'models':rows}
  (ROOT/'src/runtime/ournotes-catalog.json').write_text(json.dumps(result,ensure_ascii=False,indent=1)+'\n')

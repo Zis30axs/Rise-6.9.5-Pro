@@ -8,6 +8,7 @@ const maxFile = 32_000_000, maxModel = 100_000_000, maxFiles = 768;
 export interface OurNotesData { definition: EnsembleDefinition; files: Record<string, Blob> }
 const fallback = new Map<string, OurNotesData>();
 let cacheEpoch = 0;
+let pruning: Promise<void> | undefined;
 function checkSignal(signal?: AbortSignal) { if (signal?.aborted) throw new DOMException('已取消','AbortError'); }
 function root(key: string) {
   if (!catalog.has(key)) throw Error('衣装不存在');
@@ -44,11 +45,22 @@ async function persist(key:string,data:OurNotesData):Promise<boolean> {
   try {const db=await openDb();try {await new Promise<void>((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(data,key);tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error);});return true;}finally{db.close();}}
   catch {fallback.delete(key);fallback.set(key,data);while(fallback.size>2)fallback.delete(fallback.keys().next().value!);return false;}
 }
-export async function hasOurNotesModel(key:string) {const data=await stored(key);return !!data;}
+/** Purge models removed from the current wardrobe; leave kept downloads intact. */
+export function pruneOurNotesCache() {
+  return pruning??=(async()=>{
+    for(const key of fallback.keys())if(!catalog.has(key))fallback.delete(key);
+    try {const db=await openDb();try{await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction('models','readwrite'),store=tx.objectStore('models'),req=store.openKeyCursor();
+      req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;if(typeof cursor.key!=='string'||!catalog.has(cursor.key))store.delete(cursor.key);cursor.continue();};
+      tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error);
+    });}finally{db.close();}}catch{/* storage unavailable */}
+  })();
+}
+export async function hasOurNotesModel(key:string) {if(!catalog.has(key))return false;await pruneOurNotesCache();const data=await stored(key);return !!data;}
 export async function clearOurNotesCache() { cacheEpoch++;fallback.clear();try{const db=await openDb();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').clear();tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error);});}finally{db.close();}}catch{/* blocked/unsupported local storage */} }
 const normalize=(name:string)=>name.replace(/^exp_|^mtn_/,'').replace(/_C$/,'');
 export async function downloadOurNotesModel(key:string,signal?:AbortSignal,report?:(n:number,total:number)=>void):Promise<{data:OurNotesData; persistent:boolean}> {
-  const epoch=cacheEpoch;root(key);checkSignal(signal);
+  const epoch=cacheEpoch;root(key);checkSignal(signal);await pruneOurNotesCache();checkSignal(signal);
   const hit=await stored(key);checkSignal(signal);if(hit)return {data:hit,persistent:!fallback.has(key)};
   const config=JSON.parse(await (await fetchBlob(root(key)+'model3.json',1_000_000,signal)).text());
   const refs=config.FileReferences;
