@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { layoutStorageKey } from '../../src/frontend/shell-layout';
 import { mountSwitchHost, noOverflow, switchState, viewports } from './switch-map-fixture';
 
 const unrelatedPart = { x: 0.05, y: 0.03, w: 0.4, h: 0.08 };
@@ -10,7 +11,7 @@ for (const viewport of viewports) {
       test.setTimeout(150_000);
       await page.setViewportSize(viewport);
       const mobile = viewport.width <= 760;
-      const layoutKey = `unread-city-shell-layout-v1:${mobile ? 'mobile' : 'desktop'}:novel`;
+      const layoutKey = layoutStorageKey(mobile);
 
       // Simulate a previously saved portrait rectangle like the tiny stage in
       // layout edit mode. Only that obsolete size should be migrated.
@@ -54,6 +55,21 @@ for (const viewport of viewports) {
       expect(geometry.width).toBeGreaterThan(viewport.width * 0.5);
       expect(geometry.top).toBeGreaterThanOrEqual(0);
       expect(geometry.stageZ).toBeLessThan(geometry.panelZ);
+      const sprite = stage.locator('[data-portrait-calibrated="true"]');
+      const initial = await sprite.boundingBox();
+      expect(initial!.height).toBeGreaterThan(geometry.height * 1.5);
+      const target = stage.locator('.portrait-gesture');
+      const rect = (await target.boundingBox())!;
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 3;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 36, y + 18, { steps: 3 });
+      await page.mouse.up();
+      await expect.poll(async () => (await sprite.boundingBox())!.x).toBeCloseTo(initial!.x + 36, 0);
+      await page.mouse.wheel(0, 240);
+      await expect.poll(async () => (await sprite.boundingBox())!.height).toBeLessThan(initial!.height);
+      await page.mouse.dblclick(x + 36, y + 18);
+      await expect.poll(async () => sprite.boundingBox()).toEqual(initial);
       await noOverflow(page);
 
       const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), layoutKey);

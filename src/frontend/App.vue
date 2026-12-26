@@ -34,7 +34,8 @@ import { WARDROBE_DETAIL_LABELS, wardrobeCategoryLabel, wardrobeIdentity, type W
 import NovelBackdrop from './NovelBackdrop.vue';
 import NovelDialogue from './NovelDialogue.vue';
 import ReadingSettings from './ReadingSettings.vue';
-import { readingKey, readingStyle, useReadingPreferences } from './reading-preferences';
+import { providePortraitViews } from './portrait-framing';
+import { readingKey, readingStyle, speakerKey, useReadingPreferences } from './reading-preferences';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import StoryText from './StoryText';
 import StoryEntryContent from './StoryEntryContent.vue';
@@ -325,6 +326,7 @@ function toggleLayoutEditing() {
 }
 function resetLayout() {
   layoutLease?.reset();
+  resetPortraitViews();
 }
 const graphicsRevision = ref(0);
 const novelHistory = ref(false);
@@ -1650,6 +1652,11 @@ function claimMysteryGift() {
 // Keep activity panels and full history in their native layouts.
 const letterHome = computed(() => !activeWindow.value && !soyoScene.value && !novelHistory.value);
 const cleanScene = ref(false);
+const resetPortraitViews = providePortraitViews(speaker => {
+  if (!letterHome.value || cleanScene.value || !speaker) return '';
+  const person = speakerKey(speaker, novelSegment.value.viewpoint || nameOf(currentProtagonist.value));
+  return person ? (visibleInvitationStage.value ? 'pair:' : 'single:') + person : '';
+});
 const hideControl = ref<HTMLButtonElement>();
 const restoreControl = ref<HTMLButtonElement>();
 const readingInterrupted = computed(() => !letterHome.value || readerBlocked.value || menuOpen.value

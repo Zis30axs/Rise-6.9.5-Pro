@@ -4,6 +4,7 @@ import { Application } from 'pixi.js';
 import { Cubism2ModelSettings, Live2DModel, MotionPreloadStrategy, MotionPriority, config } from 'pixi-live2d-display/cubism2';
 import { createSoyoAssetLease, getSoyoDefinition } from './live2d-soyo-assets';
 import { createSoyoExpressionController } from './live2d-soyo-expression';
+import type { PortraitFrame } from './portrait-framing';
 import { fitSoyoPortrait } from './live2d-soyo-fit';
 
 config.sound = false;
@@ -113,14 +114,19 @@ export async function createSoyoPortrait(canvas: HTMLCanvasElement, signal?: Abo
       motion: group => portrait.motion(group, 0, MotionPriority.FORCE),
     }, source?.emotion);
     return {
-      resize(width: number, height: number) {
+      resize(width: number, height: number, frame?: PortraitFrame) {
         if (disposed || width <= 0 || height <= 0) return;
-        const fit = fitSoyoPortrait(width, height, portrait.internalModel.width, portrait.internalModel.height);
+        const fit = fitSoyoPortrait(width, height, portrait.internalModel.width, portrait.internalModel.height,
+          frame, modern ? 'full' : 'waist');
         if (!fit) return;
-        app.renderer.resize(width, height);
+        // Moving the camera only changes model transforms. Keep the WebGL buffer intact.
+        const { resolution } = app.renderer;
+        const resized = canvas.width !== Math.round(width * resolution) || canvas.height !== Math.round(height * resolution);
+        if (resized) app.renderer.resize(width, height);
         portrait.scale.set(fit.scale);
         portrait.position.set(fit.x, fit.y);
-        app.render();
+        // While dragging, the running ticker already renders the latest position.
+        if (resized || !app.ticker.started) app.render();
       },
       setActive(active: boolean) {
         if (disposed) return;

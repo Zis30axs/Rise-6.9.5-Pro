@@ -10,9 +10,12 @@ import {
 import { live2dPack } from '../runtime/live2d-pack';
 import { live2dIdentity } from '../runtime/live2d-identity';
 import { chooseLive2dOutfit, confirmLive2dOutfit } from '../runtime/live2d-wardrobe';
+import PortraitGesture from './PortraitGesture.vue';
+import { provideActorView } from './portrait-framing';
 import type { SoyoPortrait } from './live2d-soyo-runtime';
 
 const props = withDefaults(defineProps<{ speaker: string; emotion: string; active?: boolean; dimmed?: boolean; refreshToken?: number }>(), { active: true, refreshToken: 0 });
+const framing = provideActorView(() => props.speaker);
 const context = inject(live2dContext, undefined);
 const injectedCache = inject(live2dPortraitCacheKey, undefined);
 const localCache = injectedCache ? undefined : createLive2dPortraitCache();
@@ -133,10 +136,11 @@ function lost(event: Event) {
   cache.clear();
   void nextTick(activity);
 }
+watch(framing, resize, { flush: 'post' });
 function resize() {
   if (!props.active || document.hidden) return;
   const box = host.value?.getBoundingClientRect();
-  if (box) portrait?.resize(box.width, box.height);
+  if (box) portrait?.resize(box.width, box.height, framing.value);
 }
 async function emotion(initial = false) {
   if (!portrait || dead || (!initial && (!selectionKey.value || loadedKey.value !== selectionKey.value))) return;
@@ -284,6 +288,8 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <div v-if="selection" ref="host" class="soyo-live2d" :class="{ 'is-dimmed': dimmed, 'is-muted': !active }" aria-hidden="true"
-    :data-live2d-person="selection.person" :data-live2d-outfit="selection.outfit.id" :data-live2d-status="ready ? 'ready' : phase" />
+    :data-live2d-person="selection.person" :data-live2d-outfit="selection.outfit.id" :data-live2d-status="ready ? 'ready' : phase">
+    <PortraitGesture v-if="ready && active" />
+  </div>
   <slot v-if="fallback" />
 </template>

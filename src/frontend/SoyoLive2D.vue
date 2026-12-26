@@ -7,9 +7,12 @@ import {
   live2dPortraitCacheKey,
   type Live2dCachedInstance,
 } from './live2d-portrait-cache';
+import PortraitGesture from './PortraitGesture.vue';
+import { actorViewKey } from './portrait-framing';
 import type { SoyoPortrait } from './live2d-soyo-runtime';
 
 const props = withDefaults(defineProps<{ emotion: string; speaker: string; active?: boolean; dimmed?: boolean; refreshToken?: number }>(), { active: true, refreshToken: 0 });
+const framing = inject(actorViewKey, undefined)?.frame;
 const injectedCache = inject(live2dPortraitCacheKey, undefined);
 const localCache = injectedCache ? undefined : createLive2dPortraitCache();
 const cache = injectedCache ?? localCache!;
@@ -115,10 +118,11 @@ function refresh(previousToken?: number) {
   return load();
 }
 
+watch(() => framing?.value, resize, { flush: 'post' });
 function resize() {
   if (!visible()) return;
   const bounds = host.value?.getBoundingClientRect();
-  if (bounds) portrait?.resize(bounds.width, bounds.height);
+  if (bounds) portrait?.resize(bounds.width, bounds.height, framing?.value);
 }
 function activity() {
   if (dead) return;
@@ -230,6 +234,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="host" class="soyo-live2d" :class="{ 'is-muted': !present || !active, 'is-dimmed': dimmed }" :data-live2d-status="status"
     :data-live2d-emotion="displayedEmotion" :data-live2d-speaker-visible="present" aria-hidden="true">
+    <PortraitGesture v-if="framing && status === 'ready' && present && active" />
     <span v-if="status === 'error'" class="soyo-live2d-error">立绘暂时未能显示</span>
   </div>
 </template>

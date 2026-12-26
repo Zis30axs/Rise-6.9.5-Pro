@@ -19,10 +19,26 @@
     linear-gradient(180deg, #061f4b57, transparent 21%),
     linear-gradient(0deg, #061b37fa, #09284ec2 9%, #11366838 27%, transparent 48%);
 }
+/* Frame the actors against the visible scene. A short tail fades behind translucent paper. */
+.uc-shell.letter-home :is(.novel-npc-portrait, .soyo-live2d, .novel-invitation-portraits):not(.novel-invitation-portraits *) {
+  --under-paper: clamp(32px, 6.25dvh, 64px);
+  inset: max(32px, var(--story-pad)) 0 calc(var(--letter-bottom) + var(--letter-height) - 24px - var(--under-paper));
+  min-height: 0;
+  mask-image: linear-gradient(#000 calc(100% - var(--under-paper)), transparent);
+}
+.uc-shell.letter-home.scene-only :is(.novel-npc-portrait, .soyo-live2d, .novel-invitation-portraits):not(.novel-invitation-portraits *) {
+  inset: var(--story-pad) 0 0;
+  mask-image: none;
+}
+.portrait-gesture {
+  position: absolute; top: 0; height: 100%; aspect-ratio: .68; max-width: 100%; transform: translateX(-50%);
+  cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; pointer-events: none;
+}
+.portrait-gesture:active { cursor: grabbing; }
+.uc-shell.letter-home:not([data-layout-edit=true], .scene-only) :is(.novel-npc-portrait, .soyo-live2d):not(.is-muted) > .portrait-gesture {
+  pointer-events: auto;
+}
 @media (min-width: 761px) {
-  .uc-shell.letter-home :is(.novel-npc-portrait, .soyo-live2d, .novel-invitation-portraits):not(.novel-invitation-portraits *) {
-    top: 32px; right: 0; bottom: calc(var(--letter-bottom) + var(--letter-height) * .56);
-  }
   .uc-shell.letter-home[data-reading-mode=expanded] {
     --letter-width: min(96%, 1536px);
     --letter-height: 60%;
@@ -233,8 +249,14 @@
     --letter-width: calc(100% - 14px);
     --letter-height: clamp(267px, 37%, 406px); --story-gutter: clamp(14px, 4.6vw, 26px);
   }
+  .uc-shell.letter-home[data-mobile-snap=peek]:not([data-reading-mode=expanded]) {
+    --letter-height: clamp(228px, 27%, 340px);
+  }
   .uc-shell.letter-home[data-mobile-snap=peek] .reading-layer:not(.reading-expanded) {
-    height: clamp(228px, 27%, 340px);
+    height: var(--letter-height);
+  }
+  .uc-shell.letter-home :is(.novel-npc-portrait, .soyo-live2d, .novel-invitation-portraits):not(.novel-invitation-portraits *) {
+    top: calc(var(--story-pad) + 42px);
   }
   .uc-shell.letter-home .world-chrome {
     padding: max(12px, var(--story-pad)) 12px 0 16px; gap: 6px; justify-content: flex-end;
@@ -319,7 +341,7 @@
     left: auto; right: 1%; width: min(68%, calc(100% - 156px)); margin: 0;
   }
   .uc-shell.letter-home :is(.novel-npc-portrait, .soyo-live2d, .novel-invitation-portraits):not(.novel-invitation-portraits *) {
-    inset: 60px 69% var(--letter-bottom) 0; min-height: 0;
+    inset: 60px 69% var(--letter-bottom) 0; min-height: 0; mask-image: none;
   }
   .uc-shell.letter-home .reading-layer .reading-actions .reading-expand-desktop { font-size: 12px; padding: 0 4px; }
   .uc-shell.letter-home .reading-layer .novel-speech { font-size: var(--story-fs); line-height: 1.5; }
