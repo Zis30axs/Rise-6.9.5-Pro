@@ -3,6 +3,7 @@ import EstateGuide from '../estate/EstateGuide.vue';
 import { estatePin } from '../../runtime/tsurumaki-estate';
 import { wakabaEntrance } from '../../runtime/highland';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
+import type { MapBrowseMemory } from './browse-memory';
 import { clamp, glyph, labels, pinColor, regions, sheets, solveRoutePath, type Pin, type Region } from './maps';
 import { positionOfMapAddress as positionOf, positionOfMapPresence } from './presence';
 import { mapTransfer, submitMapTransfer } from '../map-transfer';
@@ -42,6 +43,7 @@ const props = defineProps<{
   model: ShellModel;
   actions: ShellActions;
   tokyoOnly?: boolean;
+  viewMemory?: MapBrowseMemory;
   closable?: boolean;
 }>();
 const emit = defineEmits<{ travelled: []; close: []; transit: []; hotel: []; estateActivity: [id: string] }>();
@@ -52,26 +54,32 @@ const actual = computed(() => positionOfMapPresence(props.model.state));
 const herePin = computed(() => actual.value?.pin.id ?? here.value);
 const homeAddress = computed(() => protagonistHomeRooms[activeProtagonist(props.model.state)]);
 const choices = computed(() => props.tokyoOnly ? (['tokyo'] as Region[]) : regions);
-const region = ref<Region>(props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo');
+const scope = computed(() => props.model.memoryScope ?? '');
+const context = computed(() => JSON.stringify([scope.value, activeProtagonist(props.model.state), here.value, herePin.value]));
+const saved = props.viewMemory?.current?.scope === scope.value ? props.viewMemory.current : undefined;
+const restored = saved?.context === context.value && choices.value.includes(saved.region) ? saved : undefined;
+let viewContext = context.value;
+let viewScope = scope.value;
+const region = ref<Region>(restored?.region ?? (props.tokyoOnly ? 'tokyo' : actual.value?.region || 'tokyo'));
 const island = computed(() => region.value === 'shikine');
 const tokyo = computed(() => region.value === 'tokyo');
 const sheet = computed(() => tokyo.value ? tokyoAtlas() : sheets[region.value]);
 const regional = computed(() => !!sheet.value.atlasLayers);
 const atlas = computed(() => tokyo.value || regional.value);
-const routeFrom = ref('');
+const routeFrom = ref(restored?.routeFrom ?? '');
 // A separately chosen origin is a drawing aid, never the player's position or a trip quote.
 const previewOnly = computed(() => atlas.value && !!routeFrom.value);
-const atlasRail = ref(true), atlasLabels = ref(true), atlasPins = ref(true);
+const atlasRail = ref(saved?.atlasRail ?? true), atlasLabels = ref(saved?.atlasLabels ?? true), atlasPins = ref(saved?.atlasPins ?? true);
 const hasAtlasRail = computed(() => sheet.value.atlasLayers?.some(layer => layer.type === 'rail'));
 const controlRects = ref<ControlRect[]>([]);
-const selected = ref(''), query = ref(''), group = ref(''), cat = ref(''), sending = ref(false);
+const selected = ref(restored?.selected ?? ''), query = ref(''), group = ref(restored?.group ?? ''), cat = ref(restored?.cat ?? ''), sending = ref(false);
 const directory = ref<'places' | 'people' | null>(null);
 const personSearchButton = ref<HTMLButtonElement>();
 const sidePanel = ref<HTMLElement>();
 const { sheetExpanded, sheetHeight, resetSheetSize, toggleSheet, sheetDrag } = usePlaceSheet(sidePanel);
-const theme = ref<'dark' | 'day'>(tokyo.value || island.value ? 'day' : 'dark');
-const tokyoRail = ref(false), tokyoNames = ref(true);
-let themeChosen = false;
+const theme = ref<'dark' | 'day'>(saved?.themeChosen ? saved.theme : tokyo.value || island.value ? 'day' : 'dark');
+const tokyoRail = ref(saved?.tokyoRail ?? false), tokyoNames = ref(saved?.tokyoNames ?? true);
+let themeChosen = saved?.themeChosen ?? false;
 function changeTheme() {
   themeChosen = true;
   theme.value = theme.value === 'dark' ? 'day' : 'dark';
@@ -85,8 +93,8 @@ const macroGroups = [
   { id: 'america', label: '北美', items: ['california'] as Region[] },
   { id: 'global', label: '全球总览', items: ['world'] as Region[] },
 ];
-const showBuildings = ref(true), showRoads = ref(true);
-const mobilityPanel = ref(false), showRail = ref(false), showFoot = ref(false), previewTram = ref(false);
+const showBuildings = ref(saved?.showBuildings ?? true), showRoads = ref(saved?.showRoads ?? true);
+const mobilityPanel = ref(false), showRail = ref(saved?.showRail ?? false), showFoot = ref(saved?.showFoot ?? false), previewTram = ref(false);
 
 const stage = ref<HTMLElement>(), svg = ref<SVGSVGElement>(), size = ref({ w: 680, h: 440 });
 const center = ref({ x: 0, y: 0 }), zoom = ref(1);
@@ -574,7 +582,7 @@ function measureControls() {
 watch([region, catOpen, mobilityPanel], measureControls, { flush: 'post' });
 let observer: ResizeObserver | undefined;
 reset();
-if (actual.value?.region === region.value) {
+if (!restored && actual.value?.region === region.value) {
   if (tokyo.value || island.value) selected.value = actual.value.pin.id;
   else focus(actual.value.pin);
 }
@@ -588,7 +596,10 @@ onMounted(() => {
   measure();
   // Fit the first view after the actual stage (not the whole screen) is measured.
   // Keep central landmarks visible while allowing for the current pin and floating tools.
-  if (tokyo.value && atChosenHome.value && chosen.value) focus(chosen.value);
+  if (restored) {
+    bounded(restored.center.x, restored.center.y);
+    zoom.value = clamp(restored.zoom, minZoom.value, maxZoom.value);
+  } else if (tokyo.value && atChosenHome.value && chosen.value) focus(chosen.value);
   else if (tokyo.value && chosen.value && chosen.value.priority !== -1) {
     const { x, y } = chosen.value, { w, h } = size.value;
     const dx = Math.max(0, w / 2 - 59) / scale.value;
@@ -599,8 +610,21 @@ onMounted(() => {
   const R = el.ownerDocument.defaultView?.ResizeObserver;
   if (R) { observer = new R(measure); observer.observe(el); }
 });
-onBeforeUnmount(() => { observer?.disconnect(); fingers.clear(); });
-watch(herePin, locate);
+onBeforeUnmount(() => {
+  observer?.disconnect(); fingers.clear();
+  if (props.viewMemory) props.viewMemory.current = {
+    scope: viewScope, context: viewContext, region: region.value, center: {...center.value}, zoom: zoom.value,
+    selected: selected.value, group: group.value, cat: cat.value, routeFrom: routeFrom.value,
+    theme: theme.value, themeChosen, atlasRail: atlasRail.value, atlasLabels: atlasLabels.value, atlasPins: atlasPins.value,
+    tokyoRail: tokyoRail.value, tokyoNames: tokyoNames.value, showBuildings: showBuildings.value,
+    showRoads: showRoads.value, showRail: showRail.value, showFoot: showFoot.value,
+  };
+});
+watch(context, next => {
+  // A real movement, protagonist or chat change supersedes a browsing camera.
+  viewContext = next; viewScope = scope.value;
+  locate();
+});
 
 const catChips = [
   { id: '', label: '全部' },

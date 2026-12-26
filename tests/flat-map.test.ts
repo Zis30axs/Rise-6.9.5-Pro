@@ -5,6 +5,7 @@ import type {ShellActions,ShellModel} from '../src/frontend/types';
 import {regions,sheets,positionOf} from '../src/frontend/flat-map/maps';
 import {mapTrip,submitMapTrip} from '../src/frontend/map-travel';
 import MapView from '../src/frontend/MapView.vue';
+import type { MapBrowseMemory } from '../src/frontend/flat-map/browse-memory';
 const model=()=>({state:createInitialState(),busy:false,notice:''} as ShellModel);
 it('covers the authoritative destinations once, including overseas airports, with no travel IDs for exhibits',()=>{
  const pins=regions.flatMap(k=>sheets[k].pins.filter(p=>p.kind==='place').map(p=>p.id));
@@ -107,4 +108,37 @@ it('keeps California rewards out of map location descriptions',()=>{
   expect(desc).toBeTruthy();
   expect(desc).not.toMatch(/Pro200|申请领取/);
  }
+});
+
+it('restores region, camera, layer settings and selection across page remounts without moving the player',async()=>{
+ const m=model(),before=JSON.stringify(m.state),actions={dispatch:vi.fn()} as unknown as ShellActions;
+ const memory: MapBrowseMemory = {};
+ const root=document.createElement('div');
+ let app=createApp(MapView,{model:m,actions,viewMemory:memory});
+ app.mount(root);await nextTick();
+ try {
+  const area=root.querySelector<HTMLSelectElement>('.fm-region select')!;
+  area.value='paris';area.dispatchEvent(new Event('change'));await nextTick();
+  root.querySelector<HTMLButtonElement>('[aria-label="切换日夜主题"]')!.click();
+  root.querySelector<HTMLButtonElement>('[aria-label="放大地图"]')!.click();
+  const input=root.querySelector<HTMLInputElement>('.fm-tools input')!;
+  input.value='paris-eiffel';input.dispatchEvent(new Event('input'));await nextTick();
+  root.querySelector<HTMLButtonElement>('[data-place="paris-eiffel"]')!.click();await nextTick();
+  expect(root.querySelector('[data-flat-region="paris"][data-fm-theme="day"]')).not.toBeNull();
+  app.unmount();
+  expect(memory.current?.selected).toBe('paris-eiffel');
+  const snapshot=memory.current!;
+  app=createApp(MapView,{model:m,actions,viewMemory:memory});
+  app.mount(root);await nextTick();
+  expect(root.querySelector('[data-flat-region="paris"][data-fm-theme="day"]')).not.toBeNull();
+  expect(root.querySelector('.fm-detail h3')?.textContent).toBe(sheets.paris.pins.find(p=>p.id==='paris-eiffel')!.name);
+  expect(JSON.stringify(m.state)).toBe(before);
+  app.unmount();
+  expect(memory.current?.center).toEqual(snapshot.center);
+  expect(memory.current?.zoom).toBeCloseTo(snapshot.zoom);
+  // A restricted map never restores an overseas sheet.
+  app=createApp(MapView,{model:m,actions,viewMemory:memory,tokyoOnly:true});
+  app.mount(root);await nextTick();
+  expect(root.querySelector('[data-flat-region="tokyo"]')).not.toBeNull();
+ } finally { app.unmount();root.remove(); }
 });

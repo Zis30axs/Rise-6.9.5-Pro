@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import FlatMap from './flat-map/FlatMap.vue';
 import type { ShellModel, ShellActions } from './types';
+import type { MapBrowseMemory } from './flat-map/browse-memory';
 import style from './flat-map/map.css?inline';
 
 const props = defineProps<{
   model: ShellModel;
   actions: ShellActions;
   tokyoOnly?: boolean;
+  viewMemory?: MapBrowseMemory;
   refreshToken?: number;
   closable?: boolean;
 }>();

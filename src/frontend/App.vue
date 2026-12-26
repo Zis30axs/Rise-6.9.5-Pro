@@ -72,6 +72,7 @@ import { innerThoughtFor } from '../runtime/inner-thoughts';
 import { resolveNovelInvitationPortraitPair, type NovelInvitationPortraitFocus } from './novel-invitation-portraits';
 import { bindShellLayout, type ShellLayoutLease } from './shell-layout';
 import MapView from './MapView.vue';
+import type { MapBrowseMemory } from './flat-map/browse-memory';
 import RoutePanel from './RoutePanel.vue';
 import TalentTree from './TalentTree.vue';
 import { available as talentPoints, freshTalents } from '../runtime/talent-state';
@@ -636,8 +637,10 @@ function endDrawerDrag(e: PointerEvent) {
 
 const currentLocation = computed(() => locations.find(item => item.id === props.model.state.locationId) ?? locations[0]);
 const showStreetMap = ref(false);
-watch(activeWindow, () => { showStreetMap.value = false; });
+const mapBrowseMemory: MapBrowseMemory = {};
 const currentRoom = computed(() => getCampusInterior(props.model.state.interior?.roomId));
+// Page changes only close the map; a real new room/viewpoint resets its indoor/outdoor choice.
+watch([() => props.model.memoryScope, currentProtagonist, () => props.model.state.locationId, () => currentRoom.value?.id], () => { showStreetMap.value = false; });
 const hereHotel = computed(() => hotelEntry(props.model.state));
 async function openHotel() {
   const entry = hereHotel.value;
@@ -2254,7 +2257,7 @@ onBeforeUnmount(() => {
 
         <template v-else-if="activeWindow === 'map'">
           <button v-if="currentRoom && homeRoom(currentRoom.id)" class="floor-return" type="button" @click="showStreetMap = false">返回室内地图</button>
-          <MapView @estate-activity="quickRoomActivity" :model="model" :actions="actions" :refresh-token="graphicsRevision" closable
+          <MapView @estate-activity="quickRoomActivity" :model="model" :actions="actions" :view-memory="mapBrowseMemory" :refresh-token="graphicsRevision" closable
             @travelled="mapTravelled" @close="closeWindow()" @transit="openWindow('transit')" @hotel="openHotel" />
         </template>
 
