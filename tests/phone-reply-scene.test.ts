@@ -197,7 +197,8 @@ describe('optional manual SMS off-screen narrative', () => {
     expect(staged.phoneStage?.locationId).toBe(personState(state,'sakiko').interior?.roomId??personState(state,'sakiko').locationId);
     expect(phoneStageForEntry(state,staged)).toEqual(staged.phoneStage);
     expect(phoneStageForEntry({...state,clock:{...state.clock,day:state.clock.day+1}},staged)).toEqual(staged.phoneStage);
-    expect(selectPromptStory([staged])).toEqual(selectPromptStory([{...staged,phoneStage:undefined}]));
+    const withoutStage={...staged,phoneStage:undefined};
+    expect(selectPromptStory([staged])).toEqual(selectPromptStory([withoutStage]));
     expect(phoneStageForEntry(state,{...staged,phoneStage:undefined})?.locationId).toBeNull();
     const opened:{id:string;viewpoint:string}[]=[];
     const api=createWorldPhoneApi({
