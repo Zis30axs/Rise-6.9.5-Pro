@@ -43,7 +43,7 @@ export interface ResidentIdentityCard {
   gender: string;
   birthDate: string;
   zodiac: string;
-  bloodType: string;
+  bloodType?: string;
   cardSerial: string;
   municipality: string;
   authorityLabel: string;
@@ -111,7 +111,6 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   gender: '女',
   birthDate: '2007.01.14',
   zodiac: '摩羯座',
-  bloodType: '未公开',
   cardSerial: '5191-1122-0114-07',
   municipality: '东京都',
   authorityLabel: '住所地区市町村长',
@@ -254,7 +253,6 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   gender: '女',
   birthDate: '2006.05.27',
   zodiac: '双子座',
-  bloodType: '未公开',
   cardSerial: '5191-0819-0527-01',
   municipality: '东京都文京区',
   authorityLabel: '东京都文京区长',
@@ -366,7 +364,6 @@ export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
   gender: '女',
   birthDate: '2007.02.14',
   zodiac: '水瓶座',
-  bloodType: '未公开',
   cardSerial: '5191-0902-0214-02',
   municipality: '东京都文京区',
   authorityLabel: '东京都文京区长',
@@ -807,10 +804,79 @@ const CANON_PUBLISHED_BLOOD_TYPES: Readonly<Record<string, string>> = {
   'bang-rokka': 'A型',
 };
 
+const CANON_RESIDENT_ADDRESSES: Readonly<Record<string, string>> = {
+  'nagasaki-mother': '东京都文京区目白台 长崎家高层公寓',
+  '长崎夫人': '东京都文京区目白台 长崎家高层公寓',
+  'bang-makoto': '东京都文京区目白台 长崎家高层公寓',
+  '长崎真琴': '东京都文京区目白台 长崎家高层公寓',
+  'bang-tomori': '东京都丰岛区杂司谷 高松家住宅',
+  'bang-anon': '东京都丰岛区杂司谷 千早家住宅',
+  'bang-taki': '东京都文京区关口 神田川沿岸椎名家',
+  'bang-rana': '东京都丰岛区杂司谷 要家住宅',
+  'bang-uika': '东京都丰岛区东池袋 初华公寓',
+  'bang-umiri': '东京都新宿区西早稻田 海铃公寓',
+  'bang-nyamu': '东京都丰岛区西池袋 若麦公寓',
+  'bang-marina': '东京都新宿区神乐坂 职员公寓',
+  'circle-marina': '东京都新宿区神乐坂 职员公寓',
+  'poppin-kasumi': '东京都新宿区早稻田 户山家住宅',
+  'poppin-tae': '东京都文京区关口 江户川桥花园家',
+  'poppin-rimi': '东京都新宿区牛込 牛込家住宅',
+  'poppin-saya': '东京都新宿区山吹町 山吹面包店楼上',
+  'poppin-arisa': '东京都新宿区早稻田 当铺流星堂',
+  'toyama-asuka': '东京都新宿区早稻田 户山家住宅',
+  'sumimi-mana': '东京都港区赤坂 事务所艺能公寓',
+  'bang-kokoro': '东京都新岛村式根岛 弦卷家本宅',
+  'bang-mashiro': '东京都文京区目白台 仓田家住宅',
+  'bang-aya': '东京都丰岛区南池袋 单身公寓',
+  'bang-himari': '东京都世田谷区北泽 上原家住宅',
+  'bang-nanami': '东京都文京区小日向 广町家住宅',
+  'bang-yukina': '东京都文京区目白台 凑家住宅',
+  'bang-arale': '东京都新宿区百人町 单身公寓',
+  'bang-rokka': '东京都丰岛区北大塚 公共澡堂旭汤二楼',
+  'bang-viola': '东京都文京区大塚 高层公寓',
+  'bang-nonoka': '东京都丰岛区东池袋 单身公寓',
+  'majo-hiro': '东京都文京区目白台 二阶堂家宅邸',
+  'majo-anan': '东京都新宿区西早稻田 南门合租公寓',
+  'majo-noa': '东京都新宿区西早稻田 南门合租公寓',
+  'majo-milia': '东京都新宿区西早稻田 南门合租公寓',
+  'majo-leia': '东京都丰岛区目白 单身公寓',
+  'majo-margo': '东京都丰岛区西池袋 玛格咖啡馆楼上',
+  'majo-nanoka': '东京都丰岛区杂司谷 黑部家公寓',
+  'majo-honoka': '东京都丰岛区杂司谷 黑部家公寓',
+  'majo-arisa': '东京都丰岛区西池袋 单身公寓',
+  'majo-sherry': '东京都丰岛区东池袋 高层合租公寓',
+  'majo-hanna': '东京都丰岛区东池袋 高层合租公寓',
+  'majo-koko': '东京都丰岛区杂司谷 泽渡家老宅',
+  'majo-meruru': '东京都丰岛区杂司谷 单身公寓',
+  'majo-yuki': '东京都丰岛区杂司谷 与樱羽艾玛合住的公寓',
+  'toyokawa-kiyoaki': '东京都文京区目白台 清告公寓',
+  'toyokawa-mizuho': '东京都文京区目白台 瑞穗公寓',
+  'toyokawa-sadaharu': '东京都新宿区西新宿 丰川集团总裁官邸',
+  'fengjin': '东京都丰岛区东池袋 街区全科诊所后院',
+  'watanare-miyoko': '东京都丰岛区杂司谷 甘织家住宅',
+  'watanare-seira': '东京都丰岛区杂司谷 鬼瓦洗衣店住宅',
+  'watanare-mai': '东京都文京区目白台 王冢家宅邸',
+  'watanare-rene': '东京都文京区目白台 王冢家宅邸',
+  'watanare-hitoe': '东京都文京区目白台 王冢家宅邸',
+  'watanare-lucie': '东京都文京区目白台 王冢家宅邸客房',
+  'watanare-ajisai': '东京都丰岛区杂司谷 濑名家住宅',
+  'watanare-hiroki': '东京都丰岛区杂司谷 濑名家住宅',
+  'watanare-kippei': '东京都丰岛区杂司谷 濑名家住宅',
+  'watanare-satsuki': '东京都丰岛区杂司谷 琴家公寓',
+  'watanare-koto-mother': '东京都丰岛区杂司谷 琴家公寓',
+  'watanare-kaho': '东京都丰岛区目白 小柳家住宅',
+  'watanare-youko': '东京都丰岛区目白 照泽家单身公寓',
+  'watanare-michiru': '东京都丰岛区高田 教职员公寓',
+  'watanare-himiko': '东京都文京区高田 高田家宅邸',
+  'watanare-suzuran': '东京都丰岛区目白 羽贺家住宅',
+  'watanare-chizuru': '东京都文京区小石川 龟崎家住宅',
+  'watanare-miki': '东京都丰岛区杂司谷 根本家住宅',
+};
+
 interface ResidentProfilePreset {
   birthDate: string;
   zodiac: string;
-  bloodType: string;
+  bloodType?: string;
   gender: string;
   schoolOrAffiliation: string;
   gradeOrTitle: string;
@@ -823,7 +889,7 @@ const musicEntries = [...musicLore.entries, ...enabledBandEntries];
 for (const { name, extensions: { personId, directory } } of musicEntries) {
   if (!personId || !directory) continue;
   const [, month, day] = directory.birthDate.split('.').map(Number);
-  const preset = { gender: '女', bloodType: CANON_PUBLISHED_BLOOD_TYPES[personId] ?? '未公开', schoolOrAffiliation: directory.affiliation,
+  const preset: ResidentProfilePreset = { gender: '女', bloodType: CANON_PUBLISHED_BLOOD_TYPES[personId], schoolOrAffiliation: directory.affiliation,
     gradeOrTitle: directory.title, familySummary: directory.family, birthDate: directory.birthDate,
     zodiac: month && day ? resolveZodiac(month, day) : '—' };
   musicProfiles.set(personId, preset);
@@ -836,8 +902,8 @@ for (const { name, extensions } of schoolLore.entries) {
   const school = highSchools.find(row => extensions.personId.startsWith('hs-' + row.id + '-'));
   if (!school) continue;
   const role = extensions.publicProfile.split('，')[0].replace(/^(月之森|羽丘|花咲川)/, '');
-  const preset = { gender:'—', schoolOrAffiliation:school.name, gradeOrTitle:role,
-    birthDate:'—', zodiac:'—', bloodType:'—', familySummary:'—', quote:extensions.publicProfile };
+  const preset: ResidentProfilePreset = { gender:'女', schoolOrAffiliation:school.name, gradeOrTitle:role,
+    birthDate:'', zodiac:'', familySummary:'', quote:extensions.publicProfile };
   schoolProfiles.set(extensions.personId, preset);
   schoolProfiles.set(name, preset);
 }
@@ -845,15 +911,15 @@ for (const { name, extensions } of schoolLore.entries) {
 for (const { name, extensions } of universityLore.entries) {
   if (!extensions?.personId || !extensions.publicProfile) continue;
   const faculty = extensions.publicProfile.match(/^(.+?学部)/)?.[1];
-  const preset = { gender:'—', schoolOrAffiliation:'星见丘大学' + (faculty ? ' · ' + faculty : ''),
-    gradeOrTitle:extensions.campusRole ?? '校内成员', birthDate:'—', zodiac:'—', bloodType:'—',
-    familySummary:'—', quote:extensions.publicProfile };
+  const preset: ResidentProfilePreset = { gender:'—', schoolOrAffiliation:'星见丘大学' + (faculty ? ' · ' + faculty : ''),
+    gradeOrTitle:extensions.campusRole ?? '校内成员', birthDate:'', zodiac:'',
+    familySummary:'', quote:extensions.publicProfile };
   schoolProfiles.set(extensions.personId, preset);
   schoolProfiles.set(name, preset);
 }
 
 const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
-  'poppin-tae': { gender: '女', bloodType: '未公开', schoolOrAffiliation: '星见丘大学 · Poppin’Party',
+  'poppin-tae': { gender: '女', schoolOrAffiliation: '星见丘大学 · Poppin’Party',
     gradeOrTitle: '大三 · 主音吉他', familySummary: '家中养着兔子', birthDate: '2005.12.04', zodiac: '射手座' },
   // 渡奈系列 - 妹妹与高中同学（高一，16岁，2009年生）
   'watanare-haruna': {
@@ -1054,7 +1120,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-tomori': {
     birthDate: '2006.11.22',
     zodiac: '天蝎座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
@@ -1064,7 +1129,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '高松灯': {
     birthDate: '2006.11.22',
     zodiac: '天蝎座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
@@ -1074,7 +1138,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-anon': {
     birthDate: '2006.09.08',
     zodiac: '处女座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
@@ -1084,7 +1147,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '千早爱音': {
     birthDate: '2006.09.08',
     zodiac: '处女座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
@@ -1094,7 +1156,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-taki': {
     birthDate: '2006.08.09',
     zodiac: '狮子座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
@@ -1104,7 +1165,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '椎名立希': {
     birthDate: '2006.08.09',
     zodiac: '狮子座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
@@ -1114,7 +1174,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-rana': {
     birthDate: '2008.02.22',
     zodiac: '双鱼座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 · 高等部三年级',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
@@ -1124,7 +1183,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '要乐奈': {
     birthDate: '2008.02.22',
     zodiac: '双鱼座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 · 高等部三年级',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
@@ -1134,7 +1192,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-uika': {
     birthDate: '2006.06.26',
     zodiac: '巨蟹座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
@@ -1144,7 +1201,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '三角初华': {
     birthDate: '2006.06.26',
     zodiac: '巨蟹座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
@@ -1154,7 +1210,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-umiri': {
     birthDate: '2006.04.07',
     zodiac: '白羊座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
@@ -1164,7 +1219,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '八幡海铃': {
     birthDate: '2006.04.07',
     zodiac: '白羊座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
@@ -1174,7 +1228,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-nyamu': {
     birthDate: '2006.06.01',
     zodiac: '双子座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '曾在艺术学院高中学习表演 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
@@ -1184,7 +1237,6 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '祐天寺若麦': {
     birthDate: '2006.06.01',
     zodiac: '双子座',
-    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '曾在艺术学院高中学习表演 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
@@ -1213,9 +1265,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“证据链已经完整了，接下来就交给我们吧。”'
   },
   'majo-yuki': {
-    birthDate: '未登记',
-    zodiac: '未登记',
-    bloodType: 'A型',
+    birthDate: '',
+    zodiac: '',
     gender: '女',
     schoolOrAffiliation: '星见丘大学',
     gradeOrTitle: '大一在读 · 艾玛同居挚友',
@@ -1223,9 +1274,8 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     quote: '“只要有艾玛在身边，无论哪里都是安心的家。”'
   },
   '月代雪': {
-    birthDate: '未登记',
-    zodiac: '未登记',
-    bloodType: 'A型',
+    birthDate: '',
+    zodiac: '',
     gender: '女',
     schoolOrAffiliation: '星见丘大学',
     gradeOrTitle: '大一在读 · 艾玛同居挚友',
@@ -1237,7 +1287,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '摩羯座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '目白台传统研修院 · 大学一年级',
+    schoolOrAffiliation: '星见丘大学',
     gradeOrTitle: '大一在读 · 剑道与礼法研习生',
     familySummary: '注重礼法家风的严谨少女，艾玛的童年旧友',
     quote: '“这样不正确。既是原则问题，我便不会退让。”'
@@ -1247,7 +1297,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     zodiac: '摩羯座',
     bloodType: 'A型',
     gender: '女',
-    schoolOrAffiliation: '目白台传统研修院 · 大学一年级',
+    schoolOrAffiliation: '星见丘大学',
     gradeOrTitle: '大一在读 · 剑道与礼法研习生',
     familySummary: '注重礼法家风的严谨少女，艾玛的童年旧友',
     quote: '“这样不正确。既是原则问题，我便不会退让。”'
@@ -1915,7 +1965,7 @@ export function buildContactIdentityCard(
 
   let birthDate = '2007.05.15';
   let zodiac = '金牛座';
-  let bloodType = 'O型';
+  let bloodType: string | undefined;
   let gender = '未登记';
   let schoolOrAffiliation = '未登记';
   let gradeOrTitle = contact.tag || '城中居民';
@@ -1927,7 +1977,8 @@ export function buildContactIdentityCard(
     schoolOrAffiliation = original.level === '校外' ? original.campusRole! : '星见丘大学' + (faculty ? ' · ' + faculty + '学部' : '');
     gradeOrTitle = [...new Set([original.campusRole, original.specialty])].filter(Boolean).join(' · ');
     gender = original.gender!;
-    birthDate = zodiac = bloodType = '—';
+    birthDate = zodiac = '';
+    bloodType = undefined;
     quote = original.publicProfile ?? quote;
     familySummary = originalBonds.filter(b => b.group === 'family').map(b => b.name + '（' + b.roleLabel + '）').join('、');
   } else if (preset) {
@@ -1975,6 +2026,14 @@ export function buildContactIdentityCard(
   const mrzDatePart = birthParts
     ? `${birthParts[0]!.slice(-2)}${birthParts[1]}${birthParts[2]}`
     : '<<<<<<';
+  const residenceAddress =
+    CANON_RESIDENT_ADDRESSES[originalId] ??
+    CANON_RESIDENT_ADDRESSES[lookupName] ??
+    (original
+      ? (original.home === 'dorm'
+        ? '东京都新宿区西早稻田 星见丘大学学生寮'
+        : '东京都丰岛区高田 大学城公寓')
+      : '');
 
   return {
     id: contact.id,
@@ -1995,7 +2054,7 @@ export function buildContactIdentityCard(
     studentNo: musician ? 'UNR-' + formatDeterministicCardSerial(originalId)
       : original ? (original.level === '本科' || original.level === '研究生' ? 'UNR-' + serial : '—')
       : `UNR-2025-${cleanCode.slice(0, 5)}`,
-    residenceAddress: '住址未登记',
+    residenceAddress,
     anchorZoneId: original?.home ?? 'library',
     anchorZoneLabel: original?.home ? resolveLocationName(original.home) : '校园与街区',
     anchorSpotDetail: contact.status || '常规活动区域',
@@ -2037,15 +2096,18 @@ export function buildContactIdentityCard(
 export function playableIdentityCard(state: WorldState, id: ProtagonistId): ResidentIdentityCard {
   if (id !== 'custom') return PROTAGONIST_CARDS[id];
   const profile = state.protagonists?.customProfile;
+  const isRegisteredCustom = Boolean(profile || state.protagonists?.fifth?.academics);
   const name = profile?.name ?? '自定义主角';
   return {
     id: 'protagonist-custom', personId: 'protagonist-custom', name, nativeName: name, romanizedName: '',
-    gender: '未填写', birthDate: '未填写', zodiac: '未填写', bloodType: '未填写', cardSerial: '—',
-    municipality: '东京', authorityLabel: '角色资料', categoryBadge: '自定义主角',
-    schoolOrAffiliation: '未登记', gradeOrTitle: '未登记', studentNo: '—',
-    residenceAddress: '神田川沿岸 · 单身公寓', anchorZoneId: 'city-park', anchorZoneLabel: '神田川沿岸',
+    gender: '', birthDate: '', zodiac: '', cardSerial: '—',
+    municipality: '东京都文京区', authorityLabel: '东京都文京区长', categoryBadge: '自定义主角',
+    schoolOrAffiliation: isRegisteredCustom ? '星见丘大学' : '神田川沿岸街区',
+    gradeOrTitle: isRegisteredCustom ? '大一新生' : '城中居民',
+    studentNo: '—',
+    residenceAddress: '东京都文京区关口 神田川沿岸单身公寓', anchorZoneId: 'city-park', anchorZoneLabel: '神田川沿岸',
     anchorSpotDetail: '单身公寓', issueDate: '—', expiryDate: '—', phoneDisplay: '个人手机',
-    appaPayHandle: 'custom', familySummary: '未登记', signatureText: name, quote: '',
+    appaPayHandle: 'custom', familySummary: '', signatureText: name, quote: '',
     traits: [], bonds: [], endorsements: [], bioParagraphs: profile?.description ? [profile.description] : [],
     mrzLine1: '', mrzLine2: '',
   };

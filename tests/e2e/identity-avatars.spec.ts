@@ -30,7 +30,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [320, 568]]
     await page.locator('[data-cred-tab="student"]').click();
     await expect(page.locator('.sc-field-grade dd')).toHaveText('大二');
     await select('甘织遥奈');
-    await expect(page.locator('[data-student-card]')).toContainText('月之森女子学园 · 高一');
+    await expect(page.locator('[data-student-card]')).toContainText('月之森女子学园');
+    await expect(page.locator('.sc-field-grade dd')).toContainText('高一');
     await select('花园多惠');
     await trigger.click();
     await search.fill('户山');

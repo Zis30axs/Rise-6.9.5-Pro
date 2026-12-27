@@ -76,7 +76,8 @@ describe('星见丘大学学生证', () => {
     const identity = resolveIdentityCardById(id, state);
     const card = studentCredential(identity, state, 'soyo');
     expect(card).toMatchObject({ grade, faculty, status: 'enrolled', cohort: null, issueDate: null, validUntil: null });
-    expect(card.studentNo).toBe(id === 'poppin-tae' ? null : identity.studentNo);
+    if (id === 'poppin-tae') expect(card.studentNo).toMatch(/^2306-\d{4}$/);
+    else expect(card.studentNo).toBe(identity.studentNo);
   });
 
   it('稳定人物 ID 优先于通讯录昵称/称呼；专业允许存档清空', () => {
@@ -96,16 +97,68 @@ describe('星见丘大学学生证', () => {
       expect(card).toMatchObject({ status: 'none', grade: null, cohort: null, studentNo: null, access: [] });
     });
 
-  it('真实高中生显示本校学籍；未记载的不猜，毕业后不再写在读', () => {
+  it('二阶堂希罗、月代雪与橘雪莉按星见丘大学新生学籍与专业发证，迎新学姐亦有正式学号', () => {
+    const beforeReg = onDay(createInitialState(), FRESHMAN_REGISTRATION_DAY - 1);
+    const enrolled = onDay(createInitialState(), FRESHMAN_REGISTRATION_DAY + 1);
+    const hiroBefore = studentCredential(resolveIdentityCardById('majo-hiro', beforeReg), beforeReg, 'emma');
+    expect(hiroBefore).toMatchObject({ status: 'awaiting', schoolName: '星见丘大学', grade: '大一', faculty: '法学部', studentNo: null });
+    const hiroAfter = studentCredential(resolveIdentityCardById('majo-hiro', enrolled), enrolled, 'emma');
+    expect(hiroAfter).toMatchObject({ status: 'enrolled', schoolName: '星见丘大学', grade: '大一', faculty: '法学部' });
+    expect(hiroAfter.studentNo).toMatch(/^2507-\d{4}$/);
+    const yukiAfter = studentCredential(resolveIdentityCardById('majo-yuki', enrolled), enrolled, 'emma');
+    expect(yukiAfter).toMatchObject({ status: 'enrolled', schoolName: '星见丘大学', grade: '大一', faculty: '汉语言学部' });
+    expect(yukiAfter.studentNo).toMatch(/^2502-\d{4}$/);
+    const sherryAfter = studentCredential(resolveIdentityCardById('majo-sherry', enrolled), enrolled, 'emma');
+    expect(sherryAfter).toMatchObject({ status: 'enrolled', schoolName: '星见丘大学', grade: '大一', faculty: '法学部' });
+    expect(studentCredential(resolveIdentityCardById('uni-mentor-ito', beforeReg), beforeReg, 'soyo').studentNo).toMatch(/^2401-\d{4}$/);
+    expect(studentCredential(resolveIdentityCardById('uni-mentor-mori', beforeReg), beforeReg, 'soyo').studentNo).toMatch(/^2302-\d{4}$/);
+  });
+
+  it('在读高中生签发对应女高学生证；未记载具体年级的写高等部，毕业后不再发在读证', () => {
     const state = createInitialState();
     function school(id: string, day = 1) {
-      return studentCredential(buildContactIdentityCard({ id, name: id }), onDay(state, day), 'soyo');
+      return studentCredential(resolveIdentityCardById(id, onDay(state, day)), onDay(state, day), 'soyo');
     }
-    expect(school('bang-rana')).toMatchObject({ status: 'none', statusNote: '花咲川女子学园 · 高三', studentNo: null });
-    expect(school('watanare-haruna').statusNote).toBe('月之森女子学园 · 高一');
-    expect(school('watanare-seira', gameDayFromISO('2026-04-01')).statusNote).toBe('月之森女子学园 · 高二');
-    expect(school('bang-rana', gameDayFromISO('2026-04-01')).statusNote).not.toContain('高三');
-    expect(school('hs-haneoka-ayano').statusNote).toBe('羽丘女子学园 · 高等部在读');
+    const rana = school('bang-rana');
+    expect(rana).toMatchObject({
+      status: 'enrolled',
+      schoolKind: 'high-school',
+      schoolName: '花咲川女子学园',
+      grade: '高三',
+      cohort: '2023级',
+      validUntil: '2026.03.31',
+    });
+    expect(rana.studentNo).toMatch(/^HNS-23-\d{4}$/);
+    const haruna = school('watanare-haruna');
+    expect(haruna).toMatchObject({
+      status: 'enrolled',
+      schoolKind: 'high-school',
+      schoolName: '月之森女子学园',
+      grade: '高一',
+      cohort: '2025级',
+      faculty: '高等部 · 羽毛球部部员',
+      validUntil: '2028.03.31',
+    });
+    expect(haruna.studentNo).toMatch(/^TSK-25-\d{4}$/);
+    expect(school('watanare-seira', gameDayFromISO('2026-04-01'))).toMatchObject({
+      status: 'enrolled',
+      schoolName: '月之森女子学园',
+      grade: '高二',
+      cohort: '2025级',
+    });
+    const graduatedRana = school('bang-rana', gameDayFromISO('2026-04-01'));
+    expect(graduatedRana).toMatchObject({ status: 'none', grade: null, studentNo: null });
+    expect(graduatedRana.statusNote).not.toContain('高三');
+    const ayano = school('hs-haneoka-ayano');
+    expect(ayano).toMatchObject({
+      status: 'enrolled',
+      schoolKind: 'high-school',
+      schoolName: '羽丘女子学园',
+      grade: '高等部',
+      cohort: null,
+      faculty: '高等部 · 天文部部员',
+    });
+    expect(ayano.studentNo).toMatch(/^HNO-\d{6}$/);
   });
 
   it('无登记的 Persona 和临时联系人不能借用现主角或文字标签的学籍', () => {
@@ -114,6 +167,9 @@ describe('星见丘大学学生证', () => {
     const visitor = buildContactIdentityCard({ id: 'visitor', name: '路过的人', tag: '星见丘大学大一' });
     for (const card of [persona, visitor])
       expect(studentCredential(card, state, 'soyo')).toMatchObject({ status: 'none', grade: null, faculty: null, studentNo: null });
+    const withCustom = reduceState(state, { type: 'add_custom_protagonist', profile: { name: '第五主角', description: '新生' } });
+    expect(studentCredential(playableIdentityCard(withCustom, 'custom'), withCustom, 'custom'))
+      .toMatchObject({ status: 'awaiting', schoolName: '星见丘大学', grade: '大一', faculty: null, studentNo: null });
     expect(studentCredential(SOYO_IDENTITY_CARD, state, 'soyo')).toMatchObject({ grade: '大一', faculty: '法学部', status: 'awaiting' });
     expect(studentCredential(SAKIKO_IDENTITY_CARD, state, 'soyo')).toMatchObject({ grade: '大一', faculty: null });
   });

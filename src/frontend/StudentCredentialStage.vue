@@ -121,11 +121,12 @@ function backdrop(event: MouseEvent) {
 
 <template>
   <section class="sc-stage" :class="{ 'sc-persona-accent': accent }"
-           :style="accent ? { '--sc-persona-accent': accent } : undefined" data-cred-mode="student" aria-label="星见丘大学学生证">
+           :style="accent ? { '--sc-persona-accent': accent } : undefined" data-cred-mode="student"
+           :aria-label="credential.status === 'none' ? '学生证' : credential.schoolName + '学生证'">
     <div v-if="credential.status === 'none'" class="sc-no-record" data-student-card>
       <MapCharacterAvatar v-if="personaAvatar" class="sc-persona-thumb" v-bind="avatar" />
       <img v-else :src="studentBadgeArt.crest" alt="" draggable="false">
-      <strong>没有星见丘大学的学生证</strong>
+      <strong>暂无在读学生证</strong>
       <p>{{ credential.holderName }} · {{ credential.statusNote }}</p>
     </div>
     <template v-else>
@@ -171,7 +172,7 @@ function backdrop(event: MouseEvent) {
             {{ enrolled ? '出示证件' : '待启用' }}
           </button>
         </div>
-        <p class="sc-footnote">星见丘大学 · 学生课</p>
+        <p class="sc-footnote">{{ credential.officeLabel.replace(' ', ' · ') }}</p>
       </div>
     </template>
 

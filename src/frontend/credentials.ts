@@ -1,7 +1,7 @@
 /**
  * 学生证与 Live House 出演通行证。证件上的内容全部来自存档与世界书：
  * - 学生证：四位主角都在星见丘大学（秋季招生，2025年9月1日报到）；专业取自各自存档的 academics，
- *   未选专业就显示“专业待定”。报到日前（含当天）证件未启用；报到日之后与课表一样视为在读。
+ *   未选专业时不印制空白学部栏。报到日前（含当天）证件未启用；报到日之后与课表一样视为在读。
  *   配角以世界书学籍为准；同批大一新生走报到日，已在读的高年级不重复报到。
  * - 通行证：Live House 乐队登记记录（state.livehouse）。在团才发放，退团后不再显示为有效。
  */
@@ -14,7 +14,7 @@ import { highSchools } from '../runtime/high-schools';
 import { academicMajors, getAcademicMajor } from '../runtime/academics';
 import { isProtagonistId, protagonistForPerson, type ProtagonistId } from '../runtime/dual-protagonists';
 import { gameMinute, personState } from '../runtime/protagonist-world';
-import { FRESHMAN_REGISTRATION_DAY, formatGameDate, gameCalendar } from '../runtime/game-calendar';
+import { FRESHMAN_REGISTRATION_DAY, formatGameDate, gameCalendar, gameDayFromISO } from '../runtime/game-calendar';
 import { bandLeaderName, bandLeaderPersonId, musicPersonId, musicRolesLabel } from '../runtime/livehouse';
 
 export const STUDENT_CARD_ISSUE_DATE = '2025.09.01';
@@ -26,15 +26,21 @@ export type StudentCardStatus = 'enrolled' | 'awaiting' | 'registration-day' | '
 
 export interface StudentCredential {
   status: StudentCardStatus;
+  schoolKind: 'university' | 'high-school' | null;
+  schoolName: string;
+  schoolEnglish: string;
+  sealLabel: string;
+  officeLabel: string;
+  departmentLabel: string;
   holderName: string;
   nativeName: string;
-  /** 例如“法学部”；没有存档专业时为 null。 */
+  /** 大学例如“法学部”，高中例如“高等部 · 羽毛球部部员”；没有时为 null。 */
   faculty: string | null;
-  /** 例如“法学”；没有存档专业时为 null。 */
+  /** 大学例如“法学”；没有存档专业时为 null。 */
   major: string | null;
   grade: string | null;
   cohort: string | null;
-  /** 报到后才编号。 */
+  /** 报到后或在籍发证时编号。 */
   studentNo: string | null;
   issueDate: string | null;
   validUntil: string | null;
@@ -43,6 +49,27 @@ export interface StudentCredential {
   formerSchool: string | null;
   access: readonly string[];
 }
+
+const HIGH_SCHOOL_CREDENTIAL_META = {
+  tsukinomori: {
+    english: "TSUKINOMORI GIRLS' ACADEMY",
+    seal: '月之森学园',
+    prefix: 'TSK',
+    access: ['普通教室', '图书室', '音乐教室', '园艺庭院'] as const,
+  },
+  hanasakigawa: {
+    english: "HANASAKIGAWA GIRLS' ACADEMY",
+    seal: '花咲川学园',
+    prefix: 'HNS',
+    access: ['普通教室', '图书室', '音乐教室', '社团栋'] as const,
+  },
+  haneoka: {
+    english: "HANEOKA GIRLS' HIGH SCHOOL",
+    seal: '羽丘女学园',
+    prefix: 'HNO',
+    access: ['普通教室', '图书室', '天文部室', '体育馆'] as const,
+  },
+} as const;
 
 function hashDigits(seed: string, length: number): string {
   let hash = 2166136261;
@@ -98,7 +125,45 @@ export function studentCredential(
   const secondary = schoolResidentIdentity(id, day);
   const onCampus = campus ? campus.level === '本科' || campus.level === '研究生'
     : !!resident?.campusYear || !!profile && HOSHIMIGAOKA.test(profile.affiliation);
-  const isStudent = isPersona ? !!protagonist && !!academics : !!protagonist || onCampus;
+  const isStudent = isPersona ? !!protagonist : !!protagonist || onCampus;
+
+  if (!isStudent && secondary?.student) {
+    const school = highSchools.find(s => s.id === secondary.school)!;
+    const hsMeta = HIGH_SCHOOL_CREDENTIAL_META[secondary.school];
+    const entryGrade = profile && /(?:高等部|高中)([一二三])年级/.exec(profile.title + ' · ' + profile.affiliation)?.[1];
+    const now = gameCalendar(day), base = gameCalendar(1);
+    const aprilYear = (date: typeof now) => date.year - Number(date.month < 4);
+    const gradeIdx = entryGrade ? '一二三'.indexOf(entryGrade) + aprilYear(now) - aprilYear(base) : -1;
+    const currentGrade = gradeIdx >= 0 && gradeIdx < 3 ? '一二三'[gradeIdx]! : null;
+    const intakeYear = currentGrade ? aprilYear(now) - gradeIdx : null;
+    const hsFaculty = secondary.role === '高等部学生' ? '高等部' : `高等部 · ${secondary.role}`;
+    const hsStudentNo = intakeYear
+      ? `${hsMeta.prefix}-${String(intakeYear % 100).padStart(2, '0')}-${hashDigits(`hs:${id}:${card.name}`, 4)}`
+      : `${hsMeta.prefix}-${hashDigits(`hs:${id}:${card.name}`, 6)}`;
+    return {
+      status: 'enrolled',
+      schoolKind: 'high-school',
+      schoolName: school.name,
+      schoolEnglish: hsMeta.english,
+      sealLabel: hsMeta.seal,
+      officeLabel: `${school.name} 教务室`,
+      departmentLabel: '所属',
+      holderName: card.name,
+      nativeName: card.nativeName,
+      faculty: hsFaculty,
+      major: null,
+      grade: currentGrade ? `高${currentGrade}` : '高等部',
+      cohort: intakeYear ? `${intakeYear}级` : null,
+      studentNo: hsStudentNo,
+      issueDate: intakeYear ? `${intakeYear}.04.01` : null,
+      validUntil: `${intakeYear ? intakeYear + 3 : 2028}.03.31`,
+      statusLabel: '在读',
+      statusNote: '本证为本校高等部在籍学生证，出入校门、图书室与社团活动室时随身携带。',
+      formerSchool: null,
+      access: hsMeta.access,
+    };
+  }
+
   const numerals = '一二三四';
   const authoredYear = profile && /大([一二三四])/.exec(profile.title)?.[1];
   const year = protagonist ? 1 : resident?.campusYear || (authoredYear ? numerals.indexOf(authoredYear) + 1 : null);
@@ -117,21 +182,14 @@ export function studentCredential(
     : day === FRESHMAN_REGISTRATION_DAY ? 'registration-day' : 'enrolled';
   const majorIndex = academicMajors.findIndex(item => item.id === majorId);
   const code = majorIndex >= 0 ? String(majorIndex + 1).padStart(2, '0') : '00';
-  // The 2025 intake has an existing issuance rule. A recorded grade alone does not
-  // determine the admission date/number of a transfer, repeat student or graduate.
   const existingDirectoryNumber = (profile?.hasMusicDirectoryNumber || campus?.level === '本科' || campus?.level === '研究生')
     && /^UNR-5191-\d{4}-\d{4}-\d{2}$/.test(card.studentNo) ? card.studentNo : null;
+  const upperIntakePrefix = year && degree === '大' ? String(Math.max(21, 26 - year)).padStart(2, '0') : '24';
   const studentNo = status !== 'enrolled' ? null : freshman
-    ? `25${code}-${hashDigits(`hmg:${id}:${card.name}`, 4)}` : existingDirectoryNumber;
-  let schoolNote = '没有星见丘大学的学籍记录。';
-  if (!isStudent && secondary?.student) {
-    const school = highSchools.find(s => s.id === secondary.school)!;
-    const entryGrade = profile && /(?:高等部|高中)([一二三])年级/.exec(profile.title + ' · ' + profile.affiliation)?.[1];
-    const now = gameCalendar(day), base = gameCalendar(1);
-    const aprilYear = (date: typeof now) => date.year - Number(date.month < 4);
-    const currentGrade = entryGrade && '一二三'['一二三'.indexOf(entryGrade) + aprilYear(now) - aprilYear(base)];
-    schoolNote = `${school.name} · ${currentGrade ? '高' + currentGrade : '高等部在读'}`;
-  }
+    ? `25${code}-${hashDigits(`hmg:${id}:${card.name}`, 4)}`
+    : existingDirectoryNumber ?? `${upperIntakePrefix}${code}-${hashDigits(`hmg:${id}:${card.name}`, 4)}`;
+  const graduatedRana = id === 'bang-rana' && day >= gameDayFromISO('2026-04-01');
+  const schoolNote = graduatedRana ? '花咲川女子学园高等部已毕业，暂无在读学籍记录。' : '暂无在读学校的学籍记录。';
   const registration = formatGameDate(FRESHMAN_REGISTRATION_DAY);
   const statusLabel = status === 'enrolled' ? '在读' : status === 'awaiting' ? '待报到' : status === 'registration-day' ? '报到日' : '无学籍';
   const statusNote = status === 'enrolled'
@@ -144,6 +202,12 @@ export function studentCredential(
 
   return {
     status,
+    schoolKind: isStudent ? 'university' : null,
+    schoolName: '星见丘大学',
+    schoolEnglish: 'HOSHIMIGAOKA UNIVERSITY',
+    sealLabel: '星见丘大学',
+    officeLabel: '星见丘大学 学生课',
+    departmentLabel: '学部',
     holderName: card.name,
     nativeName: card.nativeName,
     faculty,

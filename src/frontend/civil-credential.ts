@@ -15,7 +15,12 @@ function birthLabel(date: string): string {
 /** A read-only projection of the existing, fictional identity record. Never backfill an absent or redacted serial. */
 export function civilCredential(card: ResidentIdentityCard) {
   const serial = /^\d{4}-\d{4}-\d{4}-\d{2}$/.test(card.cardSerial) ? card.cardSerial.split('-') : [];
-  const issued = serial.length > 0 && dotted.test(card.issueDate);
+  const hasStatutoryFields =
+    dotted.test(card.birthDate) &&
+    (card.gender === '女' || card.gender === '男') &&
+    Boolean(card.residenceAddress.trim()) &&
+    !/未登记|未填写|未公开|未确定|^—$/.test(card.residenceAddress);
+  const issued = serial.length > 0 && dotted.test(card.issueDate) && hasStatutoryFields;
   const age = ageOn(card.birthDate, card.issueDate);
   const ward = wardOfAddress(card.residenceAddress);
   return {

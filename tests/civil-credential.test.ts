@@ -37,7 +37,8 @@ describe('个人番号卡', () => {
       authority: '东京都文京区长', blocks: ['5191', '0819', '0527'], securityCode: '0527',
     });
     expect(civilCredential(SAKIKO_IDENTITY_CARD)).toMatchObject({ expiry: '2035.02.14', certificate: '2030.02.14' });
-    expect(civilCredential({ ...SOYO_IDENTITY_CARD, birthDate: '未登记' }).expiry).toBe('—');
+    expect(civilCredential({ ...SOYO_IDENTITY_CARD, birthDate: '未登记' })).toMatchObject({ issued: false, expiry: '—' });
+    expect(civilCredential({ ...SOYO_IDENTITY_CARD, residenceAddress: '' }).issued).toBe(false);
   });
 
   it('never generates an issued card or replacement digits for a missing serial', () => {

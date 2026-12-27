@@ -34,7 +34,8 @@ describe('law career and Sherry evidence assistance', () => {
     const sherry = allResidentCast.find(person => person.id === 'majo-sherry')!;
     expect(sherry).toMatchObject({ majorId: 'law', careerId: 'lawyer', qualification: 'trainee' });
     expect(allResidentCast.every(person => Object.hasOwn(person, 'majorId') && Object.hasOwn(person, 'careerId'))).toBe(true);
-    expect(allResidentCast.find(person => person.id === 'majo-hiro')?.majorId).toBeNull();
+    expect(allResidentCast.find(person => person.id === 'majo-hiro')?.majorId).toBe('law');
+    expect(allResidentCast.find(person => person.id === 'majo-margo')?.majorId).toBeNull();
     expect(getAcademicMajor('law')?.subjects).toHaveLength(3);
     expect(getCampusInterior('legal-office')?.parentLocationId).toBe('grand-commercial');
     expect(locationDistrict('legal-office')).toBe('grand-commercial');
@@ -50,7 +51,8 @@ describe('law career and Sherry evidence assistance', () => {
     expect(npcProfession(state, 'majo-sherry')).toMatchObject({
       majorId: 'law', careerId: 'lawyer', qualification: 'trainee',
     });
-    expect(npcProfession(state, 'majo-hiro')?.majorId).toBeNull();
+    expect(npcProfession(state, 'majo-hiro')?.majorId).toBe('law');
+    expect(npcProfession(state, 'majo-margo')?.majorId).toBeNull();
     const modified = structuredClone(state);
     modified.npcProfessions!.people['majo-hiro'] = {
       majorId: 'law', careerId: 'lawyer', qualification: 'student', careerExperience: 9,
