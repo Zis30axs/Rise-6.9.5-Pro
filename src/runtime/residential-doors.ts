@@ -18,7 +18,7 @@ export const ownsResidentialDoor = (owner: ProtagonistId, roomId: string) => pro
 // Explicit passages only. Coincident map pins or overlapping scene radii do
 // not establish a connection between two buildings.
 export const buildingPassages = [
-  ['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio'],
+  ['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-entrance', 'ring-desk'], ['ring-desk', 'ring-studio'],
 ] as const;
 export function sameBuildingPassage(from: string, to: string): boolean {
   return buildingPassages.some(([front, back]) => (from === front && to === back) || (from === back && to === front));

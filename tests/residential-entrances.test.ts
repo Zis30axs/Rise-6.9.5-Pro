@@ -40,7 +40,7 @@ describe('居民住宅入口', () => {
     expect(residentPresence(personId, { day: 1, hour: 3, minute: 0 })?.locationId).toBe(room.id);
   });
 
-  it.each([['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-desk', 'ring-studio']])('从 %s 直接往返里间', (front, back) => {
+  it.each([['clinic', 'clinic-room'], ['onigawara-laundry', 'onigawara-laundry-home'], ['ring-entrance', 'ring-desk'], ['ring-desk', 'ring-studio']])('从 %s 直接往返里间', (front, back) => {
     const initial = enableProtagonists(createInitialState());
     const entered = reduceState(initial, { type: 'novel_travel', locationId: front });
     expect(getAdjacentLocations(entered).map(p => p.id)).toContain(back);

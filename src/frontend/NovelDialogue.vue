@@ -79,6 +79,18 @@ const rows = computed<ViewingRow[]>(() => props.entries.flatMap(entry => {
 }));
 
 const current = computed(() => rows.value[cursor.value]);
+const turnPosition = computed(() => {
+  const row = current.value;
+  if (!row) return { current: 0, total: 0, percent: 0 };
+  let start = cursor.value;
+  while (start > 0 && rows.value[start - 1]?.entryId === row.entryId) start--;
+  let end = cursor.value;
+  while (end + 1 < rows.value.length && rows.value[end + 1]?.entryId === row.entryId) end++;
+  const total = end - start + 1;
+  const step = cursor.value - start + 1;
+  const percent = total <= 1 ? 100 : ((step - 1) / (total - 1)) * 100;
+  return { current: step, total, percent };
+});
 const currentIsReply = computed(() => props.entries.some(entry => entry.id === current.value?.entryId && entry.role === 'assistant'));
 const speakerAvatar = computed(() => {
   const row = current.value;
@@ -297,7 +309,7 @@ function onDialogueWheel(event: WheelEvent) {
   }
   if (sideChoice.value || Math.abs(event.deltaY) < 6) return;
   const now = Date.now();
-  if (now - lastWheelStepAt < 140) {
+  if (now - lastWheelStepAt < 280) {
     event.preventDefault();
     return;
   }
@@ -366,9 +378,9 @@ function onDialogueWheel(event: WheelEvent) {
     </div>
     <div class="novel-dialogue-controls">
       <button type="button" :disabled="cursor === 0" aria-label="上一句剧情" @click="retreat">上一句</button>
-      <div v-if="rows.length" class="story-position" aria-hidden="true">
-        <i><b :style="{ width: `${(cursor + 1) / rows.length * 100}%` }" /></i>
-        <span>{{ cursor + 1 }} / {{ rows.length }}</span>
+      <div v-if="turnPosition.total" class="story-position" aria-hidden="true">
+        <i><b :style="{ width: `${turnPosition.percent}%` }" /></i>
+        <span>{{ turnPosition.current }} / {{ turnPosition.total }}</span>
       </div>
       <button v-if="!sideChoice" type="button" :disabled="!canAdvance" aria-label="下一句剧情" @click="advance">{{ canAdvance ? '下一句' : busy ? '等待下一段…' : '本段已读完' }}</button>
     </div>

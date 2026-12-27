@@ -10,6 +10,8 @@ import card from '../src/card.json';
 describe('opening stories and saved phone conversations',()=>{
   it('puts the three band/group chats and private opening messages on the correct phones',()=>{
     const initial=parseState(JSON.parse(JSON.stringify(createNewGameState())));
+    expect(initial.locationId).toBe('ring-entrance');
+    expect(initial.interior?.roomId).toBe('ring-entrance');
     expect(initial.story[0]?.text).toBe(card.data.first_mes);
     expect(npcPhoneView(initial,'soyo').groups.map(g=>g.id)).toEqual(['mygo-band']);
     const soyoGroup=phoneThreads(initial).find(t=>t.id==='group:mygo-band')!;

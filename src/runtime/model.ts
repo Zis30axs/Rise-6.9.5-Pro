@@ -77,6 +77,7 @@ import { quoteStudyEfficiency, recordStudyEfficiency, studyEfficiency, studyEffi
 import { academicMajors, bookReadingVenueAt, getAcademicMajor, getAcademicSubject, getAcademicSubjectById, getAcademicStudyQuote, MAX_ACADEMIC_POINTS } from './academics';
 import { timedTravelClosure, getCourtClosureReason, COURT_OBSERVE_ID, COURT_OBSERVE_MAX_MINUTES, courtObservationKnowledgeCap, courtObservationServiceForMinutes, getLocationServiceQuote, getLocationStatus, getTakeawayQuote, locationServiceCatalog } from './location-services';
 import { isCircleVenueRoom } from './circle-venue';
+import { RING_ENTRANCE_ID } from './ring-venue';
 import { internationalPlaces, travelLocalClock, isOverseasLocation, hanedaWalkApproachIds, hanedaWalkLeg, internationalLeg, isInternationalLocation, parseCaliforniaState, PRO200_CLAIM_SERVICE_ID, PRO200_RESELL_SERVICE_ID, PRO200_GAME_ITEM_ID } from './california';
 import { beijingPlaces, beijingTravelLeg, isBeijingLocation } from './beijing';
 import { FULL_RESET_ITEM_ID, PRO500_ITEM_ID, MYSTERY_GIFT_RESET_COUNT, mysteryVisitorPresent, parseMysteryVisitorState,
@@ -758,7 +759,16 @@ export function getRouteOutlook(state: WorldState, targetId: string): RouteOutlo
 }
 
 export function createNewGameState(options: { parcelOpening?: boolean } = {}): WorldState {
-  const state = enableProtagonists(createInitialState());
+  const ring = getCampusInterior(RING_ENTRANCE_ID)!;
+  const initial = createInitialState();
+  initial.locationId = RING_ENTRANCE_ID;
+  initial.scene = {
+    ...sceneCoordinates(ring.entrance.x, ring.entrance.z, ring.entrance.yaw),
+    seed: 'dual-world-v1',
+    encounterId: null,
+  };
+  initial.interior = { roomId: RING_ENTRANCE_ID, ...ring.spawn, activityId: null, lastRest: null, lastStudy: null };
+  const state = enableProtagonists(initial);
   state.protagonists!.internet = {guests:[], follows:[], posts:openingNetworkPosts(gameMinute(state))};
   seedOpeningPhone(state);
   if (options.parcelOpening) state.protagonists!.parcelOpening = { phase: 'pending', recipient: null };

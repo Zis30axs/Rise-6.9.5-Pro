@@ -36,8 +36,8 @@ it('recalculates rush-hour and overnight rates and rejects stale price, unafford
   const offPeak = { ...start, clock:{...start.clock, hour:16} };
   const later = reduceState(start, {type:'wait',minutes:1});
   const night = { ...start, clock:{...start.clock, hour:22} };
-  expect(q.trip!.minutes).toBeGreaterThan(quoteTokyoTaxi(offPeak,'gate',destination)!.minutes);
-  expect(quoteTokyoTaxi(night,'gate',destination)?.fare).toBeGreaterThan(q.trip!.fare);
+  expect(q.trip!.minutes).toBeGreaterThan(quoteTokyoTaxi(offPeak,q.from!.id,destination)!.minutes);
+  expect(quoteTokyoTaxi(night,q.from!.id,destination)?.fare).toBeGreaterThan(q.trip!.fare);
   expect(() => reduceState(later, toTaxi(destination, q.quoteId!))).toThrow('报价已变化');
   expect(tokyoTaxiDestinations().some(p => p.id === 'takao-summit' || p.id === 'tsukinomori-gate' || p.id.startsWith('paris-'))).toBe(false);
   for (const id of ['takao-summit','takao-teahouse','tsukinomori-gate','asukayama','paris-eiffel']) {

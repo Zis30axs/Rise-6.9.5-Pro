@@ -261,8 +261,10 @@ describe('小说模式逐句阅读（切换角色与切换聊天重进）', () =
     ];
     await nextTick();
 
-    // 新回合自动从新故事的第一句（第五句）开始读
+    // 新回合自动从新故事的第一句开始读，进度条按本段重新计为 1 / 2 且从 0% 起步（而非跨历史累加的 5 / 6）
     expect(host.querySelector('.novel-speech')?.textContent).toContain('刚生成的第五句');
+    expect(host.querySelector('.story-position span')?.textContent?.trim()).toBe('1 / 2');
+    expect(host.querySelector('.story-position b')?.getAttribute('style')).toContain('width: 0%');
     expect(host.querySelector('.novel-dialogue-controls button:last-child')?.textContent).toBe('下一句');
   });
 });
