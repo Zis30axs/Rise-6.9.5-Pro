@@ -876,17 +876,7 @@ const protagonistDisplayNames: Record<ProtagonistId, string> = {
   renako: '甘织玲奈子',
 };
 
-export function canManageLivehouseAndBand(state: Pick<WorldState, 'academics'>, owner: ProtagonistId = 'soyo'): { allowed: boolean; reason?: string } {
-  if (owner === 'soyo' || owner === 'sakiko') {
-    return { allowed: true };
-  }
-  if (state.academics?.majorId === 'music') {
-    return { allowed: true };
-  }
-  const name = protagonistDisplayNames[owner] ?? owner;
-  return {
-    allowed: false,
-    reason: `除了祥子和素世以外，其他主角（${name}）必须选修音乐专业才能预约开办 Livehouse 和创建乐队。`,
-  };
+export function canManageLivehouseAndBand(_state: Pick<WorldState, 'academics'>, _owner: ProtagonistId = 'soyo'): { allowed: boolean; reason?: string } {
+  return { allowed: true };
 }
 

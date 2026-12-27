@@ -131,6 +131,15 @@ export function resolveNovelInvitationPortraitPair(state: WorldState,
     if (!discussingInPerson && !formallyMeeting) continue;
     return { invitationId: invite.id, left: protagonistActor(current), right: guestActor(person, state) };
   }
+  const encounterId = state.scene?.encounterId;
+  if (encounterId) {
+    const encountered = scenePeople.find(person =>
+      (person.id === encounterId || person.contactId === encounterId) &&
+      person.protagonistId !== current && nearPlayer(state, person));
+    if (encountered) {
+      return { invitationId: `encounter:${encountered.id}`, left: protagonistActor(current), right: guestActor(encountered, state) };
+    }
+  }
   return null;
 }
 

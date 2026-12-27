@@ -1,6 +1,6 @@
 import type { WorldState, WorldAction } from '../frontend/types';
 import { isProtagonistId, PROTAGONISTS, protagonistForPerson, type ProtagonistId } from './dual-protagonists';
-import { activeProtagonist, gameMinute, personState, protagonistNames, applyPhoneReply } from './protagonist-world';
+import { activeProtagonist, enabledProtagonists, gameMinute, personState, protagonistName, protagonistNames, applyPhoneReply } from './protagonist-world';
 import { applyNpcPhoneCommand, applyNpcPhoneReply, npcPhoneReplyContext } from './npc-phone';
 import { phoneReplyContext } from './phone-reply';
 import { POPPIN_NAME, poppinLineup } from './poppin-party';
@@ -61,7 +61,7 @@ function rows<T>(x: unknown, max: number, parse: (x: unknown) => T, key: (x: T) 
 export const musicPersonId = (id: ProtagonistId) => id === 'emma' ? 'majo-emma' : id === 'renako' ? 'watanare-renako' : `protagonist-${id}`;
 export const bandLeaderPersonId = (band: Pick<BandRecord, 'founder'>) => isProtagonistId(band.founder) ? musicPersonId(band.founder) : band.founder;
 export const bandLeaderName = (band: Pick<BandRecord, 'founder'>) => isProtagonistId(band.founder) ? protagonistNames[band.founder] : residentById(band.founder)!.name;
-const personOwner = (id: string): ProtagonistId | null => PROTAGONISTS.find(p => musicPersonId(p) === id) ?? protagonistForPerson(id);
+const personOwner = (id: string): ProtagonistId | null => ([...PROTAGONISTS, 'custom'] as const).find(p => musicPersonId(p) === id) ?? protagonistForPerson(id);
 const establishedBands: readonly { key: EstablishedBand; name: string; founder: BandLeader; members: readonly [string, string, readonly MusicRole[]][] }[] = [
   { key: 'mygo', name: 'MyGO!!!!!', founder: 'bang-anon', members: [
     ['protagonist-soyo', '长崎素世', ['bass']], ['bang-anon', '千早爱音', ['guitar']],
@@ -332,17 +332,15 @@ export function sendBandInvitation(s: WorldState, command: BandInviteCommand, re
   if (!registry || !band || !band.members.some(m => m.personId === musicPersonId(owner))) fail('请先加入或登记乐队');
   const contact = s.contacts.find(c => c.id === command.contactId);
   if (!contact) fail('请选择已保存的联系人');
-  const actor = contact.id.startsWith('protagonist-') && PROTAGONISTS.includes(contact.id.slice(12) as ProtagonistId) ? contact.id.slice(12) as ProtagonistId : protagonistForPerson(contact.sourcePersonId ?? contact.id);
+  const actor = contact.id.startsWith('protagonist-') && isProtagonistId(contact.id.slice(12)) ? contact.id.slice(12) as ProtagonistId : protagonistForPerson(contact.sourcePersonId ?? contact.id);
   const personId = actor ? musicPersonId(actor) : contact.sourcePersonId ?? contact.id;
   const current = band.members.find(m => m.personId === personId);
   if (actor === owner) fail('该人物已经是乐队成员');
   if (current?.roles.includes(command.role)) fail(`该成员已担任${musicRoleNames[command.role]}`);
-  // Invitation eligibility is deliberately stricter than Soyo/Sakiko's management exemption.
-  if (actor && personState(s, actor).academics?.majorId !== 'music') fail('邀请的主角必须选择音乐专业');
   if (!current && band.members.length >= (band.established ? 25 : 20) || registry.invitations.length >= 500) fail('成员或邀请记录已满');
   if (registry.invitations.some(i => i.bandId === band.id && i.personId === personId && i.status === 'pending')) fail('已发送邀请，请等待对方回复');
   const messageId = `${actor ? 'dual' : 'npc'}:${requestId}`;
-  const invitation: BandInvitation = { id: requestId, bandId: band.id, from: owner, personId, name: actor ? protagonistNames[actor] : contact.name, role: command.role, messageId, at: gameMinute(s), status: 'pending', reply: null };
+  const invitation: BandInvitation = { id: requestId, bandId: band.id, from: owner, personId, name: actor ? protagonistName(s, actor) : contact.name, role: command.role, messageId, at: gameMinute(s), status: 'pending', reply: null };
   const message = current
     ? `邀请你在「${band.name}」兼任${musicRoleNames[command.role]}。乐队邀请链接：unread-city://band/${band.id}（回复同意后才登记）`
     : `邀请你以${musicRoleNames[command.role]}加入「${band.name}」。乐队邀请链接：unread-city://band/${band.id}（回复同意后才登记）`;
@@ -391,7 +389,7 @@ export function applyBandReply(state: WorldState, messageId: string, reply: stri
   const actor = personOwner(original.personId);
   const sourceBand = state.livehouse!.bands.find(b => b.id === original.bandId)!;
   if (!sourceBand.members.some(m => m.personId === musicPersonId(original.from))) fail('邀请人已退出乐队');
-  if (actor && decision === 'accept' && personState(state, actor).academics?.majorId !== 'music') fail('受邀主角已不再修读音乐专业');
+  void actor;
   const next = messageId.startsWith('npc:') ? applyNpcPhoneReply(state, messageId, reply, original.personId) : applyPhoneReply(state, messageId, reply);
   const invitation = bandInvitationForMessage(next, messageId)!, band = next.livehouse!.bands.find(b => b.id === invitation.bandId)!;
   const member = band.members.find(m => m.personId === invitation.personId);
@@ -412,9 +410,10 @@ export function livehousePhoneView(s: WorldState, owner: ProtagonistId) {
   const bands = registry.bands.filter(b => b.members.some(m => m.personId === personId));
   // A new save can request a story before the protagonist world is created.
   // Other people's majors do not exist yet, so there is nobody to invite.
+  const enabled = enabledProtagonists(s);
   const contacts = s.protagonists ? personState(s, owner).contacts.flatMap(c => {
-    const actor = c.id.startsWith('protagonist-') ? c.id.slice(12) as ProtagonistId : protagonistForPerson(c.sourcePersonId ?? c.id);
-    return !actor || actor !== owner && PROTAGONISTS.includes(actor) && personState(s, actor).academics?.majorId === 'music'
+    const actor = c.id.startsWith('protagonist-') && isProtagonistId(c.id.slice(12)) ? c.id.slice(12) as ProtagonistId : protagonistForPerson(c.sourcePersonId ?? c.id);
+    return !actor || (actor !== owner && enabled.includes(actor))
       ? [{ id: c.id, name: c.name }] : [];
   }) : [];
   const formerBands = registry.bands.flatMap(b => (b.formerMembers ?? []).filter(m => m.personId === personId).map(m => ({ id: b.id, name: b.name, roles: m.roles, leftAt: m.leftAt })));

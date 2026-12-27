@@ -2,8 +2,8 @@ import { isPrivateHotelRoom } from './lodging';
 import { CONTACT_PROFILE_LIMITS } from './characters';
 import { adjustedAffinity } from './affinity-tiers';
 import type { WorldState, OtherSideEvent } from '../frontend/types';
-import { PROTAGONISTS, PROTAGONIST_PERSON_ID_LIST, type ProtagonistId } from './dual-protagonists';
-import { activeProtagonist, gameMinute, personState, protagonistNames } from './protagonist-world';
+import { PROTAGONIST_PERSON_ID_LIST, type ProtagonistId } from './dual-protagonists';
+import { activeProtagonist, enabledProtagonists, gameMinute, personState, protagonistName } from './protagonist-world';
 import { getCampusInterior } from './campus-interiors';
 import { SOYO_FOYER, SOYO_HOME, homeRooms, isHiddenHomeRoom } from './home-floor-plan';
 import { isAtResidentialDoor, streetOrigin } from './residential-doors';
@@ -156,7 +156,7 @@ export function otherSideOpportunity(state: WorldState): OtherSideOpportunity {
   const seed = [state.clock.day, state.clock.hour, state.clock.minute, turn, p.revision, activeProtagonist(state),
     state.story.at(-1)?.id ?? 'opening'].join(':');
   if (random(seed, 'gate') >= chance) return nothing(chance);
-  const eligible = PROTAGONISTS.filter(id => id !== activeProtagonist(state)
+  const eligible = enabledProtagonists(state).filter(id => id !== activeProtagonist(state)
     && !p.backgroundLife?.people[id]?.pending
     && !sameOtherSidePlace(state, id, activeProtagonist(state)));
   if (!eligible.length) return nothing(chance);
@@ -269,7 +269,7 @@ function moveLocally(state: WorldState, owner: ProtagonistId, locationId: string
     person.locationId = locationId;
     return;
   }
-  throw new Error(`旁线中的${protagonistNames[owner]}不能无消耗瞬移至${locationId}；请先由游戏时间结算行程`);
+  throw new Error(`旁线中的${protagonistName(state, owner)}不能无消耗瞬移至${locationId}；请先由游戏时间结算行程`);
 }
 
 function crossViewTextMessage(state: WorldState, eventId: string, from: ProtagonistId, to: ProtagonistId, text: string) {
@@ -286,13 +286,14 @@ function crossViewTextMessage(state: WorldState, eventId: string, from: Protagon
     person.contacts.push({ id, name, tag: '另一位主角', summary: '共享同一个世界的另一位主角。',
       affinity: 0, status: '手机联系', portraitId: 'deepseek', sourcePersonId: null, isMain: true });
   };
-  saveContact(receiver, npcId, protagonistNames[from]);
-  saveContact(sender, otherContact, protagonistNames[to]);
+  const fromName = protagonistName(state, from), toName = protagonistName(state, to);
+  saveContact(receiver, npcId, fromName);
+  saveContact(sender, otherContact, toName);
   receiver.phone.push({ id: eventId, npcId, text, read: false, at: stamp(at) });
-  sender.journal.push({ id: `sent:${eventId}`, at: stamp(at), text: `向${protagonistNames[to]}发送短信：“${text}”；发送不代表对方已经阅读。`.slice(0, 1000) });
+  sender.journal.push({ id: `sent:${eventId}`, at: stamp(at), text: `向${toName}发送短信：“${text}”；发送不代表对方已经阅读。`.slice(0, 1000) });
   rows.push({ id: eventId, from, to, at, text, replyTo: null, expectsReply: false });
   p.devices[to].notifications.push({ id: `message:${eventId}`, at, read: true,
-    text: `${protagonistNames[from]}发来新消息。` });
+    text: `${fromName}发来新消息。` });
   sender.journal = sender.journal.slice(-100);
 }
 

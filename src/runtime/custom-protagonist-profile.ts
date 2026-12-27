@@ -42,10 +42,11 @@ export function normalizeCustomProtagonistProfile(raw: unknown): CustomProtagoni
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const { name: rawName, description: rawDescription, avatar: rawAvatar } = raw as Record<string, unknown>;
   if (typeof rawName !== 'string') return null;
-  const name = rawName.trim().replace(/\s+/gu, ' ');
-  // Pipes and angle brackets delimit speaker rows/tags in saved narrative.
+  // Sanitize pipes and angle brackets to fullwidth equivalents so RP names work safely without breaking tags.
+  const name = rawName.trim().replace(/\s+/gu, ' ')
+    .replaceAll('|', '｜').replaceAll('<', '＜').replaceAll('>', '＞');
   if (!name || name.length > CUSTOM_PROTAGONIST_NAME_LIMIT
-    || /[|<>\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(name) || BIDI_CONTROLS.test(name)) return null;
+    || /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(name) || BIDI_CONTROLS.test(name)) return null;
   const description = typeof rawDescription === 'string'
     ? limitDescription(rawDescription.replace(/\r\n?/g, '\n')
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\ud800-\udfff]/gu, '').trim())

@@ -28,7 +28,7 @@ export interface InvitationCard {
 
 export function invitationContactIdentity(contact: CharacterContact) {
   const personId = contact.sourcePersonId ?? contact.id;
-  const protagonistId = PROTAGONISTS.find(id => personId === id || personId === 'protagonist-' + id || personId === PROTAGONIST_PERSON_IDS[id]) ?? null;
+  const protagonistId = ([...PROTAGONISTS, 'custom'] as const).find(id => personId === id || personId === 'protagonist-' + id || personId === PROTAGONIST_PERSON_IDS[id]) ?? null;
   return { name: contact.name, personId, portraitId: contact.portraitId, protagonistId };
 }
 

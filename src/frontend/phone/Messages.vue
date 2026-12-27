@@ -111,7 +111,7 @@ if(props.editor)startEditor(props.target);
 const groupForm=ref<{groupId:string|null;name:string;picked:string[];leaving:boolean}|null>(null);
 const currentGroup=computed(()=>group.value?social.value.groups.find(g=>'group:'+g.id===thread.value?.id):undefined);
 const formGroup=computed(()=>groupForm.value?.groupId?social.value.groups.find(g=>g.id===groupForm.value!.groupId):undefined);
-const groupCandidates=computed(()=>social.value.contacts.filter(c=>!isProtagonistPerson(c.id)&&!formGroup.value?.members.some(m=>m.id===c.id)));
+const groupCandidates=computed(()=>(social.value.groupContacts ?? social.value.contacts).filter(c=>!formGroup.value?.members.some(m=>m.id===c.id)));
 const pickLimit=computed(()=>CUSTOM_GROUP_LIMITS.members-(formGroup.value?.members.length??0));
 function openGroupForm(groupId:string|null=null){showStickers.value=false;const g=groupId?social.value.groups.find(row=>row.id===groupId):undefined;
   groupForm.value={groupId,name:g?.name??'',picked:[],leaving:false};}

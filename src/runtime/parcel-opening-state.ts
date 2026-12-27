@@ -16,7 +16,7 @@ export type ParcelOpeningState =
 export type ParcelOpeningAction =
   | { type: 'arrive' }
   | { type: 'open'; recipient: ParcelStockRecipient }
-  | { type: 'open'; recipient: 'custom'; accent: string; expectedName: string; expectedAvatar: string | null }
+  | { type: 'open'; recipient: 'custom'; accent: string; expectedName: string; expectedAvatar: string | null; customDescription?: string; manualCustom?: boolean }
   | { type: 'enroll'; majorId: string }
   | { type: 'collect' };
 

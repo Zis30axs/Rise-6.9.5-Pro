@@ -11,19 +11,24 @@ const ids = { userId: 'u-thought', assistantId: 'a-thought' };
 const restore = (s: WorldState) => parseState(JSON.parse(JSON.stringify(s)));
 
 describe('内心戏', () => {
-  it('只收本轮真正说过话的人，超长、重复、旁白和空白都不收，也不影响正文', () => {
+  it('收入本轮开口或在场被提及的人物心声，超长、重复、旁白、未出场人物和空白都不收', () => {
     const state = createInitialState();
-    const parsed = parseGeneratedStory(withThoughts([
+    const silentScene = '<story>丰川祥子坐在角落一言不发，睦把便当盒推过来。\n|若叶睦|平静|……小黄瓜，要吗？|\n|素世|开心|谢谢。|</story><phone_messages>[]</phone_messages>';
+    const parsed = parseGeneratedStory(silentScene + '<inner_thoughts>' + JSON.stringify([
       { speaker: '若叶睦', text: '……要不要把小黄瓜分给她呢。' },
       { speaker: '若叶睦', text: '第二条不算。' },
+      { speaker: '丰川祥子', text: '她们现在相处得还不错。' },
+      { speaker: '千早爱音', text: '她本轮既没说话也没在场。' },
       { speaker: '素世', text: 'x'.repeat(INNER_THOUGHT_LIMITS.text + 1) },
       { speaker: '旁白', text: '旁白没有心声。' },
-      { speaker: '丰川祥子', text: '她这轮没说话。' },
       { speaker: '素世', text: '   ' },
       'not an object',
-    ]), state);
+    ]) + '</inner_thoughts>', state);
     expect(parsed.text).toContain('小黄瓜');
-    expect(parsed.innerThoughts).toEqual([{ speaker: '若叶睦', text: '……要不要把小黄瓜分给她呢。' }]);
+    expect(parsed.innerThoughts).toEqual([
+      { speaker: '若叶睦', text: '……要不要把小黄瓜分给她呢。' },
+      { speaker: '丰川祥子', text: '她们现在相处得还不错。' },
+    ]);
   });
 
   it('全部不合格或标签损坏时没有内心戏，正文照常', () => {

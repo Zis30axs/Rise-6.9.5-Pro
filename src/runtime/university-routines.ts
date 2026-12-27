@@ -26,7 +26,12 @@ export function campusRoutine(person: CampusResident, clock: { day?: number; hou
   const teachingDay = major && attending && universityTeachingDay(day);
   const slots = teachingDay ? facultySlots(major).filter(s => s.weekday === weekday) : [];
   const lesson = slots.find(s => minute >= s.startMinute - 10 && minute < s.endMinute);
-  if (lesson) return at(lesson.locationId, (person.teaches ? '带班' : '随班') + (universityTerm(day).exams ? '参加课程考核' : lesson.format));
+  if (lesson) {
+    if (person.id === 'bang-kokoro') {
+      return at(lesson.locationId, universityTerm(day).exams ? '在考场边即兴哼出新旋律，想把紧张的大家都逗笑' : '兴冲冲地把课堂练习改成即兴快乐旋律');
+    }
+    return at(lesson.locationId, (person.teaches ? '带班' : '随班') + (universityTerm(day).exams ? '参加课程考核' : lesson.format));
+  }
   if (original) {
     const routine = individualRoutine(original, weekday, minute);
     if (routine) return routine;
@@ -46,9 +51,11 @@ export function campusRoutine(person: CampusResident, clock: { day?: number; hou
   if (person.teaches && minute >= 540 && minute < 990) return at('faculty-'+major+'-desk','在师生信箱廊批阅作业，遇到提问就停笔');
   if (!person.teaches) {
     const club = clubSessions[person.campusClub];
-    if (club && weekday === club[0] && minute >= 990 && minute < 1080) return at(club[1],club[2]);
+    if (club && weekday === club[0] && minute >= 990 && minute < 1080) {
+      return at(club[1], person.id === 'bang-kokoro' ? '带着社员即兴合奏欢快的新旋律' : club[2]);
+    }
     if (slots.some(s => minute >= s.endMinute && minute < s.endMinute + 65))
-      return at('faculty-'+major+'-seminar','下课后带着讲义参加小组讨论');
+      return at('faculty-'+major+'-seminar', person.id === 'bang-kokoro' ? '拉着同院同学比划刚想到的街头惊喜演出企划' : '下课后带着讲义参加小组讨论');
     if (person.campusYear > 1 && weekday === 1 && minute >= 960 && minute < 1020)
       return at('uni-clubs','在活动中心值班，帮新生找教室和社团');
   }

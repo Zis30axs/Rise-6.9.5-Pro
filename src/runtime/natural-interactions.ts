@@ -142,7 +142,7 @@ export function recordSocialInvitations(state: WorldState, actions: readonly Sto
     const id = turnId + ':invite:' + index;
     if (rows.some(row => row.id === id)) continue;
     const contact = next.contacts.find(row => row.id === action.targetId || row.sourcePersonId === action.targetId);
-    const toProtagonist = !!contact && PROTAGONISTS.some(id => contact.id === 'protagonist-' + id ||
+    const toProtagonist = !!contact && ([...PROTAGONISTS, 'custom'] as const).some(id => contact.id === 'protagonist-' + id ||
       !!PROTAGONIST_PERSON_IDS[id] && (contact.id === PROTAGONIST_PERSON_IDS[id] || contact.sourcePersonId === PROTAGONIST_PERSON_IDS[id]));
     const whenMinute = (action.day - 1) * 1440 + Number(action.time.slice(0, 2)) * 60 + Number(action.time.slice(3));
     if (whenMinute <= nowMinute(next)) throw new Error('预定的邀约时间已经过去了。');

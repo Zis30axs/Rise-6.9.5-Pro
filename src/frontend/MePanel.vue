@@ -233,7 +233,7 @@ function courseTravelBlocked(locationId: string) {
           <span>{{ protagonistName(model.state, id) }}</span><small v-if="id === protagonist">当前</small><MeGlyph v-else name="arrow" />
         </button>
         <button v-if="canImportPersona" type="button" class="me-cast-option me-cast-import" :disabled="switchingLocked"
-          @click="setChooser(false); emit('importPersona')"><MeGlyph name="plus" /><span>导入酒馆 Persona</span></button>
+          @click="setChooser(false); emit('importPersona')"><MeGlyph name="plus" /><span>{{ actions.readPersona ? '导入酒馆 Persona' : '新增自定义主角' }}</span></button>
       </div>
     </header>
 

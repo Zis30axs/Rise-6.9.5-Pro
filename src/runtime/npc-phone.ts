@@ -4,7 +4,7 @@ import { parseNpcPeekPages, reservedPeekIdentity, type NpcPeekPages } from './np
 import { residentEncounterCityBlock, worldSceneRoster } from './world-presence';
 import { inboxMinute } from './game-calendar';
 import { isProtagonistId, isProtagonistPerson, PROTAGONIST_PERSON_IDS, PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
-import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistNames } from './protagonist-world';
+import { activeProtagonist, enableProtagonists, gameMinute, personState, protagonistName, protagonistNames } from './protagonist-world';
 import { getInteriorPeople, getSceneArea, getScenePeople, hiddenProtagonistPersons, isSameScenePlace, residentEncounterPerson, sceneLocationId, scenePersonAnchors } from './scene-context';
 import { parseNovelDialogue } from '../frontend/novel-dialogue';
 import { pendingSmsInvitationContext } from './natural-interactions';
@@ -124,6 +124,18 @@ function safeContact(c: CharacterContact) { return !c.id.startsWith('protagonist
 export function npcIdForContact(c: CharacterContact): string { return c.sourcePersonId ?? c.id; }
 function contactFor(s: WorldState, who: ProtagonistId, npcId: string) {
   return personState(s, who).contacts.find(c => safeContact(c) && npcIdForContact(c) === npcId);
+}
+function groupContactFor(s: WorldState, who: ProtagonistId, memberId: string) {
+  return personState(s, who).contacts.find(c =>
+    c.id === memberId || npcIdForContact(c) === memberId || (isProtagonistId(memberId) && c.id === 'protagonist-' + memberId));
+}
+function normalizeQuoteText(raw: string): string {
+  return raw.normalize('NFKC').replace(/[\s"'“”‘’「」『』（）()【】\[\]，,。.！!？?、；;：:~～…—\-]/gu, '').toLowerCase();
+}
+function matchesSpokenQuote(line: string, quote: string): boolean {
+  if (line.trim() === quote.trim()) return true;
+  const a = normalizeQuoteText(line), b = normalizeQuoteText(quote);
+  return b.length >= 2 && (a.includes(b) || b.includes(a));
 }
 
 export function parseNpcPhoneCommand(raw: unknown): NpcPhoneCommand {
@@ -247,7 +259,7 @@ export function parseNpcPhone(raw: unknown, s: WorldState, options: { retireCont
   for (const e of evidence) if (!meetings.some(m => m.owner === e.owner && m.npcId === e.npcId)) fail('对白缺少相遇记录');
   for (const r of requests) {
     if (!meetings.some(m => m.owner === r.owner && m.npcId === r.npcId) ||
-      !evidence.some(e => e.owner === r.owner && e.npcId === r.npcId && e.turnId === r.evidenceId && e.speaker === 'npc' && e.text === r.quote)) fail('申请缺少原始对白');
+      !evidence.some(e => e.owner === r.owner && e.npcId === r.npcId && e.turnId === r.evidenceId && e.speaker === 'npc' && matchesSpokenQuote(e.text, r.quote))) fail('申请缺少原始对白');
   }
   for (const r of relationships) if (!requests.some(q => q.id === r.requestId && q.owner === r.owner && q.npcId === r.npcId && q.kind === 'contact' && q.status === 'accepted') ||
     contactFor(s, r.owner, r.npcId)?.id !== r.contactId) fail('关系与联系人不一致');
@@ -543,11 +555,20 @@ export function applyNpcPhoneCommand(s: WorldState, who: ProtagonistId, raw: Npc
     if (!group) return fail('尚未接受这个群的邀请');
     // Residents who are controllable protagonists are not sampled as background NPCs.
     const candidates = group.custom
-      // Own groups: members who are still her contacts; someone with no known schedule can still read the phone.
-      ? group.memberIds.filter(i => i !== RETIRED_CAMPUS_ID && i !== controlledPerson(s) && !isProtagonistPerson(i) && contactFor(s, who, i) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId, s.weather)?.available !== false)
+      // Own groups: members who are still her contacts (including other protagonists); someone with no known schedule can still read the phone.
+      ? group.memberIds.filter(i => i !== RETIRED_CAMPUS_ID && i !== controlledPerson(s) && i !== who && i !== 'protagonist-' + who && groupContactFor(s, who, i) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId, s.weather)?.available !== false)
       : group.memberIds.filter(i => i !== controlledPerson(s) && residentPresence(i, s.clock, s.npcProfessions?.people[i]?.majorId, s.weather)?.available);
-    const count = candidates.length ? 1 + hash(requestId + ':count') % Math.min(3, candidates.length) : 0;
-    const selected = [...candidates].sort((a, b) => hash(requestId + ':' + a) - hash(requestId + ':' + b) || a.localeCompare(b)).slice(0, count);
+    const mentioned = candidates.filter(i => {
+      const label = residentById(i)?.name ?? groupContactFor(s, who, i)?.name ?? (i.startsWith('protagonist-') && isProtagonistId(i.slice(12)) ? protagonistName(s, i.slice(12) as ProtagonistId) : '');
+      const short = label.length > 2 ? label.slice(-2) : label;
+      return (!!label && command.text.includes(label)) || (short.length >= 2 && command.text.includes(short));
+    });
+    const maxResponders = Math.min(5, candidates.length);
+    const randomCount = candidates.length ? 1 + hash(requestId + ':count') % maxResponders : 0;
+    const targetCount = Math.min(maxResponders, Math.max(randomCount, mentioned.length));
+    const pool = [...candidates].filter(i => !mentioned.includes(i))
+      .sort((a, b) => hash(requestId + ':' + a) - hash(requestId + ':' + b) || a.localeCompare(b));
+    const selected = [...mentioned, ...pool].slice(0, targetCount);
     responsePlan = selected.map(id => ({id, status: 'pending'}));
     responderId = selected[0] ?? null;
   }
@@ -568,9 +589,10 @@ function silencePending(social: NpcPhoneState, who: ProtagonistId, groupId: stri
 }
 function groupMemberCandidate(s: WorldState, who: ProtagonistId, personId: string): string {
   if (personId === RETIRED_CAMPUS_ID) return fail('该联系人已停用');
-  if (personId === controlledPerson(s) || isProtagonistPerson(personId)) return fail('主角之间请直接用短信联系，不能拉进自建群');
-  if (!contactFor(s, who, personId)) return fail('只能拉已保存的联系人进群');
-  return personId;
+  if (personId === controlledPerson(s) || personId === who || personId === 'protagonist-' + who) return fail('你本身就在这个群聊里');
+  const contact = groupContactFor(s, who, personId);
+  if (!contact) return fail('只能拉已保存的联系人进群');
+  return npcIdForContact(contact);
 }
 function manageGroup(s: WorldState, social: NpcPhoneState, who: ProtagonistId, command: Extract<NpcPhoneCommand, { type: 'group_manage' }>): void {
   if (command.op === 'create') {
@@ -606,7 +628,6 @@ function manageGroup(s: WorldState, social: NpcPhoneState, who: ProtagonistId, c
   }
   const removed = command.memberIds[0]!;
   if (!active!.memberIds.includes(removed)) return fail('这位联系人不在群里');
-  if (active!.memberIds.length <= 1) return fail('群里只剩一位联系人了，想结束这个群请直接退出');
   active!.memberIds = active!.memberIds.filter(i => i !== removed);
   silencePending(social, who, active!.id, i => i === removed);
 }
@@ -624,7 +645,7 @@ function npcSmsForPrompt({ channel, targetId, speakerId, direction, text, at }: 
 export function npcPhoneReplyContext(s: WorldState, messageId: string) {
   const source = npcReplySource(s, messageId), social = s.protagonists!.npcPhone!;
   if (source.status !== 'pending') return fail('这条短信已经处理');
-  const actorId = source.responderId!, resident = residentById(actorId), contact = contactFor(s, source.owner, actorId);
+  const actorId = source.responderId!, resident = residentById(actorId), contact = (source.channel === 'group' ? groupContactFor : contactFor)(s, source.owner, actorId);
   const meeting = social.meetings.find(m => m.owner === source.owner && m.npcId === actorId);
   const presence = residentPresence(actorId, s.clock, s.npcProfessions?.people[actorId]?.majorId, s.weather);
   const privateAppointment = residentSocialAgendaPresence(s,actorId);
@@ -640,7 +661,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
   const ownGroup = source.channel === 'group' && isCustomGroupId(source.targetId) ? social.groups.find(g => g.owner === source.owner && g.id === source.targetId) : undefined;
   const groupDef = ownGroup ?? (source.channel === 'group' ? residentGroupById(source.targetId) : undefined);
   const baseGroupMembers = source.channel === 'group'
-    ? (groupDef?.memberIds ?? residentCast.map(r => r.id)).map(memberId => ({ id: memberId, name: residentById(memberId)?.name ?? contactFor(s, source.owner, memberId)?.name ?? memberId }))
+    ? (groupDef?.memberIds ?? residentCast.map(r => r.id)).map(memberId => ({ id: memberId, name: residentById(memberId)?.name ?? groupContactFor(s, source.owner, memberId)?.name ?? memberId }))
     : [];
   const extraGroupProtagonists = source.channel === 'group'
     ? social.groups.filter(g => g.id === source.targetId && g.leftAfter === undefined && !baseGroupMembers.some(m => m.id === PROTAGONIST_PERSON_IDS[g.owner])).map(g => ({ id: g.owner, name: protagonistNames[g.owner] }))
@@ -653,7 +674,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
       worldbook: resident?.profile ?? contact?.summary ?? meeting?.summary, publicProfile: resident?.publicProfile ?? null,
       bond: contact ? affinityRelation(contact.affinity, contactRelationNote(contact)) : null,
     },
-    sender: { id: source.owner, name: protagonistNames[source.owner] },
+    sender: { id: source.owner, name: protagonistName(s, source.owner) },
     message: npcSmsForPrompt(source), clock: s.clock, minute: gameMinute(s),
     invitation: pendingSmsInvitationContext(s, messageId),
     location: privateAppointment
@@ -680,7 +701,7 @@ export function npcPhoneReplyContext(s: WorldState, messageId: string) {
     group: source.channel === 'group' ? { id: source.targetId, name: groupDef?.name ?? MAJO_GROUP_NAME,
       members: [...baseGroupMembers, ...extraGroupProtagonists],
       stickers: GROUP_STICKER_TOKENS,
-      ...(ownGroup ? { createdBy: protagonistNames[source.owner] } : {}),
+      ...(ownGroup ? { createdBy: protagonistName(s, source.owner) } : {}),
       ...(ownGroup ? { note: '成员彼此不一定相熟。' } : {}) } : null,
   };
 }
@@ -825,20 +846,23 @@ export function npcPeekPeople(s:WorldState) {
 export function ownPhoneGroups(s: WorldState) {
   const who = activeProtagonist(s), social = s.protagonists?.npcPhone ?? empty();
   return activeGroups(social, who).map(g => ({ id: g.id, name: g.name, custom: !!g.custom,
-    members: g.memberIds.map(i => ({ id: i, name: contactFor(s, who, i)?.name ?? residentById(i)?.name ?? i })) }));
+    members: g.memberIds.map(i => ({ id: i, name: groupContactFor(s, who, i)?.name ?? residentById(i)?.name ?? i })) }));
 }
 export function npcPhoneView(s: WorldState, who: ProtagonistId) {
   const social = s.protagonists?.npcPhone ?? empty();
   const ownGroups = activeGroups(social, who);
   return {
     contacts: personState(s, who).contacts.filter(safeContact).map(c => ({ id: npcIdForContact(c), contactId: c.id, name: c.name })),
+    groupContacts: personState(s, who).contacts
+      .filter(c => npcIdForContact(c) !== RETIRED_CAMPUS_ID && npcIdForContact(c) !== controlledPerson(s) && c.id !== 'protagonist-' + who)
+      .map(c => ({ id: npcIdForContact(c), contactId: c.id, name: c.name })),
     requests: social.requests.filter(q => q.owner === who).map(q => ({ ...q, name: social.meetings.find(m => m.owner === who && m.npcId === q.npcId)?.name ?? q.npcId })),
     groups: ownGroups.map(g => ({ id: g.id, name: g.name, custom: !!g.custom,
-      members: g.memberIds.map(i => ({ id: i, name: residentById(i)?.name ?? contactFor(s, who, i)?.name ?? i })),
+      members: g.memberIds.map(i => ({ id: i, name: residentById(i)?.name ?? groupContactFor(s, who, i)?.name ?? i })),
       memberCount: g.memberIds.length + social.groups.filter(member => member.id === g.id && member.leftAfter === undefined && !g.memberIds.includes(PROTAGONIST_PERSON_IDS[member.owner] ?? '')).length })),
     messages: social.messages.filter((m, index) => m.owner === who && m.channel === 'npc' || m.channel === 'group' && ownGroups.some(g => g.owner === who && g.id === m.targetId && g.joinedAfter <= index)).map(m => ({ ...m,
       direction: m.direction === 'outgoing' && m.owner === who ? 'outgoing' : 'incoming',
-      speakerName: m.direction === 'outgoing' ? (m.owner === who ? '我' : protagonistNames[m.owner]) : residentById(m.speakerId)?.name ?? contactFor(s, who, m.speakerId)?.name ?? m.speakerId })),
+      speakerName: m.direction === 'outgoing' ? (m.owner === who ? '我' : protagonistName(s, m.owner)) : residentById(m.speakerId)?.name ?? groupContactFor(s, who, m.speakerId)?.name ?? m.speakerId })),
   };
 }
 

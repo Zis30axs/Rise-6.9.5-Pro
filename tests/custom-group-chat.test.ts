@@ -64,7 +64,7 @@ describe('玩家自建群聊',()=>{
   it('拒绝不合规的建群和对固定群的改动',()=>{
     const s=enableProtagonists(createInitialState());
     expect(()=>manage(s,'soyo','create',null,'单人',['bang-tomori'])).toThrow();
-    expect(()=>manage(s,'soyo','create',null,'有主角',['bang-tomori','protagonist-sakiko'])).toThrow();
+    expect(manage(s,'soyo','create',null,'有主角',['bang-tomori','protagonist-sakiko']).protagonists!.npcPhone!.groups.at(-1)!.memberIds).toContain('protagonist-sakiko');
     expect(()=>manage(s,'soyo','create',null,'陌生人',['bang-tomori','majo-hiro'])).toThrow();
     let r=reduceState(s,{type:'switch_protagonist',target:'renako'});
     expect(()=>manage(r,'renako','rename',WATANARE_GROUP_ID,'改名',[])).toThrow();

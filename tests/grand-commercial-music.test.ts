@@ -120,23 +120,9 @@ describe('livehouse booking and band creation music major restrictions', () => {
     expect(state.journal.at(-1)?.text).toContain('Live House');
   });
 
-  it('blocks Emma and Renako when they do not have music major, and allows them when music major is chosen', () => {
+  it('allows Emma and Renako to form indie bands and book Livehouse shows regardless of academic major', () => {
     let state = world();
     state = reduceState(state, { type: 'switch_protagonist', target: 'emma' });
-    expect(activeProtagonist(state)).toBe('emma');
-
-    // Emma without music major
-    expect(canManageLivehouseAndBand(state, 'emma').allowed).toBe(false);
-    expect(canManageLivehouseAndBand(state, 'emma').reason).toContain('樱羽艾玛');
-    expect(canManageLivehouseAndBand(state, 'emma').reason).toContain('音乐专业');
-
-    state = enterRoom(state, 'livehouse', -3.2, -1.2);
-    expect(() => reduceState(state, { type: 'interior_interact', interactionId: 'livehouse-booking' }))
-      .toThrow(/除了祥子和素世以外.*必须选修音乐专业/);
-
-    // Emma chooses music major
-    state = reduceState(state, { type: 'choose_academics', majorId: 'music' });
-    expect(state.academics?.majorId).toBe('music');
     expect(canManageLivehouseAndBand(state, 'emma').allowed).toBe(true);
 
     state = enterRoom(state, 'livehouse', 3.2, -1.2);
@@ -145,27 +131,10 @@ describe('livehouse booking and band creation music major restrictions', () => {
     state = reduceState(state, { type: 'interior_interact', interactionId: 'livehouse-booking', booking: { id:'emma-show', bandId:'emma-band', title:'艾玛测试演出', start:12000, duration:60 } });
     expect(state.interior!.activityId).toBe('livehouse-booking');
 
-    // Switch to Renako
     state = reduceState(state, { type: 'switch_protagonist', target: 'renako' });
-    expect(activeProtagonist(state)).toBe('renako');
-
-    // Renako chooses computer-science major
     state = reduceState(state, { type: 'choose_academics', majorId: 'computer-science' });
-    expect(state.academics?.majorId).toBe('computer-science');
-    expect(canManageLivehouseAndBand(state, 'renako').allowed).toBe(false);
-    expect(canManageLivehouseAndBand(state, 'renako').reason).toContain('甘织玲奈子');
-
-    state = enterRoom(state, 'livehouse', 3.2, -1.2);
-    expect(() => reduceState(state, { type: 'interior_interact', interactionId: 'livehouse-create-band' }))
-      .toThrow(/除了祥子和素世以外.*必须选修音乐专业/);
-
-    // Check the alternate initial choice in a fresh world.
-    state = reduceState(world(), { type: 'switch_protagonist', target: 'renako' });
-    state = reduceState(state, { type: 'choose_academics', majorId: 'music' });
-    state = enterRoom(state, 'livehouse', 3.2, -1.2);
-    expect(state.academics?.majorId).toBe('music');
     expect(canManageLivehouseAndBand(state, 'renako').allowed).toBe(true);
-
+    state = enterRoom(state, 'livehouse', 3.2, -1.2);
     state = reduceState(state, { type: 'interior_interact', interactionId: 'livehouse-create-band', registration: { id:'band-'+activeProtagonist(state), name:activeProtagonist(state)+'测试乐队', founderRole:'keyboard' } });
     expect(state.interior!.activityId).toBe('livehouse-create-band');
   });

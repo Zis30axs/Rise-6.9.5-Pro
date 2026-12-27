@@ -89,11 +89,12 @@ async function mountDesk() {
       catch { /* Non-Tavern previews and missing Persona selection don't block the four roles. */ }
     }
     const personaAccent = parcelPersonaAccent(props.model.state) ?? DEFAULT_PERSONA_ACCENT;
-    if (profile) {
-      actors.custom = { id: 'custom', name: profile.name, signature: profile.name,
-        photo: avatarUrl(profile.avatar, doc), item: '八角星', ...personaInkColors(personaAccent) };
-    }
-    const persona = profile ? { name: profile.name, avatar: profile.avatar ?? null, accent: personaAccent } : null;
+    const displayCustomName = profile?.name ?? '自定义主角';
+    actors.custom = { id: 'custom', name: displayCustomName, signature: displayCustomName,
+      photo: avatarUrl(profile?.avatar, doc), item: '八角星', ...personaInkColors(personaAccent) };
+    const persona = profile
+      ? { name: profile.name, description: profile.description, avatar: profile.avatar ?? null, accent: personaAccent, manual: false }
+      : { name: '', description: '', avatar: null, accent: personaAccent, manual: true };
     const majors = Object.fromEntries(academicMajors.map(item => {
       const { en, icon } = presentationFor(item.id);
       const faculty = universityBuildings.find(building => building.major === item.id);

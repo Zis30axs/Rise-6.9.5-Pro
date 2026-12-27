@@ -75,8 +75,8 @@ function checkSteps(steps: AgendaStep[], invite: Pick<SocialInvitation,'day'|'ti
   if(departure>=arrival || arrival>=leaving ||
     steps.slice(departure+1).some(s=>s.kind==='prepare')) return fail('准备、出发、到场、离开的先后顺序');
   const due=agreedMinute(invite), arrived=steps[arrival]!.at, left=steps[leaving]!.at;
-  if(arrived<due-720 || arrived>due+720 || left>due+1440 ||
-    (invite.source!=='sms' && arrived-steps[departure]!.at<10)) return fail('到场偏差、行程耗时或离开时间不合理');
+  void invite.source;
+  if(arrived<due-720 || arrived>due+720 || left>due+1440) return fail('到场偏差、行程耗时或离开时间不合理');
 }
 
 /** Strict model-facing plan; the planned arrival may deliberately differ from the agreed time. */

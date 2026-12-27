@@ -33,9 +33,13 @@ describe('custom protagonist profile import', () => {
     });
   });
 
-  it.each([undefined, null, [], {}, { name: '  ' }, { name: '甲|乙' },
-    { name: '<story>' }, { name: '甲\u0000乙' }, { name: '甲\u202e乙' },
-    { name: '字'.repeat(CUSTOM_PROTAGONIST_NAME_LIMIT + 1) }])('rejects a malformed or delimiter-bearing name: %j', value => {
+  it('sanitizes pipe and angle-bracket decorations in Persona names instead of dropping the profile', () => {
+    expect(normalizeCustomProtagonistProfile({ name: '甲|乙' })?.name).toBe('甲｜乙');
+    expect(normalizeCustomProtagonistProfile({ name: '<story>' })?.name).toBe('＜story＞');
+  });
+
+  it.each([undefined, null, [], {}, { name: '  ' }, { name: '甲\u0000乙' }, { name: '甲\u202e乙' },
+    { name: '字'.repeat(CUSTOM_PROTAGONIST_NAME_LIMIT + 1) }])('rejects a malformed or unsafe control-character name: %j', value => {
     expect(normalizeCustomProtagonistProfile(value)).toBeNull();
   });
 

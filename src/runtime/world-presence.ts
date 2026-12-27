@@ -11,8 +11,8 @@ import { MARGO_CAFE_OWNER_ID, MARGO_CAFE_ROOM_ID } from './margo-cafe-venue';
 import type { CharacterContact, ScenePresence, WorldState } from '../frontend/types';
 import { characterForPerson } from '../frontend/character-appearance';
 import { sceneLandmarks } from '../frontend/scene-layout';
-import { PROTAGONISTS, PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } from './dual-protagonists';
-import { activeProtagonist, otherProtagonists, personState, protagonistName, protagonistNames, type PersonalState } from './protagonist-world';
+import { PROTAGONIST_PERSON_ID_LIST, protagonistPersonId, type ProtagonistId } from './dual-protagonists';
+import { activeProtagonist, enabledProtagonists, otherProtagonists, personState, protagonistName, protagonistNames, type PersonalState } from './protagonist-world';
 import { getInteriorPeople, getInteriorPeopleForValidation, getSceneArea, getSceneContext, getScenePeople, isSameScenePlace, residentEncounterPerson, selectSceneRoster, scenePersonAnchors, sceneLocationId, type ScenePerson } from './scene-context';
 import { allResidentCast, residentById, residentPresence } from './npc-cast';
 import { housingForPerson } from './majo-housing';
@@ -74,16 +74,15 @@ export function hostedHomeVisit(state: WorldState): HostedHomeVisit | undefined 
     if (!room.private || !owner || canVisitHomeRoom(room.id, visitor)) continue;
     // Only a real sleeping space with an identified occupant can receive visitors.
     // A family bedroom, office or staff lounge remains a private space.
-    if (owner === 'watanare-koto-mother' || !getCampusInterior(room.id)?.interactions.some(item => item.bedSleep)) continue;
-    const actor = PROTAGONISTS.find(id => protagonistSceneId(id) === owner);
+    if (!getCampusInterior(room.id)?.interactions.some(item => item.bedSleep)) continue;
+    const actor = enabledProtagonists(state).find(id => protagonistSceneId(id) === owner);
     let name: string, away = false, busy = false;
     if (actor && state.protagonists) {
       const host = personState(state, actor);
-      const activity = state.protagonists.backgroundLife?.people[actor].pending?.kind;
+      const activity = state.protagonists.backgroundLife?.people[actor]?.pending?.kind;
       name = protagonistName(state, actor);
       away = !sameHome(host.interior?.roomId, room.id);
-      busy = activity === 'travel' || activity === 'rest' || activity === 'study'
-        || state.clock.hour >= 23 || state.clock.hour < 6;
+      busy = activity === 'travel' || activity === 'rest';
     } else {
       const resident = residentById(owner);
       if (!resident || (housingForPerson(owner)?.interiorId ?? resident.home) !== home.plan.address) continue;

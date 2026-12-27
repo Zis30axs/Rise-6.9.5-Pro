@@ -3,10 +3,9 @@ import book from '../worldbook/affinity-personas.json' with { type: 'json' };
 import type { StoryGenerationOptions, WorldState } from '../frontend/types';
 import { affinityTier, availablePromotion, contactRelationNote } from './affinity-tiers';
 import { affinityLocationNotes } from './affinity-locations';
-import { PROTAGONISTS } from './dual-protagonists';
 import { getCampusInterior, INTERIOR_ENTRANCE_RANGE } from './campus-interiors';
 import { residentById } from './npc-cast';
-import { activeProtagonist, gameMinute, personState, protagonistNames } from './protagonist-world';
+import { activeProtagonist, enabledProtagonists, gameMinute, personState, protagonistName } from './protagonist-world';
 import { protagonistSceneId, type worldSceneContext } from './world-presence';
 
 interface PersonaEntry {
@@ -102,7 +101,7 @@ export function affinityPersonaPrompt(
   const offers: string[] = [];
   for (const contact of state.contacts) {
     const personId = contact.sourcePersonId ?? contact.id;
-    const protagonist = PROTAGONISTS.find(id => personId === protagonistSceneId(id) || contact.id === `protagonist-${id}`);
+    const protagonist = enabledProtagonists(state).find(id => personId === protagonistSceneId(id) || contact.id === `protagonist-${id}`);
     if (protagonist === viewpoint) continue;
     const characterId = protagonist ? protagonistSceneId(protagonist) : personId;
     const nextTier = availablePromotion(contact.affinity);
@@ -112,7 +111,7 @@ export function affinityPersonaPrompt(
 
     const inScene = presentContacts.has(contact.id);
     if (!inScene) {
-      const canonicalName = protagonist ? protagonistNames[protagonist] : '';
+      const canonicalName = protagonist ? protagonistName(state, protagonist) : '';
       const aliases = residentById(characterId)?.aliases ?? [];
       const names = [contact.name, ...aliases, canonicalName, canonicalName.slice(2), protagonist ?? ''];
       if (selected.has(characterId) || !names.some(name => explicitlyNamed(action, name))) continue;

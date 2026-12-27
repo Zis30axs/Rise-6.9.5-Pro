@@ -5,13 +5,13 @@ import { MAX_STORY_ITEM_TYPES, parseStoryItemDetails, storyItemId } from './stor
 import { parseCampusBond, MAX_STORY_NPCS, parseStoryNpcDetails, storyNpcId, type StoryNpcDetails } from './npc-world';
 import { allResidentCast } from './npc-cast';
 import { ownPhoneGroups, parseNpcPhoneCommand } from './npc-phone';
-import { protagonistNames } from './protagonist-world';
+import { activeProtagonist, protagonistNames } from './protagonist-world';
 import { equipmentCatalog, getEquipmentItem } from './equipment';
 import type { StoryAction, WorldState } from '../frontend/types';
 import { sceneLandmarks } from '../frontend/scene-layout';
 import { internationalPlaces } from './california';
 import { beijingPlaces } from './beijing';
-import { PROTAGONISTS } from './dual-protagonists';
+import { isProtagonistId } from './dual-protagonists';
 import { getInteriorPeopleForValidation, sceneLocationId } from './scene-context';
 import { TSUKINOMORI_GATE_ID } from '../frontend/character-appearance';
 import { campusInteriors, novelScenePlaces, soyoBassPractice } from './campus-interiors';
@@ -29,7 +29,7 @@ import { npcGiftOpportunity } from './npc-gift-traits';
 import { validateCourtDocketOffers, validateCourtSpecial, validateCourtOpen, validateCourtFeeQuote, validateCourtStep, validateCourtAssist, validateCourtSettlement, validateCourtFulfillment, validateCourtFinish } from './courtroom';
 
 export const STORY_ACTION_LIMITS = {
-  actions: 12, minutes: 10080, studyMinMinutes: 15, studyMaxMinutes: 240,
+  actions: 20, minutes: 10080, studyMinMinutes: 15, studyMaxMinutes: 240,
   quantity: 20, relationshipDelta: 20, activityDelta: 100,
   balanceDelta: 100000, foodEnergyDelta: 20000, transferCents: 10_000_000,
 } as const;
@@ -74,15 +74,15 @@ export function storyParticipant(state: WorldState, actions: readonly unknown[],
 
 /** A narrow action language; no dynamic keys, arbitrary object patches, or executable model data. */
 export function validateStoryActions(value: unknown, state: WorldState, replayTurnId?: string): StoryAction[] {
-  if (!Array.isArray(value) || value.length > STORY_ACTION_LIMITS.actions) return invalid('每轮最多 12 项行动');
-  if (value.filter(item => !!item && typeof item === 'object' && ((item as Record<string, unknown>).type === 'social_skill' || (item.type === 'leisure' && item.kind === 'reflect'))).length > 1)
-    return invalid('每轮最多一次社交技能练习');
-  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'exchange_contact').length > 1)
-    return invalid('每轮最多直接交换一位新联系人的号码');
-  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_invite').length > 3)
-    return invalid('每轮最多三项邀约');
-  if(value.filter(v=>v?.type==='talent_award').length>1)return invalid('每轮最多一次天赋奖励');
-  if(value.filter(v=>v?.type==='talent_use').length>1)return invalid('每轮最多一项天赋实践');
+  if (!Array.isArray(value) || value.length > STORY_ACTION_LIMITS.actions) return invalid(`每轮最多 ${STORY_ACTION_LIMITS.actions} 项行动`);
+  if (value.filter(item => !!item && typeof item === 'object' && ((item as Record<string, unknown>).type === 'social_skill' || (item.type === 'leisure' && item.kind === 'reflect'))).length > 3)
+    return invalid('每轮最多三次社交技能练习');
+  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'exchange_contact').length > 5)
+    return invalid('每轮最多直接交换五位新联系人的号码');
+  if (value.filter(item => !!item && typeof item === 'object' && (item as Record<string, unknown>).type === 'social_invite').length > 6)
+    return invalid('每轮最多六项邀约');
+  if(value.filter(v=>v?.type==='talent_award').length>3)return invalid('每轮最多三次天赋奖励');
+  if(value.filter(v=>v?.type==='talent_use').length>3)return invalid('每轮最多三项天赋实践');
   const storyItems = new Map(state.storyItems?.map(row => [row.itemId, row.definition]));
   const knownItem = (itemId: string) => storyItems.has(itemId) || !!getStoreItem(itemId);
   const receivedSceneItems = new Set<string>();
@@ -97,9 +97,6 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
     (item as Record<string, unknown>).type === 'service' &&
     (item as Record<string, unknown>).serviceId === COURT_OBSERVE_ID);
   if (courtObservations.length > 1) return invalid('本轮法院旁听只能提交一次指定时长，程序会分段结算');
-  if (courtObservations.length && value.some(item => !!item && typeof item === 'object' &&
-    ['rest', 'study', 'activity'].includes(String((item as Record<string, unknown>).type))))
-    return invalid('法院旁听已结算整段时长和学习，不得同轮用休息、学习或通用活动重复计算');
 
   const courtActions = value.filter(item => !!item && typeof item === 'object' &&
     /^court_(?:docket|special|open|quote|step|assist|finish|settlement|fulfill)$/.test(String((item as Record<string,unknown>).type)))
@@ -161,9 +158,10 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         if (replayTurnId || (createdThisTurn(item.npcId, index) && !state.contacts.some(contact => contact.id === item.npcId || contact.sourcePersonId === item.npcId)))
           return { type: 'exchange_contact', npcId: item.npcId, consentQuote: text(item.consentQuote, 300, `${path} 对方的确认`) };
         const person = storyParticipant(state, value, index, item.npcId);
-        if (!person || person.protagonistId || person.id !== item.npcId)
+        if (!person || person.protagonistId === activeProtagonist(state) || (person.id !== item.npcId && (!person.protagonistId || `protagonist-${person.protagonistId}` !== item.npcId && person.protagonistId !== item.npcId)))
           return invalid(`${path} 双方必须实际见面`);
-        if (state.contacts.some(contact => contact.id === person.id || contact.sourcePersonId === person.id))
+        const contactKey = person.protagonistId ? `protagonist-${person.protagonistId}` : person.id;
+        if (state.contacts.some(contact => contact.id === contactKey || contact.id === person.id || contact.sourcePersonId === person.id))
           return invalid(`${path} 已经交换过联系方式`);
         return { type: 'exchange_contact', npcId: person.id, consentQuote: text(item.consentQuote, 300, `${path} 对方的确认`) };
       }
@@ -467,7 +465,7 @@ export function validateStoryActions(value: unknown, state: WorldState, replayTu
         const item = record(raw, ['type', 'from', 'to', 'cents', 'reason'], path);
         const party = (value: unknown, label: string): string => {
           if (typeof value !== 'string' || !/^[A-Za-z0-9][\w:.-]{0,79}$/.test(value)) return invalid(`${path} ${label}`);
-          if ((PROTAGONISTS as readonly string[]).includes(value) || /^protagonist-(?:soyo|sakiko|emma)$/.test(value) ||
+          if (isProtagonistId(value) || /^protagonist-(?:soyo|sakiko|emma|renako|custom)$/.test(value) ||
             state.contacts.some(contact => contact.id === value || contact.sourcePersonId === value)) return value;
           return invalid(`${path} ${label}`);
         };

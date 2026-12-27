@@ -8,7 +8,7 @@ import { getDowntownArtBackground, nearToyokawaEntrance } from './downtown-art-r
 import { downtownArtPack } from './generated/downtown-art';
 import { PROTAGONIST_SWITCH_TIMING as timing, switchEase, type ProtagonistSwitchLease, type ProtagonistSwitchPhase } from './protagonist-switch';
 
-const props = defineProps<{ lease: ProtagonistSwitchLease; hour: number }>();
+const props = defineProps<{ lease: ProtagonistSwitchLease; hour: number; targetLabel?: string }>();
 const emit = defineEmits<{ finished: []; exit: [] }>();
 const root = ref<HTMLElement>();
 const phase = ref<ProtagonistSwitchPhase>('ascent'), progress = ref(0);
@@ -20,7 +20,7 @@ let pendingFrame: ((completed: boolean) => void) | undefined;
 let observer: ResizeObserver | undefined;
 let warmedImage: HTMLImageElement | undefined, imageReady = false;
 let media: MediaQueryList | undefined;
-const targetName = protagonistNames[props.lease.target.protagonist];
+const targetName = computed(() => props.targetLabel || protagonistNames[props.lease.target.protagonist]);
 const blackoutOpacity = computed(() => phase.value === 'waiting' ? 1
   : phase.value === 'traverse' ? switchEase((progress.value - .88) / .12)
   : phase.value === 'descent' ? 1 - switchEase(progress.value / .20)

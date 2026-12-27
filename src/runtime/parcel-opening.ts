@@ -53,10 +53,12 @@ export function reduceParcelOpening(previous: WorldState, action: EnrollmentActi
     case 'open':
       if ((parcel.phase !== 'pending' && parcel.phase !== 'arrived') || !isParcelRecipient(action.recipient)) break;
       if (action.recipient === 'custom') {
-        const profile = normalizeCustomProtagonistProfile(nativePersona);
         const accent = normalizeParcelAccent(action.accent);
-        if (!profile || profile.name !== action.expectedName || (profile.avatar ?? null) !== action.expectedAvatar)
-          throw new Error('酒馆当前的 Persona 已改变。请重新进入，再确认收件人。');
+        const profile = action.manualCustom
+          ? normalizeCustomProtagonistProfile({ name: action.expectedName, description: action.customDescription ?? '', ...(action.expectedAvatar ? { avatar: action.expectedAvatar } : {}) })
+          : normalizeCustomProtagonistProfile(nativePersona);
+        if (!profile || (!action.manualCustom && (profile.name !== action.expectedName || (profile.avatar ?? null) !== action.expectedAvatar)))
+          throw new Error(action.manualCustom ? '请先填写有效的自定义主角姓名。' : '酒馆当前的 Persona 已改变。请重新进入，再确认收件人。');
         if (!accent) throw new Error('请选择有效的署名颜色。');
         const next = reduceState(before, { type: 'add_custom_protagonist', profile });
         return set(next, { phase: 'registration', recipient: 'custom', accent });

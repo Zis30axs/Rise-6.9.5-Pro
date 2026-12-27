@@ -302,7 +302,7 @@ export function mountParcelRenderer(root, options) {
  async function unbox(){
   if(!state.signature||state.opened||lock)return;
   const action=state.signature==='custom'
-   ? {type:'open',recipient:'custom',accent:personaChoice,expectedName:persona.name,expectedAvatar:persona.avatar}
+   ? {type:'open',recipient:'custom',accent:personaChoice,expectedName:persona.name,expectedAvatar:persona.avatar,...(persona.manual?{manualCustom:true,customDescription:persona.description||''}:{})}
    : {type:'open',recipient:state.signature};
   if(!commit(action)){rip(0,false);return}
   setBusy(true);state.opened=true;state.active=state.signature;state.phase='registration';
@@ -487,9 +487,10 @@ export function mountParcelRenderer(root, options) {
  function colorModal(){
   if(lock||!actors.custom||!persona||state.signature)return;
   const p=actors.custom;
-  el('panelTitle').textContent='给邮票选一种颜色';
+  el('panelTitle').textContent=persona.manual?'登记第五位主角并选色':'给邮票选一种颜色';
   pb.innerHTML=`<div class="persona-note" style="--persona-tone:${personaChoice}">
-   <div class="persona-envelope"><div class="persona-picture">${p.photo?`<img src="${escapeMarkup(p.photo)}" alt="" referrerpolicy="same-origin">`:silhouette}<canvas width="80" height="80" aria-label="点头像取色" hidden></canvas></div><div><small>酒馆 PERSONA</small><strong>${escapeMarkup(p.name)}</strong><p class="persona-instruction">${p.photo?'点头像取色，也可挑色样。':'这张邮票还没有头像，可以自己配色。'}</p></div></div>
+   <div class="persona-envelope"><div class="persona-picture">${p.photo?`<img src="${escapeMarkup(p.photo)}" alt="" referrerpolicy="same-origin">`:silhouette}<canvas width="80" height="80" aria-label="点头像取色" hidden></canvas></div><div><small>${persona.manual?'自定义主角':'酒馆 PERSONA'}</small><strong>${escapeMarkup(persona.name||p.name)}</strong><p class="persona-instruction">${p.photo?'点头像取色，也可挑色样。':'可自定姓名、简介与邮票主色。'}</p></div></div>
+   ${persona.manual?`<div class="persona-custom-fields" style="display:grid;gap:8px;margin:8px 0"><input data-persona-name type="text" maxlength="40" placeholder="输入第五位主角的姓名（必填）" aria-label="自定义主角姓名" value="${escapeMarkup(persona.name||'')}" style="padding:6px 8px;border:1px solid #b6a07c;border-radius:4px;font:inherit"><textarea data-persona-desc rows="3" maxlength="12000" placeholder="输入人物外观、性格或背景设定（选填）" aria-label="自定义主角设定" style="padding:6px 8px;border:1px solid #b6a07c;border-radius:4px;font:inherit;resize:vertical">${escapeMarkup(persona.description||'')}</textarea></div>`:''}
    <div class="swatches" role="group" aria-label="色样"></div>
    <div class="persona-inputs"><label>手选主色 <input type="color" data-persona-picker value="${personaChoice}"></label><input data-persona-hex type="text" maxlength="7" spellcheck="false" aria-label="十六进制颜色" value="${personaChoice}">${window.EyeDropper?'<button type="button" data-do="eyedrop">屏幕吸管</button>':''}</div>
    <div class="idactions"><button type="button" class="secondary" data-do="close">换个收件人</button><button type="button" class="blue" data-do="sign-persona">用这个名字签收</button></div>
@@ -538,7 +539,7 @@ export function mountParcelRenderer(root, options) {
   if(lock)return;
   const selected=mql.matches||settings.quietMotion;
   el('panelTitle').textContent=el('menu').getAttribute('aria-label');
-  pb.innerHTML=`<button class="row" data-do="motion" aria-pressed="${!!selected}" ${mql.matches?'disabled':''}><strong>减少动效</strong><i>${mql.matches?'跟随系统':selected?'开':'关'}</i></button><button class="row" data-do="sound" aria-pressed="${settings.sound!==false}"><strong>纸张与印章音效</strong><i>${settings.sound!==false?'开':'关'}</i></button>${state.phase==='arrived'&&!actors.custom?'<button class="row" disabled><strong>酒馆 Persona</strong><i>'+(options.nativePersonaAvailable?'请在酒馆选择':'请从酒馆进入')+'</i></button>':''}<button class="row" data-do="exit"><strong>返回酒馆</strong>${icon('arrow')}</button>`;
+  pb.innerHTML=`<button class="row" data-do="motion" aria-pressed="${!!selected}" ${mql.matches?'disabled':''}><strong>减少动效</strong><i>${mql.matches?'跟随系统':selected?'开':'关'}</i></button><button class="row" data-do="sound" aria-pressed="${settings.sound!==false}"><strong>纸张与印章音效</strong><i>${settings.sound!==false?'开':'关'}</i></button>${state.phase==='arrived'&&!state.signature?'<button class="row" data-do="open-persona"><strong>自定义主角 Persona</strong><i>配置签收</i></button>':''}<button class="row" data-do="exit"><strong>返回酒馆</strong>${icon('arrow')}</button>`;
   if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','')}
  }
  function closeMenu(){
@@ -588,7 +589,18 @@ export function mountParcelRenderer(root, options) {
    if(button?.dataset.color)syncPersonaColor(button.dataset.color,true);
    if(action==='eyedrop')void pickScreenColor();
    if(action==='close')closeMenu();
-   if(action==='sign-persona'){closeMenu();void sign('custom')}
+   if(action==='open-persona'){closeMenu();colorModal()}
+  if(action==='sign-persona'){
+   if(persona?.manual){
+    const rawName=(pb.querySelector('[data-persona-name]')?.value||'').trim();
+    const rawDesc=(pb.querySelector('[data-persona-desc]')?.value||'').trim();
+    if(!rawName){announce('请先填写自定义主角姓名');pb.querySelector('[data-persona-name]')?.focus();return}
+    persona.name=rawName;persona.description=rawDesc;
+    actors.custom.name=rawName;actors.custom.signature=rawName;
+    const button=query('.pick[data-actor="custom"]');if(button)button.innerHTML=stamp(actors.custom);
+   }
+   closeMenu();void sign('custom');
+  }
    if(action==='motion'){settings.quietMotion=!settings.quietMotion;motionChanged();menu();focusFirst(pb.firstElementChild)}
    if(action==='sound'){toggleSound();menu();focusFirst(pb.children[1])}
    if(action==='exit')options.exit();

@@ -1,5 +1,5 @@
 import type { WorldState } from '../frontend/types';
-import { PROTAGONISTS, type ProtagonistId } from './dual-protagonists';
+import { isProtagonistId, type ProtagonistId } from './dual-protagonists';
 
 export interface FengjinCounselingReceipt {
   owner: ProtagonistId;
@@ -56,7 +56,7 @@ export function parseFengjinClinicState(value: unknown): FengjinClinicState {
   for (const item of row.counselingReceipts) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return fail();
     const r = item as Record<string, unknown>;
-    if (typeof r.owner !== 'string' || !PROTAGONISTS.includes(r.owner as ProtagonistId)) return fail();
+    if (!isProtagonistId(r.owner)) return fail();
     if (typeof r.week !== 'number' || !Number.isSafeInteger(r.week) || r.week < 1) return fail();
     if (typeof r.day !== 'number' || !Number.isSafeInteger(r.day) || r.day < 1) return fail();
     if (typeof r.at !== 'number' || !Number.isSafeInteger(r.at) || r.at < 0) return fail();

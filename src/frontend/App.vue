@@ -160,11 +160,17 @@ const nameOf = (id: ProtagonistId) => protagonistName(props.model.state, id);
 const avatarOf = (id: ProtagonistId) => id === 'custom' ? props.model.state.protagonists?.customProfile?.avatar : undefined;
 const personaReview = ref<CustomProtagonistProfile | null>(null);
 function readCustomPersona() {
-  personaReview.value = props.actions.readPersona?.() ?? null;
-  if (!personaReview.value) props.model.notice = '先到酒馆选择有名字的 Persona，再回来导入。';
+  const imported = props.actions.readPersona?.() ?? null;
+  personaReview.value = imported ? { ...imported } : { name: '', description: '' };
 }
 function confirmCustomPersona() {
-  if (personaReview.value && props.actions.addCustomProtagonist?.(personaReview.value)) personaReview.value = null;
+  if (!personaReview.value) return;
+  const trimmedName = personaReview.value.name.trim();
+  if (!trimmedName) {
+    props.model.notice = '请先填写自定义主角的姓名。';
+    return;
+  }
+  if (props.actions.addCustomProtagonist?.({ ...personaReview.value, name: trimmedName })) personaReview.value = null;
 }
 
 const switchingLease = shallowRef<ProtagonistSwitchLease | null>(null);
@@ -1926,9 +1932,9 @@ onBeforeUnmount(() => {
               <span class="who-av"><MapCharacterAvatar :name="nameOf(id)" :protagonist-id="id" :custom-avatar="avatarOf(id)" /></span>
               <span>{{ shortProtagonistName(id) }}</span>
             </button>
-            <button v-if="actions.readPersona && !model.state.protagonists?.customProfile" type="button" class="who-i"
+            <button v-if="!model.state.protagonists?.customProfile" type="button" class="who-i"
               data-custom-protagonist :disabled="model.busy || !!switchingLease" @click="readCustomPersona">
-              <span class="who-av" aria-hidden="true">＋</span><span>导入酒馆 Persona</span>
+              <span class="who-av" aria-hidden="true">＋</span><span>{{ actions.readPersona ? '导入酒馆 Persona' : '新增自定义主角' }}</span>
             </button>
           </div>
 
@@ -2272,7 +2278,7 @@ onBeforeUnmount(() => {
           :place-label="currentRoom ? currentRoom.label : homeDoor ? residentialDoorLabel(homeDoor) : currentLocation.name"
           :local-time="time" :weather-label="weatherLabel" :playable-cast="playableCast"
           :switching-locked="model.busy || !!model.interaction || !!switchingLease || !!pendingCourtSwitch"
-          :can-import-persona="!!actions.readPersona && !model.state.protagonists?.customProfile"
+          :can-import-persona="!model.state.protagonists?.customProfile"
           :nearby-person-ids="nearbyPeople.flatMap(({ person }) => [person.id, person.contactId ?? ''])"
           @close="closeWindow()"
           @talents="openTalents"
@@ -2364,7 +2370,7 @@ onBeforeUnmount(() => {
         </template>
       </section>
     </div>
-    <ProtagonistSwitchOverlay v-if="switchingLease" ref="switchOverlay" :lease="switchingLease" :hour="model.state.clock.hour" @finished="switchingLease = null; nextTick(() => shell?.querySelector<HTMLElement>('[data-protagonist-select]')?.focus({ preventScroll: true }))" @exit="actions.exit()" />
+    <ProtagonistSwitchOverlay v-if="switchingLease" ref="switchOverlay" :lease="switchingLease" :target-label="nameOf(switchingLease.target.protagonist)" :hour="model.state.clock.hour" @finished="switchingLease = null; nextTick(() => shell?.querySelector<HTMLElement>('[data-protagonist-select]')?.focus({ preventScroll: true }))" @exit="actions.exit()" />
     <div v-if="mysteryDialog" class="mystery-visitor-mask" data-mystery-visitor-dialog role="dialog" aria-modal="true" :aria-label="mysterySpeaker">
       <section class="mystery-visitor-panel">
         <img :src="mysteryDialog === 'second' ? secondMysteryVisitorPortrait : mysteryVisitorPortrait" :alt="mysterySpeaker" draggable="false" />
@@ -2383,12 +2389,13 @@ onBeforeUnmount(() => {
       </section>
     </div>
     <div v-if="personaReview" class="story-editor-mask" @click.self="personaReview = null">
-      <section class="story-editor" role="dialog" aria-modal="true" aria-label="导入酒馆 Persona">
-        <header><strong>{{ personaReview.name }}</strong><button type="button" aria-label="关闭" @click="personaReview = null">×</button></header>
-        <textarea aria-label="角色设定" :value="personaReview.description || '这位 Persona 没有填写文字设定。'" rows="6" readonly></textarea>
+      <section class="story-editor" role="dialog" aria-modal="true" aria-label="新增自定义主角">
+        <header><strong>{{ personaReview.name.trim() || '新增第五位主角' }}</strong><button type="button" aria-label="关闭" @click="personaReview = null">×</button></header>
+        <input v-model="personaReview.name" type="text" maxlength="40" placeholder="输入自定义主角姓名（必填）" aria-label="自定义主角姓名" />
+        <textarea v-model="personaReview.description" aria-label="角色设定" placeholder="输入人物外观、性格与背景设定（选填；酒馆环境下会自动预填当前 Persona）" rows="6"></textarea>
         <footer><span>新增主角 · 神田川沿岸的单身公寓</span>
           <button type="button" @click="personaReview = null">取消</button>
-          <button type="button" class="story-editor-save" :disabled="model.busy" @click="confirmCustomPersona">加入当前存档</button>
+          <button type="button" class="story-editor-save" :disabled="model.busy || !personaReview.name.trim()" @click="confirmCustomPersona">加入当前存档</button>
         </footer>
       </section>
     </div>

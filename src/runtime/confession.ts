@@ -24,14 +24,20 @@ export function applyConfession(
   if (contact.confession === 'dating' || /^恋人(?:[（(]|$)/u.test(contact.relationNote ?? ''))
     throw new Error('双方已有交往约定。');
 
+  const norm = (s: string) => s.normalize('NFKC').replace(/[\s"'“”‘’「」『』（）()【】\[\]，,。.！!？?、；;：:~～…—\-]/gu, '').toLowerCase();
+  const quoteMatches = (source: string, quoted: string) => {
+    if (source.trim() === quoted.trim()) return true;
+    const a = norm(source), b = norm(quoted);
+    return b.length >= 2 && (a.includes(b) || b.includes(a));
+  };
   if (action.outcome === 'pending') {
     if (contact.affinity < 70 || contact.confession === 'pending') throw new Error('当前关系尚不适合新的告白。');
     const resident = residentById(personId);
     const names = new Set([contact.name, contact.id, resident?.name, ...(resident?.aliases ?? [])]);
-    const spoken = parseNovelDialogue(evidence.reply.text).some(line => names.has(line.speaker) && line.text.trim() === action.quote);
-    const received = evidence.reply.phoneMessages.some(message => message.npcId === contact.id && message.text.trim() === action.quote);
+    const spoken = parseNovelDialogue(evidence.reply.text).some(line => names.has(line.speaker) && quoteMatches(line.text, action.quote));
+    const received = evidence.reply.phoneMessages.some(message => message.npcId === contact.id && quoteMatches(message.text, action.quote));
     if (!spoken && !received) throw new Error('告白需要本人在本轮说出或发来的原话。');
-  } else if (contact.confession !== 'pending' || evidence.input.trim() !== action.quote) {
+  } else if (contact.confession !== 'pending' || !quoteMatches(evidence.input, action.quote)) {
     throw new Error('答复告白需要待回应的心意与玩家本轮的答复原文。');
   }
   contact.confession = action.outcome;

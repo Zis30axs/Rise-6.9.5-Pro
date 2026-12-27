@@ -1617,7 +1617,7 @@ function applyLegacyStoryActions(state: WorldState, actions: readonly StoryActio
       }
       case 'exchange_contact': {
         const person = storyParticipant(courtView(next), validated, index, action.npcId);
-        if (!person || person.id !== action.npcId || person.protagonistId)
+        if (!person || person.protagonistId === owner || (person.id !== action.npcId && (!person.protagonistId || `protagonist-${person.protagonistId}` !== action.npcId && person.protagonistId !== action.npcId)))
           throw new Error('必须与对方实际相遇并获得同意才能交换联系方式。');
         if (evidence) verifySocialConsentEvidence(person, action.consentQuote, evidence.reply);
         const contactId = person.protagonistId ? 'protagonist-' + person.protagonistId : person.id;
@@ -3290,9 +3290,17 @@ function reduceWorldAction(state: WorldState, action: WorldAction, ownerOverride
     ? recordNpcMeetings(candidate, [npcMeetingAtEncounter(candidate, action.personId)]) : candidate, ownerOverride);
 }
 /** Verify the actual NPC reply by identity and exact spoken line, not a text keyword heuristic. */
+function normalizeConsentText(raw: string): string {
+  return raw.normalize('NFKC').replace(/[\s"'“”‘’「」『』（）()【】\[\]，,。.！!？?、；;：:~～…—\-]/gu, '').toLowerCase();
+}
+function matchesConsentText(spoken: string, quoted: string): boolean {
+  if (spoken.trim() === quoted.trim()) return true;
+  const a = normalizeConsentText(spoken), b = normalizeConsentText(quoted);
+  return b.length >= 2 && (a.includes(b) || b.includes(a));
+}
 function verifySocialConsentEvidence(person: { name: string; candidateName: string }, statement: string | undefined, reply: GeneratedStory): void {
   if (!statement || !parseNovelDialogue(reply.text).some(line =>
-    (line.speaker === person.name || line.speaker === person.candidateName) && line.text.trim() === statement.trim()))
+    (line.speaker === person.name || line.speaker === person.candidateName) && matchesConsentText(line.text, statement)))
     throw new Error('交换联系方式或当面邀约缺少对方本轮明确说出的回应；本轮没有修改状态。');
 }
 

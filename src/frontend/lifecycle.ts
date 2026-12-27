@@ -881,7 +881,7 @@ export function mountShell(
     // The user reviews the active native Persona before writing anything.
     readPersona: bridge.readPersona?.bind(bridge),
     addCustomProtagonist(profile) {
-      if (!bridge.readPersona || dead || model.busy || model.externalPhoneOpen || model.switchingProtagonist
+      if (dead || model.busy || model.externalPhoneOpen || model.switchingProtagonist
         || pendingInteraction || smsWorking || activePhoneReply || rejected || bridge.session() !== session) return false;
       try {
         const before = snapshot();

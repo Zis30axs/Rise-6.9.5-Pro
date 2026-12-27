@@ -183,10 +183,10 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
     {
       personId: 'bang-uika',
       name: '三角初华',
-      roleLabel: 'Ave Mujica 主唱兼吉他 · 舞台同侪',
-      affinity: 64,
-      statusTag: '默契 · 64',
-      note: '在假面剧场双吉他编配中彼此呼应，初华总会温柔体察睦细微的情绪变化。',
+      roleLabel: 'Ave Mujica 主唱兼吉他 · 暗流同台',
+      affinity: 46,
+      statusTag: '微妙 · 46',
+      note: '舞台双吉他配合娴熟，但在关于祥子的执念与假面剧场的秘密之下，初华表面的温和背后常夹杂着紧绷的试探与暗流。',
       group: 'mujica'
     },
     {
