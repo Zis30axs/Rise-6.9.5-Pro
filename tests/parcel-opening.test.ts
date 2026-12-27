@@ -79,8 +79,8 @@ describe('once-only game opening', () => {
 
   it('uses approved native autographs and samples only visible avatar pixels', () => {
     for (const [owner, native] of [
-      ['soyo', '\u9577\u5d0e\u305d\u3088'], ['sakiko', '\u8c4a\u5ddd\u7965\u5b50'],
-      ['emma', '\u685c\u7fbd\u30a8\u30de'], ['renako', '\u7518\u7e54\u308c\u306a\u5b50'],
+      ['soyo', '長崎そよ'], ['sakiko', '豊川祥子'],
+      ['emma', '桜羽エマ'], ['renako', '甘織れな子'],
     ]) {
       expect(studentSignatureText(owner, '')).toBe(native);
       expect(studentSignaturePaths(native).map(segment => segment.d.startsWith('M')))

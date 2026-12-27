@@ -26,16 +26,16 @@ const aliases: Partial<Record<Live2dPerson,readonly string[]>> = {
   'bang-nonoka':['bang-nonoka','宫永野乃花','宮永\u306e\u306e\u304b','野乃花','nonoka'],
   'bang-viola':['bang-viola','薇欧拉','薇歐拉','薇奥拉','\u30f4\u30a3\u30aa\u30e9','viola'],
   'poppin-kasumi':['poppin-kasumi','kasumi','户山香澄','戸山香澄','香澄','toyama kasumi'],
-  'poppin-tae':['poppin-tae','tae','花园多惠','花園多惠','多惠','hanazono tae'],
-  'poppin-rimi':['poppin-rimi','rimi','牛込里美','里美','ushigome rimi'],
+  'poppin-tae':['poppin-tae','tae','花园多惠','花園多惠','花園たえ','たえ','おたえ','多惠','hanazono tae'],
+  'poppin-rimi':['poppin-rimi','rimi','牛込里美','牛込りみ','りみ','りみりん','里美','ushigome rimi'],
   'poppin-saya':['poppin-saya','saya','山吹沙绫','山吹沙綾','沙绫','沙綾','yamabuki saya','yamabuki saaya'],
-  'poppin-arisa':['poppin-arisa','arisa','市谷有咲','有咲','ichigaya arisa'],
+  'poppin-arisa':['poppin-arisa','arisa','市谷有咲','市ヶ谷有咲','有咲','ichigaya arisa'],
   'sumimi-mana':['sumimi-mana','mana','sumita mana','mana sumita','sumita-mana','纯田真奈','純田真奈','纯田\u307e\u306a','純田\u307e\u306a','真奈','\u307e\u306a'],
-  soyo:['soyo','长崎素世','素世','protagonist-soyo'],
+  soyo:['soyo','长崎素世','長崎素世','長崎そよ','長崎 そよ','そよ','素世','protagonist-soyo'],
   sakiko:['protagonist-sakiko'], raana:['bang-rana','bang-raana','rana','raana'],
   uika:['uika','misumi uika','uika misumi','misumi-uika','bang-uika','三角初华','初华','doloris'],
   umiri:['umiri','yahata umiri','umiri yahata','yahata-umiri','bang-umiri','八幡海铃','海铃','timoris'],
-  nyamu:['nyamu','yutenji nyamu','nyamu yutenji','yutenji-nyamu','bang-nyamu','祐天寺若麦','若麦','喵梦','amoris'],
+  nyamu:['nyamu','yutenji nyamu','nyamu yutenji','yutenji-nyamu','bang-nyamu','祐天寺若麦','祐天寺にゃむ','祐天寺 にゃむ','にゃむ','にゃむち','若麦','喵梦','amoris'],
 };
 /** No substring matches; narration/empty names never identify a person. */
 export function live2dIdentity(value: string): Live2dPerson | null {

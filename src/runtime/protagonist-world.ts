@@ -351,7 +351,8 @@ export function addCustomProtagonist(state: WorldState, raw: CustomProtagonistPr
   const profile = normalizeCustomProtagonistProfile(raw);
   if (!profile) return fail('请先在酒馆选择有名字的 Persona。');
   if ([...Object.values(protagonistNames), '素世','祥子','艾玛','艾瑪','玲奈子','玲奈酱',
-    '長崎素世','豊川祥子','櫻羽艾瑪','甘織玲奈子','soyo','sakiko','emma','renako','custom'].some(
+    '長崎素世','長崎そよ','長崎 そよ','そよ','豊川祥子','豊川 祥子','櫻羽艾瑪','桜羽エマ','桜羽 エマ',
+    '甘織玲奈子','甘織れな子','甘織 れな子','soyo','sakiko','emma','renako','custom'].some(
     name => name.toLowerCase() === profile.name.toLowerCase())) return fail('请为自定义角色选择不同于原主角的名字。');
   const next = enableProtagonists(state), p = next.protagonists!;
   if (p.customProfile) return fail('这个存档已经有一位自定义主角。');

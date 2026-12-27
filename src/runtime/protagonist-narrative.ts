@@ -161,10 +161,10 @@ function appendJournal(state: WorldState, owner: ProtagonistId, entry: Protagoni
 }
 
 function speakerId(name: string | null): ProtagonistId | null {
-  if (name === '长崎素世' || name === '素世') return 'soyo';
-  if (name === '丰川祥子' || name === '祥子') return 'sakiko';
-  if (name === '樱羽艾玛' || name === '艾玛') return 'emma';
-  if (name === '甘织玲奈子' || name === '玲奈子') return 'renako';
+  if (name === '长崎素世' || name === '素世' || name === '長崎そよ' || name === '長崎 そよ' || name === 'そよ') return 'soyo';
+  if (name === '丰川祥子' || name === '祥子' || name === '豊川祥子' || name === '豊川 祥子') return 'sakiko';
+  if (name === '樱羽艾玛' || name === '艾玛' || name === '桜羽エマ' || name === '桜羽 エマ') return 'emma';
+  if (name === '甘织玲奈子' || name === '玲奈子' || name === '甘織れな子' || name === '甘織 れな子' || name === '甘織玲奈子') return 'renako';
   return null;
 }
 

@@ -187,7 +187,7 @@ describe('identity-card module', () => {
     expect(Number(miyokoCard.birthDate.split('.')[0])).toBeLessThan(1990);
     expect(miyokoCard.zodiac).toBe('白羊座');
 
-    // 长崎夫人（素世的母亲长辈，43岁左右，1982年9月15日生，24岁生下素世）
+    // 长崎夫人（素世的母亲长辈，43岁左右，1982年9月15日生，23岁时生下素世）
     const nagasakiMotherCard = buildContactIdentityCard({
       id: 'nagasaki-mother',
       name: '长崎夫人',
@@ -262,9 +262,10 @@ describe('identity-card module', () => {
     expect(mother.birthDate).toBe('1982.09.15');
     expect(mother.zodiac).toBe('处女座');
     expect(mother.mrzLine2.slice(0, 8)).toBe('8209153F');
-    expect(resolveIdentityCardById('soyo', state, 'soyo').birthDate).toBe('2007.05.27');
+    expect(resolveIdentityCardById('soyo', state, 'soyo').birthDate).toBe('2006.05.27');
+    expect(resolveIdentityCardById('長崎そよ', state, 'soyo').nativeName).toBe('長崎 そよ');
     expect(residentById('nagasaki-mother')?.profile).toContain('1982年9月15日');
-    expect(residentById('nagasaki-mother')?.profile).toContain('24岁时生下素世');
+    expect(residentById('nagasaki-mother')?.profile).toContain('23岁时生下素世');
     expect(characterBirthdays.find(person => person.personId === 'nagasaki-mother'))
       .toMatchObject({ month: 9, date: 15 });
   });

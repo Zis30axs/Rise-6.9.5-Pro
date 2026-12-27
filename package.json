@@ -15,7 +15,6 @@
     "dev:lan": "vite --config vite.lan.config.ts",
     "browser:preview": "node scripts/build_browser_preview.mjs",
     "check": "vue-tsc --noEmit",
-    "check:no-ja": "vitest run tests/no-japanese.test.ts",
     "build": "npm run check && vite build",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",

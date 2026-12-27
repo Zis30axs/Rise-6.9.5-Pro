@@ -18,7 +18,7 @@ const expressions: Readonly<Record<string, SakikoExpression>> = Object.freeze({
 });
 const speakerNames = new Set([
   'sakiko', 'toyokawa-sakiko', 'toyokawa sakiko', 'sakiko toyokawa', 'oblivionis',
-  '\u4e30\u5ddd\u7965\u5b50', '\u8c4a\u5ddd\u7965\u5b50', '\u7965\u5b50',
+  '丰川祥子', '豊川祥子', '豊川 祥子', '祥子', 'オブリビオニス',
 ]);
 const text = (value: unknown): string => typeof value === 'string' ? value.trim().toLowerCase() : '';
 

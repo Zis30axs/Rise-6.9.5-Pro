@@ -169,7 +169,7 @@ export const majoExpressionSets: Readonly<Record<string, MajoExpressionSet>> = O
 });
 
 const speakerAliases: Readonly<Record<string, string>> = Object.freeze({
-  '樱羽艾玛': 'majo-emma', '艾玛': 'majo-emma',
+  '樱羽艾玛': 'majo-emma', '艾玛': 'majo-emma', '桜羽エマ': 'majo-emma', '桜羽 エマ': 'majo-emma', 'エマ': 'majo-emma',
   '二阶堂希罗': 'majo-hiro', '希罗': 'majo-hiro',
   '城崎诺亚': 'majo-noa', '诺亚': 'majo-noa',
   '佐伯米莉亚': 'majo-milia', '米莉亚': 'majo-milia',

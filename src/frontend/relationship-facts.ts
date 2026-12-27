@@ -18,14 +18,15 @@ export const scoredBonds: Array<{
   { a: 'sakiko', b: 'bang-umiri', label: '剧场低音统合', affinity: 64, group: 'mujica' },
   { a: 'sakiko', b: 'bang-nyamu', label: '舞台博弈', affinity: 52, group: 'mujica' },
   { a: 'sakiko', b: 'bang-tomori', label: '春日影旧约', affinity: 75, group: 'crychic' },
-  { a: 'soyo', b: 'bang-tomori', label: 'MyGO!!!!! 守护', affinity: 80, group: 'crychic' },
-  { a: 'soyo', b: 'bang-taki', label: '节奏组同伴', affinity: 72, group: 'crychic' },
-  { a: 'soyo', b: 'bang-anon', label: 'MyGO!!!!! 搭档', affinity: 74, group: 'crychic' },
-  { a: 'bang-tomori', b: 'bang-taki', label: '词曲与鼓点', affinity: 84, group: 'crychic' },
-  { a: 'bang-tomori', b: 'bang-anon', label: '迷途同行', affinity: 82, group: 'crychic' },
-  { a: 'bang-umiri', b: 'bang-taki', label: '同班知己', affinity: 74, group: 'mujica' },
+  { a: 'soyo', b: 'bang-tomori', label: 'MyGO!!!!! 守护', affinity: 80, group: 'mygo' },
+  { a: 'soyo', b: 'bang-taki', label: '节奏组同伴', affinity: 72, group: 'mygo' },
+  { a: 'soyo', b: 'bang-anon', label: 'MyGO!!!!! 搭档', affinity: 74, group: 'mygo' },
+  { a: 'soyo', b: 'bang-rana', label: '抹茶芭菲与低音护航', affinity: 68, group: 'mygo' },
+  { a: 'bang-tomori', b: 'bang-taki', label: '词曲与鼓点', affinity: 84, group: 'mygo' },
+  { a: 'bang-tomori', b: 'bang-anon', label: '迷途同行', affinity: 82, group: 'mygo' },
+  { a: 'bang-umiri', b: 'bang-taki', label: '花咲川同班知己', affinity: 74, group: 'campus' },
   { a: 'bang-umiri', b: 'bang-nyamu', label: 'Ave Mujica 节奏组', affinity: 58, group: 'mujica' },
-  { a: 'bang-uika', b: 'bang-tomori', label: '星空与诗句', affinity: 66, group: 'crychic' },
+  { a: 'bang-uika', b: 'bang-tomori', label: '星空与诗句', affinity: 66, group: 'social' },
   { a: 'emma', b: 'majo-sherry', label: '事务所黄金搭档', affinity: 88, group: 'legal' },
   { a: 'emma', b: 'majo-yuki', label: '合租伙伴 · 牢屋敷旧友', affinity: 84, group: 'campus' },
   { a: 'renako', b: 'watanare-haruna', label: '甘织家亲姐妹', affinity: 90, group: 'family' },
@@ -42,9 +43,9 @@ export const scoredBonds: Array<{
   { a: 'poppin-rimi', b: 'poppin-saya', label: '节奏组 · 山吹巧克力螺', affinity: 88, group: 'poppin' },
   { a: 'poppin-rimi', b: 'poppin-arisa', label: '流星堂仓库旧友', affinity: 83, group: 'poppin' },
   { a: 'poppin-saya', b: 'poppin-arisa', label: '操心二人组 · 排练调度', affinity: 86, group: 'poppin' },
-  { a: 'sakiko', b: 'bang-mashiro', label: '月之森前后辈 · 启蒙乐队', affinity: 62, group: 'campus' },
+  { a: 'sakiko', b: 'bang-mashiro', label: '月之森渊源 · 启蒙乐队', affinity: 62, group: 'campus' },
   { a: 'bang-mashiro', b: 'bang-nanami', label: 'Morfonica 搭档 · 兜底的普通论', affinity: 86, group: 'campus' },
-  { a: 'sakiko', b: 'bang-nanami', label: '月之森前后辈 · 启蒙乐队', affinity: 58, group: 'campus' }
+  { a: 'sakiko', b: 'bang-nanami', label: '月之森渊源 · 启蒙乐队', affinity: 58, group: 'campus' }
 ];
 
 // Named pairs from the resident profiles. These record a relationship without assigning it a score.
@@ -74,7 +75,7 @@ export const personalBonds: readonly [string, string, string, RelationGroup][] =
   ['bang-uika', 'bang-umiri', '高中同班同学', 'campus'],
   ['bang-uika', 'bang-taki', '高中同班同学', 'campus'],
   ['bang-umiri', 'bang-taki', '高中同班同学', 'campus'],
-  ['bang-marina', 'bang-taki', 'RiNG 同事', 'social'],
+  ['bang-marina', 'bang-taki', 'Live House 同行前后辈', 'social'],
   ['poppin-kasumi', 'toyama-asuka', '户山家姐妹', 'family'],
   ['sumimi-mana', 'bang-uika', 'sumimi 搭档', 'sumimi'],
   ['poppin-tae', 'bang-anon', '在琴行相识', 'social'],

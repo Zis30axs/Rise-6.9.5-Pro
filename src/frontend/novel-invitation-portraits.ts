@@ -40,10 +40,10 @@ export interface NovelInvitationPortraitFocus {
 
 const protagonistAliases: Record<ProtagonistId, readonly string[]> = {
   custom: [],
-  soyo: ['长崎素世', '長崎素世', '素世', 'soyo'],
-  sakiko: ['丰川祥子', '豊川祥子', '祥子', 'sakiko'],
-  emma: ['樱羽艾玛', '櫻羽艾瑪', '艾玛', '艾瑪', 'emma', 'majo-emma'],
-  renako: ['甘织玲奈子', '甘織玲奈子', '玲奈子', '玲奈酱', '玲奈蹦', 'renako', 'watanare-renako'],
+  soyo: ['长崎素世', '長崎素世', '長崎そよ', '長崎 そよ', 'そよ', '素世', 'soyo'],
+  sakiko: ['丰川祥子', '豊川祥子', '豊川 祥子', '祥子', 'sakiko'],
+  emma: ['樱羽艾玛', '櫻羽艾瑪', '桜羽エマ', '桜羽 エマ', 'エマ', '艾玛', '艾瑪', 'emma', 'majo-emma'],
+  renako: ['甘织玲奈子', '甘織玲奈子', '甘織れな子', '甘織 れな子', 'れな子', '玲奈子', '玲奈酱', '玲奈蹦', 'renako', 'watanare-renako'],
 };
 const narratorLabels = new Set(['', '旁白', '叙述', 'narrator', '你的行动']);
 const unique = (strings: readonly (string | undefined | null)[]): string[] =>

@@ -26,7 +26,7 @@ export const tomoriPoseForExpression: Readonly<Record<SakikoExpression, TomoriPo
 
 const speakerNames = new Set([
   'tomori', 'takamatsu tomori', 'tomori takamatsu', 'takamatsu-tomori', 'bang-tomori',
-  '高松灯', '灯', '燈', '高松燈',
+  '高松灯', '灯', '燈', '高松燈', 'ともり',
 ]);
 const text = (value: unknown): string => typeof value === 'string' ? value.trim().toLowerCase() : '';
 

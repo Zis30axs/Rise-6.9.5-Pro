@@ -25,7 +25,7 @@ export const mutsumiPoseForExpression: Readonly<Record<SakikoExpression, Mutsumi
 
 const speakerNames = new Set([
   'mutsumi', 'wakaba mutsumi', 'wakaba-mutsumi', 'bang-mutsumi',
-  '若叶睦', '睦',
+  '若叶睦', '若葉睦', '若葉 睦', '睦', 'モーティス',
 ]);
 const text = (value: unknown): string => typeof value === 'string' ? value.trim().toLowerCase() : '';
 

@@ -33,7 +33,7 @@ async function openCard(id: string) {
 describe('个人番号卡', () => {
   it('uses the existing birthday policy, city, serial and issuer', () => {
     expect(civilCredential(SOYO_IDENTITY_CARD)).toMatchObject({
-      birthLabel: '2007年5月27日生（平成19年）', expiry: '2029.05.27', certificate: '2029.05.27',
+      birthLabel: '2006年5月27日生（平成18年）', expiry: '2034.05.27', certificate: '2029.05.27',
       authority: '东京都文京区长', blocks: ['5191', '0819', '0527'], securityCode: '0527',
     });
     expect(civilCredential(SAKIKO_IDENTITY_CARD)).toMatchObject({ expiry: '2035.02.14', certificate: '2030.02.14' });
@@ -54,7 +54,7 @@ describe('个人番号卡', () => {
     const front = panel.querySelector('.cv-obverse')!;
     const back = panel.querySelector('.cv-back')!;
     expect(front.querySelector('.cv-photo [data-map-avatar-kind="headshot"]')).not.toBeNull();
-    expect(front.textContent).toContain('長崎 爽世');
+    expect(front.textContent).toContain('長崎 そよ');
     expect(front.textContent).toContain(SOYO_IDENTITY_CARD.residenceAddress);
     expect(front.querySelector('.cv-digits')).toBeNull();
     expect(back.hasAttribute('inert')).toBe(true);

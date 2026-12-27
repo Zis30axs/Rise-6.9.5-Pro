@@ -33,7 +33,9 @@ describe('speaking character cover', () => {
   });
 
   it('uses the same imported name for dialogue ink and character details', () => {
-    expect(speakerKey('長崎\u305d\u3088')).toBe('长崎素世');
+    expect(speakerKey('長崎そよ')).toBe('长崎素世');
+    expect(speakerKey('長崎 そよ')).toBe('长崎素世');
+    expect(speakerKey('祐天寺にゃむ')).toBe('祐天寺若麦');
     expect(speakerKey('弦巻\u3053\u3053\u308d')).toBe('弦卷心');
     expect(speakerKey('純田\u307e\u306a')).toBe('纯田真奈');
     expect(speakerKey('纯田\u307e\u306a')).toBe('纯田真奈');

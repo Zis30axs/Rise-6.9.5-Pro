@@ -26,7 +26,7 @@ export const takiPoseForExpression: Readonly<Record<SakikoExpression, TakiPose>>
 
 const speakerNames = new Set([
   'taki', 'taki shiina', 'shiina taki', 'shiina-taki', 'bang-taki',
-  '椎名立希', '立希', '椿名立希',
+  '椎名立希', '立希', '椿名立希', 'りっきー',
 ]);
 const text = (value: unknown): string => typeof value === 'string' ? value.trim().toLowerCase() : '';
 

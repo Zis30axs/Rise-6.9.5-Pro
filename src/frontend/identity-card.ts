@@ -24,7 +24,7 @@ export interface IdentityBondEntry {
   affinity: number;
   statusTag: string;
   note: string;
-  group?: 'family' | 'campus' | 'mujica' | 'crychic' | 'legal';
+  group?: 'family' | 'campus' | 'mujica' | 'crychic' | 'mygo' | 'legal' | 'social';
 }
 
 export interface IdentityEndorsementEntry {
@@ -111,7 +111,7 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
   gender: '女',
   birthDate: '2007.01.14',
   zodiac: '摩羯座',
-  bloodType: 'AB型',
+  bloodType: '未公开',
   cardSerial: '5191-1122-0114-07',
   municipality: '东京都',
   authorityLabel: '住所地区市町村长',
@@ -136,7 +136,7 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
     bandName: 'Ave Mujica',
     stageCode: 'Mortis / 莫蒂斯',
     stageTitle: '死亡之畏 · 首席七弦吉他手',
-    instrument: 'ESP Halberd 7-String Custom',
+    instrument: 'SCHECTER AC-MK/SIG（特制七弦电吉他）',
     clearanceLevel: 'STAGE-S · 全场馆后台直通',
     passSerial: 'AVM-MORTIS-07-0114',
     venueAccess: ['RiNG 地下展演厅 VIP 乐手室', '商业街器乐工坊特约调音台'],
@@ -169,7 +169,7 @@ export const WAKABA_MUTSUMI_CARD: ResidentIdentityCard = {
       affinity: 54,
       statusTag: '好奇 · 54',
       note: '对乐奈如野猫般自由随性、不受世俗与规矩束缚的姿态抱有浓厚好奇，偶遇时会主动走近、投以注视或分享抹茶甜点。',
-      group: 'crychic'
+      group: 'social'
     },
     {
       personId: 'bang-umiri',
@@ -249,12 +249,12 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   id: 'soyo',
   personId: 'soyo',
   name: '长崎素世',
-  nativeName: '長崎 爽世',
+  nativeName: '長崎 そよ',
   romanizedName: 'NAGASAKI SOYO',
   gender: '女',
-  birthDate: '2007.05.27',
+  birthDate: '2006.05.27',
   zodiac: '双子座',
-  bloodType: 'AB型',
+  bloodType: '未公开',
   cardSerial: '5191-0819-0527-01',
   municipality: '东京都文京区',
   authorityLabel: '东京都文京区长',
@@ -271,7 +271,7 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
   phoneDisplay: '080-5191-0527',
   appaPayHandle: 'APPA-SOYO-0527',
   familySummary: '与母亲二人生活于高层公寓，家境优渥，习惯打理日常起居',
-  signatureText: '長崎 爽世',
+  signatureText: '長崎 そよ',
   quote: '“大家能重新聚在一起的话，无论做什么我都会去试。”',
   traits: ['亚麻棕微卷长发', '温柔体贴', '四弦贝斯手', '红茶与烘焙', '执念深沉'],
   stageProfile: {
@@ -311,7 +311,7 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
       affinity: 80,
       statusTag: '守护 · 80',
       note: '在迷途中重新握住彼此的手，用贝斯声线托起灯的呐喊。',
-      group: 'crychic'
+      group: 'mygo'
     },
     {
       personId: 'bang-anon',
@@ -320,7 +320,7 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
       affinity: 74,
       statusTag: '默契 · 74',
       note: '表面上常对爱音的随性叹气，实际上早已把她当作不可或缺的伙伴。',
-      group: 'crychic'
+      group: 'mygo'
     },
     {
       personId: 'bang-taki',
@@ -329,7 +329,16 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
       affinity: 72,
       statusTag: '同伴 · 72',
       note: '同为节奏组支点，虽然偶尔拌嘴但排练时配合极佳。',
-      group: 'crychic'
+      group: 'mygo'
+    },
+    {
+      personId: 'bang-rana',
+      name: '要乐奈',
+      roleLabel: 'MyGO!!!!! 主音吉他手 · 自由野猫',
+      affinity: 68,
+      statusTag: '纵容 · 68',
+      note: '常备抹茶甜点把随性游荡的乐奈留在排练室，合奏时能稳稳接住她的即兴吉他。',
+      group: 'mygo'
     }
   ],
   endorsements: [
@@ -345,7 +354,7 @@ export const SOYO_IDENTITY_CARD: ResidentIdentityCard = {
     '在旧乐队 CRYCHIC 解散后曾长久停留在过去的记忆里，如今在大学城中一边修读课程，一边以贝斯手的身份维系着重要的人际纽带。'
   ],
   mrzLine1: 'IDJPN519105271<<NAGASAKI<<SOYO<<<<<<<<<<<<<<',
-  mrzLine2: '0705274F3003315JPN<<<<<<<<<<UNR20250527S<<04'
+  mrzLine2: '0605274F3003315JPN<<<<<<<<<<UNR20250527S<<04'
 };
 
 export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
@@ -357,7 +366,7 @@ export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
   gender: '女',
   birthDate: '2007.02.14',
   zodiac: '水瓶座',
-  bloodType: 'A型',
+  bloodType: '未公开',
   cardSerial: '5191-0902-0214-02',
   municipality: '东京都文京区',
   authorityLabel: '东京都文京区长',
@@ -376,12 +385,12 @@ export const SAKIKO_IDENTITY_CARD: ResidentIdentityCard = {
   familySummary: '出身丰川财阀本家，历经家庭变故后独自承担生计与乐队企划',
   signatureText: '豊川 祥子',
   quote: '“命运由我自己亲手谱写，绝不向任何人求饶。”',
-  traits: ['湛蓝双马尾螺旋卷', '琥珀金瞳', '古典钢琴与作曲', 'Ave Mujica 主脑', '自尊刚毅'],
+  traits: ['浅蓝双侧编发披肩长发', '琥珀金瞳', '古典钢琴与作曲', 'Ave Mujica 主脑', '自尊刚毅'],
   stageProfile: {
     bandName: 'Ave Mujica',
     stageCode: 'Oblivionis / 奥布里维奥尼斯',
     stageTitle: '忘却之慈悲 · 键盘手兼总监督',
-    instrument: 'Roland Fantom / 双层舞台合成器',
+    instrument: 'Roland V-Combo VR-730 & FA-08 双层舞台键盘',
     clearanceLevel: 'STAGE-S · 乐队制作人最高权限',
     passSerial: 'AVM-OBLIV-01-0214',
     venueAccess: ['所有签约剧场总控台', '丰川本家私人音乐室', 'RiNG 排练厅'],
@@ -464,7 +473,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   id: 'emma',
   personId: 'emma',
   name: '樱羽艾玛',
-  nativeName: '桜羽 艾玛',
+  nativeName: '桜羽 エマ',
   romanizedName: 'SAKURABA EMMA',
   gender: '女',
   birthDate: '2007.03.05',
@@ -486,7 +495,7 @@ export const EMMA_IDENTITY_CARD: ResidentIdentityCard = {
   phoneDisplay: '080-5191-0321',
   appaPayHandle: 'APPA-EMMA-0321',
   familySummary: '与挚友橘雪莉及同期研修伙伴在大学城共同推进日常学业与法律委托',
-  signatureText: '桜羽 艾玛',
+  signatureText: '桜羽 エマ',
   quote: '“只要还有人需要辩护与倾听，我就不会在卷宗前退缩！”',
   traits: ['樱粉短发', '率真热忱', '模拟法庭与辩护', '甜点爱好者', '正义感满溢'],
   bonds: [
@@ -529,7 +538,7 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
   id: 'renako',
   personId: 'renako',
   name: '甘织玲奈子',
-  nativeName: '甘織 玲奈子',
+  nativeName: '甘織 れな子',
   romanizedName: 'AMAORI RENAKO',
   gender: '女',
   birthDate: '2007.03.03',
@@ -551,7 +560,7 @@ export const RENAKO_IDENTITY_CARD: ResidentIdentityCard = {
   phoneDisplay: '080-5191-0303',
   appaPayHandle: 'APPA-RENAKO-0303',
   familySummary: '与妹妹甘织遥奈及家人同住，日常活跃于芦谷与大学城朋友圈之间',
-  signatureText: '甘織 玲奈子',
+  signatureText: '甘織 れな子',
   quote: '“只、只是普通朋友之间的正常出门而已啦，今天也一定要平稳度过！”',
   traits: ['栗粉中长发', '内向努力家', '共情倾听', '主机游戏玩家', '吐槽役体质'],
   bonds: [
@@ -714,18 +723,88 @@ const BUILTIN_CARDS: Record<string, ResidentIdentityCard> = {
   'bang-mutsumi': WAKABA_MUTSUMI_CARD,
   mutsumi: WAKABA_MUTSUMI_CARD,
   '若叶睦': WAKABA_MUTSUMI_CARD,
+  '若葉睦': WAKABA_MUTSUMI_CARD,
+  '若葉 睦': WAKABA_MUTSUMI_CARD,
   soyo: SOYO_IDENTITY_CARD,
   '长崎素世': SOYO_IDENTITY_CARD,
+  '長崎そよ': SOYO_IDENTITY_CARD,
+  '長崎 そよ': SOYO_IDENTITY_CARD,
   sakiko: SAKIKO_IDENTITY_CARD,
   '丰川祥子': SAKIKO_IDENTITY_CARD,
+  '豊川祥子': SAKIKO_IDENTITY_CARD,
+  '豊川 祥子': SAKIKO_IDENTITY_CARD,
   emma: EMMA_IDENTITY_CARD,
   '樱羽艾玛': EMMA_IDENTITY_CARD,
+  '桜羽エマ': EMMA_IDENTITY_CARD,
+  '桜羽 エマ': EMMA_IDENTITY_CARD,
   renako: RENAKO_IDENTITY_CARD,
   '甘织玲奈子': RENAKO_IDENTITY_CARD,
+  '甘織れな子': RENAKO_IDENTITY_CARD,
+  '甘織 れな子': RENAKO_IDENTITY_CARD,
+  '甘織玲奈子': RENAKO_IDENTITY_CARD,
   'watanare-haruna': HARUNA_IDENTITY_CARD,
   haruna: HARUNA_IDENTITY_CARD,
   '甘织遥奈': HARUNA_IDENTITY_CARD,
+  '甘織遥奈': HARUNA_IDENTITY_CARD,
   '遥奈': HARUNA_IDENTITY_CARD
+};
+
+const CANON_RESIDENT_NATIVE_NAMES: Readonly<Record<string, string>> = {
+  'bang-tomori': '高松 燈',
+  'bang-anon': '千早 愛音',
+  'bang-taki': '椎名 立希',
+  'bang-rana': '要 楽奈',
+  'bang-uika': '三角 初華',
+  'bang-umiri': '八幡 海鈴',
+  'bang-nyamu': '祐天寺 にゃむ',
+  'bang-marina': '月島 まりな',
+  'circle-marina': '月島 まりな',
+  'poppin-kasumi': '戸山 香澄',
+  'poppin-tae': '花園 たえ',
+  'poppin-rimi': '牛込 りみ',
+  'poppin-saya': '山吹 沙綾',
+  'poppin-arisa': '市ヶ谷 有咲',
+  'toyama-asuka': '戸山 明日香',
+  'sumimi-mana': '純田 まな',
+  'bang-kokoro': '弦巻 こころ',
+  'bang-mashiro': '倉田 ましろ',
+  'bang-aya': '丸山 彩',
+  'bang-himari': '上原 ひまり',
+  'bang-nanami': '広町 七深',
+  'bang-yukina': '湊 友希那',
+  'bang-arale': '仲町 あられ',
+  'bang-rokka': '朝日 六花',
+  'bang-viola': 'ヴィオラ',
+  'bang-nonoka': '宮永 ののか',
+  'majo-hiro': '二階堂 ヒロ',
+  'majo-anan': '夏目 アンアン',
+  'majo-noa': '城ヶ崎 ノア',
+  'majo-leia': '蓮見 レイア',
+  'majo-milia': '佐伯 ミリア',
+  'majo-margo': '宝生 マーゴ',
+  'majo-nanoka': '黒部 ナノカ',
+  'majo-honoka': '黒部 ホノカ',
+  'majo-arisa': '紫藤 アリサ',
+  'majo-sherry': '橘 シェリー',
+  'majo-hanna': '遠野 ハンナ',
+  'majo-koko': '沢渡 ココ',
+  'majo-meruru': '氷上 メルル',
+  'majo-yuki': '月代 ユキ',
+  'watanare-mai': '王塚 真唯',
+  'watanare-ajisai': '瀬名 紫陽花',
+  'watanare-satsuki': '琴 紗月',
+  'watanare-kaho': '小柳 香穂',
+  'watanare-seira': '鬼瓦 星来',
+  'watanare-miyoko': '甘織 美代子',
+};
+
+const CANON_PUBLISHED_BLOOD_TYPES: Readonly<Record<string, string>> = {
+  'bang-kokoro': 'B型',
+  'bang-mashiro': 'A型',
+  'bang-aya': 'A型',
+  'bang-himari': 'B型',
+  'bang-yukina': 'A型',
+  'bang-rokka': 'A型',
 };
 
 interface ResidentProfilePreset {
@@ -744,7 +823,7 @@ const musicEntries = [...musicLore.entries, ...enabledBandEntries];
 for (const { name, extensions: { personId, directory } } of musicEntries) {
   if (!personId || !directory) continue;
   const [, month, day] = directory.birthDate.split('.').map(Number);
-  const preset = { gender: '女', bloodType: '—', schoolOrAffiliation: directory.affiliation,
+  const preset = { gender: '女', bloodType: CANON_PUBLISHED_BLOOD_TYPES[personId] ?? '未公开', schoolOrAffiliation: directory.affiliation,
     gradeOrTitle: directory.title, familySummary: directory.family, birthDate: directory.birthDate,
     zodiac: month && day ? resolveZodiac(month, day) : '—' };
   musicProfiles.set(personId, preset);
@@ -774,7 +853,7 @@ for (const { name, extensions } of universityLore.entries) {
 }
 
 const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
-  'poppin-tae': { gender: '女', bloodType: '—', schoolOrAffiliation: '星见丘大学 · Poppin’Party',
+  'poppin-tae': { gender: '女', bloodType: '未公开', schoolOrAffiliation: '星见丘大学 · Poppin’Party',
     gradeOrTitle: '大三 · 主音吉他', familySummary: '家中养着兔子', birthDate: '2005.12.04', zodiac: '射手座' },
   // 渡奈系列 - 妹妹与高中同学（高一，16岁，2009年生）
   'watanare-haruna': {
@@ -828,7 +907,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
     familySummary: '甘织玲奈子与遥奈的母亲，温和包容的长辈',
     quote: '“欢迎来家里玩呀，今晚要不要留下来一起吃晚饭？”'
   },
-  // 邦邦系列 - 素世的母亲长辈（43岁，1982年9月15日生，24岁生下素世）
+  // 邦邦系列 - 素世的母亲长辈（43岁，1982年9月15日生，23岁时生下素世）
   'nagasaki-mother': {
     birthDate: '1982.09.15',
     zodiac: '处女座',
@@ -975,7 +1054,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-tomori': {
     birthDate: '2006.11.22',
     zodiac: '天蝎座',
-    bloodType: 'O型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
@@ -985,7 +1064,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '高松灯': {
     birthDate: '2006.11.22',
     zodiac: '天蝎座',
-    bloodType: 'O型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 主唱 · 歌词作者',
@@ -995,7 +1074,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-anon': {
     birthDate: '2006.09.08',
     zodiac: '处女座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
@@ -1005,7 +1084,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '千早爱音': {
     birthDate: '2006.09.08',
     zodiac: '处女座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '羽丘女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 气氛核心',
@@ -1015,7 +1094,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-taki': {
     birthDate: '2006.08.09',
     zodiac: '狮子座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
@@ -1025,7 +1104,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '椎名立希': {
     birthDate: '2006.08.09',
     zodiac: '狮子座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'MyGO!!!!! 鼓手 · Livehouse打工',
@@ -1035,7 +1114,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-rana': {
     birthDate: '2008.02.22',
     zodiac: '双鱼座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 · 高等部三年级',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
@@ -1045,7 +1124,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '要乐奈': {
     birthDate: '2008.02.22',
     zodiac: '双鱼座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 · 高等部三年级',
     gradeOrTitle: 'MyGO!!!!! 吉他手 · 野猫天才乐手',
@@ -1055,7 +1134,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-uika': {
     birthDate: '2006.06.26',
     zodiac: '巨蟹座',
-    bloodType: 'A型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
@@ -1065,7 +1144,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '三角初华': {
     birthDate: '2006.06.26',
     zodiac: '巨蟹座',
-    bloodType: 'A型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 主唱兼吉他手 · sumimi成员',
@@ -1075,7 +1154,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-umiri': {
     birthDate: '2006.04.07',
     zodiac: '白羊座',
-    bloodType: 'O型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
@@ -1085,7 +1164,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '八幡海铃': {
     birthDate: '2006.04.07',
     zodiac: '白羊座',
-    bloodType: 'O型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '花咲川女子学园 高等部毕业 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 贝斯手 · 职业支援乐手',
@@ -1095,7 +1174,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   'bang-nyamu': {
     birthDate: '2006.06.01',
     zodiac: '双子座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '曾在艺术学院高中学习表演 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
@@ -1105,7 +1184,7 @@ const KNOWN_RESIDENT_PROFILES: Record<string, ResidentProfilePreset> = {
   '祐天寺若麦': {
     birthDate: '2006.06.01',
     zodiac: '双子座',
-    bloodType: 'B型',
+    bloodType: '未公开',
     gender: '女',
     schoolOrAffiliation: '曾在艺术学院高中学习表演 · 星见丘大学',
     gradeOrTitle: 'Ave Mujica 鼓手 · 美妆美搭视频博主',
@@ -1901,7 +1980,7 @@ export function buildContactIdentityCard(
     id: contact.id,
     personId: contact.sourcePersonId ?? contact.id,
     name: contact.name,
-    nativeName: contact.name,
+    nativeName: CANON_RESIDENT_NATIVE_NAMES[originalId] ?? contact.name,
     romanizedName: '',
     gender,
     birthDate,
@@ -1925,7 +2004,7 @@ export function buildContactIdentityCard(
     phoneDisplay: (original || musician) && contact.affinity === undefined ? '—' : '通讯录已登记',
     appaPayHandle: `APPA-${cleanCode.slice(0, 6)}`,
     familySummary,
-    signatureText: contact.name,
+    signatureText: CANON_RESIDENT_NATIVE_NAMES[originalId] ?? contact.name,
     quote,
     traits: original ? [gradeOrTitle, ...groups] : [gradeOrTitle, contact.status || '日常活动', `好感度 ${contact.affinity ?? 50}`],
     bonds: original ? originalBonds : [
