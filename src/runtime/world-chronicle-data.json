@@ -181,6 +181,28 @@
       "sourceUrl": "https://tgs.cesa.or.jp/2025/en/about"
     },
     {
+      "id": "real-20250925-gdm01",
+      "dateGMT8": "2025-09-25",
+      "endDateGMT8": null,
+      "dateTimePrecision": "day_only",
+      "dateConversionStatus": "provisional_day_only",
+      "location": "全球",
+      "category": "technology",
+      "title": "Google DeepMind 发布 Gemini Robotics 1.5",
+      "fact": "Google DeepMind 发布具身智能模型 Gemini Robotics 1.5 与 ER 1.5，支持机器人在真实环境中完成多步物理规划与执行。",
+      "fixed": true,
+      "priority": 3,
+      "narrativeTone": "light",
+      "npcReactionChance": 0.25,
+      "randomizeOnly": [
+        "whether_character_notices",
+        "reaction",
+        "conversation",
+        "optional_invitation"
+      ],
+      "sourceUrl": "https://deepmind.google/blog/gemini-robotics-15-brings-ai-agents-into-the-physical-world/"
+    },
+    {
       "id": "real-20250930-008",
       "dateGMT8": "2025-09-30",
       "endDateGMT8": null,
@@ -426,6 +448,28 @@
       "sourceUrl": "https://blog.google/products-and-platforms/products/gemini/gemini-3/"
     },
     {
+      "id": "real-20251120-gdm02",
+      "dateGMT8": "2025-11-20",
+      "endDateGMT8": null,
+      "dateTimePrecision": "day_only",
+      "dateConversionStatus": "provisional_day_only",
+      "location": "全球",
+      "category": "technology",
+      "title": "Nano Banana Pro（Gemini 3 Pro Image）上线",
+      "fact": "Google DeepMind 推出原生 4K 图像模型 Nano Banana Pro，支持高精度日文、中文与多语种画面文字排版。",
+      "fixed": true,
+      "priority": 3,
+      "narrativeTone": "light",
+      "npcReactionChance": 0.35,
+      "randomizeOnly": [
+        "whether_character_notices",
+        "reaction",
+        "conversation",
+        "optional_invitation"
+      ],
+      "sourceUrl": "https://blog.google/innovation-and-ai/products/2025-research-breakthroughs/"
+    },
+    {
       "id": "real-20251126-019",
       "dateGMT8": "2025-11-26",
       "endDateGMT8": null,
@@ -515,6 +559,28 @@
         "optional_invitation"
       ],
       "sourceUrl": "https://abc17news.com/news/national-world/cnn-national/2025/12/04/2025-in-review-fast-facts/"
+    },
+    {
+      "id": "real-20251217-gdm03",
+      "dateGMT8": "2025-12-17",
+      "endDateGMT8": null,
+      "dateTimePrecision": "day_only",
+      "dateConversionStatus": "provisional_day_only",
+      "location": "全球",
+      "category": "technology",
+      "title": "Gemini 3 Flash 全球上线",
+      "fact": "Google 发布高速模型 Gemini 3 Flash，性能超越 Gemini 2.5 Pro 且提速至 3 倍，成为 Gemini 应用默认模型。",
+      "fixed": true,
+      "priority": 3,
+      "narrativeTone": "light",
+      "npcReactionChance": 0.25,
+      "randomizeOnly": [
+        "whether_character_notices",
+        "reaction",
+        "conversation",
+        "optional_invitation"
+      ],
+      "sourceUrl": "https://blog.google/products-and-platforms/products/gemini/gemini-3-flash/"
     },
     {
       "id": "real-20260103-023",
@@ -672,6 +738,28 @@
         "optional_invitation"
       ],
       "sourceUrl": "https://kesq.com/news/national-world/cnn-national/2026/10/23/2026-in-review-fast-facts/"
+    },
+    {
+      "id": "real-20260226-gdm04",
+      "dateGMT8": "2026-02-26",
+      "endDateGMT8": null,
+      "dateTimePrecision": "day_only",
+      "dateConversionStatus": "provisional_day_only",
+      "location": "全球",
+      "category": "technology",
+      "title": "Google 发布图像模型 Nano Banana 2",
+      "fact": "Google 推出 Nano Banana 2，兼具多主体高一致性保持能力与 Flash 级低延迟图像生成速度。",
+      "fixed": true,
+      "priority": 3,
+      "narrativeTone": "light",
+      "npcReactionChance": 0.3,
+      "randomizeOnly": [
+        "whether_character_notices",
+        "reaction",
+        "conversation",
+        "optional_invitation"
+      ],
+      "sourceUrl": "https://blog.google/innovation-and-ai/technology/ai/nano-banana-2/"
     },
     {
       "id": "real-20260228-030",
@@ -1085,6 +1173,28 @@
         "optional_invitation"
       ],
       "sourceUrl": "https://kesq.com/news/national-world/cnn-national/2026/10/23/2026-in-review-fast-facts/"
+    },
+    {
+      "id": "real-20261027-gdm05",
+      "dateGMT8": "2026-10-27",
+      "endDateGMT8": null,
+      "dateTimePrecision": "day_only",
+      "dateConversionStatus": "provisional_day_only",
+      "location": "全球",
+      "category": "technology",
+      "title": "Google DeepMind 发布世界模拟模型 Genie 4",
+      "fact": "Google DeepMind 推出新一代实时交互世界模拟模型 Genie 4，支持长时程物理一致性与多智能体交互。",
+      "fixed": true,
+      "priority": 4,
+      "narrativeTone": "light",
+      "npcReactionChance": 0.3,
+      "randomizeOnly": [
+        "whether_character_notices",
+        "reaction",
+        "conversation",
+        "optional_invitation"
+      ],
+      "sourceUrl": "https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/"
     }
   ]
 }
