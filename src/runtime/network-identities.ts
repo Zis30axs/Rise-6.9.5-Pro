@@ -29,8 +29,17 @@ export const campaignIssuers = Object.freeze({
   supper: 'institution:after-school-bento',
 } as const);
 export type CampaignId = keyof typeof campaignIssuers;
+export const DEEPMIND_ACCOUNT_ID = 'institution:google-deepmind' as const;
 export function isVerifiedIssuer(accountId: string): boolean {
   return accountId === campaignIssuers.market || accountId === campaignIssuers.supper;
+}
+/** Verified badge display covers official campaign merchants, official MyGO!!!!!, and Google DeepMind. */
+export function isVerifiedAccount(accountId: string): boolean {
+  return isVerifiedIssuer(accountId) || accountId === 'band:mygo' || accountId === DEEPMIND_ACCOUNT_ID;
+}
+/** Accounts whose root posts are strictly pre-authored by timeline schedule; LLM may only write replies for them. */
+export function isReplyOnlyNetworkAccount(accountId: string): boolean {
+  return accountId === DEEPMIND_ACCOUNT_ID;
 }
 export interface InternetState { follows: [string, string][]; guests: {nickname: string}[]; customName?: string; posts?: NetworkPost[] }
 
@@ -89,6 +98,7 @@ export const networkAccounts: readonly NetworkAccount[] = Object.freeze([
     const [nickname, username, bio] = authored[id] ?? [neutralNames[code(id) % neutralNames.length]! + '_' + code(id).toString(16).slice(-4), id.replaceAll('-', '_'), '偶尔在这里留下几句话。'];
     return Object.freeze(account(`person:${id}`, 'person', nickname, username, bio, id));
   }),
+  account(DEEPMIND_ACCOUNT_ID, 'institution', 'Google DeepMind', 'GoogleDeepMind', 'Solving intelligence to advance science and benefit humanity.'),
   account('institution:reuters', 'institution', 'Reuters 日本动态', 'reuters_jp', '未读之城内的日本动态。'),
   account('institution:nhk', 'institution', 'NHK', 'nhk', '未读之城内的公共新闻与生活资讯。'),
   account('institution:weather', 'institution', '气象厅', 'weather_jp', '天气消息与出行提醒。'),

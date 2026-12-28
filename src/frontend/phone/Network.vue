@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,shallowRef,watch} from 'vue';
 import type {ShellActions,ShellModel} from '../types';
-import {allNetworkAccounts,campaignIssuers,isVerifiedIssuer,matchesNetworkAccount,networkOwnerId,type CampaignId} from '../../runtime/network-identities';
+import {allNetworkAccounts,campaignIssuers,isVerifiedAccount,matchesNetworkAccount,networkOwnerId,type CampaignId} from '../../runtime/network-identities';
+import {deepMindBioTranslation,mergeScheduledDeepMindPosts} from '../../runtime/deepmind-dispatches';
 import {networkPhotoLabels,sceneryPhotoLabels,type NetworkPhotoId} from '../../runtime/network-media';
 import type {NetworkPost} from '../../runtime/network-posts';
 import {gameMinute} from '../../runtime/protagonist-world';
@@ -22,7 +23,7 @@ const props=defineProps<{model:ShellModel;actions:ShellActions;initialTarget?:st
 const {owner,binding,state,act,working,run,error}=useHandset(props);
 const me=networkOwnerId(owner),net=computed(()=>state.value.protagonists?.internet),now=computed(()=>gameMinute(state.value));
 const accounts=computed(()=>allNetworkAccounts(net.value)),byId=computed(()=>new Map(accounts.value.map(a=>[a.id,a])));
-const posts=computed(()=>net.value?.posts??[]),roots=computed(()=>posts.value.filter(p=>!p.parent).reverse());
+const posts=computed(()=>mergeScheduledDeepMindPosts(net.value?.posts,now.value)),roots=computed(()=>posts.value.filter(p=>!p.parent).reverse());
 const comments=computed(()=>{const groups=new Map<string,NetworkPost[]>();for(const p of posts.value)if(p.parent){const rows=groups.get(p.parent)??[];rows.push(p);groups.set(p.parent,rows);}return groups;});
 const edges=computed(()=>net.value?.follows??[]),following=computed(()=>new Set(edges.value.filter(([a])=>a===me).map(([,b])=>b)));
 const busy=computed(()=>working.value||props.model.busy||!!props.model.switchingProtagonist);
@@ -284,7 +285,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
               <div v-if="accountsShown.length||!query" class="xt-tools"><h2>找人</h2><button v-if="!query" @click="showAll=!showAll">{{showAll?'收起名单':'全部账号'}}</button></div>
             </template>
             <div v-for="a in accountsShown" :key="a.id" class="xt-account">
-              <button class="xt-account-link" @click="openProfile(a.id)"><Avatar class="xt-avatar" :src="xitterAvatars[a.avatarId]" :name="a.nickname"/><span><b>{{a.nickname}} <XitterVerified v-if="isVerifiedIssuer(a.id)"/></b><small>@{{a.username}}</small></span></button>
+              <button class="xt-account-link" @click="openProfile(a.id)"><Avatar class="xt-avatar" :src="xitterAvatars[a.avatarId]" :name="a.nickname"/><span><b>{{a.nickname}} <XitterVerified v-if="isVerifiedAccount(a.id)"/></b><small>@{{a.username}}</small></span></button>
               <button v-if="a.id!==me" class="xt-follow" :disabled="busy" :aria-pressed="following.has(a.id)" @click="follow(a.id)">{{following.has(a.id)?'已关注':'关注'}}</button>
             </div>
             <p v-if="!accountsShown.length&&screen.kind==='connections'" class="xt-empty">这里还没有人。</p>
@@ -297,7 +298,7 @@ const selectedPhoto=computed(()=>photo.value ? handsetImage(networkPhotos[photo.
             <div class="xt-tools"><Avatar class="xt-avatar" :src="xitterAvatars[profile.avatarId]" :name="profile.nickname"/>
               <button v-if="profile.id!==me" class="xt-follow" :aria-pressed="following.has(profile.id)" :disabled="busy" @click="follow(profile.id)">{{following.has(profile.id)?'已关注':'关注'}}</button>
             </div>
-            <h2>{{profile.nickname}} <XitterVerified v-if="isVerifiedIssuer(profile.id)"/></h2><p class="xt-meta">@{{profile.username}}</p><p class="xt-bio">{{profile.bio}}</p><p class="xt-meta">{{profile.email}}</p>
+            <h2>{{profile.nickname}} <XitterVerified v-if="isVerifiedAccount(profile.id)"/></h2><p class="xt-meta">@{{profile.username}}</p><p class="xt-bio">{{profile.bio}}</p><p v-if="deepMindBioTranslation(profile.id)" class="xt-meta" style="margin:0 0 6px">{{deepMindBioTranslation(profile.id)}}</p><p class="xt-meta">{{profile.email}}</p>
             <div class="xt-connections">
               <button v-for="kind in (['关注','粉丝'] as const)" :key="kind" type="button" @click="go({kind:'connections',id:profile.id,list:kind})">
                 <b>{{connectionIds(profile.id,kind).length}}</b> {{kind}}

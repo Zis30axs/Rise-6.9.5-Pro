@@ -88,5 +88,15 @@ describe('native Xitter world transactions',()=>{
    expect(s.protagonists.operations.at(-1).command.length).toBeGreaterThan(2000);
    expect(parseState(s).protagonists.internet.posts).toHaveLength(16);
  });
+ it('enforces reply-only lock on Google DeepMind while unlocking scheduled future dispatches on date',()=>{
+   let s=apply(initial(),update('person:bang-anon','试试新出的图像模型。'),'gdm-root');
+   expect(()=>apply(s,update('institution:google-deepmind','随机主帖'),'gdm-forbid')).toThrow();
+   const rootId=s.protagonists.internet.posts[0].id;
+   s=apply(s,{type:'network_update',parent:rootId,items:[{author:'institution:google-deepmind',text:'Thanks for trying it!'}]},'gdm-reply');
+   expect(s.protagonists.internet.posts.at(-1)).toMatchObject({author:'institution:google-deepmind',parent:rootId});
+   s={...s,clock:{day:84,hour:3,minute:0}};
+   s=apply(s,update('person:bang-tomori','十一月的风变凉了。'),'nov-sync');
+   expect(s.protagonists.internet.posts.some(p=>p.id==='gdm-20251119-gemini3'&&p.author==='institution:google-deepmind')).toBe(true);
+ });
  it('does not mix private messages or narrative into public evidence',()=>{const s=initial();s.story.push({id:'private',role:'user',text:'PRIVATE-DIARY'});s.phone.push({id:'private-sms',npcId:s.contacts[0].id,text:'PRIVATE-SMS',read:false,at:'第 1 天 17:20'});expect(JSON.stringify(publicFacts(s))).not.toMatch(/PRIVATE-DIARY|PRIVATE-SMS/);});
 });
