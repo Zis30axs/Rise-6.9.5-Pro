@@ -42,8 +42,8 @@ const playable = [
   ['emma', 'emma-yuki-home-bed1'], ['renako', 'amaori-family-home-renako'],
 ] as const;
 // Do not count background-only relatives or office reception as a standing invitation.
-// Each other occupied bedroom must be reachable through actual resident schedules.
-const protectedOccupants = new Set(['shiina-maki', 'toyokawa-kiyoaki',
+// Each other occupied bedroom, including 清告's, follows the actual resident schedule.
+const protectedOccupants = new Set(['shiina-maki',
   'toyokawa-sadaharu', 'watanare-hitoe']);
 const protectedRooms = privateRooms.filter(({room}) => !room.owner || protectedOccupants.has(room.owner));
 const scheduled = privateRooms.filter(row => !protectedRooms.includes(row) &&
@@ -188,8 +188,9 @@ describe('全住宅 · 新开局逐址核对', () => {
 });
 
 describe('全住宅 · 权限按实际房主分开判断', () => {
-  it('37 间定期可接待房：按真实日程开放，夜间关闭，不允许借用床铺，已在里面仍能离开', () => {
-    expect(scheduled).toHaveLength(38);
+  it('39 间定期可接待房：按真实日程开放，夜间关闭，不允许借用床铺，已在里面仍能离开', () => {
+    expect(scheduled).toHaveLength(39);
+    expect(scheduled.some(({ room }) => room.id === 'kiyoaki-house-bed1')).toBe(true);
     const start = fresh();
     for (const { plan, room } of scheduled) {
       const initial = inside(start, plan.address);
@@ -240,7 +241,7 @@ describe('全住宅 · 权限按实际房主分开判断', () => {
 
   it('同一户室友的房间独立、不向本户主角开放父母房，背景人物及办公空间不替代可接待房主', () => {
     expect(privateRooms).toHaveLength(73);
-    expect(protectedRooms).toHaveLength(29);
+    expect(protectedRooms).toHaveLength(28);
     const start = fresh();
     for (const { room, plan } of protectedRooms) {
       const visitor = plan.address === 'amaori-family-home' ? 'renako' : 'soyo';
