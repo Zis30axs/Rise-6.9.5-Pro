@@ -7,7 +7,7 @@ import MapCharacterAvatar from './MapCharacterAvatar.vue';
 import type { MapAvatarIdentity } from './map-character-avatar';
 import { parseNovelDialogue, type NovelSegment, type NovelSpeakerDetails } from './novel-dialogue';
 import { storyDisplayText } from './story-text';
-import { isUnidentifiedNovelSpeaker, novelPortraitFocus } from './novel-portrait-focus';
+import { isUnidentifiedNovelSpeaker, novelPortraitFocus, resolveNovelReadingStage, type NovelReadingStage } from './novel-portrait-focus';
 import { novelInvitationPortraitFocus, type NovelInvitationPortraitPair, type NovelInvitationPortraitFocus } from './novel-invitation-portraits';
 import { protagonistNames } from '../runtime/protagonist-world';
 import type { ProtagonistId } from '../runtime/dual-protagonists';
@@ -34,6 +34,7 @@ const props = defineProps<{
   speakerAvatar?: (speaker: string, viewpoint: string) => MapAvatarIdentity;
   readSpeakerDetails?: (speaker: MapAvatarIdentity, entryId: string, viewpoint: string, label: string) => NovelSpeakerDetails;
   invitationPair?: NovelInvitationPortraitPair | null;
+  stageCapacity?: 1 | 2 | 3;
   focusTarget?: { id: string; token: number };
 }>();
 
@@ -41,6 +42,7 @@ const emit = defineEmits<{
   segment: [segment: ViewingRow];
   focus: [focus: { speaker: string; emotion: string; dimmed: boolean }];
   invitationFocus: [focus: NovelInvitationPortraitFocus | null];
+  stageFocus: [stage: NovelReadingStage | null];
   history: [];
   edit: [entryId: string];
   summary: [entryId: string];
@@ -184,6 +186,7 @@ watch(() => rows.value.length, count => {
 const sideChoice = computed(() => current.value?.choiceTargets ?? null);
 const canAdvance = computed(() => cursor.value < rows.value.length - 1);
 const portraitFocus = computed(() => novelPortraitFocus(rows.value, cursor.value, current.value?.viewpoint ?? props.protagonist, props.recognizesSpeaker));
+const readingStage = computed(() => resolveNovelReadingStage(rows.value, cursor.value, props.recognizesSpeaker, speakerKey, props.stageCapacity ?? 2));
 const invitationFocus = computed(() => props.invitationPair ? novelInvitationPortraitFocus(rows.value, cursor.value, props.invitationPair) : null);
 
 const currentProtagonistKey = computed(() => props.protagonistId || props.protagonist);
@@ -276,8 +279,9 @@ watch(() => props.focusTarget, target => {
 }, { immediate: true });
 
 let emittedSegment = '';
-watch([current, portraitFocus, invitationFocus, () => props.active], ([row, focus, doubleFocus, active]) => {
-  if (active) { emit('focus', focus); emit('invitationFocus', doubleFocus); }
+watch([current, portraitFocus, invitationFocus, readingStage, () => props.active], ([row, focus, doubleFocus, stage, active]) => {
+  if (active) { emit('focus', focus); emit('invitationFocus', doubleFocus); emit('stageFocus', stage); }
+  else emit('stageFocus', null);
   if (!active) { emittedSegment = ''; return; }
   if (!row || row.id === emittedSegment) return;
   emittedSegment = row.id;

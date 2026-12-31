@@ -220,6 +220,11 @@ const additionalHousings: readonly MajoHousing[] = [
     visit: { x: -170, z: 159, feature: '窗边的花瓶' },
   },
   {
+    id: 'kiyoaki-house', interiorId: 'kiyoaki-house', label: '清告家', type: 'shared-apartment',
+    parentLocationId: 'downtown', district: 'traditional-downtown', districtArt: false,
+    description: '目白台附近的小公寓，清告独居，客厅旁有供祥子留宿的小房间。',
+  },
+  {
     id: 'mizuho-apartment', interiorId: 'mizuho-apartment', label: '瑞穗的公寓', type: 'modern-open-plan',
     parentLocationId: 'downtown', district: 'traditional-downtown', districtArt: false,
     description: '起居室临着目白台一条小路。茶桌对面留着一把椅子，窗下的矮柜刚好放下一套白瓷茶具。',

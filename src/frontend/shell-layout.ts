@@ -106,6 +106,7 @@ function partKey(part: HTMLElement): string {
   if (part.classList.contains('tool-dock')) return 'dock';
   if (part.classList.contains('reading-layer')) return part.classList.contains('reading-expanded') ? 'reading-expanded' : 'reading';
   if (part.classList.contains('floating-window')) return 'panel-' + (part.dataset.window ?? 'other').replace(/[^a-z0-9-]/g, '') + (part.classList.contains('phone-window') && part.closest('.uc-shell[data-phone-expanded="true"]') ? '-expanded' : '');
+  if (part.classList.contains('novel-conversation-portraits')) return 'conversation-portraits';
   if (part.classList.contains('novel-invitation-portraits')) return 'invitation-portraits';
   if (part.classList.contains('novel-npc-portrait')) return 'portrait';
   if (part.classList.contains('soyo-live2d')) return 'soyo-live2d';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUnidentifiedNovelSpeaker, novelPortraitFocus, resolveNovelStageSlots } from '../src/frontend/novel-portrait-focus';
+import { isUnidentifiedNovelSpeaker, novelPortraitFocus, resolveNovelStageSlots, resolveNovelReadingStage, novelStageCapacity } from '../src/frontend/novel-portrait-focus';
 
 const recognized = (speaker: string) => ['甘织玲奈子', '樱羽艾玛', '素世'].includes(speaker);
 const beats = [
@@ -79,5 +79,34 @@ describe('stable multi-character stage slots', () => {
     expect(resolveNovelStageSlots(beats.slice(1), 0, '素世', recognized)).toEqual([
       { speaker: '素世', emotion: '平静', speaking: false },
     ]);
+  });
+});
+
+describe('reader stage boundaries', () => {
+  const canon = (speaker: string, viewpoint: string) => ({'我':viewpoint,'素世':'长崎素世','玲奈子':'甘织玲奈子'} as Record<string,string>)[speaker] ?? speaker;
+  const canRender = (speaker: string) => ['长崎素世','甘织玲奈子','樱羽艾玛','丰川祥子'].includes(speaker);
+  const row = (speaker: string, entryId='a', viewpoint='长崎素世', emotion='平静') => ({speaker,entryId,viewpoint,emotion,text:'台词'});
+  const stageRows = [
+    row('玲奈子','a','长崎素世','开心'), row('素世'), row('甘织玲奈子','a','长崎素世','害羞'),
+    row('旁白'), row('群众'), row('丰川祥子','a','丰川祥子'), row('樱羽艾玛','a','长崎素世'), row('素世','b'),
+  ];
+  it('deduplicates aliases, preserves order, dims narration, and rewinds without future speakers', () => {
+    expect(resolveNovelReadingStage(stageRows,2,canRender,canon)?.slots).toEqual([
+      {speaker:'甘织玲奈子',emotion:'害羞',speaking:true},{speaker:'长崎素世',emotion:'平静',speaking:false},
+    ]);
+    expect(resolveNovelReadingStage(stageRows,3,canRender,canon)?.slots.every(s=>!s.speaking)).toBe(true);
+    expect(resolveNovelReadingStage(stageRows,4,canRender,canon)?.slots.every(s=>!s.speaking)).toBe(true);
+    expect(resolveNovelReadingStage(stageRows,0,canRender,canon)?.slots.map(s=>s.speaker)).toEqual(['甘织玲奈子']);
+  });
+  it('does not carry characters across entries or viewpoint cuts', () => {
+    for(const [cursor,speaker] of [[5,'丰川祥子'],[6,'樱羽艾玛'],[7,'长崎素世']] as const) {
+      expect(resolveNovelReadingStage(stageRows,cursor,canRender,canon)?.slots.map(s=>s.speaker)).toEqual([speaker]);
+    }
+  });
+  it('uses two slots in phones, three on wide desktops and one in short landscape', () => {
+    expect(novelStageCapacity(320,568)).toBe(2);
+    expect(novelStageCapacity(390,844)).toBe(2);
+    expect(novelStageCapacity(1440,900)).toBe(3);
+    expect(novelStageCapacity(844,390)).toBe(1);
   });
 });

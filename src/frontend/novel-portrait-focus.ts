@@ -112,3 +112,46 @@ export function resolveNovelStageSlots(
     speaking: !focus.dimmed && slot.speaker === focus.speaker,
   }));
 }
+
+
+export interface NovelReadingStage {
+  entryId: string;
+  viewpoint: string;
+  slots: NovelStageSlot[];
+}
+
+/** A stage belongs to a contiguous portion of one entry and viewpoint, never
+ * the rest of the save. Normalize aliases before assigning physical slots. */
+export function resolveNovelReadingStage(
+  rows: readonly (NovelSegment & { entryId: string; viewpoint: string })[],
+  cursor: number,
+  recognizes: (speaker: string) => boolean,
+  canonicalize: (speaker: string, viewpoint: string) => string,
+  maxSlots: 1 | 2 | 3 = 2,
+): NovelReadingStage | null {
+  const current = rows[cursor];
+  if (!current) return null;
+  const { entryId, viewpoint } = current;
+  let start = cursor;
+  while (start > 0 && rows[start - 1]?.entryId === entryId && rows[start - 1]?.viewpoint === viewpoint) start--;
+  const protagonist = canonicalize(viewpoint, viewpoint) || viewpoint;
+  const normalized = rows.slice(start, cursor + 1).map(row => {
+    const name = row.speaker.trim();
+    if (narrationSpeakers.has(name) || isUnidentifiedNovelSpeaker(name)) return row;
+    const canonical = canonicalize(name, viewpoint);
+    return { ...row, speaker: canonical && (recognizes(name) || recognizes(canonical) || canonical === protagonist) ? canonical : name };
+  });
+  const slots = resolveNovelStageSlots(normalized, normalized.length - 1, protagonist,
+    name => name === protagonist || recognizes(name), maxSlots);
+  // Narration does not make either actor speak, and anonymous voices stay dim.
+  if (slots.length > 1 && narrationSpeakers.has(current.speaker.trim())) {
+    return { entryId, viewpoint, slots: slots.map(slot => ({ ...slot, speaking: false })) };
+  }
+  return { entryId, viewpoint, slots };
+}
+
+/** Size the actual game shell, not the outer browser or Tavern viewport. */
+export function novelStageCapacity(width: number, height: number): 1 | 2 | 3 {
+  if (height > 0 && height <= 490 && width >= 516) return 1;
+  return width >= 1080 ? 3 : 2;
+}

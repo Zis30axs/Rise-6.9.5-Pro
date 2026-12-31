@@ -29,6 +29,13 @@ const shorten: Record<string, string> = {
   commercial:'东池袋商业区', downtown:'目白台住宅区', 'shinjuku-neighborhood-gym':'新宿健身房',
 };
 const schoolKeys = ['tsukinomori','haneoka','hanasakigawa'];
+// Normalized centres of the three actual building footprints in TokyoStreetLayers.
+// This affects display coordinates only, never the travel graph or room identity.
+const schoolFacilityCentres = [
+  { teaching:[-.16,-.295], club:[-.26,.26], gym:[.285,.36] },
+  { teaching:[-.18,-.2925], club:[-.105,-.045], gym:[-.22,.26] },
+  { teaching:[-.175,-.29], club:[-.25,-.075], gym:[-.25,.245] },
+] as const;
 const uniIds = new Set(['library','study-room','teaching','classroom','sports','dorm','dorm-room','cafe','promenade','gate']);
 const isUni = (id: string) => uniIds.has(id) || id.startsWith('uni-') || id.startsWith('faculty-');
 export const uniTransform = 'translate(140 1100) rotate(-5.5004) scale(3.35 2.55) translate(12 27)';
@@ -52,8 +59,9 @@ function project(pin: Pin): TokyoPin {
   const school = schoolKeys.findIndex(key => id.startsWith(key+'-'));
   if (school >= 0) {
     const [,,w,h] = tokyoGeometry().schools[school];
-    const [x,y] = id.endsWith('-court') ? local(school,-w*.12,-h*.19)
-      : id.endsWith('-gym') ? local(school,w*.04,h*.28) : local(school,-w*.21,h*.27);
+    const facility = id.endsWith('-court') ? 'teaching' : id.endsWith('-gym') ? 'gym' : 'club';
+    const [dx,dy] = schoolFacilityCentres[school][facility];
+    const [x,y] = local(school,w*dx,h*dy);
     return { ...pin,x,y,short,tone:0,priority:4,campus:schoolKeys[school]+'-gate' };
   }
   // Unknown future addresses stay in the directory and keep their native action;

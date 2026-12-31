@@ -44,6 +44,8 @@ import PhonePerspectiveReader from './PhonePerspectiveReader.vue';
 import RejectedReplyEditor from './RejectedReplyEditor.vue';
 import NovelNpcPortrait from './NovelNpcPortrait.vue';
 import NovelInvitationPortraits from './NovelInvitationPortraits.vue';
+import NovelConversationPortraits from './NovelConversationPortraits.vue';
+import { novelStageCapacity, type NovelReadingStage } from './novel-portrait-focus';
 import SoyoLive2D from './SoyoLive2D.vue';
 import ProtagonistPhonePose from './ProtagonistPhonePose.vue';
 import ProtagonistSwitchOverlay from './ProtagonistSwitchOverlay.vue';
@@ -285,6 +287,7 @@ watch(currentProtagonist, protagonist => {
   novelHistory.value = false;
   heldPortrait.value = null;
   invitationPortraitFocus.value = null;
+  conversationStage.value = null;
   novelSegment.value = { speaker: nameOf(protagonist), emotion: '平静', text: '' };
 });
 type WindowPanel = 'ring' | 'phone' | 'map' | 'route' | 'me' | 'settings' | 'schedule' | 'inventory' | 'status' | 'abilities' | 'idcard' | 'relations' | 'transit' | 'store' | 'counter' | 'stationery' | 'location' | 'law' | 'invitations' | 'society' | 'notebook' | 'stock' | 'instruments' | 'leisure' | 'fortune';
@@ -370,6 +373,9 @@ function showReadingSettings() {
 watch([activeWindow, currentProtagonist, () => props.model.memoryScope], () => readingSettings.value?.close());
 const heldPortrait = ref<{ speaker: string; emotion: string; dimmed: boolean } | null>(null);
 const shell = ref<HTMLElement>();
+const stageCapacity = ref<1 | 2 | 3>(2);
+let stageResizeObserver: ResizeObserver | undefined;
+const conversationStage = ref<NovelReadingStage | null>(null);
 const storyList = ref<HTMLElement>();
 const composer = ref<HTMLTextAreaElement>();
 const phoneSlot = ref<HTMLElement>();
@@ -428,6 +434,10 @@ const invitationPortraitFocus = ref<NovelInvitationPortraitFocus | null>(null);
  *  the future/current world's presence to display people in their past. */
 const visibleInvitationStage = computed(() => {
   const pair = invitationPortraitPair.value, focus = invitationPortraitFocus.value;
+  // A real scheduled invitation retains its fixed two-person composition.
+  // A generic dialogue encounter should not replace the actual multi-speaker
+  // stage with a synthetic protagonist/last-encounter pair.
+  if (pair?.invitationId.startsWith('encounter:') && (conversationStage.value?.slots.length ?? 0) >= 2) return null;
   return !novelHistory.value && !activeWindow.value &&
     pair && focus?.invitationId === pair.invitationId &&
     focus.entryId === (props.model.state.story.at(-1)?.id ?? '') &&
@@ -462,6 +472,18 @@ function dialoguePortraitId(speaker: string) {
     ? resolveNovelNpcPortrait(live2dNames[person], novelNpcContext.value) : null;
 }
 const npcPortraitId = computed(() => dialoguePortraitId(portraitSpeaker.value));
+const visibleConversationStage = computed(() => {
+  const stage = conversationStage.value;
+  if (!stage || stage.slots.length < 2 || stage.entryId !== novelSegment.value.entryId
+    || stage.viewpoint !== novelSegment.value.viewpoint || visibleInvitationStage.value
+    || novelHistory.value || activeWindow.value || soyoScene.value) return null;
+  return stage.slots.map(slot => ({ ...slot, portraitId: dialoguePortraitId(slot.speaker) }));
+});
+// Keep the mobile/desktop stage plus dormant cache within three retained
+// Live2D slots during a multi-person scene. The ordinary single-person
+// cache retains the existing capacity.
+watch(visibleConversationStage, stage => live2dCache.setMaxParked(stage ? Math.max(0, 3 - stage.length) : 3), { flush: 'sync' });
+
 function personLabel(person: WorldScenePerson) { return person.id === MYSTERY_VISITOR_ID ? MYSTERY_VISITOR_NAME : person.id === SECOND_MYSTERY_VISITOR_ID ? SECOND_MYSTERY_VISITOR_NAME : person.protagonistId ? nameOf(person.protagonistId) : scenePersonLabel(person); }
 const portraitEmotion = computed(() => heldPortrait.value?.emotion ?? novelSegment.value.emotion);
 const portraitDimmed = computed(() => !!heldPortrait.value?.dimmed);
@@ -1673,7 +1695,7 @@ const cleanScene = ref(false);
 const resetPortraitViews = providePortraitViews(speaker => {
   if (!letterHome.value || cleanScene.value || !speaker) return '';
   const person = speakerKey(speaker, novelSegment.value.viewpoint || nameOf(currentProtagonist.value));
-  return person ? (visibleInvitationStage.value ? 'pair:' : 'single:') + person : '';
+  return person ? (visibleInvitationStage.value ? 'pair:' : visibleConversationStage.value ? 'conversation:' : 'single:') + person : '';
 });
 const hideControl = ref<HTMLButtonElement>();
 const restoreControl = ref<HTMLButtonElement>();
@@ -1777,6 +1799,14 @@ onMounted(async () => {
   jumpToLatest();
   const host = shell.value?.ownerDocument.defaultView;
   if (!host) return;
+  const updateStageCapacity = () => {
+    if (shell.value) stageCapacity.value = novelStageCapacity(shell.value.clientWidth, shell.value.clientHeight);
+  };
+  updateStageCapacity();
+  if (typeof ResizeObserver !== 'undefined' && shell.value) {
+    stageResizeObserver = new ResizeObserver(updateStageCapacity);
+    stageResizeObserver.observe(shell.value);
+  }
   // Let the host paint the interactive novel shell before starting Live2D.
   let frame = host.requestAnimationFrame(() => {
     frame = host.requestAnimationFrame(() => {
@@ -1789,6 +1819,7 @@ onMounted(async () => {
 });
 onBeforeUnmount(() => {
   cancelLive2dStartup?.();
+  stageResizeObserver?.disconnect();
   stopLive2dPackCacheSync?.();
   live2dCache.dispose();
   switchingLease.value?.release();
@@ -1848,12 +1879,15 @@ onBeforeUnmount(() => {
         :refresh-token="graphicsRevision"
         :pair="visibleInvitationStage.pair" :focus="visibleInvitationStage.focus"
         :location-id="model.state.locationId" :active="portraitActive" />
-      <NovelNpcPortrait v-if="!parcelOpening && live2dReady && !visibleInvitationStage && live2dIdentity(portraitSpeaker) !== 'soyo'"
+      <NovelConversationPortraits v-else-if="!parcelOpening && live2dReady && visibleConversationStage"
+        :slots="visibleConversationStage" :location-id="model.state.locationId"
+        :refresh-token="graphicsRevision" :active="portraitActive" />
+      <NovelNpcPortrait v-if="!parcelOpening && live2dReady && !visibleInvitationStage && !visibleConversationStage && live2dIdentity(portraitSpeaker) !== 'soyo'"
         :refresh-token="graphicsRevision"
         :portrait-id="npcPortraitId" :speaker="portraitSpeaker" :emotion="portraitEmotion"
         :dimmed="portraitDimmed" :active="portraitActive" :location-id="model.state.locationId" />
       <!-- An inactive single-person Live2D remains mounted while the paired stage is shown. -->
-      <NovelLive2DPortrait v-if="!parcelOpening && live2dReady" :speaker="live2dIdentity(portraitSpeaker) === 'soyo' ? portraitSpeaker : ''" :emotion="portraitEmotion"
+      <NovelLive2DPortrait v-if="!parcelOpening && live2dReady && !visibleConversationStage" :speaker="live2dIdentity(portraitSpeaker) === 'soyo' ? portraitSpeaker : ''" :emotion="portraitEmotion"
         :refresh-token="graphicsRevision" :dimmed="portraitDimmed" :active="!visibleInvitationStage && portraitStageActive">
         <SoyoLive2D
           :refresh-token="graphicsRevision"
@@ -2077,6 +2111,7 @@ onBeforeUnmount(() => {
           :recognizes-speaker="recognizesNovelSpeaker" :speaker-avatar="novelSpeakerAvatar" :read-speaker-details="readNovelSpeakerDetails" @message="id => void openContact(id)" @profile="openRelations" :invitation-pair="invitationPortraitPair"
           @focus="heldPortrait = $event"
           @invitation-focus="invitationPortraitFocus = $event"
+          :stage-capacity="stageCapacity" @stage-focus="conversationStage = $event"
           :active="!soyoScene && !novelHistory" :entries="storyEntries" :auto-blocked="readingInterrupted || cleanScene"
           :busy="model.busy" :reroll-entry-id="model.rerollStoryId" :story-branches="model.mode === 'tavern'" @fork="id => actions.openShelf?.(id)" :rerolling="model.rerollingStory"
           :reroll-disabled="!!model.interaction || !!switchingLease || !!model.externalPhoneOpen"

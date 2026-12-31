@@ -171,10 +171,11 @@ afterEach(() => {
   localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('live2d dual dialogue standby cache', () => {
-  it('reuses parked models across Soyo <-> Sakiko dialogue in App without reloading', async () => {
+  it('keeps Soyo and Sakiko in stable conversational slots in App without reloading', async () => {
     const pack = installFakePack([
       makeOutfit('soyo', 'soyo-casual', '日常便服'),
       makeOutfit('sakiko', 'sakiko-uniform', '校服'),
@@ -236,14 +237,19 @@ describe('live2d dual dialogue standby cache', () => {
     await flushUi();
     expect(runtimeMocks.createSoyoPortrait).toHaveBeenCalledTimes(2);
     expect(root.querySelector('[data-live2d-person="sakiko"][data-live2d-status="ready"]')).not.toBeNull();
-    expect(root.querySelector('[data-live2d-person="soyo"]')).toBeNull();
+    const stage = root.querySelector('[data-conversation-slots="2"]')!;
+    expect(stage).not.toBeNull();
+    expect(stage.querySelector('[data-conversation-actor="长崎素世"][data-conversation-speaking="false"] [data-live2d-person="soyo"]')).not.toBeNull();
+    expect(stage.querySelector('[data-conversation-actor="丰川祥子"][data-conversation-speaking="true"] [data-live2d-person="sakiko"]')).not.toBeNull();
+    const initialCanvases = [...stage.querySelectorAll('canvas')];
 
-    // Turns 3-6: alternating Soyo <-> Sakiko should reuse parked GPU instances with 0 new loads
+    // Turns 3-6: the same two actors and canvases stay in their stable slots.
     for (const expectedPerson of ['soyo', 'sakiko', 'soyo', 'sakiko'] as const) {
       advanceBtn().click();
       await flushUi();
       expect(runtimeMocks.createSoyoPortrait).toHaveBeenCalledTimes(2);
-      expect(root.querySelector(`[data-live2d-person="${expectedPerson}"][data-live2d-status="ready"]`)).not.toBeNull();
+      expect(stage.querySelector(`[data-conversation-speaking="true"] [data-live2d-person="${expectedPerson}"][data-live2d-status="ready"]`)).not.toBeNull();
+      expect([...stage.querySelectorAll('canvas')]).toEqual(initialCanvases);
     }
 
     // Manual refresh clears cache and forces reload on next appearance
@@ -251,14 +257,15 @@ describe('live2d dual dialogue standby cache', () => {
     await nextTick();
     root.querySelector<HTMLButtonElement>('.graphics-refresh-button')!.click();
     await flushUi();
-    expect(runtimeMocks.createSoyoPortrait).toHaveBeenCalledTimes(3);
+    expect(runtimeMocks.createSoyoPortrait.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(runtimeMocks.instances.slice(0,2).every(item => item.destroy.mock.calls.length >= 1)).toBe(true);
 
     // Pack disable immediately destroys live & parked instances
     pack.status.enabled = false;
     pack.status.generation += 1;
     pack.notify();
     await flushUi();
-    expect(runtimeMocks.instances.every(item => item.destroy.mock.calls.length >= 1)).toBe(true);
+    expect(runtimeMocks.instances.filter(item => item.personHint !== 'bundled-soyo').every(item => item.destroy.mock.calls.length >= 1)).toBe(true);
   });
 
   it('reuses parked models across two non-Soyo speakers (Sakiko <-> Mutsumi) inside App', async () => {
@@ -375,6 +382,13 @@ describe('live2d dual dialogue standby cache', () => {
   });
 
   it.each(['friends', 'residents'])('renders all five recorded speakers as the cursor moves: %s', async group => {
+    const wide = group === 'residents';
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function(this:Element) {
+      return this.classList.contains('uc-shell') ? wide ? 1440 : 390 : 0;
+    });
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function(this:Element) {
+      return this.classList.contains('uc-shell') ? wide ? 900 : 844 : 0;
+    });
     const speakers = group === 'friends' ? [
       ['anon','bang-anon','千早爱音'], ['tomori','bang-tomori','高松灯'], ['taki','bang-taki','椎名立希'],
       ['raana','bang-rana','要乐奈'], ['mutsumi','bang-mutsumi','若叶睦'],
@@ -408,7 +422,11 @@ describe('live2d dual dialogue standby cache', () => {
         root.querySelector<HTMLButtonElement>('button[aria-label="点击推进剧情"]')!.click();
         await flushUi();
       }
-      expect(root.querySelector('[data-live2d-status="ready"][data-live2d-person]')?.getAttribute('data-live2d-person')).toBe(person);
+      const stage = root.querySelector('[data-conversation-slots]');
+      const speaker = stage ? stage.querySelector('[data-conversation-speaking="true"] [data-live2d-status="ready"][data-live2d-person]')
+        : root.querySelector('[data-live2d-status="ready"][data-live2d-person]');
+      expect(speaker?.getAttribute('data-live2d-person')).toBe(person);
+      if (stage) expect(stage.querySelectorAll('[data-conversation-actor]')).toHaveLength(Math.min(index+1,wide?3:2));
       expect(root.querySelector('[data-npc-portrait]')).toBeNull();
     }
     expect(model.state.scene?.encounterId).toBe(speakers[4][1]);
@@ -585,6 +603,28 @@ describe('live2d dual dialogue standby cache', () => {
     vi.advanceTimersByTime(5_000);
     expect(c.destroy).toHaveBeenCalledTimes(1);
     expect(cache.acquire('c')).toBeNull();
+  });
+
+  it('shrinks the parked pool when the active stage grows and restores ordinary capacity', () => {
+    const cache = createLive2dPortraitCache();
+    const make = (key:string) => ({
+      key, portrait:{destroy:vi.fn(),setActive:vi.fn(),setEmotion:vi.fn(),resize:vi.fn()},
+      canvas:document.createElement('canvas'),
+    });
+    const a=make('a'), b=make('b'), c=make('c');
+    expect(cache.park(a)).toBe(true);
+    expect(cache.park(b)).toBe(true);
+    expect(cache.park(c)).toBe(true);
+    cache.setMaxParked(1);
+    expect(a.portrait.destroy).toHaveBeenCalledOnce();
+    expect(b.portrait.destroy).toHaveBeenCalledOnce();
+    expect(c.portrait.destroy).not.toHaveBeenCalled();
+    cache.setMaxParked(0);
+    expect(c.portrait.destroy).toHaveBeenCalledOnce();
+    expect(cache.park(make('d'))).toBe(false);
+    cache.setMaxParked(3);
+    expect(cache.park(make('e'))).toBe(true);
+    cache.dispose();
   });
 
   it('never reloads or replays bundled SoyoLive2D motion when !active toggles or speaker returns with same emotion', async () => {

@@ -22,7 +22,7 @@ const water=d.wet.map(polygons), yards=polygons(d.yard), walks=d.passages.map(pa
 const roads=d.roads.map(tier=>tier.map(path).join(''));
 const rails=d.rails.map(([tone,name,points])=>({tone,name,d:path(points)}));
 const railColors=['#58ae45','#238cc7','#f1852b','#c49636','#a46f47','#119fc8','#3a61ae'];
-const schools=d.schools.slice(0,3).map(([x,y,w,h,a],i)=>({w,h,roof:['#acbdce','#d9ad9f','#cfb6c4'][i],
+const schools=d.schools.slice(0,3).map(([x,y,w,h,a])=>({w,h,
   transform:'translate('+x+' '+y+') rotate('+(a*180/Math.PI)+')'}));
 const uni=tokyoAreas[0];
 const palette = computed(() => props.day ? {
@@ -95,11 +95,12 @@ const centreBlocks = [[516,-102,67,126,-14],[620,-99,86,155,-14],[714,-67,32,107
         <line :x1="w*.16" :y1="h*.15" :x2="w*.40" :y2="h*.15" :stroke="day?'#fff':'#9cc5b4'" stroke-width="1.1" />
         <g v-if="buildings" :fill="day?'#95b0c7':'#465b75'" :stroke="day?'#faf7f0':'#7389a3'" stroke-width="1.8">
           <!-- U-shaped main Neo-Classical academic building -->
-          <rect :x="-w*.40" :y="-h*.36" :width="w*.48" :height="h*.13" rx="2.5" />
+          <rect data-school-facility="teaching" :x="-w*.40" :y="-h*.36" :width="w*.48" :height="h*.13" rx="2.5" />
           <rect :x="-w*.40" :y="-h*.36" :width="w*.12" :height="h*.46" rx="2.5" />
           <rect :x="-w*.04" :y="-h*.36" :width="w*.12" :height="h*.36" rx="2.5" />
           <!-- Chapel & music hall -->
-          <rect :x="-w*.38" :y="h*.16" :width="w*.24" :height="h*.20" rx="2.5" :fill="day?'#b59aa8':'#5c4e66'" />
+          <rect data-school-facility="club" :x="-w*.38" :y="h*.16" :width="w*.24" :height="h*.20" rx="2.5" :fill="day?'#b59aa8':'#5c4e66'" />
+          <rect data-school-facility="gym" :x="w*.17" :y="h*.31" :width="w*.23" :height="h*.10" rx="3" :fill="day?'#a7b4bb':'#506077'" />
           <circle :cx="-w*.16" :cy="-h*.295" :r="Math.min(w,h)*.048" :fill="day?'#e6d5b8':'#9c8d74'" />
         </g>
       </template>
@@ -116,13 +117,14 @@ const centreBlocks = [[516,-102,67,126,-14],[620,-99,86,155,-14],[714,-67,32,107
         <rect :x="w*.175" :y="-h*.15" :width="w*.16" :height="h*.34" :stroke="day?'#fff':'#9cc4b4'" stroke-width="1.2" />
         <g v-if="buildings" :fill="day?'#6f93b8':'#455f7d'" :stroke="day?'#f7fafc':'#7895b5'" stroke-width="1.8">
           <!-- Modern L-wing academic block -->
-          <rect :x="-w*.40" :y="-h*.36" :width="w*.44" :height="h*.135" rx="2.5" />
+          <rect data-school-facility="teaching" :x="-w*.40" :y="-h*.36" :width="w*.44" :height="h*.135" rx="2.5" />
           <rect :x="-w*.40" :y="-h*.36" :width="w*.12" :height="h*.48" rx="2.5" />
           <!-- Barrel-vault gymnasium -->
-          <rect :x="-w*.38" :y="h*.16" :width="w*.32" :height="h*.20" rx="5" :fill="day?'#8ba7bf':'#4d667d'" />
-          <!-- Rooftop astronomical observatory dome -->
-          <circle :cx="-w*.05" :cy="-h*.29" :r="Math.min(w,h)*.082" :fill="day?'#eef5fc':'#a3bad1'" :stroke="day?'#4b76a3':'#3b5675'" stroke-width="1.8" />
-          <line :x1="-w*.05" :y1="-h*.29" :x2="w*.01" :y2="-h*.35" :stroke="day?'#4b76a3':'#3b5675'" stroke-width="2" />
+          <rect data-school-facility="gym" :x="-w*.38" :y="h*.16" :width="w*.32" :height="h*.20" rx="5" :fill="day?'#8ba7bf':'#4d667d'" />
+          <!-- Separate extracurricular wing and its rooftop astronomical observatory. -->
+          <rect data-school-facility="club" :x="-w*.23" :y="-h*.13" :width="w*.25" :height="h*.17" rx="3" :fill="day?'#9bb4c9':'#526c86'" />
+          <circle :cx="-w*.105" :cy="-h*.045" :r="Math.min(w,h)*.082" :fill="day?'#eef5fc':'#a3bad1'" :stroke="day?'#4b76a3':'#3b5675'" stroke-width="1.8" />
+          <line :x1="-w*.105" :y1="-h*.045" :x2="-w*.045" :y2="-h*.105" :stroke="day?'#4b76a3':'#3b5675'" stroke-width="2" />
         </g>
       </template>
 
@@ -142,11 +144,11 @@ const centreBlocks = [[516,-102,67,126,-14],[620,-99,86,155,-14],[714,-67,32,107
         <rect :x="w*.155" :y="-h*.215" :width="w*.21" :height="h*.47" :rx="w*.105" :fill="day?'#9bd9b2':'#306952'" />
         <g v-if="buildings" :fill="day?'#cf9489':'#6e4d57'" :stroke="day?'#fff8f5':'#9c7480'" stroke-width="1.8">
           <!-- Main & east pitched-roof wings + covered sky-bridge -->
-          <rect :x="-w*.40" :y="-h*.36" :width="w*.45" :height="h*.14" rx="2.5" />
-          <rect :x="-w*.40" :y="-h*.14" :width="w*.30" :height="h*.13" rx="2.5" />
+          <rect data-school-facility="teaching" :x="-w*.40" :y="-h*.36" :width="w*.45" :height="h*.14" rx="2.5" />
+          <rect data-school-facility="club" :x="-w*.40" :y="-h*.14" :width="w*.30" :height="h*.13" rx="2.5" />
           <rect :x="-w*.28" :y="-h*.22" :width="w*.08" :height="h*.09" :fill="day?'#e6cec5':'#826670'" />
           <!-- Gymnasium & clubrooms -->
-          <rect :x="-w*.38" :y="h*.14" :width="w*.26" :height="h*.21" rx="3" :fill="day?'#b88b98':'#5c4559'" />
+          <rect data-school-facility="gym" :x="-w*.38" :y="h*.14" :width="w*.26" :height="h*.21" rx="3" :fill="day?'#b88b98':'#5c4559'" />
         </g>
       </template>
     </g>

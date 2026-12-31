@@ -32,6 +32,7 @@ export interface Live2dPortraitCache {
   invalidate: (key: string) => void;
   registerOwner: (key: string, owner: Live2dActiveOwner) => () => void;
   clear: () => void;
+  setMaxParked: (limit: number) => void;
   dispose: () => void;
 }
 
@@ -68,7 +69,7 @@ function destroyEntry(entry: ParkedEntry) {
  * turns and single/paired stage handoffs reuse GPU resources without reloading.
  */
 export function createLive2dPortraitCache(options: Live2dPortraitCacheOptions = {}): Live2dPortraitCache {
-  const maxParked = Math.max(0, options.maxParked ?? DEFAULT_MAX_PARKED);
+  let maxParked = Math.max(0, options.maxParked ?? DEFAULT_MAX_PARKED);
   const parked = new Map<string, ParkedEntry>();
   const owners = new Map<string, Set<Live2dActiveOwner>>();
   let isDisposed = false;
@@ -85,6 +86,15 @@ export function createLive2dPortraitCache(options: Live2dPortraitCacheOptions = 
 
   function evictOldestIfFull() {
     while (parked.size >= maxParked) {
+      const oldest = parked.values().next().value;
+      if (!oldest) break;
+      removeParked(oldest, true);
+    }
+  }
+
+  function setMaxParked(limit: number) {
+    maxParked = Math.max(0, Math.floor(limit));
+    while (parked.size > maxParked) {
       const oldest = parked.values().next().value;
       if (!oldest) break;
       removeParked(oldest, true);
@@ -177,6 +187,7 @@ export function createLive2dPortraitCache(options: Live2dPortraitCacheOptions = 
     park,
     invalidate,
     registerOwner,
+    setMaxParked,
     clear,
     dispose,
   };
