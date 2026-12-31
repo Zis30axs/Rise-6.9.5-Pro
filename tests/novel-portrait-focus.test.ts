@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUnidentifiedNovelSpeaker, novelPortraitFocus } from '../src/frontend/novel-portrait-focus';
+import { isUnidentifiedNovelSpeaker, novelPortraitFocus, resolveNovelStageSlots } from '../src/frontend/novel-portrait-focus';
 
 const recognized = (speaker: string) => ['甘织玲奈子', '樱羽艾玛', '素世'].includes(speaker);
 const beats = [
@@ -35,5 +35,49 @@ describe('crowd dialogue portrait hold', () => {
   it('does not invent a portrait for unknown named speakers', () => {
     expect(novelPortraitFocus([{ speaker: '素世', emotion: '开心', text: '好。' }, { speaker: '不在目录的人', emotion: '平静', text: '嗯。' }], 1, '素世', recognized))
       .toEqual({ speaker: '素世', emotion: '开心', dimmed: true });
+  });
+});
+
+describe('stable multi-character stage slots', () => {
+  it('preserves slot order and only highlights the current recognized speaker', () => {
+    expect(resolveNovelStageSlots(beats, 3, '素世', recognized)).toEqual([
+      { speaker: '甘织玲奈子', emotion: '开心', speaking: false },
+      { speaker: '樱羽艾玛', emotion: '害羞', speaking: true },
+    ]);
+    expect(resolveNovelStageSlots(beats, 4, '素世', recognized).every(slot => !slot.speaking)).toBe(true);
+    expect(resolveNovelStageSlots(beats, 1, '素世', recognized)).toEqual([
+      { speaker: '甘织玲奈子', emotion: '开心', speaking: false },
+    ]);
+  });
+
+  it('evicts the least recently seen non-protagonist and updates the existing slot', () => {
+    const dialogue = [
+      { speaker: '素世', emotion: '平静', text: '你好。' },
+      ...beats.slice(0, 4),
+      { speaker: '樱羽艾玛', emotion: '开心', text: '又见面了。' },
+      { speaker: '甘织玲奈子', emotion: '安心', text: '嗯。' },
+    ];
+    expect(resolveNovelStageSlots(dialogue, 5, '素世', recognized)).toEqual([
+      { speaker: '素世', emotion: '平静', speaking: false },
+      { speaker: '樱羽艾玛', emotion: '开心', speaking: true },
+    ]);
+    expect(resolveNovelStageSlots(dialogue, 6, '素世', recognized)).toEqual([
+      { speaker: '素世', emotion: '平静', speaking: false },
+      { speaker: '甘织玲奈子', emotion: '安心', speaking: true },
+    ]);
+    expect(resolveNovelStageSlots(dialogue, 6, '素世', recognized, 3)).toEqual([
+      { speaker: '素世', emotion: '平静', speaking: false },
+      { speaker: '甘织玲奈子', emotion: '安心', speaking: true },
+      { speaker: '樱羽艾玛', emotion: '开心', speaking: false },
+    ]);
+  });
+
+  it('keeps single-person behavior and never invents future or anonymous speakers', () => {
+    expect(resolveNovelStageSlots(beats, 4, '素世', recognized, 1)).toEqual([
+      { speaker: '樱羽艾玛', emotion: '害羞', speaking: false },
+    ]);
+    expect(resolveNovelStageSlots(beats.slice(1), 0, '素世', recognized)).toEqual([
+      { speaker: '素世', emotion: '平静', speaking: false },
+    ]);
   });
 });

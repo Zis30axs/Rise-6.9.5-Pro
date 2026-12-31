@@ -78,18 +78,77 @@ const centreBlocks = [[516,-102,67,126,-14],[620,-99,86,155,-14],[714,-67,32,107
     </g>
     <path v-for="(river,i) in water" :key="'water'+i" :d="river" :fill="palette.water" fill-rule="evenodd"
           :stroke="palette.coast" stroke-width="7" paint-order="stroke fill" />
-    <g v-for="({w,h,transform,roof},i) in schools" :key="'school'+i" :transform="transform" data-tokyo-school>
-      <path :d="'M0 '+h*.51+'V0M'+(-w*.3)+' '+(-h*.2)+'L0 0L'+(-w*.21)+' '+h*.27"
-            :stroke="day?'#f9fbef':'#476357'" stroke-width="9" />
-      <rect :x="w*.13" :y="-h*.254" :width="w*.23" :height="h*.56" :rx="w*.12" :fill="day?'#e1bba9':'#726573'" />
-      <rect :x="w*.156" :y="-h*.21" :width="w*.178" :height="h*.468" :rx="w*.11" :fill="day?'#9adab2':'#316a53'" />
-      <rect :x="w*.18" :y="-h*.135" :width="w*.13" :height="h*.32" :stroke="day?'#fff':'#92b5ac'" />
-      <g v-if="buildings" :fill="day?roof:'#485572'" :stroke="day?'#f9f7ed':'#687287'" stroke-width="2">
-        <rect :x="-w*.355" :y="-h*.315" :width="w*.46" :height="h*.135" rx="2" />
-        <rect :x="-w*.355" :y="-h*.26" :width="w*.103" :height="h*.38" rx="2" />
-        <rect :x="-w*.356" :y="h*.174" :width="w*.29" :height="h*.139" rx="2" />
-        <rect :x="-w*.033" :y="h*.12" :width="w*.132" :height="h*.195" rx="2" />
-      </g>
+    <g v-for="({w,h,transform},i) in schools" :key="'school'+i" :transform="transform" data-tokyo-school>
+      <!-- Index 0: 月之森女子学园 (Tsukinomori — Neo-Classical U-wing, chapel spire, rose fountain, twin tennis courts) -->
+      <template v-if="i === 0">
+        <rect :x="-w*.48" :y="-h*.46" :width="w*.96" :height="h*.92" rx="10"
+              :fill="day?'#edf5eb':'#223831'" :stroke="day?'#c6d6c3':'#3a5a4d'" stroke-width="2.5" />
+        <path :d="'M0 '+h*.46+'V'+h*.14+'M'+(-w*.36)+' '+(-h*.12)+'H'+w*.14+'M'+(-w*.12)+' '+(-h*.36)+'V'+h*.24"
+              :stroke="day?'#fbf8f1':'#475b55'" stroke-width="7.5" />
+        <!-- Rose fountain forecourt -->
+        <circle :cx="-w*.06" :cy="h*.15" :r="Math.min(w,h)*.105" :fill="day?'#e9e1d2':'#38444e'" :stroke="day?'#d4c7b0':'#546575'" stroke-width="1.8" />
+        <circle :cx="-w*.06" :cy="h*.15" :r="Math.min(w,h)*.058" :fill="day?'#90cff8':'#205882'" />
+        <!-- Twin tennis courts -->
+        <rect :x="w*.16" :y="-h*.27" :width="w*.24" :height="h*.24" rx="3" :fill="day?'#7ec49a':'#2d624c'" :stroke="day?'#fff':'#8fb5a4'" stroke-width="1.4" />
+        <line :x1="w*.16" :y1="-h*.15" :x2="w*.40" :y2="-h*.15" :stroke="day?'#fff':'#9cc5b4'" stroke-width="1.1" />
+        <rect :x="w*.16" :y="h*.03" :width="w*.24" :height="h*.24" rx="3" :fill="day?'#7ec49a':'#2d624c'" :stroke="day?'#fff':'#8fb5a4'" stroke-width="1.4" />
+        <line :x1="w*.16" :y1="h*.15" :x2="w*.40" :y2="h*.15" :stroke="day?'#fff':'#9cc5b4'" stroke-width="1.1" />
+        <g v-if="buildings" :fill="day?'#95b0c7':'#465b75'" :stroke="day?'#faf7f0':'#7389a3'" stroke-width="1.8">
+          <!-- U-shaped main Neo-Classical academic building -->
+          <rect :x="-w*.40" :y="-h*.36" :width="w*.48" :height="h*.13" rx="2.5" />
+          <rect :x="-w*.40" :y="-h*.36" :width="w*.12" :height="h*.46" rx="2.5" />
+          <rect :x="-w*.04" :y="-h*.36" :width="w*.12" :height="h*.36" rx="2.5" />
+          <!-- Chapel & music hall -->
+          <rect :x="-w*.38" :y="h*.16" :width="w*.24" :height="h*.20" rx="2.5" :fill="day?'#b59aa8':'#5c4e66'" />
+          <circle :cx="-w*.16" :cy="-h*.295" :r="Math.min(w,h)*.048" :fill="day?'#e6d5b8':'#9c8d74'" />
+        </g>
+      </template>
+
+      <!-- Index 1: 羽丘女子学园 (Haneoka — Modern L-wing, rooftop observatory dome, barrel-vault gym, oval track) -->
+      <template v-else-if="i === 1">
+        <rect :x="-w*.48" :y="-h*.46" :width="w*.96" :height="h*.92" rx="10"
+              :fill="day?'#e6f2ea':'#203736'" :stroke="day?'#bfd7c9':'#365957'" stroke-width="2.5" />
+        <path :d="'M'+(-w*.44)+' 0H'+w*.08+'M0 '+h*.46+'V'+(-h*.28)"
+              :stroke="day?'#f7f9f5':'#425b59'" stroke-width="7.5" />
+        <!-- Oval athletic track & green infield -->
+        <rect :x="w*.11" :y="-h*.29" :width="w*.29" :height="h*.62" :rx="w*.145" :fill="day?'#e1b59f':'#755c5c'" />
+        <rect :x="w*.145" :y="-h*.235" :width="w*.22" :height="h*.51" :rx="w*.11" :fill="day?'#95d8ae':'#2e6b52'" />
+        <rect :x="w*.175" :y="-h*.15" :width="w*.16" :height="h*.34" :stroke="day?'#fff':'#9cc4b4'" stroke-width="1.2" />
+        <g v-if="buildings" :fill="day?'#6f93b8':'#455f7d'" :stroke="day?'#f7fafc':'#7895b5'" stroke-width="1.8">
+          <!-- Modern L-wing academic block -->
+          <rect :x="-w*.40" :y="-h*.36" :width="w*.44" :height="h*.135" rx="2.5" />
+          <rect :x="-w*.40" :y="-h*.36" :width="w*.12" :height="h*.48" rx="2.5" />
+          <!-- Barrel-vault gymnasium -->
+          <rect :x="-w*.38" :y="h*.16" :width="w*.32" :height="h*.20" rx="5" :fill="day?'#8ba7bf':'#4d667d'" />
+          <!-- Rooftop astronomical observatory dome -->
+          <circle :cx="-w*.05" :cy="-h*.29" :r="Math.min(w,h)*.082" :fill="day?'#eef5fc':'#a3bad1'" :stroke="day?'#4b76a3':'#3b5675'" stroke-width="1.8" />
+          <line :x1="-w*.05" :y1="-h*.29" :x2="w*.01" :y2="-h*.35" :stroke="day?'#4b76a3':'#3b5675'" stroke-width="2" />
+        </g>
+      </template>
+
+      <!-- Index 2: 花咲川女子学园 (Hanasakigawa — Sakura south approach, terracotta-rose pitched wings, sky-bridge, 200m track) -->
+      <template v-else>
+        <rect :x="-w*.48" :y="-h*.46" :width="w*.96" :height="h*.92" rx="10"
+              :fill="day?'#f4ede9':'#302630'" :stroke="day?'#dfc8be':'#574352'" stroke-width="2.5" />
+        <!-- Sakura-lined south approach -->
+        <path :d="'M0 '+h*.46+'V'+(-h*.18)+'M'+(-w*.36)+' '+h*.02+'H'+w*.08"
+              :stroke="day?'#fffaf5':'#594a52'" stroke-width="8" />
+        <g :fill="day?'#f2b1c6':'#8c4f6b'" opacity="0.9">
+          <circle :cx="-w*.08" :cy="h*.36" r="5" /><circle :cx="w*.08" :cy="h*.36" r="5" />
+          <circle :cx="-w*.08" :cy="h*.22" r="5" /><circle :cx="w*.08" :cy="h*.22" r="5" />
+        </g>
+        <!-- 200m track -->
+        <rect :x="w*.12" :y="-h*.27" :width="w*.28" :height="h*.58" :rx="w*.14" :fill="day?'#e3b9a8':'#755e66'" />
+        <rect :x="w*.155" :y="-h*.215" :width="w*.21" :height="h*.47" :rx="w*.105" :fill="day?'#9bd9b2':'#306952'" />
+        <g v-if="buildings" :fill="day?'#cf9489':'#6e4d57'" :stroke="day?'#fff8f5':'#9c7480'" stroke-width="1.8">
+          <!-- Main & east pitched-roof wings + covered sky-bridge -->
+          <rect :x="-w*.40" :y="-h*.36" :width="w*.45" :height="h*.14" rx="2.5" />
+          <rect :x="-w*.40" :y="-h*.14" :width="w*.30" :height="h*.13" rx="2.5" />
+          <rect :x="-w*.28" :y="-h*.22" :width="w*.08" :height="h*.09" :fill="day?'#e6cec5':'#826670'" />
+          <!-- Gymnasium & clubrooms -->
+          <rect :x="-w*.38" :y="h*.14" :width="w*.26" :height="h*.21" rx="3" :fill="day?'#b88b98':'#5c4559'" />
+        </g>
+      </template>
     </g>
     <g :transform="uniTransform" data-tokyo-school>
       <path :d="uni.walk" :stroke="day?'#fffff8':'#557361'" stroke-width="2.6" />

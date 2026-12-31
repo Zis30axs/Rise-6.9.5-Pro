@@ -46,3 +46,69 @@ export function novelPortraitFocus(
   }
   return { speaker: protagonist, emotion: '平静', dimmed: true };
 }
+
+export interface NovelStageSlot {
+  speaker: string;
+  emotion: string;
+  speaking: boolean;
+}
+
+/**
+ * Silent Stable-Side LRU multi-character stage resolver.
+ * Keeps up to `maxSlots` (2 on standard viewports, 3 on wide desktop) identifiable
+ * speakers pinned to stable horizontal slots without exposing rotation chrome.
+ */
+export function resolveNovelStageSlots(
+  rows: readonly NovelSegment[],
+  cursor: number,
+  protagonist: string,
+  recognizes: (speaker: string) => boolean,
+  maxSlots: 1 | 2 | 3 = 2,
+): NovelStageSlot[] {
+  const focus = novelPortraitFocus(rows, cursor, protagonist, recognizes);
+  if (maxSlots <= 1) {
+    return [{ speaker: focus.speaker, emotion: focus.emotion, speaking: !focus.dimmed }];
+  }
+
+  const slots: (NovelStageSlot | null)[] = Array.from({ length: maxSlots }, () => null);
+  const lastSeen = new Map<string, number>();
+
+  const end = Math.min(cursor, rows.length - 1);
+  for (let i = 0; i <= end; i++) {
+    const hit = visiblePortrait(rows[i]!, protagonist, recognizes);
+    if (!hit) continue;
+    lastSeen.set(hit.speaker, i);
+    const existingIdx = slots.findIndex(slot => slot?.speaker === hit.speaker);
+    if (existingIdx !== -1) {
+      slots[existingIdx] = { speaker: hit.speaker, emotion: hit.emotion, speaking: false };
+      continue;
+    }
+    const emptyIdx = slots.findIndex(slot => slot === null);
+    if (emptyIdx !== -1) {
+      slots[emptyIdx] = { speaker: hit.speaker, emotion: hit.emotion, speaking: false };
+      continue;
+    }
+    // Evict least-recently-spoken slot (never evicting protagonist if possible)
+    let evictIdx = 0;
+    let oldest = Infinity;
+    for (let sIdx = 0; sIdx < slots.length; sIdx++) {
+      const sp = slots[sIdx]!.speaker;
+      const seenAt = lastSeen.get(sp) ?? -1;
+      const penalty = sp === protagonist ? 1e9 : 0;
+      if (seenAt + penalty < oldest) {
+        oldest = seenAt + penalty;
+        evictIdx = sIdx;
+      }
+    }
+    slots[evictIdx] = { speaker: hit.speaker, emotion: hit.emotion, speaking: false };
+  }
+
+  const active = slots.filter((slot): slot is NovelStageSlot => slot !== null);
+  if (!active.length) {
+    return [{ speaker: focus.speaker, emotion: focus.emotion, speaking: !focus.dimmed }];
+  }
+  return active.map(slot => ({
+    ...slot,
+    speaking: !focus.dimmed && slot.speaker === focus.speaker,
+  }));
+}
